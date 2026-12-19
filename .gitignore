@@ -1,0 +1,14 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+.env
+
+# Runtime data: keep the directory placeholders, ignore generated runs.
+runs/*
+!runs/.gitkeep
+data/*
+!data/.gitkeep
+
+# Local scratch
+*.tmp
+*.log
