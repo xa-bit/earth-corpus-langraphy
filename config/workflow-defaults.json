@@ -1,0 +1,58 @@
+{
+  "run": {
+    "maxConcurrency": 4,
+    "maxTaskAttempts": 3,
+    "maxValidationRetries": 2,
+    "force": false,
+    "createMissingBookDirs": false
+  },
+  "chunk": {
+    "targetChunkSize": 3000,
+    "maxChunkSize": 4500,
+    "minChunkSize": 1500,
+    "chunkSizeUnit": "characters"
+  },
+  "knowledge": {
+    "knowledgePointInterval": 2000,
+    "windowOverlapParagraphs": 0,
+    "maxWindowsPerChunk": 0
+  },
+  "pairing": {
+    "maxPairs": 0,
+    "titleOnly": true
+  },
+  "text": {
+    "language": "English",
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "timeoutMs": 600000,
+    "llmRetries": 1,
+    "charsPerToken": 3.5,
+    "cjkCharsPerToken": 1.7,
+    "reservePromptTokens": 1200,
+    "contextWindow": 128000
+  },
+  "taxonomy": {
+    "path": "../qa-stats/presets/taxonomy-mainstream.json",
+    "contentTypes": "../qa-stats/presets/content-types.json",
+    "maxTopLevelSubjects": 2,
+    "maxSecondLevelSubjects": 2
+  },
+  "output": {
+    "crossBookDirName": "cross-book",
+    "stepDirPattern": "step {step}-{name}"
+  },
+  "models": {
+    "discoverFromProjectState": true,
+    "stateFiles": [
+      "../q-a-factual/server/state.json",
+      "../qa-r/server/state.json",
+      "../chunks-q-factual/server/state.json",
+      "../md-chunks-factual/server/state.json",
+      "../wiki-qa/server/state.json",
+      "../qa-stats/server/state.json"
+    ],
+    "contextWindow": 128000,
+    "maxOutputTokens": 8192
+  }
+}

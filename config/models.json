@@ -1,0 +1,10 @@
+{
+  "models": {},
+  "defaults": {
+    "contextWindow": 128000,
+    "maxOutputTokens": 8192,
+    "temperature": 0.2,
+    "supportsJson": true
+  },
+  "discoverFromProjectState": true
+}

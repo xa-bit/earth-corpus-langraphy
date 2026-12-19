@@ -1,16 +1,22 @@
 {
   "name": "earth-corpus-langraphy",
-  "version": "0.1.0",
-  "description": "LangGraph.js workflow prototype that orchestrates the scientific QA data pipeline: md-clean, md-chunks, knowledge groups, question generation, answer generation and QA thinking.",
+  "version": "0.2.0",
+  "description": "Nonlinear LangGraph.js scientific corpus workflow: chapter-aware chunking, single-chunk and cross-chunk knowledge/question branches, per-question answers and thinking, classification, statistics and overviews.",
   "private": true,
   "type": "commonjs",
-  "main": "src/main.js",
+  "main": "src/cli.js",
   "scripts": {
-    "start": "node src/main.js",
+    "start": "node src/cli.js",
+    "workflow": "node src/cli.js",
+    "models": "node src/cli.js --list-models",
+    "test": "node --test tests/adapters/*.test.js tests/graphs/*.test.js tests/workflow/*.test.js",
+    "test:workflow": "node --test tests/workflow/*.test.js",
+    "test:legacy": "node --test tests/adapters/*.test.js tests/graphs/*.test.js",
+    "test:integration": "node --test tests/graphs/fake-full.integration.test.js tests/adapters/real-tools.integration.test.js",
+    "diagram": "node scripts/render-workflow-diagram.js",
+    "legacy": "node src/main.js",
     "graph": "node src/main.js --graph",
-    "list": "node src/main.js --list",
-    "test": "node --test",
-    "test:integration": "node --test tests/graphs/fake-full.integration.test.js tests/adapters/real-tools.integration.test.js"
+    "list": "node src/main.js --list"
   },
   "engines": {
     "node": ">=20"

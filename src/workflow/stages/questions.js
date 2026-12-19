@@ -1,0 +1,570 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { stepFile } = require("../paths");
+const { appendJsonl, writeJson, readJson } = require("../services/store");
+const artifacts = require("./artifacts");
+const { validateArtifact } = require("../services/validation");
+const { addQuestionDownstreamTasks, modelConfigFor, refreshQuestionOutputs } = require("./task-helpers");
+const { TASK_IDS } = require("../engine/task-types");
+
+function contextTextFor(knowledge, chunk) {
+  const parts = [];
+  parts.push(`# Source context for a knowledge point`);
+  parts.push(`Chunk title: ${chunk.title || chunk.chunkId}`);
+  parts.push(`Knowledge point: ${knowledge.proposition}`);
+  for (const p of knowledge.sourceParagraphs || []) {
+    parts.push(p.text);
+  }
+  return parts.join("\n\n");
+}
+
+function inventoryFor(knowledge) {
+  return JSON.stringify(
+    [
+      {
+        node_id: knowledge.knowledgeId,
+        proposition: knowledge.proposition,
+        knowledge_type: knowledge.knowledgeType,
+      },
+    ],
+    null,
+    1
+  );
+}
+
+function basicPlansFor(knowledge, ctx) {
+  const slots = ctx.prompts.qBasicPlans.buildBasicQuestionPlans(knowledge);
+  return slots.map((slot) => ({
+    plan_id: `${knowledge.knowledgeId}::plan:basic:${slot.slotIdx}`,
+    node_id: knowledge.knowledgeId,
+    concept: slot.concept,
+    proposition: knowledge.proposition,
+    slotIdx: slot.slotIdx,
+  }));
+}
+
+function singlePlansFor(knowledge) {
+  return [
+    {
+      plan_id: `${knowledge.knowledgeId}::plan:single`,
+      node_id: knowledge.knowledgeId,
+      disposition: knowledge.valueCheck?.disposition || "eligible",
+      proposition: knowledge.proposition,
+      slotIdx: null,
+    },
+  ];
+}
+
+function planPromptLine(plan, questionType) {
+  if (questionType === "basic") {
+    return {
+      plan_id: plan.plan_id,
+      node_id: plan.node_id,
+      concept: plan.concept,
+      proposition: plan.proposition,
+    };
+  }
+  return {
+    plan_id: plan.plan_id,
+    node_id: plan.node_id,
+    disposition: plan.disposition || "eligible",
+    proposition: plan.proposition,
+  };
+}
+
+async function generateQuestion(ctx, knowledge, plan, questionType, contextText, promptText) {
+  const role = questionType === "basic" ? "questionGenerationBasic" : "questionGenerationSingle";
+  const promptFn = questionType === "basic" ? ctx.prompts.basicQuestions.bind(ctx.prompts) : ctx.prompts.singleQuestions.bind(ctx.prompts);
+  const plans = [planPromptLine(plan, questionType)];
+  let prompt = promptFn({
+    plans: JSON.stringify(plans, null, 1),
+    inventory: inventoryFor(knowledge),
+    contextText,
+    language: ctx.config.text?.language || "English",
+  });
+  if (promptText) prompt += `\n\n## Retry feedback\n${promptText}\nGenerate a corrected question for the supplied plan only. Do not change other plans.\n`;
+  const raw = await ctx.llm.call({
+    role,
+    prompt,
+    meta: {
+      artifact: "question-generation",
+      questionType,
+      planId: plan.plan_id,
+      knowledgeId: knowledge.knowledgeId,
+    },
+  });
+  const parsed = ctx.prompts.extractJson(raw);
+  const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.questions) ? parsed.questions : null;
+  if (!list) throw new Error("question generation did not return a JSON array");
+  const item = list.find((x) => x && String(x.plan_id || x.planId || "") === plan.plan_id);
+  if (!item || !String(item.question || "").trim()) throw new Error(`question generation did not return a question for plan ${plan.plan_id}`);
+  return {
+    question: String(item.question).trim(),
+    evidenceQuotes: (Array.isArray(item.evidence_quotes) ? item.evidence_quotes : Array.isArray(item.evidenceQuotes) ? item.evidenceQuotes : [])
+      .map((x) => String(x || "").trim())
+      .filter(Boolean)
+      .slice(0, 4),
+  };
+}
+
+function questionRecord({ knowledge, chunk, plan, questionType, question, evidenceQuotes, attempt, basePlanId, book }) {
+  const record = {
+    questionId: `${basePlanId}::a${attempt}`,
+    id: `${basePlanId}::a${attempt}`,
+    planId: basePlanId,
+    questionType,
+    generationType: questionType === "basic" ? "individual_basic" : "individual",
+    question,
+    evidenceQuotes,
+    label: "",
+    gaPair: questionType === "basic" ? "basic" : "descriptive",
+    questionLevel: questionType === "basic" ? "basic" : "advanced",
+    scope: "single_document",
+    bookId: book.id,
+    canonicalBookId: book.id,
+    canonicalSpaceId: book.id,
+    bookIds: [book.id],
+    chunkId: chunk.chunkId,
+    chunkIndex: chunk.order,
+    chunkTitle: chunk.title || null,
+    knowledgeId: knowledge.knowledgeId,
+    knowledgeTargets: [{ knowledgeId: knowledge.knowledgeId, proposition: knowledge.proposition }],
+    sourceParagraphs: (knowledge.sourceParagraphs || []).map((p) => ({
+      paragraphId: p.paragraphId,
+      text: p.text,
+      startOffset: p.startOffset,
+      endOffset: p.endOffset,
+    })),
+    sourceContexts: [
+      {
+        chunkId: chunk.chunkId,
+        bookId: book.id,
+        chunkTitle: chunk.title || null,
+        knowledgeId: knowledge.knowledgeId,
+        paragraphIds: (knowledge.sourceParagraphs || []).map((p) => p.paragraphId),
+      },
+    ],
+    concept: plan.concept || null,
+    basicConcept: plan.concept || null,
+    attempt,
+    status: "pending",
+    businessStatus: "generated",
+    valueCheck: null,
+    formatCheck: null,
+    dedup: null,
+    classification: null,
+    createdAt: new Date().toISOString(),
+  };
+  return record;
+}
+
+async function judgeQuestionValue(ctx, record, contextText) {
+  const payload = [
+    {
+      index: 1,
+      question: record.question,
+      ga: record.gaPair,
+      turn: 1,
+      knowledge_targets: [record.knowledgeId],
+      context_excerpt: String(contextText || "").slice(0, 6000),
+    },
+  ];
+  const prompt = ctx.prompts.questionValue({ questions: JSON.stringify(payload, null, 1) });
+  const raw = await ctx.llm.call({
+    role: "questionValueJudge",
+    prompt,
+    meta: { artifact: "question-value", questionId: record.questionId, questionType: record.questionType },
+  });
+  const parsed = ctx.prompts.extractJson(raw);
+  if (!Array.isArray(parsed)) throw new Error("question value judge did not return an array");
+  const verdict = parsed.find((x) => Number(x.index) === 1) || parsed[0];
+  if (!verdict || typeof verdict.keep !== "boolean") throw new Error("question value judge response lacks keep");
+  return {
+    keep: verdict.keep === true,
+    reason: String(verdict.reason || ""),
+    attempt: record.attempt,
+  };
+}
+
+async function validateQuestionFormat(ctx, record, contextText) {
+  const artifactType = record.questionType === "basic" ? "basic-question" : "single-question";
+  const result = await validateArtifact(artifactType, record, ctx, {
+    attempt: record.attempt,
+    llmChecks: [
+      {
+        name: "question-format",
+        role: "questionFormatJudge",
+        parse: (raw) => ctx.prompts.extractJson(raw),
+        prompt: (input, context) =>
+          context.prompts.questionFormat({
+            questions: JSON.stringify([{ index: 1, question: input.question, turn: 1 }], null, 1),
+          }),
+        normalize: (parsed) => {
+          const item = Array.isArray(parsed) ? parsed[0] : parsed;
+          if (!item || typeof item.keep !== "boolean") return { passed: false, issues: ["format validator returned invalid output"], retryable: true };
+          return { passed: item.keep === true, issues: item.keep ? [] : [String(item.reason || "question independence/format check failed")], retryable: true };
+        },
+      },
+      {
+        name: "question-leakage",
+        role: "questionFormatJudge",
+        parse: (raw) => ctx.prompts.extractJson(raw),
+        prompt: (input, context) =>
+          context.prompts.newPrompt("question-leakage", {
+            payload: JSON.stringify({ question: input.question, source: contextText }, null, 1),
+          }),
+      },
+    ],
+  });
+  return result;
+}
+
+async function batchQuestionValueCheck(ctx, records, type) {
+  if (!records.length) return records;
+  const batchSize = Math.max(10, Number(ctx.config.questionDedup?.batchSize) || 24);
+  const kept = [];
+  for (let offset = 0; offset < records.length; offset += batchSize) {
+    const batch = records.slice(offset, offset + batchSize);
+    const payload = batch.map((r, i) => ({
+      index: i + 1,
+      question: r.question,
+      ga: r.gaPair,
+      turn: 1,
+      knowledge_targets: [r.knowledgeId],
+      context_excerpt: (r.sourceParagraphs || []).map((p) => p.text).join("\n\n").slice(0, 4000),
+    }));
+    let verdicts;
+    try {
+      const raw = await ctx.llm.call({
+        role: "questionValueJudge",
+        prompt: ctx.prompts.questionValue({ questions: JSON.stringify(payload, null, 1) }),
+        meta: { artifact: "question-batch-value", questionType: type, batchOffset: offset },
+      });
+      verdicts = ctx.prompts.extractJson(raw);
+    } catch (error) {
+      ctx.logger.warn(`batch question value check failed for ${type}; keeping all: ${error.message}`);
+      kept.push(...batch);
+      continue;
+    }
+    if (!Array.isArray(verdicts)) {
+      kept.push(...batch);
+      continue;
+    }
+    const byIndex = new Map(verdicts.map((v) => [Number(v.index), v]));
+    for (let i = 0; i < batch.length; i++) {
+      const rec = batch[i];
+      const verdict = byIndex.get(i + 1);
+      if (!verdict || verdict.keep !== false) {
+        kept.push(rec);
+        continue;
+      }
+      const updated = {
+        ...rec,
+        status: "rejected",
+        businessStatus: "question-batch-value-rejected",
+        valueCheck: { ...(rec.valueCheck || {}), final: false, reason: String(verdict.reason || "batch value check rejected"), batchCheck: true },
+      };
+      artifacts.append(ctx.bookSpace(rec.bookId), ctx.runId, "question", updated);
+    }
+  }
+  return kept;
+}
+
+async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, questionType, basePlanId }) {
+  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  let feedback = "";
+  let attempt = 0;
+  let finalRecord = null;
+  for (let round = 1; round <= attemptsMax; round++) {
+    attempt++;
+    let generated;
+    try {
+      generated = await generateQuestion(ctx, knowledge, plan, questionType, contextText, feedback);
+    } catch (error) {
+      appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+        bookId: book.id,
+        chunkId: chunk.chunkId,
+        knowledgeId: knowledge.knowledgeId,
+        planId: basePlanId,
+        questionType,
+        attempt,
+        stage: "generation",
+        status: "failed",
+        error: error.message,
+        at: new Date().toISOString(),
+      });
+      feedback = error.message;
+      if (round === attemptsMax) return { accepted: null, stats: { generationFailures: 1 } };
+      continue;
+    }
+    const record = questionRecord({
+      knowledge,
+      chunk,
+      plan,
+      questionType,
+      question: generated.question,
+      evidenceQuotes: generated.evidenceQuotes,
+      attempt,
+      basePlanId,
+      book,
+    });
+    let value;
+    try {
+      value = await judgeQuestionValue(ctx, record, contextText);
+    } catch (error) {
+      appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+        bookId: book.id,
+        chunkId: chunk.chunkId,
+        knowledgeId: knowledge.knowledgeId,
+        planId: basePlanId,
+        questionType,
+        attempt,
+        stage: "value",
+        status: "failed",
+        question: record.question,
+        error: error.message,
+        at: new Date().toISOString(),
+      });
+      feedback = `Question value check failed: ${error.message}`;
+      if (round === attemptsMax) return { accepted: null, stats: { generationFailures: 1 } };
+      continue;
+    }
+    record.valueCheck = value;
+    if (!value.keep) {
+      record.status = "rejected";
+      record.businessStatus = "value-rejected";
+      artifacts.append(book, ctx.runId, "question", record);
+      appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+        ...record,
+        stage: "value",
+        status: "rejected",
+        at: new Date().toISOString(),
+      });
+      return { accepted: null, stats: { rejected: 1 } };
+    }
+    let format;
+    try {
+      format = await validateQuestionFormat(ctx, record, contextText);
+    } catch (error) {
+      format = {
+        passed: false,
+        issues: [error.message],
+        retryable: true,
+        hardChecks: { passed: false, issues: [error.message] },
+        llmChecks: [],
+      };
+    }
+    record.formatCheck = format;
+    appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+      ...record,
+      stage: "format",
+      status: format.passed ? "accepted" : "invalid",
+      at: new Date().toISOString(),
+    });
+    finalRecord = record;
+    if (format.passed) {
+      record.status = "accepted";
+      record.businessStatus = "accepted";
+      artifacts.append(book, ctx.runId, "question", record);
+      return { accepted: record, stats: { accepted: 1 } };
+    }
+    feedback = `Question failed format/leakage validation. Issues: ${(format.issues || []).join("; ")}. Redesign the question for the same knowledge point and plan.`;
+    if (round === attemptsMax) {
+      record.status = "invalid";
+      record.businessStatus = "format-invalid";
+      artifacts.append(book, ctx.runId, "question", record);
+      return { accepted: null, stats: { invalid: 1 } };
+    }
+  }
+  return { accepted: null, stats: { generationFailures: 1 } };
+}
+
+async function questionChunk(task, ctx) {
+  const book = ctx.bookSpace(task.bookId);
+  const chunkIdValue = task.payload.chunkId;
+  const logger = ctx.logger.withStage("step04-questions");
+  const chunks = artifacts.readChunks(book, ctx.runId);
+  const chunk = chunks.find((c) => c.chunkId === chunkIdValue);
+  if (!chunk) throw new Error(`Chunk not found for question generation: ${chunkIdValue}`);
+  const knowledge = artifacts
+    .readKnowledge(book, ctx.runId)
+    .filter((k) => k.chunkId === chunkIdValue && k.status === "accepted");
+  if (!knowledge.length) {
+    logger.warn(`no accepted knowledge for ${chunkIdValue}; producing no questions`);
+  }
+  const stats = {
+    acceptedBasic: 0,
+    acceptedSingle: 0,
+    rejected: 0,
+    invalid: 0,
+    generationFailures: 0,
+  };
+  const acceptedBasic = [];
+  const acceptedSingle = [];
+  const model = ctx.prompts;
+  for (const kp of knowledge) {
+    const contextText = contextTextFor(kp, chunk);
+    const planGroups = [
+      { type: "basic", plans: basicPlansFor(kp, ctx) },
+      { type: "single", plans: singlePlansFor(kp) },
+    ];
+    for (const group of planGroups) {
+      for (const plan of group.plans) {
+        const basePlanId = plan.plan_id;
+        const result = await processPlan(ctx, {
+          book,
+          chunk,
+          knowledge: kp,
+          plan,
+          contextText,
+          questionType: group.type,
+          basePlanId,
+        });
+        if (result.accepted) {
+          if (group.type === "basic") {
+            acceptedBasic.push(result.accepted);
+            stats.acceptedBasic++;
+          } else {
+            acceptedSingle.push(result.accepted);
+            stats.acceptedSingle++;
+          }
+        }
+        stats.rejected += result.stats.rejected || 0;
+        stats.invalid += result.stats.invalid || 0;
+        stats.generationFailures += result.stats.generationFailures || 0;
+      }
+    }
+  }
+
+  // Extra value/duplicate pass over accepted questions of the same strategy in this chunk.
+  // This reuses QCHECK_PROMPT's cross-question duplicate criteria while keeping per-plan retries local.
+  const finalSingle = await batchQuestionValueCheck(ctx, acceptedSingle, "single");
+  const finalBasic = await batchQuestionValueCheck(ctx, acceptedBasic, "basic");
+  const acceptedSingleIds = new Set(finalSingle.map((r) => r.questionId));
+  const acceptedBasicIds = new Set(finalBasic.map((r) => r.questionId));
+  stats.acceptedSingle = finalSingle.length;
+  stats.acceptedBasic = finalBasic.length;
+
+  for (const rec of finalSingle) {
+    addQuestionDownstreamTasks(ctx, task.id, rec, book.id);
+  }
+  // Basic questions wait for Step 4-7 (whole-book basic dedup).
+  // Update overview/stats for the book once.
+  ctx.outputs?.overview?.refreshBook(book.id);
+  ctx.outputs?.stats?.refreshSpace(book.id);
+  ctx.outputs?.stats?.refreshOverall();
+  logger.success(
+    `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle}, rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
+  );
+  return { stats, acceptedBasicIds: [...acceptedBasicIds], acceptedSingleIds: [...acceptedSingleIds] };
+}
+
+async function basicDedupBook(task, ctx) {
+  const book = ctx.bookSpace(task.bookId);
+  const logger = ctx.logger.withStage("step04-basic-dedup");
+  const questions = artifacts.readQuestions(book, ctx.runId).filter(
+    (q) => q.questionType === "basic" && q.status === "accepted"
+  );
+  const dedup = ctx.prompts.qBasicDedup;
+  const model = modelConfigFor(ctx, "basicQuestionDedup");
+  const settings = {
+    taskConfig: {
+      basicDedup: {
+        batchSize: Number(ctx.config.questionDedup?.batchSize) || 40,
+      },
+    },
+  };
+  const chunks = new Map(artifacts.readChunks(book, ctx.runId).map((c) => [c.chunkId, c]));
+  const rows = questions.map((q) => ({
+    id: q.questionId,
+    question: q.question,
+    chunkIndex: Number.isFinite(Number(q.chunkIndex)) ? Number(q.chunkIndex) : Number(chunks.get(q.chunkId)?.order) || 0,
+    chunkKey: q.chunkId,
+    basicConcept: q.basicConcept || q.concept || "",
+    excluded: false,
+  }));
+  const rowsByChunk = new Map();
+  for (const row of rows) {
+    if (!rowsByChunk.has(row.chunkKey)) rowsByChunk.set(row.chunkKey, []);
+    rowsByChunk.get(row.chunkKey).push(row);
+  }
+  const dropped = [];
+  try {
+    const r1 = await dedup.dedupWithinChunk({
+      rowsByChunk,
+      model,
+      settings,
+      tokens: undefined,
+      log: (line) => logger.info(String(line)),
+      stop: { stopped: false },
+    });
+    dropped.push(...(r1.droppedInfo || []));
+  } catch (error) {
+    logger.warn(`within-chunk basic dedup failed; keeping all: ${error.message}`);
+  }
+  try {
+    const r2 = await dedup.dedupWholeBook({
+      rows,
+      model,
+      settings,
+      tokens: undefined,
+      log: (line) => logger.info(String(line)),
+      stop: { stopped: false },
+    });
+    dropped.push(...(r2.droppedInfo || []));
+  } catch (error) {
+    logger.warn(`whole-book basic dedup failed; keeping all: ${error.message}`);
+  }
+  const droppedBy = new Map();
+  for (const d of dropped) {
+    if (d && d.droppedId) droppedBy.set(d.droppedId, d);
+  }
+  const byId = new Map(questions.map((q) => [q.questionId, q]));
+  const kept = [];
+  for (const row of rows) {
+    const base = byId.get(row.id);
+    if (!base) continue;
+    const info = droppedBy.get(row.id);
+    const updated = {
+      ...base,
+      dedup: {
+        excluded: row.excluded === true,
+        excludedBy: row.excludedBy || null,
+        exclusionReason: row.exclusionReason || null,
+        duplicateOf: info ? info.keptId || null : null,
+        reason: info ? info.reason || null : null,
+      },
+    };
+    if (row.excluded) {
+      updated.status = row.excludedBy === "basic_low_value" ? "rejected" : "duplicate";
+      updated.businessStatus = row.excludedBy || "basic-dedup";
+    } else {
+      updated.status = "accepted";
+      updated.businessStatus = "accepted";
+      kept.push(updated);
+    }
+    artifacts.append(book, ctx.runId, "question", updated);
+  }
+  for (const record of kept) {
+    addQuestionDownstreamTasks(ctx, task.id, record, book.id);
+  }
+  const summary = {
+    bookId: book.id,
+    runId: ctx.runId,
+    totalBasic: rows.length,
+    kept: kept.length,
+    dropped: rows.length - kept.length,
+    droppedInfo: dropped,
+    updatedAt: new Date().toISOString(),
+  };
+  writeJson(stepFile(book, "knowledgeQuestions", ctx.runId, "basic-dedup.json"), summary);
+  ctx.outputs?.overview?.refreshBook(book.id);
+  ctx.outputs?.stats?.refreshSpace(book.id);
+  ctx.outputs?.stats?.refreshOverall();
+  logger.success(`basic dedup kept ${kept.length}/${rows.length}`);
+  return { stats: { total: rows.length, kept: kept.length, dropped: rows.length - kept.length } };
+}
+
+module.exports = { questionChunk, basicDedupBook };

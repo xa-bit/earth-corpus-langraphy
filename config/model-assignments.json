@@ -1,0 +1,23 @@
+{
+  "knowledgeGeneration": "auto",
+  "knowledgeValueJudge": "auto",
+  "knowledgeFormatJudge": "auto",
+  "questionGeneration": "auto",
+  "questionGenerationBasic": "auto",
+  "questionGenerationSingle": "auto",
+  "crossQuestionGeneration": "auto",
+  "questionValueJudge": "auto",
+  "questionFormatJudge": "auto",
+  "pairScreening": "auto",
+  "relationAnalysis": "auto",
+  "crossKnowledgeSynthesis": "auto",
+  "crossKnowledgeValueJudge": "auto",
+  "crossKnowledgeFormatJudge": "auto",
+  "crossNecessityJudge": "auto",
+  "basicQuestionDedup": "auto",
+  "answerGeneration": "auto",
+  "answerValidation": "auto",
+  "thinkingGeneration": "auto",
+  "thinkingValidation": "auto",
+  "disciplineClassification": "auto"
+}

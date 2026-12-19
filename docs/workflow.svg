@@ -1,241 +1,150 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1130" viewBox="0 0 1300 1130" role="img" aria-labelledby="title desc">
-  <title id="title">earth-corpus-langraphy LangGraph.js workflow</title>
-  <desc id="desc">Six-stage scientific QA pipeline from converted Markdown to thinking-tagged final QA.</desc>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/>
-    </marker>
-    <filter id="shadow" x="-10%" y="-15%" width="120%" height="140%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101828" flood-opacity="0.10"/>
-    </filter>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f7f9fd"/>
-      <stop offset="100%" stop-color="#eef4fb"/>
-    </linearGradient>
-    <style>
-      .title { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #101828; }
-      .subtitle { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; font-size: 15px; fill: #475467; }
-      .stage-title { font-family: Arial, "PingFang SC", sans-serif; font-size: 21px; font-weight: 700; fill: #101828; }
-      .stage-project { font-family: Arial, "PingFang SC", sans-serif; font-size: 12.5px; fill: #344054; }
-      .stage-io { font-family: Arial, "PingFang SC", sans-serif; font-size: 12px; fill: #475467; }
-      .phase { font-family: Arial, "PingFang SC", sans-serif; font-size: 11px; font-weight: 700; fill: #ffffff; letter-spacing: 0.4px; }
-      .num { font-family: Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #ffffff; }
-      .edge-label { font-family: Arial, "PingFang SC", sans-serif; font-size: 11.5px; fill: #475467; }
-      .pill-title { font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #101828; }
-      .pill-sub { font-family: Arial, "PingFang SC", sans-serif; font-size: 12px; fill: #475467; }
-      .panel-title { font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #101828; }
-      .panel-text { font-family: Arial, "PingFang SC", sans-serif; font-size: 12px; fill: #344054; }
-      .panel-muted { font-family: Arial, "PingFang SC", sans-serif; font-size: 11.5px; fill: #667085; }
-      .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11.5px; fill: #344054; }
-      .footer { font-family: Arial, "PingFang SC", sans-serif; font-size: 12px; fill: #667085; }
-    </style>
-  </defs>
-
-  <rect width="1300" height="1130" fill="url(#bg)"/>
-  <text x="650" y="48" text-anchor="middle" class="title">earth-corpus-langraphy · LangGraph.js 科学 QA 数据生产流水线</text>
-  <text x="650" y="78" text-anchor="middle" class="subtitle">Converted Markdown → 六阶段状态图 → 带 &lt;think&gt; 标签的最终 QA</text>
-
-  <!-- Input -->
-  <g filter="url(#shadow)">
-    <rect x="390" y="96" width="520" height="58" rx="16" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
-  </g>
-  <circle cx="418" cy="125" r="10" fill="#4f46e5"/>
-  <path d="M 413 125 L 417 129 L 424 121" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="438" y="122" class="pill-title">输入：Converted Markdown</text>
-  <text x="438" y="140" class="pill-sub">用户提供原始 Markdown（完整模式从 md-clean 开始）</text>
-
-  <!-- Input edge -->
-  <line x1="650" y1="154" x2="650" y2="184" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="160" width="96" height="18" rx="9" fill="#eef4fb"/>
-  <text x="713" y="173" text-anchor="middle" class="edge-label">inputMarkdown</text>
-
-  <!-- Left panel: LangGraph control plane -->
-  <g filter="url(#shadow)">
-    <rect x="20" y="185" width="280" height="745" rx="16" fill="#ffffff" stroke="#e4e7ec"/>
-  </g>
-  <text x="42" y="220" class="panel-title">LangGraph 控制面</text>
-  <line x1="42" y1="234" x2="278" y2="234" stroke="#eaecf0"/>
-  <text x="42" y="260" class="panel-text">StateGraph · 6 个真实节点</text>
-  <text x="42" y="286" class="panel-muted">full / stage / node / resume</text>
-  <text x="42" y="312" class="panel-muted">--stage / --from --to / --node</text>
-  <text x="42" y="338" class="panel-muted">--input-artifact 替换上游产物</text>
-  <line x1="42" y1="356" x2="278" y2="356" stroke="#eaecf0"/>
-  <text x="42" y="382" class="panel-text">节点流程</text>
-  <text x="42" y="406" class="panel-muted">1. 读取 artifact 路径</text>
-  <text x="42" y="430" class="panel-muted">2. Adapter 调用现有项目</text>
-  <text x="42" y="454" class="panel-muted">3. 校验输出文件/内容</text>
-  <text x="42" y="478" class="panel-muted">4. 写入 run-state.json</text>
-  <line x1="42" y1="496" x2="278" y2="496" stroke="#eaecf0"/>
-  <text x="42" y="522" class="panel-text">失败语义</text>
-  <text x="42" y="546" class="panel-muted">阶段失败 → 图停止</text>
-  <text x="42" y="570" class="panel-muted">后续节点保持 pending</text>
-  <text x="42" y="594" class="panel-muted">下游产物和 final 副本失效</text>
-  <line x1="42" y1="612" x2="278" y2="612" stroke="#eaecf0"/>
-  <text x="42" y="638" class="panel-text">State（只存路径与元数据）</text>
-  <text x="42" y="662" class="mono">artifacts</text>
-  <text x="42" y="682" class="panel-muted">cleanedMarkdown · chunks</text>
-  <text x="42" y="702" class="panel-muted">knowledge · knowledgeGroups</text>
-  <text x="42" y="722" class="panel-muted">questions · answers · finalQA</text>
-  <line x1="42" y1="740" x2="278" y2="740" stroke="#eaecf0"/>
-  <text x="42" y="766" class="panel-muted">查看结构：</text>
-  <text x="42" y="786" class="mono">node src/main.js --graph</text>
-  <text x="42" y="814" class="panel-muted">恢复依据：</text>
-  <text x="42" y="834" class="mono">runs/&lt;runId&gt;/run-state.json</text>
-  <text x="42" y="858" class="panel-muted">LangGraph checkpoint：</text>
-  <text x="42" y="878" class="mono">MemorySaver（进程内）</text>
-  <text x="42" y="902" class="panel-muted">业务 Cache：各项目自行维护</text>
-
-  <!-- Stage 1 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="185" width="640" height="90" rx="14" fill="#ffffff" stroke="#d0f0e1"/>
-    <rect x="330" y="185" width="8" height="90" rx="4" fill="#12b76a"/>
-  </g>
-  <circle cx="363" cy="230" r="18" fill="#12b76a"/>
-  <text x="363" y="235" text-anchor="middle" class="num">1</text>
-  <text x="396" y="216" class="stage-title">md-clean</text>
-  <text x="396" y="240" class="stage-project">md-clean-factual · scripts/run-file.js</text>
-  <text x="396" y="260" class="stage-io">输出 → cleanedMarkdown：&lt;stem&gt;-processed.md</text>
-  <rect x="838" y="203" width="112" height="22" rx="11" fill="#12b76a"/>
-  <text x="894" y="218" text-anchor="middle" class="phase">保留内容</text>
-
-  <!-- Arrow 1-2 -->
-  <line x1="650" y1="275" x2="650" y2="314" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="283" width="138" height="18" rx="9" fill="#eef4fb"/>
-  <text x="734" y="296" text-anchor="middle" class="edge-label">cleanedMarkdown</text>
-
-  <!-- Stage 2 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="315" width="640" height="90" rx="14" fill="#ffffff" stroke="#d1e9ff"/>
-    <rect x="330" y="315" width="8" height="90" rx="4" fill="#2e90fa"/>
-  </g>
-  <circle cx="363" cy="360" r="18" fill="#2e90fa"/>
-  <text x="363" y="365" text-anchor="middle" class="num">2</text>
-  <text x="396" y="346" class="stage-title">md-chunks</text>
-  <text x="396" y="370" class="stage-project">md-chunks-factual · run-files.js + run-knowledge.js</text>
-  <text x="396" y="390" class="stage-io">输出 → chunks + knowledge：&lt;stem&gt;-chunks.jsonl / &lt;stem&gt;-knowledge.jsonl</text>
-  <rect x="838" y="333" width="112" height="22" rx="11" fill="#2e90fa"/>
-  <text x="894" y="348" text-anchor="middle" class="phase">切分 + 知识</text>
-
-  <!-- Arrow 2-3 -->
-  <line x1="650" y1="405" x2="650" y2="444" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="413" width="192" height="18" rx="9" fill="#eef4fb"/>
-  <text x="761" y="426" text-anchor="middle" class="edge-label">chunks + knowledge</text>
-
-  <!-- Stage 3 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="445" width="640" height="90" rx="14" fill="#ffffff" stroke="#e9d7fe"/>
-    <rect x="330" y="445" width="8" height="90" rx="4" fill="#7a5af8"/>
-  </g>
-  <circle cx="363" cy="490" r="18" fill="#7a5af8"/>
-  <text x="363" y="495" text-anchor="middle" class="num">3</text>
-  <text x="396" y="476" class="stage-title">knowledge-group</text>
-  <text x="396" y="500" class="stage-project">chunks-knowledge-groups · run-knowledge-groups.js（groups 兼容流程）</text>
-  <text x="396" y="520" class="stage-io">输出 → knowledgeGroups + relations：groups.jsonl / relations.jsonl</text>
-  <rect x="838" y="463" width="112" height="22" rx="11" fill="#7a5af8"/>
-  <text x="894" y="478" text-anchor="middle" class="phase">知识群 + 关系</text>
-
-  <!-- Arrow 3-4 -->
-  <line x1="650" y1="535" x2="650" y2="574" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="543" width="228" height="18" rx="9" fill="#eef4fb"/>
-  <text x="779" y="556" text-anchor="middle" class="edge-label">chunks + knowledge + groups</text>
-
-  <!-- Stage 4 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="575" width="640" height="90" rx="14" fill="#ffffff" stroke="#fde3b4"/>
-    <rect x="330" y="575" width="8" height="90" rx="4" fill="#f79009"/>
-  </g>
-  <circle cx="363" cy="620" r="18" fill="#f79009"/>
-  <text x="363" y="625" text-anchor="middle" class="num">4</text>
-  <text x="396" y="606" class="stage-title">qa-generation</text>
-  <text x="396" y="630" class="stage-project">chunks-q-factual · scripts/run-questions.js（Mode A 单教材）</text>
-  <text x="396" y="650" class="stage-io">输出 → questions：&lt;run&gt;-q.jsonl</text>
-  <rect x="838" y="593" width="112" height="22" rx="11" fill="#f79009"/>
-  <text x="894" y="608" text-anchor="middle" class="phase">Individual + 群组</text>
-
-  <!-- Arrow 4-5 -->
-  <line x1="650" y1="665" x2="650" y2="704" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="673" width="96" height="18" rx="9" fill="#eef4fb"/>
-  <text x="713" y="686" text-anchor="middle" class="edge-label">questions</text>
-
-  <!-- Stage 5 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="705" width="640" height="90" rx="14" fill="#ffffff" stroke="#cdeee9"/>
-    <rect x="330" y="705" width="8" height="90" rx="4" fill="#0e9384"/>
-  </g>
-  <circle cx="363" cy="750" r="18" fill="#0e9384"/>
-  <text x="363" y="755" text-anchor="middle" class="num">5</text>
-  <text x="396" y="736" class="stage-title">answer-generation</text>
-  <text x="396" y="760" class="stage-project">q-a-factual · scripts/run-files.js</text>
-  <text x="396" y="780" class="stage-io">输出 → answers：&lt;stem&gt;-qa/&lt;stem&gt;-qa.jsonl（含 answer_pipeline）</text>
-  <rect x="838" y="723" width="112" height="22" rx="11" fill="#0e9384"/>
-  <text x="894" y="738" text-anchor="middle" class="phase">四阶段答案</text>
-
-  <!-- Arrow 5-6 -->
-  <line x1="650" y1="795" x2="650" y2="834" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="803" width="160" height="18" rx="9" fill="#eef4fb"/>
-  <text x="745" y="816" text-anchor="middle" class="edge-label">answers (+ questions)</text>
-
-  <!-- Stage 6 -->
-  <g filter="url(#shadow)">
-    <rect x="330" y="835" width="640" height="90" rx="14" fill="#ffffff" stroke="#fbcfe8"/>
-    <rect x="330" y="835" width="8" height="90" rx="4" fill="#dd2590"/>
-  </g>
-  <circle cx="363" cy="880" r="18" fill="#dd2590"/>
-  <text x="363" y="885" text-anchor="middle" class="num">6</text>
-  <text x="396" y="866" class="stage-title">qa-thinking</text>
-  <text x="396" y="890" class="stage-project">qa-r · server/pipeline.js processFile()（无 CLI，经 helper 调用）</text>
-  <text x="396" y="910" class="stage-io">输出 → finalQA：&lt;stem&gt;-qa-r.jsonl + 透传版 &lt;stem&gt;-final-qa.jsonl</text>
-  <rect x="838" y="853" width="112" height="22" rx="11" fill="#dd2590"/>
-  <text x="894" y="868" text-anchor="middle" class="phase">Thinking 三阶段</text>
-
-  <!-- Arrow 6-output -->
-  <line x1="650" y1="925" x2="650" y2="964" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="665" y="933" width="58" height="18" rx="9" fill="#eef4fb"/>
-  <text x="694" y="946" text-anchor="middle" class="edge-label">finalQA</text>
-
-  <!-- Output -->
-  <g filter="url(#shadow)">
-    <rect x="360" y="965" width="580" height="62" rx="16" fill="#ffffff" stroke="#b9e6fe" stroke-width="1.5"/>
-  </g>
-  <circle cx="390" cy="996" r="11" fill="#0ba5ec"/>
-  <path d="M 385 996 L 389 1000 L 396 992" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="412" y="992" class="pill-title">输出：最终 QA 数据集</text>
-  <text x="412" y="1012" class="pill-sub">&lt;stem&gt;-final-qa.jsonl（保留 id / question / answer / thinking / 知识点 / 证据 / 引用）</text>
-
-  <!-- Right panel: run directory -->
-  <g filter="url(#shadow)">
-    <rect x="1000" y="185" width="280" height="745" rx="16" fill="#ffffff" stroke="#e4e7ec"/>
-  </g>
-  <text x="1022" y="220" class="panel-title">运行目录</text>
-  <line x1="1022" y1="234" x2="1258" y2="234" stroke="#eaecf0"/>
-  <text x="1022" y="260" class="mono">runs/&lt;runId&gt;/</text>
-  <text x="1022" y="284" class="mono">├ run-state.json</text>
-  <text x="1022" y="308" class="mono">├ logs/pipeline.log</text>
-  <text x="1022" y="332" class="mono">├ 01-md-clean/</text>
-  <text x="1040" y="354" class="panel-muted">&lt;stem&gt;-processed.md</text>
-  <text x="1022" y="378" class="mono">├ 02-md-chunks/</text>
-  <text x="1040" y="400" class="panel-muted">&lt;stem&gt;-chunks.jsonl</text>
-  <text x="1040" y="420" class="panel-muted">&lt;stem&gt;-knowledge.jsonl</text>
-  <text x="1022" y="444" class="mono">├ 03-knowledge-group/</text>
-  <text x="1040" y="466" class="panel-muted">groups.jsonl</text>
-  <text x="1040" y="486" class="panel-muted">relations.jsonl</text>
-  <text x="1022" y="510" class="mono">├ 04-qa-generation/</text>
-  <text x="1040" y="532" class="panel-muted">&lt;run&gt;-q.jsonl</text>
-  <text x="1022" y="556" class="mono">├ 05-qa-answer/</text>
-  <text x="1040" y="578" class="panel-muted">&lt;stem&gt;-qa/&lt;stem&gt;-qa.jsonl</text>
-  <text x="1022" y="602" class="mono">├ 06-qa-thinking/</text>
-  <text x="1040" y="624" class="panel-muted">&lt;stem&gt;-qa-r.jsonl（原生）</text>
-  <text x="1040" y="644" class="panel-muted">&lt;stem&gt;-final-qa.jsonl（透传）</text>
-  <text x="1022" y="668" class="mono">└ final/</text>
-  <text x="1040" y="690" class="panel-muted">&lt;stem&gt;-final-qa.jsonl</text>
-  <line x1="1022" y1="712" x2="1258" y2="712" stroke="#eaecf0"/>
-  <text x="1022" y="738" class="panel-text">阶段记录</text>
-  <text x="1022" y="762" class="panel-muted">input-manifest.json</text>
-  <text x="1022" y="786" class="panel-muted">stage-result.json</text>
-  <text x="1022" y="810" class="panel-muted">status / 错误 / 命令 / 耗时</text>
-  <line x1="1022" y1="828" x2="1258" y2="828" stroke="#eaecf0"/>
-  <text x="1022" y="854" class="panel-text">最终 QA 约定</text>
-  <text x="1022" y="878" class="panel-muted">thinking 使用 &lt;think&gt; 标签</text>
-  <text x="1022" y="902" class="panel-muted">qa-r 原始输出保留审计</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1420" viewBox="0 0 1600 1420" role="img" aria-labelledby="title desc">
+<title id="title">earth-corpus-langraphy scheduler v2 workflow</title>
+<desc id="desc">Nonlinear scientific corpus workflow: markdown cleaning, chapter-aware chunking, titles, single-chunk knowledge and questions, exhaustive title-only cross-chunk pairing, cross knowledge and questions, per-question classification, answers and thinking, final statistics and three overview outputs, all scheduled through a dependency-aware task store.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/>
+  </marker>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#101828" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#f7f9fd"/>
+    <stop offset="100%" stop-color="#eef4fb"/>
+  </linearGradient>
+</defs>
+<rect width="1600" height="1420" fill="url(#bg)"/>
+<text x="800" y="46" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="700" fill="#101828">earth-corpus-langraphy · 非线性科学语料工作流 (scheduler v2)</text>
+<text x="800" y="78" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14.5" font-weight="400" fill="#475467">LangGraph.js coordinator + TaskStore · dependency-aware parallel branches · per-pair knowledge wait · resumable and overrideable</text>
+<rect x="50" y="120" width="410" height="74" rx="16" fill="#eef4ff" stroke="#b2ccff" stroke-width="1.4"/>
+<text x="255" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#175cd3">Converted Markdown books</text>
+<text x="255" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">one Book = one source file; chapters, sections, paragraphs</text>
+<rect x="500" y="120" width="520" height="74" rx="16" fill="#101828" stroke="#101828" stroke-width="1.4"/>
+<text x="760" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#ffffff">Coordinator (LangGraph state machine)</text>
+<text x="760" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#d0d5dd">TaskStore: ready queue · deps · all_terminal waits · retries · resume</text>
+<rect x="1050" y="120" width="500" height="74" rx="16" fill="#344054" stroke="#344054" stroke-width="1.4"/>
+<text x="1300" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#ffffff">Worker pool</text>
+<text x="1300" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#e4e7ec">prep · knowledge · question · cross · qa workers</text>
+<line x1="460" y1="157" x2="500" y2="157" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1020" y1="157" x2="1050" y2="157" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="760" y1="194" x2="760" y2="220" stroke="#667085" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="230" y1="220" x2="1050" y2="220" stroke="#667085" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="230" y1="220" x2="230" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="640" y1="220" x2="640" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1050" y1="220" x2="1050" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1420" y="216" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#667085">tasks are dispatched by readiness, not by a global round barrier</text>
+<rect x="50" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
+<text x="230" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">1 · Markdown cleaning</text>
+<text x="230" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">md-clean-factual (conservative)</text>
+<rect x="460" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
+<text x="640" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">2 · Chapter-aware chunking</text>
+<text x="640" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">md-chunks-factual: chapters, sections, paragraphs</text>
+<rect x="870" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
+<text x="1050" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">3 · Deterministic title assignment</text>
+<text x="1050" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">chapter + section path; no LLM</text>
+<line x1="410" y1="289" x2="460" y2="289" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="820" y1="289" x2="870" y2="289" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1050 328 L 1050 354 L 410 354 L 410 390" fill="none" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1050 354 L 1175 354 L 1175 390" fill="none" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="760" y="345" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#667085">knowledge, questions, Basic dedup and all-pair screening are created as related tasks</text>
+<rect x="50" y="390" width="720" height="450" rx="20" fill="#ffffff" stroke="#d1e0ff" stroke-width="1.4" filter="url(#shadow)"/>
+<rect x="68" y="408" width="6" height="414" rx="3" fill="#2e90fa"/>
+<text x="84" y="430" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175cd3">Step 4 · Single-chunk branch (windowed, per chunk)</text>
+<rect x="74" y="430" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="455" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-1 · Windowed knowledge extraction</text>
+<line x1="410" y1="470" x2="410" y2="479" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="479" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="504" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-2 · Knowledge value judgment</text>
+<line x1="410" y1="519" x2="410" y2="528" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="528" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="553" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-3 · Knowledge format + source-evidence check</text>
+<line x1="410" y1="568" x2="410" y2="577" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="577" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="602" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-4 · Basic + Single question generation</text>
+<line x1="410" y1="617" x2="410" y2="626" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="626" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="651" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-5 · Question value judgment</text>
+<line x1="410" y1="666" x2="410" y2="675" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="675" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="700" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-6 · Question format + leakage check</text>
+<line x1="410" y1="715" x2="410" y2="724" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="74" y="724" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
+<text x="410" y="749" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-7 · Basic-only deduplication</text>
+<text x="410" y="818" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">Single accepted questions enter 6 and 7 immediately; Basic questions wait for 4-7.</text>
+<rect x="800" y="390" width="750" height="450" rx="20" fill="#ffffff" stroke="#e9d7fe" stroke-width="1.4" filter="url(#shadow)"/>
+<rect x="818" y="408" width="6" height="414" rx="3" fill="#7a5af8"/>
+<text x="834" y="430" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#6941c6">Step 5 · Cross-chunk branch (all pairs, per-pair local wait)</text>
+<rect x="824" y="430" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="453" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-1 · Exhaustive title-only pairing across all chunks and books</text>
+<line x1="1175" y1="466" x2="1175" y2="473" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="473" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="496" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-2 · Title-only pair screening (no similarity pre-filter)</text>
+<line x1="1175" y1="509" x2="1175" y2="516" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="516" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="539" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-2 · Wait for BOTH chunks' knowledge tasks (A + B)</text>
+<line x1="1175" y1="552" x2="1175" y2="559" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="559" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="582" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-3 · Cross-chunk relation + variable analysis</text>
+<line x1="1175" y1="595" x2="1175" y2="602" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="602" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="625" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-4 · Cross-chunk knowledge synthesis</text>
+<line x1="1175" y1="638" x2="1175" y2="645" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="645" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="668" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-5 · Cross knowledge value + format checks</text>
+<line x1="1175" y1="681" x2="1175" y2="688" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="688" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="711" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-6 · Cross-chunk question generation</text>
+<line x1="1175" y1="724" x2="1175" y2="731" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="824" y="731" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
+<text x="1175" y="754" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-7 · Value + necessity + format checks</text>
+<text x="1175" y="782" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">No similarity pref-filter. C(N,2) pairs. A pair never waits for unrelated chunks.</text>
+<text x="1175" y="802" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">pairInit waits for all titles; pairRelation waits only for its two knowledge tasks.</text>
+<line x1="410" y1="840" x2="410" y2="872" stroke="#667085" stroke-width="2"/>
+<line x1="1175" y1="840" x2="1175" y2="872" stroke="#667085" stroke-width="2"/>
+<line x1="180" y1="872" x2="1175" y2="872" stroke="#667085" stroke-width="2"/>
+<line x1="180" y1="872" x2="180" y2="910" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="490" y1="872" x2="490" y2="910" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="864" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">accepted Single, kept Basic and accepted Cross questions fan out per question</text>
+<rect x="40" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
+<text x="180" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">6 · Classification</text>
+<text x="180" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">max 2 L1 + max 2 L2; basic question statistics</text>
+<rect x="350" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
+<text x="490" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">7 · Answer generation</text>
+<text x="490" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per question; four-stage q-a pipeline</text>
+<rect x="660" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
+<text x="800" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">8 · Thinking generation</text>
+<text x="800" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per QA; prepare → generate</text>
+<rect x="970" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
+<text x="1110" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">9 · Thinking format check</text>
+<text x="1110" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">qa-r validate; authoritative tag check</text>
+<rect x="1280" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
+<text x="1420" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">10 · Final QA length statistics</text>
+<text x="1420" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">waits for classification (6) + final QA (9)</text>
+<line x1="630" y1="952" x2="660" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="940" y1="952" x2="970" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1250" y1="952" x2="1280" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="1018" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">6 is a parallel branch into 10; 7 → 8 → 9 → 10 is the answer-to-final chain.</text>
+<rect x="50" y="1060" width="1500" height="150" rx="20" fill="#fffaeb" stroke="#fedf89" stroke-width="1.4" filter="url(#shadow)"/>
+<rect x="68" y="1078" width="6" height="114" rx="3" fill="#f79009"/>
+<text x="84" y="1100" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#b54708">Outputs (all generated from canonical artifacts; cross-book QA is stored once in the cross-book space)</text>
+<text x="84" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">overview.md</text>
+<text x="84" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">2 columns: source text ↔ knowledge / questions / answers / thinking</text>
+<text x="450" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">overview-cross-chunks.md</text>
+<text x="450" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">3 columns: chunk A ↔ chunk B ↔ cross knowledge / questions / answers / thinking</text>
+<text x="900" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">statistics/*.json + *.svg</text>
+<text x="900" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per-book statistics, 4 SVG charts, overall statistics</text>
+<text x="1260" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">final-qa.jsonl</text>
+<text x="1260" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">answer + thinking + classification + lengthStats + provenance</text>
+<text x="84" y="1180" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">All overviews preserve source paragraphs and math; missing downstream fields are omitted, not shown as empty placeholder cards.</text>
+<line x1="1420" y1="994" x2="1420" y2="1060" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="50" y="1235" width="1500" height="130" rx="20" fill="#f8f9fc" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="84" y="1265" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#101828">Runtime and reuse</text>
+<text x="84" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Modes: full · stage · task / node · resume · inspect</text>
+<text x="84" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Recovery: file-backed TaskStore, run lock, task attempts, pending/failed/blocked reset, manifest restore</text>
+<text x="84" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Artifact override: chunks · knowledge · questions · answers; only related downstream tasks and records are invalidated</text>
+<text x="800" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Models: auto-discovered registry + per-role assignment + fallbacks; API keys stay in memory only</text>
+<text x="800" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Config: prompts, taxonomy, chunking, knowledge interval, model roles, book/cross-book paths</text>
+<text x="800" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Checks: llm cache keyed by model/prompt/task attempt; validation calls bypass cache so retries are real</text>
+<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">Legacy six-stage path remains available via npm run legacy; the scheduler workflow is the default CLI.</text>
 </svg>
