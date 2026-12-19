@@ -19,11 +19,13 @@ class TaskStore {
     }
     // A process killed mid-task leaves `running`; resume treats those as pending.
     let reset = 0;
-    for (const task of this.tasks.values()) {
-      if (task.status === "running") {
-        task.status = "pending";
-        task.recoveredFromRunning = true;
-        reset++;
+    if (options.recoverRunning !== false) {
+      for (const task of this.tasks.values()) {
+        if (task.status === "running") {
+          task.status = "pending";
+          task.recoveredFromRunning = true;
+          reset++;
+        }
       }
     }
     if (reset) this.save();
@@ -228,9 +230,11 @@ class TaskStore {
     return count;
   }
 
-  nextReady(max = Infinity, predicate = () => true) {
+  nextReady(max = Infinity, predicate = () => true, options = {}) {
     this.resolveBlocked();
     const ready = [];
+    const limits = options.limits || {};
+    const counts = {};
     for (const task of this.tasks.values()) {
       if (task.status !== "pending") continue;
       if (!predicate(task)) continue;
@@ -243,7 +247,12 @@ class TaskStore {
         // all_terminal: run when every dependency has reached any terminal state.
         ok = depStates.every((s) => this.isTerminal(s));
       }
-      if (ok) ready.push(task);
+      if (!ok) continue;
+      const limitKey = options.limitKey ? options.limitKey(task) : task.worker;
+      const limit = Number(limits[limitKey]) || 0;
+      if (limit > 0 && (counts[limitKey] || 0) >= limit) continue;
+      ready.push(task);
+      if (limit > 0) counts[limitKey] = (counts[limitKey] || 0) + 1;
       if (ready.length >= max) break;
     }
     return ready;

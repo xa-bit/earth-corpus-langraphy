@@ -2,6 +2,8 @@
 
 New workflow prompts are stored here as Markdown files. They are loaded by role name (file name without `.md`), and include `{{placeholders}}` that the workflow fills before the LLM call.
 
+Runtime prompt overrides are written to `data/prompts/` (ignored by Git) by the Web Prompt Manager or placed there manually. An explicit `--prompts-dir` is merged on top of both directories.
+
 The following prompts are new for the refactored workflow:
 
 | File | Role |
@@ -18,24 +20,24 @@ The following prompts are new for the refactored workflow:
 | `answer-repair.md` | Step 7-2 repair after a failed answer validation |
 | `classification.md` | Step 6 discipline classification |
 
-The following mature prompts are loaded from the existing projects and can be overridden by a file with the corresponding override key:
+The following mature prompts are loaded from the migrated bundled modules and can be overridden by a file with the corresponding override key:
 
-| Override file | Replaces | Source project prompt |
+| Override file | Replaces | Bundled prompt source |
 |---|---|---|
-| `knowledge-extraction.md` | Step 4-1 knowledge extraction | `md-chunks-factual/server/knowledge.js` (`KNOWLEDGE_ANALYSIS_PROMPT_EN`) |
-| `knowledge-value.md` | Step 4-2 knowledge value | `chunks-q-factual/server/prompts.js` (`INDIVIDUAL_ASSESSMENT_PROMPT_EN`) |
-| `question-basic.md` | Step 4-4 Basic generation | `chunks-q-factual/server/prompts.js` (`INDIVIDUAL_BASIC_GENERATION_PROMPT_EN`) |
-| `question-single.md` | Step 4-4 Single generation | `chunks-q-factual/server/prompts.js` (`INDIVIDUAL_GENERATION_PROMPT_EN`) |
-| `question-cross.md` | Step 5-6 cross question generation | `chunks-q-factual/server/prompts.js` (`CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN`) |
-| `question-value.md` | Step 4-5 / 5-7 question value | `chunks-q-factual/server/prompts.js` (`QCHECK_PROMPT`) |
-| `question-format.md` | Step 4-6 / 5-9 format/independence | `chunks-q-factual/server/prompts.js` (`FORMAT_CHECK_PROMPT`) |
+| `knowledge-extraction.md` | Step 4-1 knowledge extraction | `src/core/chunking/server/knowledge.js` (`KNOWLEDGE_ANALYSIS_PROMPT_EN`) |
+| `knowledge-value.md` | Step 4-2 knowledge value | `src/core/questions/server/prompts.js` (`INDIVIDUAL_ASSESSMENT_PROMPT_EN`) |
+| `question-basic.md` | Step 4-4 Basic generation | `src/core/questions/server/prompts.js` (`INDIVIDUAL_BASIC_GENERATION_PROMPT_EN`) |
+| `question-single.md` | Step 4-4 Single generation | `src/core/questions/server/prompts.js` (`INDIVIDUAL_GENERATION_PROMPT_EN`) |
+| `question-cross.md` | Step 5-6 cross question generation | `src/core/questions/server/prompts.js` (`CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN`) |
+| `question-value.md` | Step 4-5 / 5-7 question value | `src/core/questions/server/prompts.js` (`QCHECK_PROMPT`) |
+| `question-format.md` | Step 4-6 / 5-9 format/independence | `src/core/questions/server/prompts.js` (`FORMAT_CHECK_PROMPT`) |
 
-Override files use the same placeholders as the built-in prompt they replace. If no override file exists, the built-in prompt is used. `--prompts-dir` adds files on top of this directory rather than replacing it, so the new-workflow defaults remain available.
+Override files use the same placeholders as the built-in prompt they replace. If no override file exists, the built-in prompt is used. `--prompts-dir` adds files on top of this directory and `data/prompts/` rather than replacing them, so the bundled defaults remain available.
 
 Not overridable through this directory:
 
-- Basic-question deduplication (the chunk/whole-book prompts inside `chunks-q-factual/server/basic-dedup.js`);
-- the four-stage q-a answer pipeline and `ACHECK_PROMPT` inside `q-a-factual`;
-- the qa-r `thinking_prepare` / `thinking_generate` / `thinking_validate` prompts.
+- Basic-question deduplication (the chunk/whole-book prompts inside `src/core/questions/server/basic-dedup.js`);
+- the four-stage q-a answer pipeline and `ACHECK_PROMPT` inside `src/core/answers/server/`;
+- the qa-r `thinking_prepare` / `thinking_generate` / `thinking_validate` prompts inside `src/core/thinking/`.
 
-Change those in their source projects if needed. The prompt hashes for the answer check and repair prompts are recorded in the manifest as `answer-check` and `answer-repair`.
+The Web Prompt Manager shows those as read-only. The prompt hashes for the answer check and repair prompts are recorded in the manifest as `answer-check` and `answer-repair`.

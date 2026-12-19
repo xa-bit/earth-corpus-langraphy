@@ -6,6 +6,7 @@ const { stepFile } = require("../paths");
 const { validateArtifact } = require("../services/validation");
 const { addQuestionDownstreamTasks } = require("./task-helpers");
 const { TASK_IDS } = require("../engine/task-types");
+const { validationAttempts } = require("../services/retry-policy");
 
 function chunkAndKnowledgeMap(ctx) {
   const chunks = new Map();
@@ -241,7 +242,7 @@ async function crossSynthesis(task, ctx) {
   if (!A || !B) throw new Error(`Pair chunks missing for synthesis: ${pairId}`);
   const knowledgeA = acceptedKnowledgeFor(knowledgeByChunk, chunkAId);
   const knowledgeB = acceptedKnowledgeFor(knowledgeByChunk, chunkBId);
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "cross");
   const accepted = [];
   const acceptedHashes = new Set();
   const allRecords = [];
@@ -331,21 +332,25 @@ async function crossSynthesis(task, ctx) {
         createdAt: new Date().toISOString(),
       };
       let value;
-      try {
-        const rawValue = await ctx.llm.call({
-          role: "crossKnowledgeValueJudge",
-          prompt: ctx.prompts.newPrompt("cross-knowledge-value", { payload: JSON.stringify(record, null, 1) }),
-          meta: { artifact: "cross-knowledge-value", crossKnowledgeId, attempt },
-        });
-        value = ctx.prompts.extractJson(rawValue);
-      } catch (error) {
-        lastFeedback = `Cross knowledge value check failed: ${error.message}`;
-        formatFailures.push(lastFeedback);
-        record.status = "invalid";
-        record.businessStatus = "value-check-error";
-        allRecords.push(record);
-        artifacts.append(space, ctx.runId, "crossKnowledge", record);
-        continue;
+      if (ctx.config.cross?.knowledgeValueCheck === false) {
+        value = { passed: true, reason: "disabled by configuration", issues: [] };
+      } else {
+        try {
+          const rawValue = await ctx.llm.call({
+            role: "crossKnowledgeValueJudge",
+            prompt: ctx.prompts.newPrompt("cross-knowledge-value", { payload: JSON.stringify(record, null, 1) }),
+            meta: { artifact: "cross-knowledge-value", crossKnowledgeId, attempt },
+          });
+          value = ctx.prompts.extractJson(rawValue);
+        } catch (error) {
+          lastFeedback = `Cross knowledge value check failed: ${error.message}`;
+          formatFailures.push(lastFeedback);
+          record.status = "invalid";
+          record.businessStatus = "value-check-error";
+          allRecords.push(record);
+          artifacts.append(space, ctx.runId, "crossKnowledge", record);
+          continue;
+        }
       }
       record.valueCheck = {
         passed: value && value.passed === true,
@@ -360,16 +365,20 @@ async function crossSynthesis(task, ctx) {
         continue;
       }
       let format;
+      const crossKnowledgeLlmChecks =
+        ctx.config.cross?.knowledgeFormatCheck === false
+          ? []
+          : [
+              {
+                role: "crossKnowledgeFormatJudge",
+                prompt: (input, context) =>
+                  context.prompts.newPrompt("cross-knowledge-format", { payload: JSON.stringify(input, null, 1) }),
+              },
+            ];
       try {
         format = await validateArtifact("cross-knowledge-point", record, ctx, {
           attempt,
-          llmChecks: [
-            {
-              role: "crossKnowledgeFormatJudge",
-              prompt: (input, context) =>
-                context.prompts.newPrompt("cross-knowledge-format", { payload: JSON.stringify(input, null, 1) }),
-            },
-          ],
+          llmChecks: crossKnowledgeLlmChecks,
         });
       } catch (error) {
         format = { passed: false, issues: [error.message], retryable: true };
@@ -475,7 +484,7 @@ async function crossQuestion(task, ctx) {
     ...knowledgeA.map((k) => ({ ...knowledgePayload(k), document_id: A.chunk.bookId, chunk_id: chunkAId })),
     ...knowledgeB.map((k) => ({ ...knowledgePayload(k), document_id: B.chunk.bookId, chunk_id: chunkBId })),
   ];
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "cross");
   let feedback = "";
   let finalAccepted = null;
   for (let attempt = 1; attempt <= attemptsMax; attempt++) {
@@ -566,32 +575,36 @@ async function crossQuestion(task, ctx) {
     };
     // 5-7 question value judge
     let value;
-    try {
-      const rawValue = await ctx.llm.call({
-        role: "crossQuestionValueJudge",
-        prompt: ctx.prompts.questionValue({
-          questions: JSON.stringify(
-            [
-              {
-                index: 1,
-                question: record.question,
-                ga: "cross",
-                turn: 1,
-                knowledge_targets: [...record.knowledgeIdsA, ...record.knowledgeIdsB],
-                context_excerpt: contextText.slice(0, 6000),
-              },
-            ],
-            null,
-            1
-          ),
-        }),
-        meta: { artifact: "cross-question-value", questionId, attempt },
-      });
-      const parsedValue = ctx.prompts.extractJson(rawValue);
-      const verdict = Array.isArray(parsedValue) ? parsedValue[0] : null;
-      value = verdict && typeof verdict.keep === "boolean" ? verdict : null;
-    } catch (error) {
-      value = null;
+    if (ctx.config.cross?.questionValueCheck === false) {
+      value = { keep: true, reason: "disabled by configuration" };
+    } else {
+      try {
+        const rawValue = await ctx.llm.call({
+          role: "crossQuestionValueJudge",
+          prompt: ctx.prompts.questionValue({
+            questions: JSON.stringify(
+              [
+                {
+                  index: 1,
+                  question: record.question,
+                  ga: "cross",
+                  turn: 1,
+                  knowledge_targets: [...record.knowledgeIdsA, ...record.knowledgeIdsB],
+                  context_excerpt: contextText.slice(0, 6000),
+                },
+              ],
+              null,
+              1
+            ),
+          }),
+          meta: { artifact: "cross-question-value", questionId, attempt },
+        });
+        const parsedValue = ctx.prompts.extractJson(rawValue);
+        const verdict = Array.isArray(parsedValue) ? parsedValue[0] : null;
+        value = verdict && typeof verdict.keep === "boolean" ? verdict : null;
+      } catch (error) {
+        value = null;
+      }
     }
     if (!value) {
       feedback = "Cross question value check failed; redesign the question.";
@@ -612,37 +625,41 @@ async function crossQuestion(task, ctx) {
     }
     // 5-8 two-chunk necessity
     let necessity;
-    try {
-      const rawNecessity = await ctx.llm.call({
-        role: "crossNecessityJudge",
-        prompt: ctx.prompts.newPrompt("cross-necessity", {
-          payload: JSON.stringify(
-            {
-              question: record.question,
-              chunk_a: {
-                chunk_id: chunkAId,
-                book_id: A.chunk.bookId,
-                title: A.chunk.title,
-                source_paragraphs: record.sourceParagraphsA,
-                knowledge_points: knowledgeA.filter((k) => record.knowledgeIdsA.includes(k.knowledgeId)),
+    if (ctx.config.cross?.necessityCheck === false) {
+      necessity = { necessary: true, reason: "disabled by configuration" };
+    } else {
+      try {
+        const rawNecessity = await ctx.llm.call({
+          role: "crossNecessityJudge",
+          prompt: ctx.prompts.newPrompt("cross-necessity", {
+            payload: JSON.stringify(
+              {
+                question: record.question,
+                chunk_a: {
+                  chunk_id: chunkAId,
+                  book_id: A.chunk.bookId,
+                  title: A.chunk.title,
+                  source_paragraphs: record.sourceParagraphsA,
+                  knowledge_points: knowledgeA.filter((k) => record.knowledgeIdsA.includes(k.knowledgeId)),
+                },
+                chunk_b: {
+                  chunk_id: chunkBId,
+                  book_id: B.chunk.bookId,
+                  title: B.chunk.title,
+                  source_paragraphs: record.sourceParagraphsB,
+                  knowledge_points: knowledgeB.filter((k) => record.knowledgeIdsB.includes(k.knowledgeId)),
+                },
               },
-              chunk_b: {
-                chunk_id: chunkBId,
-                book_id: B.chunk.bookId,
-                title: B.chunk.title,
-                source_paragraphs: record.sourceParagraphsB,
-                knowledge_points: knowledgeB.filter((k) => record.knowledgeIdsB.includes(k.knowledgeId)),
-              },
-            },
-            null,
-            1
-          ),
-        }),
-        meta: { artifact: "cross-necessity", questionId, attempt },
-      });
-      necessity = ctx.prompts.extractJson(rawNecessity);
-    } catch (error) {
-      necessity = null;
+              null,
+              1
+            ),
+          }),
+          meta: { artifact: "cross-necessity", questionId, attempt },
+        });
+        necessity = ctx.prompts.extractJson(rawNecessity);
+      } catch (error) {
+        necessity = null;
+      }
     }
     if (!necessity || typeof necessity.necessary !== "boolean") {
       feedback = "Two-chunk necessity check returned invalid output; redesign the question.";
@@ -668,34 +685,38 @@ async function crossQuestion(task, ctx) {
     }
     // 5-9 format check
     let format;
+    const crossQuestionLlmChecks = [];
+    if (ctx.config.cross?.questionFormatCheck !== false) {
+      crossQuestionLlmChecks.push({
+        name: "question-format",
+        role: "crossQuestionFormatJudge",
+        parse: (raw) => ctx.prompts.extractJson(raw),
+        prompt: (input, context) =>
+          context.prompts.questionFormat({
+            questions: JSON.stringify([{ index: 1, question: input.question, turn: 1 }], null, 1),
+          }),
+        normalize: (parsed) => {
+          const item = Array.isArray(parsed) ? parsed[0] : parsed;
+          if (!item || typeof item.keep !== "boolean") return { passed: false, issues: ["format validator returned invalid output"], retryable: true };
+          return { passed: item.keep === true, issues: item.keep ? [] : [String(item.reason || "question independence/format check failed")], retryable: true };
+        },
+      });
+    }
+    if (ctx.config.cross?.questionLeakageCheck !== false) {
+      crossQuestionLlmChecks.push({
+        name: "question-leakage",
+        role: "crossQuestionFormatJudge",
+        parse: (raw) => ctx.prompts.extractJson(raw),
+        prompt: (input, context) =>
+          context.prompts.newPrompt("question-leakage", {
+            payload: JSON.stringify({ question: input.question, source: contextText }, null, 1),
+          }),
+      });
+    }
     try {
       format = await validateArtifact("cross-question", record, ctx, {
         attempt,
-        llmChecks: [
-          {
-            name: "question-format",
-            role: "crossQuestionFormatJudge",
-            parse: (raw) => ctx.prompts.extractJson(raw),
-            prompt: (input, context) =>
-              context.prompts.questionFormat({
-                questions: JSON.stringify([{ index: 1, question: input.question, turn: 1 }], null, 1),
-              }),
-            normalize: (parsed) => {
-              const item = Array.isArray(parsed) ? parsed[0] : parsed;
-              if (!item || typeof item.keep !== "boolean") return { passed: false, issues: ["format validator returned invalid output"], retryable: true };
-              return { passed: item.keep === true, issues: item.keep ? [] : [String(item.reason || "question independence/format check failed")], retryable: true };
-            },
-          },
-          {
-            name: "question-leakage",
-            role: "crossQuestionFormatJudge",
-            parse: (raw) => ctx.prompts.extractJson(raw),
-            prompt: (input, context) =>
-              context.prompts.newPrompt("question-leakage", {
-                payload: JSON.stringify({ question: input.question, source: contextText }, null, 1),
-              }),
-          },
-        ],
+        llmChecks: crossQuestionLlmChecks,
       });
     } catch (error) {
       format = { passed: false, issues: [error.message], retryable: true };

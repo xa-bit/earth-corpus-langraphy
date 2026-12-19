@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const path = require("path");
 const fs = require("fs");
 const ROOT = path.resolve(__dirname, "..", "..");
-const WORKSPACE = path.resolve(ROOT, "..");
 
 const { buildWindows } = require("../../src/workflow/stages/knowledge");
 const { titleFromChunk, loc } = require("../../src/workflow/stages/prep");
@@ -64,8 +63,8 @@ test("heading-only blocks are attached to the following paragraph", () => {
 });
 
 test("classification validator enforces two-label caps and taxonomy membership", () => {
-  const taxonomy = JSON.parse(fs.readFileSync(path.join(WORKSPACE, "qa-stats", "presets", "taxonomy-mainstream.json"), "utf8"));
-  const contentTypes = JSON.parse(fs.readFileSync(path.join(WORKSPACE, "qa-stats", "presets", "content-types.json"), "utf8"));
+  const taxonomy = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "taxonomy", "taxonomy-mainstream.json"), "utf8"));
+  const contentTypes = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "taxonomy", "content-types.json"), "utf8"));
   const ctx = {
     taxonomy,
     contentTypes,

@@ -1,0 +1,786 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { json, error, parseQuery } = require("./http");
+const { publicConfig, updatePublicSettings, listTaxonomyFiles, validatePathFields } = require("./config-view");
+const {
+  getModels,
+  getRawModel,
+  getAssignments,
+  getDefaultModel,
+  saveModel,
+  deleteModel,
+  setDefaultModel,
+  setModelStatus,
+  updateAssignments,
+  writeLocalPrompt,
+  deleteLocalPrompt,
+  loadLocalSettings,
+  getDataDir,
+} = require("../../workflow/services/config-store");
+const { listPrompts, getPrompt } = require("../../workflow/services/prompt-registry");
+const { getWorkflowGraph, getWorkflowNode } = require("../../workflow/engine/workflow-graph");
+const { TASK_TYPES } = require("../../workflow/engine/task-types");
+const { expandInputSpec } = require("../../workflow/config");
+const {
+  artifactSummary,
+  getArtifactRows,
+  getStatistics,
+  getChartFile,
+  getOverview,
+  loadManifest,
+} = require("./artifacts");
+const { renderOverviewHtml } = require("./markdown");
+const { attachRunEvents } = require("./sse");
+const { testModel } = require("../../core/answers/server/llm.js");
+const { validateTaxonomy, validateContentTypes } = require("../../core/classification/server/taxonomy.js");
+const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
+
+const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
+const pkg = require("../../../package.json");
+
+function redactText(text) {
+  return String(text || "")
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, "sk-***")
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi, "$1***")
+    .replace(/((?:api[_-]?key|token|secret)\s*[=:]\s*)[^\s,;]+/gi, "$1***");
+}
+
+function outputRootFromRequest(query, body, settings) {
+  const local = settings || loadLocalSettings();
+  return String((body && body.outputRoot) || query.outputRoot || local.outputRoot || "");
+}
+
+function requireOutputRoot(query, body, settings) {
+  const outputRoot = outputRootFromRequest(query, body, settings);
+  if (!outputRoot) throw new Error("outputRoot is not configured.");
+  return path.resolve(outputRoot);
+}
+
+function statSafe(file) {
+  try {
+    return fs.statSync(file);
+  } catch {
+    return null;
+  }
+}
+
+function scanInputs(paths, outputRoot, security) {
+  const inputs = Array.isArray(paths) ? paths : paths ? [paths] : [];
+  if (!inputs.length) throw new Error("At least one input path is required.");
+  for (const input of inputs) security.assertAllowed(input, "input path");
+  const output = path.resolve(String(outputRoot || ""));
+  if (!outputRoot) throw new Error("outputRoot is required.");
+  security.assertAllowed(output, "outputRoot");
+  const files = expandInputSpec(inputs);
+  const seen = new Map();
+  const books = [];
+  const duplicates = [];
+  for (const file of files) {
+    const stem = path.basename(file).replace(/\.md$/i, "");
+    if (seen.has(stem)) {
+      duplicates.push({ bookId: stem, first: seen.get(stem), second: file });
+      continue;
+    }
+    seen.set(stem, file);
+    const bookDir = path.join(output, stem);
+    const stat = statSafe(file);
+    books.push({
+      bookId: stem,
+      inputPath: file,
+      fileName: path.basename(file),
+      size: stat ? stat.size : null,
+      outputDir: path.join(bookDir, "langgraphy output"),
+      bookDir,
+      bookDirExists: fs.existsSync(bookDir),
+    });
+  }
+  return {
+    files: books,
+    books,
+    duplicates,
+    outputRoot: output,
+    missingBookDirs: books.filter((b) => !b.bookDirExists).map((b) => b.bookDir),
+  };
+}
+
+function registerApi(router, { service, security, settings }) {
+  function asyncRoute(fn) {
+    return async (ctx) => {
+      try {
+        await fn(ctx);
+      } catch (err) {
+        if (!ctx.res.headersSent) error(ctx.res, err.statusCode || 400, redactText(err.message));
+        else ctx.res.end();
+      }
+    };
+  }
+
+  function assertRequestPaths(body) {
+    validatePathFields(loadLocalSettings(), security);
+    if (body && (body.input !== undefined || body.outputRoot !== undefined || body.taxonomy || body.promptsDir)) {
+      validatePathFields(body, security);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // System
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/system/status",
+    asyncRoute(async ({ res }) => {
+      const local = loadLocalSettings();
+      json(res, 200, {
+        ok: true,
+        version: pkg.version,
+        node: process.version,
+        web: { host: settings.host, port: settings.port, authRequired: !!settings.token },
+        allowedRoots: security.allowedRoots,
+        dataDir: getDataDir(),
+        activeRuns: service.getActiveRuns(),
+        outputRoot: local.outputRoot || null,
+      });
+    })
+  );
+  router.get(
+    "/api/system/version",
+    asyncRoute(async ({ res }) => {
+      let langgraph = null;
+      try {
+        langgraph = require("@langchain/langgraph/package.json").version;
+      } catch {
+        /* optional */
+      }
+      json(res, 200, { name: pkg.name, version: pkg.version, node: process.version, langgraph });
+    })
+  );
+  router.get(
+    "/api/system/config",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, publicConfig(security));
+    })
+  );
+  router.get(
+    "/api/system/environment",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, {
+        repoRoot: PIPELINE_ROOT,
+        cwd: process.cwd(),
+        node: process.version,
+        platform: process.platform,
+        allowedRoots: security.allowedRoots,
+        dataDir: getDataDir(),
+        taxonomyFiles: listTaxonomyFiles(),
+        modelCount: getModels().length,
+        outputRoot: loadLocalSettings().outputRoot || null,
+      });
+    })
+  );
+  router.get(
+    "/api/system/logs",
+    asyncRoute(async ({ res, query }) => {
+      const file = path.join(getDataDir(), "logs", "web.log");
+      if (!fs.existsSync(file)) {
+        json(res, 200, { lines: [] });
+        return;
+      }
+      const lines = fs
+        .readFileSync(file, "utf8")
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .slice(-Math.max(1, Math.min(2000, Number(query.tail) || 200)))
+        .map(redactText);
+      json(res, 200, { lines });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Inputs and configuration
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/inputs",
+    asyncRoute(async ({ res, query }) => {
+      const local = loadLocalSettings();
+      const paths = Array.isArray(local.input) ? local.input : local.input ? [local.input] : [];
+      let scan = null;
+      let scanError = null;
+      if (paths.length && local.outputRoot) {
+        try {
+          scan = scanInputs(paths, query.outputRoot || local.outputRoot, security);
+        } catch (err) {
+          scanError = err.message;
+        }
+      }
+      json(res, 200, { input: paths, outputRoot: local.outputRoot || null, scan, scanError });
+    })
+  );
+  router.post(
+    "/api/inputs/scan",
+    asyncRoute(async ({ res, body }) => {
+      const local = loadLocalSettings();
+      const paths = body.paths || body.input || local.input;
+      const outputRoot = body.outputRoot || local.outputRoot;
+      json(res, 200, scanInputs(paths, outputRoot, security));
+    })
+  );
+  router.post(
+    "/api/inputs/validate",
+    asyncRoute(async ({ res, body }) => {
+      const local = loadLocalSettings();
+      const paths = body.paths || body.input || local.input;
+      const outputRoot = body.outputRoot || local.outputRoot;
+      const scan = scanInputs(paths, outputRoot, security);
+      const validation = await service.validateConfig({
+        userConfig: { input: paths, outputRoot, ...(body.settings || {}) },
+      });
+      json(res, 200, { scan, validation: { ok: validation.ok, errors: validation.errors, warnings: validation.warnings } });
+    })
+  );
+  router.get(
+    "/api/config",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, publicConfig(security));
+    })
+  );
+  router.get(
+    "/api/config/defaults",
+    asyncRoute(async ({ res }) => {
+      const file = path.join(PIPELINE_ROOT, "config", "workflow-defaults.json");
+      json(res, 200, JSON.parse(fs.readFileSync(file, "utf8")));
+    })
+  );
+  router.put(
+    "/api/config",
+    asyncRoute(async ({ res, body }) => {
+      json(res, 200, updatePublicSettings(body, security));
+    })
+  );
+  router.post(
+    "/api/config/validate",
+    asyncRoute(async ({ res, body }) => {
+      assertRequestPaths(body);
+      const validation = await service.validateConfig({ userConfig: body });
+      json(res, 200, {
+        ok: validation.ok,
+        errors: validation.errors,
+        warnings: validation.warnings,
+        runId: validation.runId,
+        outputRoot: validation.outputRoot,
+        books: validation.books,
+        modelAssignments: validation.modelAssignments,
+        models: validation.models,
+        taxonomy: validation.taxonomy,
+      });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Models and assignments
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/models",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, { models: getModels(), defaultModel: getDefaultModel(), assignments: getAssignments() });
+    })
+  );
+  router.post(
+    "/api/models",
+    asyncRoute(async ({ res, body }) => {
+      json(res, 201, saveModel(body));
+    })
+  );
+  router.put(
+    "/api/models/:id",
+    asyncRoute(async ({ res, params, body }) => {
+      json(res, 200, saveModel({ ...body, key: params.id }));
+    })
+  );
+  router.delete(
+    "/api/models/:id",
+    asyncRoute(async ({ res, params }) => {
+      deleteModel(params.id);
+      json(res, 200, { ok: true });
+    })
+  );
+  router.post(
+    "/api/models/:id/default",
+    asyncRoute(async ({ res, params }) => {
+      json(res, 200, { ok: true, defaultModel: setDefaultModel(params.id) });
+    })
+  );
+  router.post(
+    "/api/models/:id/test",
+    asyncRoute(async ({ res, params }) => {
+      const model = getRawModel(params.id);
+      if (!model) throw new Error(`Model not found: ${params.id}`);
+      const cfg = {
+        endpoint: model.endpoint,
+        apiKey: model.apiKey,
+        modelId: model.modelId || model.modelName,
+        modelName: model.modelName || model.modelId,
+        temperature: model.temperature,
+        maxTokens: model.maxOutputTokens || model.maxTokens,
+        reasoningId: model.reasoningId || "",
+      };
+      const result = await testModel(cfg);
+      const status = setModelStatus(params.id, {
+        status: result.ok ? "available" : "failed",
+        detail: result.detail,
+      });
+      json(res, 200, { ok: result.ok, status: status.status, detail: redactText(result.detail), lastTestedAt: status.lastTestedAt });
+    })
+  );
+  router.get(
+    "/api/model-assignments",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, { roles: REQUIRED_ROLES, assignments: getAssignments(), models: getModels() });
+    })
+  );
+  router.put(
+    "/api/model-assignments",
+    asyncRoute(async ({ res, body }) => {
+      const assignments = body.assignments || body;
+      const known = new Set(Object.keys(TASK_TYPES));
+      const models = new Set(Object.keys(getRawModelMap()));
+      for (const [role, value] of Object.entries(assignments)) {
+        if (!REQUIRED_ROLES.includes(role)) throw new Error(`Unknown role: ${role}`);
+        if (value !== "auto" && !models.has(value)) throw new Error(`Unknown model for ${role}: ${value}`);
+      }
+      json(res, 200, { ok: true, assignments: updateAssignments(assignments, { replace: true }) });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Prompts
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/prompts",
+    asyncRoute(async ({ res }) => {
+      const out = listPrompts();
+      json(res, 200, {
+        prompts: out.all.map((p) => ({
+          id: p.id,
+          name: p.name,
+          step: p.step,
+          role: p.role,
+          editable: p.editable,
+          version: p.version,
+          defaultVersion: p.defaultVersion,
+          isOverridden: p.isOverridden,
+          modifiedAt: p.modifiedAt,
+        })),
+      });
+    })
+  );
+  router.get(
+    "/api/prompts/:id",
+    asyncRoute(async ({ res, params }) => {
+      const prompt = getPrompt(params.id);
+      if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
+      json(res, 200, prompt);
+    })
+  );
+  router.put(
+    "/api/prompts/:id",
+    asyncRoute(async ({ res, params, body }) => {
+      const prompt = getPrompt(params.id);
+      if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
+      if (!prompt.editable) throw new Error(`Prompt ${params.id} is read-only.`);
+      if (typeof body.content !== "string") throw new Error("content must be a string.");
+      writeLocalPrompt(params.id, body.content);
+      json(res, 200, getPrompt(params.id));
+    })
+  );
+  router.post(
+    "/api/prompts/:id/reset",
+    asyncRoute(async ({ res, params }) => {
+      const prompt = getPrompt(params.id);
+      if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
+      if (!prompt.editable) throw new Error(`Prompt ${params.id} is read-only.`);
+      deleteLocalPrompt(params.id);
+      json(res, 200, getPrompt(params.id));
+    })
+  );
+  router.get(
+    "/api/prompts/:id/export",
+    asyncRoute(async ({ res, params }) => {
+      const prompt = getPrompt(params.id);
+      if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
+      res.writeHead(200, {
+        "content-type": "text/markdown; charset=utf-8",
+        "content-disposition": `attachment; filename="${params.id}.md"`,
+      });
+      res.end(prompt.currentText);
+    })
+  );
+  router.post(
+    "/api/prompts/import",
+    asyncRoute(async ({ res, body }) => {
+      if (!body.id || typeof body.content !== "string") throw new Error("id and content are required.");
+      const prompt = getPrompt(body.id);
+      if (!prompt) throw new Error(`Prompt not found: ${body.id}`);
+      if (!prompt.editable) throw new Error(`Prompt ${body.id} is read-only.`);
+      writeLocalPrompt(body.id, body.content);
+      json(res, 200, getPrompt(body.id));
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Taxonomy and validation
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/taxonomies",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, { files: listTaxonomyFiles(), settings: loadLocalSettings().taxonomy || null });
+    })
+  );
+  router.get(
+    "/api/taxonomies/:file",
+    asyncRoute(async ({ res, params }) => {
+      if (!/^[A-Za-z0-9._-]+\.json$/i.test(params.file)) throw new Error("Invalid taxonomy file.");
+      const file = path.join(PIPELINE_ROOT, "data", "taxonomy", params.file);
+      if (!fs.existsSync(file)) throw new Error("Taxonomy file not found.");
+      json(res, 200, JSON.parse(fs.readFileSync(file, "utf8")));
+    })
+  );
+  router.post(
+    "/api/taxonomies",
+    asyncRoute(async ({ res, body }) => {
+      if (!body.file || !/^[A-Za-z0-9._-]+\.json$/i.test(body.file)) throw new Error("A valid .json file name is required.");
+      if (!body.content || typeof body.content !== "object") throw new Error("content must be a JSON object.");
+      const file = body.file;
+      if (Array.isArray(body.content.tree)) {
+        const v = validateTaxonomy(body.content);
+        if (!v.ok) throw new Error(`Invalid taxonomy: ${v.errors.join("; ")}`);
+      } else if (Array.isArray(body.content.types)) {
+        const v = validateContentTypes(body.content);
+        if (!v.ok) throw new Error(`Invalid content types: ${v.errors.join("; ")}`);
+      }
+      const target = path.join(PIPELINE_ROOT, "data", "taxonomy", file);
+      fs.writeFileSync(target, JSON.stringify(body.content, null, 2) + "\n", "utf8");
+      json(res, 200, { ok: true, file, files: listTaxonomyFiles() });
+    })
+  );
+  router.post(
+    "/api/workflow/validate",
+    asyncRoute(async ({ res, body }) => {
+      assertRequestPaths(body);
+      const validation = await service.validateConfig({ userConfig: body });
+      json(res, 200, {
+        ok: validation.ok,
+        errors: validation.errors,
+        warnings: validation.warnings,
+        runId: validation.runId,
+        outputRoot: validation.outputRoot,
+        books: validation.books,
+        modelAssignments: validation.modelAssignments,
+        models: validation.models,
+        taxonomy: validation.taxonomy,
+      });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Workflow graph and preview
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/workflow/graph",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, service.getWorkflowGraph());
+    })
+  );
+  router.get(
+    "/api/workflow/nodes",
+    asyncRoute(async ({ res }) => {
+      json(res, 200, { nodes: service.getWorkflowGraph().nodes });
+    })
+  );
+  router.get(
+    "/api/workflow/nodes/:id",
+    asyncRoute(async ({ res, params }) => {
+      const nodes = service.getWorkflowGraph().nodes;
+      const needle = String(params.id || "");
+      const node =
+        nodes.find((n) => n.id === needle) ||
+        nodes.find((n) => (n.modelRoles || []).some((r) => r.role === needle)) ||
+        nodes.find((n) => (n.promptIds || []).includes(needle)) ||
+        nodes.find((n) => String(n.label || "").toLowerCase() === needle.toLowerCase());
+      if (!node) throw new Error(`Unknown node: ${params.id}`);
+      json(res, 200, node);
+    })
+  );
+  const previewHandler = asyncRoute(async ({ res, body }) => {
+    assertRequestPaths(body);
+    const result = await service.previewRun({ userConfig: body || {} });
+    json(res, 200, result);
+  });
+  router.get("/api/workflow/preview", asyncRoute(async ({ res }) => {
+    assertRequestPaths({});
+    const result = await service.previewRun({ userConfig: {} });
+    json(res, 200, result);
+  }));
+  router.post("/api/workflow/preview", previewHandler);
+
+  // ---------------------------------------------------------------------------
+  // Runs
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/runs",
+    asyncRoute(async ({ res, query, security: _security }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, { runs: service.listRuns({ outputRoot }), outputRoot });
+    })
+  );
+  router.post(
+    "/api/runs",
+    asyncRoute(async ({ res, body }) => {
+      const userConfig = body.userConfig || body.config || body.settings || body;
+      const pathsToCheck = [];
+      if (userConfig.input) pathsToCheck.push(...(Array.isArray(userConfig.input) ? userConfig.input : [userConfig.input]));
+      if (userConfig.outputRoot) pathsToCheck.push(userConfig.outputRoot);
+      if (pathsToCheck.length) security.assertAllowedAll(pathsToCheck, "run path");
+      assertRequestPaths(userConfig);
+      const mode = body.mode || userConfig.mode || "full";
+      const result = await service.startRun({
+        cliOptions: {
+          mode,
+          runId: body.runId || userConfig.runId,
+          outputRoot: body.outputRoot || userConfig.outputRoot,
+          input: body.input || userConfig.input,
+        },
+        userConfig,
+        wait: false,
+        quiet: true,
+      });
+      json(res, 202, { ok: true, ...result });
+    })
+  );
+  router.get(
+    "/api/runs/:runId",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const status = service.getRunStatus({ runId: params.runId, outputRoot });
+      const manifest = loadManifest(outputRoot, params.runId);
+      json(res, 200, {
+        ...status,
+        manifest: {
+          runId: manifest.runId,
+          books: manifest.books,
+          crossBook: manifest.crossBook,
+          modelAssignments: manifest.modelAssignments,
+          promptVersions: manifest.promptVersions,
+          taxonomy: manifest.taxonomy,
+        },
+      });
+    })
+  );
+  for (const action of ["pause", "stop"]) {
+    router.post(
+      `/api/runs/:runId/${action}`,
+      asyncRoute(async ({ res, params, query }) => {
+        const outputRoot = requireOutputRoot(query, null, null);
+        security.assertAllowed(outputRoot, "outputRoot");
+        const result = action === "pause"
+          ? await service.pauseRun({ runId: params.runId, outputRoot })
+          : await service.stopRun({ runId: params.runId, outputRoot });
+        json(res, 202, result);
+      })
+    );
+  }
+  router.post(
+    "/api/runs/:runId/resume",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 202, await service.resumeRun({ runId: params.runId, outputRoot, wait: false }));
+    })
+  );
+  router.post(
+    "/api/runs/:runId/retry",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 202, await service.retryTasks({ runId: params.runId, outputRoot, wait: false }));
+    })
+  );
+  router.post(
+    "/api/runs/:runId/tasks/run",
+    asyncRoute(async ({ res, params, query, body }) => {
+      const outputRoot = requireOutputRoot(query, body, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      if (!body.node && !(body.taskIds && body.taskIds.length)) throw new Error("node or taskIds is required.");
+      json(res, 202, await service.runSelectedTasks({
+        runId: params.runId,
+        outputRoot,
+        node: body.node,
+        taskIds: body.taskIds || [],
+        wait: false,
+      }));
+    })
+  );
+  router.get(
+    "/api/runs/:runId/tasks",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, service.getTaskDetails({
+        runId: params.runId,
+        outputRoot,
+        status: query.status,
+        type: query.type,
+        bookId: query.bookId,
+        step: query.step,
+      }));
+    })
+  );
+  router.get(
+    "/api/runs/:runId/logs",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const logs = service.getRunLogs({ runId: params.runId, outputRoot, tail: query.tail });
+      json(res, 200, {
+        files: logs.files,
+        lines: logs.lines.map((l) => ({ ...l, line: redactText(l.line) })),
+      });
+    })
+  );
+  router.get(
+    "/api/runs/:runId/events",
+    asyncRoute(async ({ req, res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const paths = service.paths(outputRoot, params.runId);
+      attachRunEvents(req, res, { eventsFile: paths.eventsFile, runStateFile: paths.runStateFile });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Artifacts, overview and statistics
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/runs/:runId/artifacts",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const summary = artifactSummary(manifest, params.runId, security);
+      json(res, 200, summary);
+    })
+  );
+  router.get(
+    "/api/runs/:runId/artifacts/:artifactId",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const rows = getArtifactRows(manifest, params.runId, params.artifactId, query, security);
+      json(res, 200, rows);
+    })
+  );
+  router.get(
+    "/api/runs/:runId/books/:bookId/overview",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const overview = getOverview(manifest, params.runId, params.bookId, false, security);
+      json(res, 200, { ...overview, html: renderOverviewHtml(overview.markdown) });
+    })
+  );
+  router.get(
+    "/api/runs/:runId/books/:bookId/overview-cross",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const overview = getOverview(manifest, params.runId, params.bookId, true, security);
+      json(res, 200, { ...overview, html: renderOverviewHtml(overview.markdown) });
+    })
+  );
+  router.get(
+    "/api/runs/:runId/statistics",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const stats = getStatistics(manifest, params.runId, security);
+      json(res, 200, {
+        ...stats,
+        charts: {
+          books: Object.fromEntries(
+            (manifest.books || []).map((b) => [
+              b.bookId,
+              ["question-classification.svg", "question-length.svg", "answer-length.svg", "thinking-length.svg"].map(
+                (name) => `/api/runs/${params.runId}/books/${encodeURIComponent(b.bookId)}/charts/${name}?outputRoot=${encodeURIComponent(outputRoot)}`
+              ),
+            ])
+          ),
+        },
+      });
+    })
+  );
+  router.get(
+    "/api/runs/:runId/books/:bookId/charts/:name",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const manifest = loadManifest(outputRoot, params.runId);
+      const file = getChartFile(manifest, params.runId, params.bookId, params.name, security);
+      res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "no-cache" });
+      fs.createReadStream(file).pipe(res);
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Dashboard summary
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/dashboard",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const runs = service.listRuns({ outputRoot });
+      const latest = runs.find((r) => r.status === "completed") || runs[0] || null;
+      let summary = null;
+      let failedTasks = [];
+      let latestBooks = null;
+      if (latest) {
+        const manifest = loadManifest(outputRoot, latest.runId);
+        latestBooks = (manifest.books || []).length;
+        const stats = getStatistics(manifest, latest.runId, security);
+        summary = stats.overall || Object.values(stats.books)[0] || null;
+        const state = latest.state || (latest.runId ? service.getRunStatus({ runId: latest.runId, outputRoot }).state : null);
+        failedTasks = (state && Array.isArray(state.errors) ? state.errors : []).slice(0, 20);
+      }
+      json(res, 200, {
+        outputRoot,
+        activeRuns: service.getActiveRuns(),
+        recentRuns: runs.slice(0, 12),
+        latestCompletedRun: latest,
+        summary,
+        failedTasks,
+        totals: summary
+          ? {
+              books: latestBooks,
+              chunks: summary.dataGeneration?.chunks ?? null,
+              knowledge: summary.dataGeneration?.knowledgePoints ?? null,
+              questions: summary.dataGeneration?.questionsAccepted ?? null,
+              answers: summary.dataGeneration?.answers ?? null,
+              thinking: summary.dataGeneration?.thinking ?? null,
+              finalQA: summary.dataGeneration?.finalQA ?? null,
+            }
+          : null,
+      });
+    })
+  );
+}
+
+function getRawModelMap() {
+  return Object.fromEntries(getModels().map((m) => [m.key, m]));
+}
+
+module.exports = { registerApi, redactText };

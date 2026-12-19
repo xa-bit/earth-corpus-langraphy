@@ -1,0 +1,1776 @@
+/* Earth Corpus LangGraphy — Web Control Center (plain JS, no build step). */
+(() => {
+  "use strict";
+
+  const state = {
+    config: null,
+    token: localStorage.getItem("eclWebToken") || "",
+    route: "/dashboard",
+    runs: [],
+    graph: null,
+    graphRunId: null,
+    graphSelected: "knowledgeChunk",
+    graphTasks: [],
+    promptId: null,
+    promptDetail: null,
+    editingModel: null,
+    inputScan: null,
+    inputValidation: null,
+    runMonitor: null,
+    eventSource: null,
+    artifactRunId: null,
+    artifactType: "knowledge",
+    artifactRows: [],
+    artifactRuns: [],
+    artifactQuery: "",
+    statsRunId: null,
+    statsBookId: null,
+    stats: null,
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = (v) =>
+    String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = (v) => {
+    if (!v) return "—";
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString();
+  };
+  const fmtNum = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString());
+  const statusClass = (status) => {
+    const s = String(status || "").toLowerCase();
+    if (["completed", "succeeded", "available", "ok"].includes(s)) return "green";
+    if (["failed", "blocked", "error", "unavailable"].includes(s)) return "red";
+    if (["running", "active"].includes(s)) return "blue";
+    if (["paused", "partial", "pending", "retrying"].includes(s)) return "amber";
+    if (["stopped"].includes(s)) return "gray";
+    return "gray";
+  };
+  const badge = (status) => `<span class="badge ${statusClass(status)}">${esc(status || "unknown")}</span>`;
+  const qs = (params) =>
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== null && v !== "")
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+      .join("&");
+
+  function toast(message, kind = "") {
+    let stack = $(".toast-stack");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.className = "toast-stack";
+      document.body.appendChild(stack);
+    }
+    const el = document.createElement("div");
+    el.className = `toast ${kind}`;
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  async function api(path, opts = {}, retried = false) {
+    const headers = { ...(opts.headers || {}) };
+    if (state.token) headers["X-Web-Token"] = state.token;
+    if (opts.body !== undefined && !headers["content-type"]) headers["content-type"] = "application/json";
+    const res = await fetch(path, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+    if (res.status === 401 && !retried) {
+      const token = window.prompt("This Web Control Center requires a token. Enter ECL_WEB_TOKEN:");
+      if (token) {
+        state.token = token.trim();
+        localStorage.setItem("eclWebToken", state.token);
+        return api(path, opts, true);
+      }
+    }
+    const contentType = res.headers.get("content-type") || "";
+    const payload = contentType.includes("application/json") ? await res.json() : await res.text();
+    if (!res.ok) {
+      const message = payload && typeof payload === "object" ? payload.error || payload.message : String(payload);
+      throw new Error(message || `HTTP ${res.status}`);
+    }
+    return payload;
+  }
+
+  function downloadText(filename, text, mime = "text/plain") {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function loadConfig() {
+    state.config = await api("/api/config");
+  }
+
+  async function saveConfigPatch(patch, message = "Configuration saved.") {
+    state.config = await api("/api/config", { method: "PUT", body: patch });
+    toast(message, "ok");
+    updateTopbar();
+  }
+
+  function getOutputRoot() {
+    return (state.config && state.config.settings && state.config.settings.outputRoot) || "";
+  }
+
+  function settings() {
+    return (state.config && state.config.settings) || {};
+  }
+
+  function updateTopbar() {
+    const meta = $("#topbarMeta");
+    if (!meta) return;
+    const root = getOutputRoot();
+    meta.innerHTML = `<span>${esc(state.config ? state.config.pipelineRoot : "")}</span><span>Output: <span class="mono">${esc(root || "not set")}</span></span>`;
+  }
+
+  const NAV = [
+    {
+      label: "Main",
+      items: [{ href: "#/dashboard", label: "Dashboard" }],
+    },
+    {
+      label: "Workflow",
+      items: [
+        { href: "#/workflow/preview", label: "Run Plan Preview" },
+        { href: "#/workflow/graph", label: "Workflow Graph" },
+      ],
+    },
+    {
+      label: "Configuration",
+      items: [
+        { href: "#/config/input", label: "Input & Books" },
+        { href: "#/config/chunk", label: "Chunk Settings" },
+        { href: "#/config/knowledge", label: "Knowledge Settings" },
+        { href: "#/config/question", label: "Question Settings" },
+        { href: "#/config/cross", label: "Cross-chunk Settings" },
+        { href: "#/config/models", label: "LLM Models" },
+        { href: "#/config/assignments", label: "Model Assignments" },
+        { href: "#/config/prompts", label: "Prompts" },
+        { href: "#/config/taxonomy", label: "Taxonomy" },
+      ],
+    },
+    {
+      label: "Runs",
+      items: [
+        { href: "#/runs/active", label: "Active Runs" },
+        { href: "#/runs/history", label: "Run History" },
+      ],
+    },
+    {
+      label: "Artifacts",
+      items: [
+        { href: "#/artifacts/chunks", label: "Chunks" },
+        { href: "#/artifacts/knowledge", label: "Knowledge Points" },
+        { href: "#/artifacts/questions", label: "Questions" },
+        { href: "#/artifacts/answers", label: "Answers" },
+        { href: "#/artifacts/thinking", label: "Thinking" },
+        { href: "#/artifacts/overview", label: "Overview" },
+      ],
+    },
+    {
+      label: "Analytics",
+      items: [{ href: "#/statistics", label: "Statistics" }],
+    },
+    {
+      label: "System",
+      items: [
+        { href: "#/system/environment", label: "Environment" },
+        { href: "#/system/logs", label: "Logs" },
+        { href: "#/system/about", label: "About" },
+      ],
+    },
+  ];
+
+  function renderShell() {
+    const nav = NAV.map(
+      (group) => `
+      <div class="nav-group">
+        <div class="nav-label">${esc(group.label)}</div>
+        <div class="nav">
+          ${group.items.map((item) => `<a href="${item.href}" data-href="${item.href.slice(1)}"><span class="dot"></span>${esc(item.label)}</a>`).join("")}
+        </div>
+      </div>`
+    ).join("");
+    $("#app").innerHTML = `
+      <div class="shell">
+        <aside class="sidebar">
+          <div class="brand">
+            <div class="brand-kicker">Earth Corpus LangGraphy</div>
+            <div class="brand-title">Workflow Control Center</div>
+            <div class="brand-sub">Standalone scientific corpus pipeline</div>
+          </div>
+          ${nav}
+          <div class="sidebar-footer">
+            <div><strong>${esc(state.config ? state.config.defaultModel || "no default model" : "loading")}</strong></div>
+            <div>Standalone runtime · CLI + Web</div>
+          </div>
+        </aside>
+        <div class="main-wrap">
+          <header class="topbar">
+            <div class="topbar-title" id="topbarTitle">Dashboard</div>
+            <div class="topbar-meta" id="topbarMeta"></div>
+          </header>
+          <main class="content" id="content"><div class="empty">Loading…</div></main>
+        </div>
+      </div>`;
+    window.addEventListener("hashchange", renderRoute);
+  }
+
+  function markActiveNav(route) {
+    $$(".nav a").forEach((a) => {
+      const target = a.dataset.href;
+      const active =
+        route === target ||
+        (target === "/config/input" && route === "/dashboard" && false) ||
+        (route.startsWith("/runs/") && target === "/runs/history") ||
+        (route.startsWith("/artifacts/overview") && target === "/artifacts/overview");
+      a.classList.toggle("active", active);
+    });
+  }
+
+  function setTitle(title) {
+    const el = $("#topbarTitle");
+    if (el) el.textContent = title;
+  }
+
+  function pageHead(title, sub, actions = "") {
+    return `<div class="page-head"><div><h1 class="page-title">${esc(title)}</h1><div class="page-sub">${sub || ""}</div></div><div class="row">${actions}</div></div>`;
+  }
+
+  function warningsBlock(warnings, errors) {
+    let out = "";
+    if (errors && errors.length) {
+      out += `<div class="notice error"><strong>Blocking errors</strong><ul class="error-list">${errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
+    }
+    if (warnings && warnings.length) {
+      out += `<div class="notice warn" style="margin-top:8px"><strong>Warnings</strong><ul class="warning-list">${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+    }
+    return out;
+  }
+
+  function field(label, id, type, value, hint = "", attrs = "") {
+    return `<div class="field"><label for="${esc(id)}">${esc(label)}</label><input id="${esc(id)}" type="${esc(type)}" value="${esc(value == null ? "" : value)}" ${attrs}>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
+  }
+
+  function check(id, label, checked, hint = "", disabled = false) {
+    return `<label class="checkline"><input type="checkbox" id="${esc(id)}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}><span><strong>${esc(label)}</strong>${hint ? `<br><span class="hint">${esc(hint)}</span>` : ""}</span></label>`;
+  }
+
+  function selectField(label, id, options, value, hint = "") {
+    return `<div class="field"><label for="${esc(id)}">${esc(label)}</label><select id="${esc(id)}">${options
+      .map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? "selected" : ""}>${esc(o.label)}</option>`)
+      .join("")}</select>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
+  }
+
+  function sectionNav() {
+    const links = [
+      ["#/config/input", "Input"],
+      ["#/config/chunk", "Chunk"],
+      ["#/config/knowledge", "Knowledge"],
+      ["#/config/question", "Question"],
+      ["#/config/cross", "Cross-chunk"],
+      ["#/config/models", "Models"],
+      ["#/config/assignments", "Assignments"],
+      ["#/config/prompts", "Prompts"],
+      ["#/config/taxonomy", "Taxonomy"],
+    ];
+    return `<div class="tabs">${links.map(([href, label]) => `<a class="tab" href="${href}">${label}</a>`).join("")}</div>`;
+  }
+
+  async function refreshRuns() {
+    const root = getOutputRoot();
+    if (!root) {
+      state.runs = [];
+      return [];
+    }
+    const data = await api(`/api/runs?${qs({ outputRoot: root })}`);
+    state.runs = data.runs || [];
+    return state.runs;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Dashboard
+  // ---------------------------------------------------------------------------
+  async function pageDashboard(content) {
+    setTitle("Dashboard");
+    const sys = await api("/api/system/status");
+    let dash = null;
+    let error = null;
+    try {
+      dash = await api("/api/dashboard");
+    } catch (err) {
+      error = err.message;
+    }
+    const totals = (dash && dash.totals) || {};
+    const summary = (dash && dash.summary) || null;
+    const dataGeneration = (summary && summary.dataGeneration) || {};
+    const latest = dash && dash.latestCompletedRun;
+    const cards = [
+      ["Books", totals.books, "In the latest run"],
+      ["Chunks", totals.chunks, "Chapter-aware chunks"],
+      ["Knowledge", totals.knowledge, "Extracted knowledge points"],
+      ["Questions", totals.questions, "Accepted questions"],
+      ["Answers", totals.answers, "Accepted answers"],
+      ["Thinking", totals.thinking, "Accepted thinking sections"],
+      ["Final QA", totals.finalQA, "Completed final records"],
+      ["Active runs", (sys.activeRuns || []).length, "Currently in this server"],
+    ];
+    content.innerHTML = `
+      ${pageHead("Dashboard", "Live state from workflow artifacts and run state. No demo or placeholder numbers.", `<span class="badge gray">v${esc(sys.version)}</span><button class="btn" id="dashRefresh">Refresh</button>`)}
+      ${
+        error
+          ? `<div class="notice warn"><strong>Output root is not ready.</strong><div class="small">${esc(error)}</div><div style="margin-top:8px"><a class="btn sm" href="#/config/input">Configure Input & Books</a></div></div>`
+          : ""
+      }
+      <div class="grid grid-4" style="margin-top:14px">
+        ${cards.map(([label, value, sub]) => `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${fmtNum(value)}</div><div class="stat-sub">${esc(sub)}</div></div>`).join("")}
+      </div>
+      <div class="grid grid-2" style="margin-top:16px">
+        <div class="card">
+          <div class="card-title">Latest completed run</div>
+          <div class="card-sub">${latest ? `Run ${esc(latest.runId)}` : "No completed run yet."}</div>
+          ${latest ? `<dl class="kv">
+            <dt>Status</dt><dd>${badge(latest.status)}</dd>
+            <dt>Updated</dt><dd>${esc(fmtDate(latest.updatedAt))}</dd>
+            <dt>Tasks</dt><dd>${esc(JSON.stringify((latest.taskStatus && latest.taskStatus.byStatus) || {}))}</dd>
+            <dt>Data generation</dt><dd>${esc(JSON.stringify({
+              chunks: dataGeneration.chunks,
+              basic: dataGeneration.basicQuestions,
+              single: dataGeneration.singleQuestions,
+              cross: dataGeneration.crossQuestions,
+              finalQA: dataGeneration.finalQA,
+            }))}</dd>
+          </dl>
+          <div class="row" style="margin-top:10px"><a class="btn primary sm" href="#/runs/${esc(latest.runId)}">Open Run Monitor</a><a class="btn sm" href="#/artifacts/overview">Open Overview</a></div>` : ""}
+        </div>
+        <div class="card">
+          <div class="card-title">Active runs</div>
+          <div class="card-sub">Runs currently owned by this Web service.</div>
+          ${(sys.activeRuns || []).length
+            ? `<div class="table-wrap"><table><thead><tr><th>Run</th><th>Mode</th><th>Started</th></tr></thead><tbody>${sys.activeRuns
+                .map((r) => `<tr class="clickable" data-run-open="${esc(r.runId)}"><td class="mono">${esc(r.runId)}</td><td>${esc(r.mode)}</td><td>${esc(fmtDate(r.startedAt))}</td></tr>`)
+                .join("")}</tbody></table></div>`
+            : `<div class="empty">No active in-process runs.</div>`}
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Recent runs</div>
+        ${dash && dash.recentRuns && dash.recentRuns.length
+          ? `<div class="table-wrap"><table><thead><tr><th>Run</th><th>Status</th><th>Updated</th><th>Tasks</th><th></th></tr></thead><tbody>${dash.recentRuns
+              .map((r) => `<tr><td class="mono">${esc(r.runId)}</td><td>${badge(r.status)}</td><td>${esc(fmtDate(r.updatedAt))}</td><td class="small">${esc(JSON.stringify((r.taskStatus && r.taskStatus.byStatus) || {}))}</td><td><a class="btn sm" href="#/runs/${esc(r.runId)}">Monitor</a></td></tr>`)
+              .join("")}</tbody></table></div>`
+          : `<div class="empty">No runs yet. Configure a run plan from Runs / Preview.</div>`}
+      </div>
+      ${
+        dash && dash.failedTasks && dash.failedTasks.length
+          ? `<div class="card" style="margin-top:16px"><div class="card-title">Recent failed / blocked tasks</div><div class="table-wrap"><table><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Message</th></tr></thead><tbody>${dash.failedTasks
+              .map((t) => `<tr><td class="mono small">${esc(t.taskId)}</td><td>${esc(t.type)}</td><td>${badge(t.status)}</td><td class="small">${esc(t.message || "")}</td></tr>`)
+              .join("")}</tbody></table></div></div>`
+          : ""
+      }`;
+    $("#dashRefresh")?.addEventListener("click", () => renderRoute());
+    $$("[data-run-open]").forEach((row) => row.addEventListener("click", () => (location.hash = `#/runs/${row.dataset.runOpen}`)));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input & Books
+  // ---------------------------------------------------------------------------
+  async function pageInput(content) {
+    setTitle("Input & Books");
+    const s = settings();
+    const inputs = Array.isArray(s.input) ? s.input : s.input ? [s.input] : [];
+    const scan = state.inputScan;
+    const validation = state.inputValidation;
+    content.innerHTML = `
+      ${pageHead("Input & Books", "Select Markdown files or folders and map them to per-book output directories. Local paths are validated against <code>ECL_ALLOWED_ROOTS</code> and the project root.", `<a class="btn" href="#/workflow/preview">Run Plan Preview</a>`)}
+      ${sectionNav()}
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full"><label for="inputPaths">Input Markdown files or folders (one per line)</label><textarea id="inputPaths" class="mono" spellcheck="false">${esc(inputs.join("\n"))}</textarea><div class="hint">File stem becomes the book ID. A folder is scanned recursively for .md files; duplicate book names are rejected.</div></div>
+          ${field("Output root", "outputRoot", "text", s.outputRoot || "", "Must exist or be creatable inside the allowed roots.", `class="mono"`)}
+          <div class="field"><label>Output mapping</label><div class="notice">Input <code>Book A.md</code> → expected directory <code>&lt;outputRoot&gt;/Book A/</code></div></div>
+          <div class="field full">${check("createMissing", "Create missing book directories", !!(s.run && s.run.createMissingBookDirs), "Off by default: a missing book directory is a blocking error.")}</div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="scanInputs">Scan</button>
+          <button class="btn" id="validateInputs">Validate</button>
+          <button class="btn primary" id="saveInputs">Save Input Settings</button>
+        </div>
+      </div>
+      <div id="inputScanView" style="margin-top:16px"></div>
+      <div id="inputValidationView" style="margin-top:16px"></div>`;
+    const paths = () =>
+      $("#inputPaths")
+        .value.split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+    const body = () => ({
+      paths: paths(),
+      outputRoot: $("#outputRoot").value.trim(),
+      settings: { run: { createMissingBookDirs: $("#createMissing").checked } },
+    });
+    function renderScan() {
+      const view = $("#inputScanView");
+      if (!state.inputScan) return;
+      const scanData = state.inputScan;
+      view.innerHTML = `<div class="card"><div class="card-title">File mapping</div><div class="card-sub">${scanData.files.length} Markdown file(s), output root <span class="mono">${esc(scanData.outputRoot)}</span></div>
+        ${scanData.duplicates.length ? `<div class="notice error">Duplicate book names: ${scanData.duplicates.map((d) => esc(d.bookId)).join(", ")}</div>` : ""}
+        ${scanData.missingBookDirs.length ? `<div class="notice warn">Missing book directories: ${scanData.missingBookDirs.map((d) => esc(d)).join(", ")}</div>` : ""}
+        <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Book ID</th><th>Input file</th><th>Size</th><th>Expected output directory</th><th>Book dir</th></tr></thead><tbody>
+          ${scanData.files.map((f) => `<tr><td class="mono">${esc(f.bookId)}</td><td>${esc(f.inputPath)}</td><td>${fmtNum(f.size)}</td><td class="mono small">${esc(f.outputDir)}</td><td>${f.bookDirExists ? "present" : "missing"}</td></tr>`).join("")}
+        </tbody></table></div></div>`;
+    }
+    function renderValidation() {
+      const view = $("#inputValidationView");
+      if (!state.inputValidation) return;
+      const v = state.inputValidation.validation;
+      view.innerHTML = `<div class="card"><div class="card-title">Configuration check</div>${v.ok ? `<div class="notice ok">Configuration is valid.</div>` : warningsBlock(v.warnings, v.errors)}</div>`;
+    }
+    renderScan();
+    renderValidation();
+    $("#scanInputs").addEventListener("click", async () => {
+      try {
+        state.inputScan = await api("/api/inputs/scan", { method: "POST", body: body() });
+        renderScan();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+    $("#validateInputs").addEventListener("click", async () => {
+      try {
+        state.inputValidation = await api("/api/inputs/validate", { method: "POST", body: body() });
+        state.inputScan = state.inputValidation.scan;
+        renderScan();
+        renderValidation();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+    $("#saveInputs").addEventListener("click", async () => {
+      try {
+        await saveConfigPatch({
+          input: paths(),
+          outputRoot: $("#outputRoot").value.trim(),
+          run: { createMissingBookDirs: $("#createMissing").checked },
+        });
+        renderRoute();
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chunk / Knowledge / Question / Cross settings
+  // ---------------------------------------------------------------------------
+  function numberValue(id) {
+    const raw = $(`#${id}`).value.trim();
+    return raw === "" ? null : Number(raw);
+  }
+
+  async function pageChunk(content) {
+    setTitle("Chunk Settings");
+    const c = settings().chunk || {};
+    content.innerHTML = `
+      ${pageHead("Chunk Settings", "Chapter-boundary chunking is deterministic. The bundled md-chunks-factual policy keeps large chapters separate; target size is a guide, actual splits are driven by min/max.")}
+      ${sectionNav()}
+      <div class="card">
+        <div class="form-grid">
+          ${field("Target chunk size", "chunkTarget", "number", c.targetChunkSize ?? 3000, "Recorded as a guide in the manifest.")}
+          ${field("Maximum chunk size", "chunkMax", "number", c.maxChunkSize ?? 4500, "Actual upper bound for the chunker.")}
+          ${field("Minimum chunk size", "chunkMin", "number", c.minChunkSize ?? 1500, "Actual lower target for the chunker.")}
+          ${field("Chunk size unit", "chunkUnit", "text", c.chunkSizeUnit || "characters", "The bundled chunker uses characters.", "readonly")}
+          <div class="field full">${check("preserveStructure", "Preserve complete chapter structure", c.preserveChapterStructure !== false, "Keep chapter boundaries and source offsets.")}</div>
+          <div class="field full">${check("allowCrossSmall", "Allow cross-small-chapter merging", c.allowCrossSmallChapters === true, "Bundled chunker policy; currently reported as a configuration indicator.")}</div>
+          <div class="field full">${check("allowCrossLarge", "Allow crossing large chapters (advanced, must be false)", false, "Fixed false: the standalone chapter-boundary chunker rejects crossing large chapters.", true)}</div>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="saveChunk">Save Chunk Settings</button><a class="btn" href="#/config/knowledge">Next: Knowledge</a></div>
+      </div>`;
+    $("#saveChunk").addEventListener("click", async () => {
+      try {
+        await saveConfigPatch({
+          chunk: {
+            targetChunkSize: numberValue("chunkTarget"),
+            maxChunkSize: numberValue("chunkMax"),
+            minChunkSize: numberValue("chunkMin"),
+            chunkSizeUnit: "characters",
+            preserveChapterStructure: $("#preserveStructure").checked,
+            allowCrossSmallChapters: $("#allowCrossSmall").checked,
+            allowCrossLargeChapters: $("#allowCrossLarge").checked,
+          },
+        });
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    });
+  }
+
+  async function pageKnowledge(content) {
+    setTitle("Knowledge Settings");
+    const k = settings().knowledge || {};
+    content.innerHTML = `
+      ${pageHead("Knowledge Settings", "Windowed extraction works on complete paragraphs, verifies source evidence, and tracks coverage from the start to the end of every chunk.")}
+      ${sectionNav()}
+      <div class="card">
+        <div class="form-grid">
+          ${field("Knowledge point interval (chars per point)", "knowledgeInterval", "number", k.knowledgePointInterval ?? 2000, "Used to derive the quota per window.")}
+          ${field("Window paragraph overlap", "knowledgeOverlap", "number", k.windowOverlapParagraphs ?? 0, "Number of complete paragraphs reused between adjacent windows.")}
+          ${field("Max validation retries", "knowledgeRetries", "number", k.maxValidationRetries ?? "", "Empty uses run.maxValidationRetries.")}
+          ${field("Maximum windows per chunk (reserved)", "knowledgeMaxWindows", "number", k.maxWindowsPerChunk ?? 0, "0 = no additional limit; current chunker drives window count.")}
+          <div class="field full">${check("knowledgeValue", "Enable knowledge value judgment", k.valueCheck !== false)}</div>
+          <div class="field full">${check("knowledgeFormat", "Enable knowledge format / source-evidence check", k.formatCheck !== false)}</div>
+          <div class="field full">${check("knowledgeStrictCoverage", "Fail a chunk when coverage is incomplete", k.strictCoverage !== false, "If off, coverage gaps are recorded but do not fail the task.")}</div>
+        </div>
+        <div class="notice" style="margin-top:12px">Every knowledge point carries <code>sourceParagraphs</code> / <code>sourceEvidence</code> from the original chunk. Window coverage is written to <code>knowledge-windows.jsonl</code> and the per-chunk coverage file.</div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="saveKnowledge">Save Knowledge Settings</button><a class="btn" href="#/config/question">Next: Question</a></div>
+      </div>`;
+    $("#saveKnowledge").addEventListener("click", async () => {
+      try {
+        await saveConfigPatch({
+          knowledge: {
+            knowledgePointInterval: numberValue("knowledgeInterval"),
+            windowOverlapParagraphs: numberValue("knowledgeOverlap"),
+            maxValidationRetries: numberValue("knowledgeRetries"),
+            maxWindowsPerChunk: numberValue("knowledgeMaxWindows"),
+            valueCheck: $("#knowledgeValue").checked,
+            formatCheck: $("#knowledgeFormat").checked,
+            strictCoverage: $("#knowledgeStrictCoverage").checked,
+          },
+        });
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  function errorMessage(err) {
+    return err && err.message ? err.message : String(err);
+  }
+
+  async function pageQuestion(content) {
+    setTitle("Question Settings");
+    const q = settings().question || {};
+    content.innerHTML = `
+      ${pageHead("Question Settings", "Basic and Single are independent strategies. Basic questions are the only strategy that waits for Basic-only deduplication.")}
+      ${sectionNav()}
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">${check("qBasic", "Enable Basic question generation", q.basic !== false)}</div>
+          <div class="field full">${check("qSingle", "Enable Single knowledge-point question generation", q.single !== false)}</div>
+          <div class="field full">${check("qValue", "Enable per-question value judgment", q.valueCheck !== false)}</div>
+          <div class="field full">${check("qFormat", "Enable format / independence check", q.formatCheck !== false)}</div>
+          <div class="field full">${check("qLeakage", "Enable source-leakage check", q.leakageCheck !== false)}</div>
+          <div class="field full">${check("qDedup", "Enable Basic-only deduplication", q.basicDedup !== false, "Within-chunk + whole-book prompts from the migrated chunks-q-factual logic.")}</div>
+          ${field("Basic plan cap", "qBasicMax", "number", q.basicMaxPlans ?? 0, "0 = use all plans produced by the Basic planner.")}
+          ${field("Single plan count", "qSingleMax", "number", q.singleMaxPlans ?? 1, "Number of Single plans per knowledge point (1-5).")}
+          ${field("Max validation retries", "qRetries", "number", q.maxValidationRetries ?? "", "Empty uses run.maxValidationRetries.")}
+        </div>
+        <div class="notice" style="margin-top:12px">Basic and Single prompts, models, and checks are configured separately through <a href="#/config/assignments">Model Assignments</a> and <a href="#/config/prompts">Prompts</a>.</div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="saveQuestion">Save Question Settings</button><a class="btn" href="#/config/cross">Next: Cross-chunk</a></div>
+      </div>`;
+    $("#saveQuestion").addEventListener("click", async () => {
+      try {
+        await saveConfigPatch({
+          question: {
+            basic: $("#qBasic").checked,
+            single: $("#qSingle").checked,
+            valueCheck: $("#qValue").checked,
+            formatCheck: $("#qFormat").checked,
+            leakageCheck: $("#qLeakage").checked,
+            basicDedup: $("#qDedup").checked,
+            basicMaxPlans: numberValue("qBasicMax"),
+            singleMaxPlans: numberValue("qSingleMax"),
+            maxValidationRetries: numberValue("qRetries"),
+          },
+        });
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  async function pageCross(content) {
+    setTitle("Cross-chunk Settings");
+    const c = settings().cross || {};
+    const pairing = settings().pairing || {};
+    content.innerHTML = `
+      ${pageHead("Cross-chunk Settings", "All allowed chunk pairs are considered; chunks are paired with themselves skipped and A–B processed once. No similarity pre-filter is used.")}
+      ${sectionNav()}
+      <div class="card">
+        <div class="form-grid">
+          <div class="field full">${check("crossEnabled", "Enable cross-chunk branch", c.enabled !== false)}</div>
+          <div class="field full">${check("crossSame", "Pair chunks within the same book", c.sameBook !== false)}</div>
+          <div class="field full">${check("crossBook", "Pair chunks across different books", c.crossBook !== false)}</div>
+          <div class="field full">${check("crossTitle", "Use title-only pair screening", c.titleScreen !== false, "If off, pairs go directly to relation analysis after both knowledge tasks. No embedding pre-filter is ever used.")}</div>
+          <div class="field full">${check("crossKnowValue", "Cross knowledge value check", c.knowledgeValueCheck !== false)}</div>
+          <div class="field full">${check("crossKnowFormat", "Cross knowledge format / traceability check", c.knowledgeFormatCheck !== false)}</div>
+          <div class="field full">${check("crossQValue", "Cross question value check", c.questionValueCheck !== false)}</div>
+          <div class="field full">${check("crossNecessity", "Two-chunk necessity check", c.necessityCheck !== false)}</div>
+          <div class="field full">${check("crossQFormat", "Cross question format / independence check", c.questionFormatCheck !== false)}</div>
+          <div class="field full">${check("crossQLeakage", "Cross question leakage check", c.questionLeakageCheck !== false)}</div>
+          ${field("Max concurrent cross tasks", "crossConcurrency", "number", c.maxConcurrency ?? 0, "0 = use global run.maxConcurrency.")}
+          ${field("Cross task batch size", "crossBatch", "number", c.batchSize ?? 0, "Used as a cross-worker cap when maxConcurrency is 0.")}
+          ${field("Max validation retries", "crossRetries", "number", c.maxValidationRetries ?? "", "Empty uses run.maxValidationRetries.")}
+          ${field("Max pair guard", "maxPairs", "number", pairing.maxPairs ?? 0, "0 = exhaustive (no cap). If set, a larger pair count fails the run.")}
+        </div>
+        <div class="notice" style="margin-top:12px">Pair count = same-book pairs + cross-book pairs. The preview page computes the exact pair count from deterministic chunking before models run.</div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="saveCross">Save Cross-chunk Settings</button><a class="btn" href="#/config/models">Next: Models</a></div>
+      </div>`;
+    $("#saveCross").addEventListener("click", async () => {
+      try {
+        await saveConfigPatch({
+          cross: {
+            enabled: $("#crossEnabled").checked,
+            sameBook: $("#crossSame").checked,
+            crossBook: $("#crossBook").checked,
+            titleScreen: $("#crossTitle").checked,
+            knowledgeValueCheck: $("#crossKnowValue").checked,
+            knowledgeFormatCheck: $("#crossKnowFormat").checked,
+            questionValueCheck: $("#crossQValue").checked,
+            necessityCheck: $("#crossNecessity").checked,
+            questionFormatCheck: $("#crossQFormat").checked,
+            questionLeakageCheck: $("#crossQLeakage").checked,
+            maxConcurrency: numberValue("crossConcurrency"),
+            batchSize: numberValue("crossBatch"),
+            maxValidationRetries: numberValue("crossRetries"),
+          },
+          pairing: { maxPairs: numberValue("maxPairs") },
+        });
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Models
+  // ---------------------------------------------------------------------------
+  async function pageModels(content) {
+    setTitle("LLM Models");
+    const data = await api("/api/models");
+    const editing = state.editingModel;
+    content.innerHTML = `
+      ${pageHead("LLM Models", "Models are stored in this project. API keys are accepted only as write-only secrets and are never returned by GET APIs.", `<button class="btn" id="newModel">New Model</button><button class="btn" id="reloadModels">Refresh</button>`)}
+      ${sectionNav()}
+      <div class="card">
+        <div class="card-title">${editing ? `Edit model: ${esc(editing.key)}` : "Add a model"}</div>
+        <div class="card-sub">Keys can be entered here, or read from environment via <code>API_KEY_ENV</code>. Existing keys are preserved when the API key field is left blank.</div>
+        <div class="form-grid">
+          ${field("Model key", "modelKey", "text", editing ? editing.key : "", "Letters, digits, dot, underscore, colon, hyphen.", editing ? "readonly" : "")}
+          ${field("Display name", "modelName", "text", editing ? editing.name : "")}
+          ${field("Provider", "modelProvider", "text", editing ? editing.provider : "")}
+          ${field("Endpoint", "modelEndpoint", "text", editing ? editing.endpoint : "", "OpenAI-compatible /v1 base URL or root URL.", "")}
+          ${field("Model ID", "modelId", "text", editing ? editing.modelId : "")}
+          ${field("API key env name", "modelKeyEnv", "text", editing ? editing.apiKeyEnv : "", "e.g. DEEPSEEK_API_KEY", "")}
+          <div class="field"><label for="modelApiKey">API key (write-only)</label><input id="modelApiKey" type="password" autocomplete="new-password" placeholder="${editing && editing.hasApiKey ? "Leave blank to keep existing key" : "Enter key or use env name"}"><div class="hint">Never returned by GET APIs. Stored in local data with owner-only permissions when entered.</div></div>
+          ${field("Temperature", "modelTemperature", "number", editing ? editing.temperature : "", "", "step=\"0.01\"")}
+          ${field("Context window", "modelContext", "number", editing ? editing.contextWindow : 128000)}
+          ${field("Max output tokens", "modelMaxTokens", "number", editing ? editing.maxOutputTokens : 8192)}
+          ${field("Timeout ms", "modelTimeout", "number", editing ? editing.timeoutMs : 600000)}
+          ${field("Concurrency hint", "modelConcurrency", "number", editing ? editing.concurrency : "", "Stored for future per-model scheduling.")}
+          <div class="field full">${check("modelDefault", "Set as default model", !!editing && (state.config.defaultModel === editing.key), "Default is used when a role is assigned to auto.")}</div>
+          ${editing ? `<div class="field full">${check("modelClearKey", "Clear stored API key", false)}</div>` : ""}
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="saveModel">${editing ? "Save Model" : "Add Model"}</button>
+          ${editing ? `<button class="btn" id="cancelModel">Cancel</button>` : ""}
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Model registry</div>
+        <div class="card-sub">Default model: <strong>${esc(data.defaultModel || "not set")}</strong></div>
+        <div class="table-wrap"><table><thead><tr><th>Key</th><th>Provider / Endpoint</th><th>Model</th><th>Context / Output</th><th>Key</th><th>Status</th><th>Source</th><th></th></tr></thead><tbody>
+          ${data.models.map((m) => `<tr>
+            <td class="mono">${esc(m.key)}${state.config && state.config.defaultModel === m.key ? ` <span class="badge blue">default</span>` : ""}</td>
+            <td class="small">${esc(m.provider || "")}<br><span class="mono tiny">${esc(m.endpoint || "")}</span></td>
+            <td class="mono small">${esc(m.modelId || "")}</td>
+            <td class="small">${fmtNum(m.contextWindow)} / ${fmtNum(m.maxOutputTokens)}</td>
+            <td>${m.hasApiKey ? `<span class="badge green">configured</span>` : `<span class="badge amber">missing</span>`}</td>
+            <td>${badge(m.status || "untested")}${m.lastTestDetail ? `<div class="tiny muted">${esc(m.lastTestDetail)}</div>` : ""}</td>
+            <td><span class="badge gray">${esc(m.source || "")}</span></td>
+            <td class="nowrap"><button class="btn sm" data-model-edit="${esc(m.key)}">Edit</button> <button class="btn sm" data-model-test="${esc(m.key)}">Test</button> <button class="btn sm" data-model-default="${esc(m.key)}">Default</button> <button class="btn sm danger" data-model-delete="${esc(m.key)}">Delete</button></td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      </div>`;
+    $("#newModel").addEventListener("click", () => {
+      state.editingModel = null;
+      renderRoute();
+    });
+    $("#reloadModels").addEventListener("click", () => renderRoute());
+    $("#cancelModel")?.addEventListener("click", () => {
+      state.editingModel = null;
+      renderRoute();
+    });
+    $$("[data-model-edit]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        state.editingModel = data.models.find((m) => m.key === btn.dataset.modelEdit) || null;
+        renderRoute();
+      })
+    );
+    $$("[data-model-test]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        btn.textContent = "Testing…";
+        try {
+          const res = await api(`/api/models/${encodeURIComponent(btn.dataset.modelTest)}/test`, { method: "POST" });
+          toast(res.ok ? `Model available: ${res.detail || "OK"}` : `Model failed: ${res.detail || "connection error"}`, res.ok ? "ok" : "error");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+          btn.disabled = false;
+          btn.textContent = "Test";
+        }
+      })
+    );
+    $$("[data-model-default]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/api/models/${encodeURIComponent(btn.dataset.modelDefault)}/default`, { method: "POST" });
+          toast("Default model updated.", "ok");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      })
+    );
+    $$("[data-model-delete]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        if (!window.confirm(`Delete/disable model ${btn.dataset.modelDelete}?`)) return;
+        try {
+          await api(`/api/models/${encodeURIComponent(btn.dataset.modelDelete)}`, { method: "DELETE" });
+          toast("Model removed or disabled.", "ok");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      })
+    );
+    $("#saveModel").addEventListener("click", async () => {
+      const key = $("#modelKey").value.trim();
+      if (!key) return toast("Model key is required.", "error");
+      const payload = {
+        key,
+        name: $("#modelName").value.trim(),
+        provider: $("#modelProvider").value.trim(),
+        endpoint: $("#modelEndpoint").value.trim(),
+        modelId: $("#modelId").value.trim(),
+        modelName: $("#modelId").value.trim(),
+        apiKeyEnv: $("#modelKeyEnv").value.trim(),
+        temperature: numberValue("modelTemperature"),
+        contextWindow: numberValue("modelContext"),
+        maxOutputTokens: numberValue("modelMaxTokens"),
+        timeoutMs: numberValue("modelTimeout"),
+        concurrency: numberValue("modelConcurrency"),
+        default: $("#modelDefault").checked,
+      };
+      const apiKey = $("#modelApiKey").value;
+      if (apiKey) payload.apiKey = apiKey;
+      if ($("#modelClearKey") && $("#modelClearKey").checked) payload.clearApiKey = true;
+      try {
+        if (editing) await api(`/api/models/${encodeURIComponent(key)}`, { method: "PUT", body: payload });
+        else await api("/api/models", { method: "POST", body: payload });
+        state.editingModel = null;
+        await loadConfig();
+        toast("Model saved.", "ok");
+        renderRoute();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Model assignments
+  // ---------------------------------------------------------------------------
+  async function pageAssignments(content) {
+    setTitle("Model Assignments");
+    const data = await api("/api/model-assignments");
+    const models = data.models || [];
+    const options = [{ value: "auto", label: "auto (default model / resolver fallback)" }, ...models.map((m) => ({ value: m.key, label: `${m.key}${m.status && m.status !== "untested" ? ` [${m.status}]` : ""}` }))];
+    content.innerHTML = `
+      ${pageHead("Model Assignments", "Every workflow role can use a different model. Assigning the same model is allowed. Missing or failing models are reported before a run starts.", `<button class="btn" id="reloadAssignments">Refresh</button>`)}
+      ${sectionNav()}
+      <div class="card">
+        <div class="card-title">Role → model</div>
+        <div class="card-sub">Default model: <strong>${esc(state.config.defaultModel || "not set")}</strong>. Use "auto" to fall back to the configured default or the resolver's highest-scoring usable model.</div>
+        <div class="table-wrap"><table><thead><tr><th>Role</th><th>Model</th><th></th></tr></thead><tbody>
+          ${data.roles.map((role) => `<tr><td class="mono small">${esc(role)}</td><td><select data-role-select="${esc(role)}" style="min-width:300px">${options.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(data.assignments[role] || "auto") ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></td><td><button class="btn sm" data-role-all="${esc(role)}">Use for all roles</button></td></tr>`).join("")}
+        </tbody></table></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="saveAssignments">Save Assignments</button><a class="btn" href="#/workflow/preview">Run Plan Preview</a></div>
+      </div>`;
+    $("#reloadAssignments").addEventListener("click", () => renderRoute());
+    $$("[data-role-all]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const value = $(`[data-role-select="${CSS.escape(btn.dataset.roleAll)}"]`)?.value;
+        if (!value) return;
+        $$("[data-role-select]").forEach((sel) => (sel.value = value));
+        toast(`Applied ${value} to all roles in the form.`, "ok");
+      })
+    );
+    $("#saveAssignments").addEventListener("click", async () => {
+      const assignments = {};
+      $$("[data-role-select]").forEach((sel) => (assignments[sel.dataset.roleSelect] = sel.value));
+      try {
+        await api("/api/model-assignments", { method: "PUT", body: { assignments } });
+        await loadConfig();
+        toast("Assignments saved.", "ok");
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Prompts
+  // ---------------------------------------------------------------------------
+  async function pagePrompts(content) {
+    setTitle("Prompts");
+    const data = await api("/api/prompts");
+    if (!state.promptId) {
+      const first = data.prompts.find((p) => p.editable) || data.prompts[0];
+      state.promptId = first ? first.id : null;
+    }
+    let detail = null;
+    if (state.promptId) detail = await api(`/api/prompts/${encodeURIComponent(state.promptId)}`);
+    state.promptDetail = detail;
+    content.innerHTML = `
+      ${pageHead("Prompts", "Prompt versions are content-hashed. Editing a prompt does not invalidate historical artifacts; new runs and rerun tasks use the new version.", `<button class="btn" id="reloadPrompts">Refresh</button>`)}
+      ${sectionNav()}
+      <div class="split">
+        <div class="card">
+          <div class="card-title">Prompt list</div>
+          <div class="card-sub">${data.prompts.filter((p) => p.editable).length} editable, ${data.prompts.filter((p) => !p.editable).length} read-only internal prompts.</div>
+          ${data.prompts
+            .map((p) => `<div class="list-item ${p.id === state.promptId ? "active" : ""}" data-prompt="${esc(p.id)}"><div class="list-item-title">${esc(p.name)}</div><div class="list-item-sub"><span class="mono">${esc(p.id)}</span> · step ${esc(p.step || "—")} ${p.editable ? "· editable" : "· read-only"}${p.isOverridden ? " · overridden" : ""}</div></div>`)
+            .join("")}
+        </div>
+        <div class="card">
+          ${detail ? `<div class="card-title">${esc(detail.name)}</div>
+            <div class="card-sub"><span class="mono">${esc(detail.id)}</span> · step ${esc(detail.step || "—")} · role <span class="mono">${esc(detail.role || "—")}</span> · version <span class="mono">${esc(detail.version)}</span></div>
+            <div class="row" style="margin-bottom:10px">${badge(detail.editable ? "editable" : "read-only")} ${detail.isOverridden ? `<span class="badge amber">local override</span>` : `<span class="badge gray">built-in</span>`} <span class="tiny muted">Modified: ${esc(fmtDate(detail.modifiedAt))}</span></div>
+            <div class="field full"><label for="promptText">Current prompt</label><textarea id="promptText" class="mono" style="min-height:420px" spellcheck="false" ${detail.editable ? "" : "readonly"}>${esc(detail.currentText)}</textarea></div>
+            ${detail.editable ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="savePrompt">Save Prompt</button><button class="btn warn" id="resetPrompt">Reset to Default</button><button class="btn" id="exportPrompt">Export</button><label class="btn">Import file<input id="importPrompt" type="file" accept=".md,text/markdown,text/plain" class="hidden"></label></div>` : `<div class="notice" style="margin-top:12px">This prompt is read-only because its upstream pipeline owns the prompt file. Change it in the bundled module if needed.</div>`}
+            <div class="tiny muted" style="margin-top:10px">Default version: ${esc(detail.defaultVersion)}</div>` : `<div class="empty">Select a prompt.</div>`}
+        </div>
+      </div>`;
+    $("#reloadPrompts").addEventListener("click", () => renderRoute());
+    $$("[data-prompt]").forEach((el) =>
+      el.addEventListener("click", () => {
+        state.promptId = el.dataset.prompt;
+        renderRoute();
+      })
+    );
+    if (detail && detail.editable) {
+      $("#savePrompt").addEventListener("click", async () => {
+        try {
+          await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: $("#promptText").value } });
+          toast("Prompt saved.", "ok");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      });
+      $("#resetPrompt").addEventListener("click", async () => {
+        if (!window.confirm("Reset this prompt to its built-in default?")) return;
+        try {
+          await api(`/api/prompts/${encodeURIComponent(detail.id)}/reset`, { method: "POST" });
+          toast("Prompt reset.", "ok");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      });
+      $("#exportPrompt").addEventListener("click", async () => {
+        try {
+          const res = await fetch(`/api/prompts/${encodeURIComponent(detail.id)}/export`, { headers: state.token ? { "X-Web-Token": state.token } : {} });
+          if (!res.ok) throw new Error(await res.text());
+          downloadText(`${detail.id}.md`, await res.text(), "text/markdown");
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      });
+      $("#importPrompt").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: await file.text() } });
+          toast("Prompt imported.", "ok");
+          renderRoute();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Taxonomy
+  // ---------------------------------------------------------------------------
+  async function pageTaxonomy(content) {
+    setTitle("Taxonomy");
+    const data = await api("/api/taxonomies");
+    const files = data.files || [];
+    const taxonomies = files.filter((f) => f.kind === "taxonomy");
+    const contentTypes = files.filter((f) => f.kind === "content-types");
+    const current = settings().taxonomy || {};
+    const base = pathJoin(state.config.pipelineRoot || "", "data", "taxonomy");
+    const currentTax = current.path ? current.path.split("/").pop() : "";
+    const currentCt = current.contentTypes ? current.contentTypes.split("/").pop() : "";
+    const selectedTax = taxonomies.find((f) => f.file === currentTax) || taxonomies[0];
+    content.innerHTML = `
+      ${pageHead("Taxonomy", "Bundled taxonomy and content types are stored in data/taxonomy. The tree, hierarchy and descriptions are preserved from the qa-stats preset; custom JSON files can be imported here.")}
+      ${sectionNav()}
+      <div class="card">
+        <div class="card-title">Current selection</div>
+        <dl class="kv"><dt>Taxonomy</dt><dd class="mono small">${esc(current.path || "default")}</dd><dt>Content types</dt><dd class="mono small">${esc(current.contentTypes || "default")}</dd></dl>
+        <div class="form-grid" style="margin-top:14px">
+          ${selectField("Taxonomy file", "taxFile", taxonomies.map((f) => ({ value: f.file, label: `${f.name} (v${f.version || "—"})` })), currentTax || (taxonomies[0] && taxonomies[0].file))}
+          ${selectField("Content types file", "contentFile", contentTypes.map((f) => ({ value: f.file, label: f.name })), currentCt || (contentTypes[0] && contentTypes[0].file))}
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="useTaxonomy">Use Selected Files</button><button class="btn" id="taxValidate">Validate Current Configuration</button></div>
+        <div id="taxResult" style="margin-top:12px"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Import custom taxonomy or content types</div>
+        <div class="card-sub">Upload a JSON file. Taxonomy files need a <code>tree</code>; content types need a <code>types</code> list with the required fallback entry.</div>
+        <div class="row"><input id="taxUpload" type="file" accept=".json"><button class="btn primary" id="uploadTaxonomy">Import</button></div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="card-title">Bundled files</div><div class="table-wrap"><table><thead><tr><th>File</th><th>Kind</th><th>Name</th><th>Version</th></tr></thead><tbody>${files.map((f) => `<tr><td class="mono">${esc(f.file)}</td><td>${esc(f.kind)}</td><td>${esc(f.name)}</td><td>${esc(f.version || "—")}</td></tr>`).join("")}</tbody></table></div></div>`;
+    $("#useTaxonomy").addEventListener("click", async () => {
+      const tax = $("#taxFile").value;
+      const ct = $("#contentFile").value;
+      if (!tax) return toast("Select a taxonomy file.", "error");
+      const patch = { taxonomy: { path: `${base}/${tax}` } };
+      if (ct) patch.taxonomy.contentTypes = `${base}/${ct}`;
+      try {
+        await saveConfigPatch(patch, "Taxonomy selection saved.");
+        renderRoute();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+    $("#taxValidate").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/config/validate", { method: "POST", body: {} });
+        $("#taxResult").innerHTML = `${res.ok ? `<div class="notice ok">Taxonomy and configuration are valid.</div>` : warningsBlock(res.warnings, res.errors)}`;
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+    $("#uploadTaxonomy").addEventListener("click", async () => {
+      const file = $("#taxUpload").files && $("#taxUpload").files[0];
+      if (!file) return toast("Choose a JSON file.", "error");
+      try {
+        const content = JSON.parse(await file.text());
+        await api("/api/taxonomies", { method: "POST", body: { file: file.name, content } });
+        toast("Taxonomy file imported.", "ok");
+        renderRoute();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+  }
+
+  function pathJoin(...parts) {
+    return parts.filter(Boolean).join("/").replace(/\/+/g, "/");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Workflow graph
+  // ---------------------------------------------------------------------------
+  function graphLayout(graph) {
+    const steps = [...new Set(graph.nodes.map((n) => n.step))].sort((a, b) => a - b);
+    const byStep = new Map();
+    for (const node of graph.nodes) {
+      if (!byStep.has(node.step)) byStep.set(node.step, []);
+      byStep.get(node.step).push(node);
+    }
+    const colWidth = 220;
+    const rowHeight = 116;
+    const nodeW = 176;
+    const nodeH = 58;
+    const left = 56;
+    const top = 70;
+    const maxRows = Math.max(...[...byStep.values()].map((n) => n.length), 1);
+    const positions = new Map();
+    steps.forEach((step, col) => {
+      byStep.get(step).forEach((node, row) => {
+        positions.set(node.id, { x: left + col * colWidth, y: top + row * rowHeight, step, row, node });
+      });
+    });
+    return { positions, width: left + steps.length * colWidth + 40, height: top + maxRows * rowHeight + 30, steps, byStep };
+  }
+
+  function nodeStatusFor(type, tasks) {
+    const list = (tasks || []).filter((t) => t.type === type);
+    if (!list.length) return "not-started";
+    if (list.some((t) => t.status === "failed" || t.status === "blocked")) return "failed";
+    if (list.some((t) => t.status === "running")) return "running";
+    if (list.some((t) => t.status === "pending")) return "pending";
+    if (list.every((t) => t.status === "succeeded")) return "succeeded";
+    return "pending";
+  }
+
+  function nodeFill(status) {
+    if (status === "succeeded") return { fill: "#ecfdf3", stroke: "#75e0a7" };
+    if (status === "failed") return { fill: "#fef3f2", stroke: "#fda29b" };
+    if (status === "running") return { fill: "#eff6ff", stroke: "#84adff" };
+    if (status === "pending") return { fill: "#fffaeb", stroke: "#fedf89" };
+    return { fill: "#ffffff", stroke: "#cbd5e1" };
+  }
+
+  function graphSvg(graph, tasks) {
+    const layout = graphLayout(graph);
+    const edgeColor = {
+      dependency: "#667085",
+      "fan-out": "#2e90fa",
+      conditional: "#f79009",
+      wait: "#7a5af8",
+    };
+    const edgeKind = (e) => {
+      if (/wait|both chunk sides|all titles/i.test(e.label || "")) return "wait";
+      return e.kind || "dependency";
+    };
+    let edges = "";
+    for (const edge of graph.edges) {
+      const s = layout.positions.get(edge.from);
+      const t = layout.positions.get(edge.to);
+      if (!s || !t) continue;
+      const sx = s.x + 176;
+      const sy = s.y + 29;
+      const tx = t.x;
+      const ty = t.y + 29;
+      const color = edgeColor[edgeKind(edge)] || edgeColor.dependency;
+      let d;
+      if (s.step === t.step) {
+        d = `M ${sx} ${sy} C ${sx + 34} ${sy}, ${sx + 34} ${ty}, ${sx + 6} ${ty}`;
+      } else {
+        const bend = Math.max(30, Math.min(120, (tx - sx) * 0.45));
+        d = `M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`;
+      }
+      edges += `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" stroke-opacity=".7" marker-end="url(#graphArrow)"><title>${esc(edge.label || "")}${edge.condition ? ` · ${esc(edge.condition)}` : ""}</title></path>`;
+    }
+    let nodes = "";
+    for (const node of graph.nodes) {
+      const pos = layout.positions.get(node.id);
+      if (!pos) continue;
+      const status = nodeStatusFor(node.id, tasks);
+      const colors = nodeFill(status);
+      const label = `${node.step} · ${node.label}`;
+      const short = label.length > 30 ? `${label.slice(0, 29)}…` : label;
+      nodes += `<g class="graph-node" data-node-id="${esc(node.id)}" transform="translate(${pos.x},${pos.y})">
+        <rect width="176" height="58" rx="12" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.5"/>
+        <text x="10" y="22" font-size="10" font-weight="700" fill="#175cd3">${esc(node.step)}</text>
+        <text x="10" y="40" font-size="11.5" font-weight="700" fill="#101828">${esc(short)}</text>
+        <text x="154" y="50" font-size="12" fill="#667085"><title>Retries on failure (task attempts)</title>↻</text>
+        ${status !== "not-started" ? `<circle cx="164" cy="14" r="5" fill="${status === "succeeded" ? "#12b76a" : status === "failed" ? "#f04438" : status === "running" ? "#2e90fa" : "#f79009"}"/>` : ""}
+        <title>${esc(node.description || node.label)}</title>
+      </g>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">
+      <defs><marker id="graphArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/></marker></defs>
+      <rect width="${layout.width}" height="${layout.height}" fill="#fbfdff"/>
+      ${edges}
+      ${nodes}
+    </svg>`;
+  }
+
+  function graphNodeDetail(node, graph, tasks) {
+    if (!node) return `<div class="empty">Select a node.</div>`;
+    const list = (tasks || []).filter((t) => t.type === node.id);
+    const counts = list.reduce((acc, t) => ((acc[t.status] = (acc[t.status] || 0) + 1), acc), {});
+    const incoming = graph.edges.filter((e) => e.to === node.id);
+    const outgoing = graph.edges.filter((e) => e.from === node.id);
+    return `<div class="card node-detail">
+      <div class="card-title">${esc(node.step)} · ${esc(node.label)}</div>
+      <div class="card-sub"><span class="mono">${esc(node.id)}</span> · worker <span class="mono">${esc(node.worker)}</span> · ${badge(nodeStatusFor(node.id, tasks))}</div>
+      <p class="small">${esc(node.description || "")}</p>
+      <dl class="kv">
+        <dt>Task counts</dt><dd>${Object.entries(counts).map(([k, v]) => `${esc(k)}=${esc(v)}`).join(" · ") || "none"}</dd>
+        <dt>Inputs</dt><dd>${node.inputs.map(esc).join("<br>")}</dd>
+        <dt>Outputs</dt><dd>${node.outputs.map(esc).join("<br>")}</dd>
+        <dt>Models</dt><dd>${node.modelRoles.length ? node.modelRoles.map((r) => `<span class="mono">${esc(r.role)}</span> → ${esc(r.model || "unresolved")}`).join("<br>") : "—"}</dd>
+        <dt>Prompts</dt><dd>${node.promptIds.length ? node.promptIds.map((p) => `<span class="mono">${esc(p)}</span>`).join("<br>") : "—"}</dd>
+        <dt>Retry</dt><dd>Task attempts: <code>${esc(node.retry.taskAttempts)}</code><br>Validation retries: <code>${esc(node.retry.validationRetries)}</code></dd>
+        <dt>Controls</dt><dd>${node.toggles.length ? node.toggles.map((t) => `<code>${esc(t)}</code>`).join("<br>") : "—"}</dd>
+      </dl>
+      <div style="margin-top:12px"><strong class="small">Incoming dependencies</strong>${incoming.length ? `<ul class="detail-list">${incoming.map((e) => `<li><span class="mono small">${esc(e.from)}</span> — ${esc(e.label)}${e.condition ? ` <span class="muted">(${esc(e.condition)})</span>` : ""}</li>`).join("")}</ul>` : `<div class="small muted">None</div>`}</div>
+      <div style="margin-top:10px"><strong class="small">Outgoing dependencies</strong>${outgoing.length ? `<ul class="detail-list">${outgoing.map((e) => `<li><span class="mono small">${esc(e.to)}</span> — ${esc(e.label)}${e.condition ? ` <span class="muted">(${esc(e.condition)})</span>` : ""}</li>`).join("")}</ul>` : `<div class="small muted">None</div>`}</div>
+    </div>`;
+  }
+
+  async function pageGraph(content) {
+    setTitle("Workflow Graph");
+    const graph = await api("/api/workflow/graph");
+    state.graph = graph;
+    let runs = [];
+    try {
+      runs = await refreshRuns();
+    } catch {
+      runs = [];
+    }
+    if (!state.graphRunId && runs.length) state.graphRunId = runs[0].runId;
+    let tasks = [];
+    if (state.graphRunId) {
+      try {
+        const data = await api(`/api/runs/${encodeURIComponent(state.graphRunId)}/tasks?${qs({ outputRoot: getOutputRoot() })}`);
+        tasks = data.tasks || [];
+      } catch {
+        tasks = [];
+      }
+    }
+    state.graphTasks = tasks;
+    const selected = graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0];
+    content.innerHTML = `
+      ${pageHead("Workflow Graph", "Generated from the backend task-type metadata and dependency edges. Node colors reflect the selected run's real task states.", `<select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
+      <div class="row" style="margin-bottom:12px"><span class="badge blue">fan-out</span><span class="badge amber">conditional</span><span class="badge purple">wait condition</span><span class="badge gray">dependency</span><span class="small muted">↻ = task retry on failure · Hover an edge for its condition; click a node for inputs, outputs, models, prompts, retry and task counts.</span></div>
+      <div class="graph-wrap">
+        <div class="graph-canvas" id="graphCanvas">${graphSvg(graph, tasks)}</div>
+        <div id="graphNodeDetail">${graphNodeDetail(selected, graph, tasks)}</div>
+      </div>`;
+    $("#graphRun").addEventListener("change", (e) => {
+      state.graphRunId = e.target.value || null;
+      renderRoute();
+    });
+    $("#graphCanvas").addEventListener("click", (e) => {
+      const g = e.target.closest("[data-node-id]");
+      if (!g) return;
+      state.graphSelected = g.dataset.nodeId;
+      const node = graph.nodes.find((n) => n.id === state.graphSelected);
+      $("#graphNodeDetail").innerHTML = graphNodeDetail(node, graph, tasks);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Run plan preview / start
+  // ---------------------------------------------------------------------------
+  async function pagePreview(content) {
+    setTitle("Run Plan Preview");
+    state.preview = null;
+    content.innerHTML = `
+      ${pageHead("Run Plan Preview", "Preflight runs deterministic cleaning and chunking to estimate the plan without model calls. Starting a run is explicit.", `<button class="btn" id="previewRefresh">Run Preflight</button>`)}
+      <div class="card">
+        <div class="row">
+          <div class="field grow"><label for="previewRunId">Run ID (optional, letters/digits/._-)</label><input id="previewRunId" type="text" placeholder="auto-generated if empty" class="mono"></div>
+          <button class="btn primary" id="startRun" disabled>Start Run</button>
+        </div>
+        <div class="tiny muted" style="margin-top:8px">Uses the saved Input & Books and settings. A run starts the real workflow in the background; the Web page stays connected.</div>
+      </div>
+      <div id="previewResult" style="margin-top:16px"><div class="empty">Run a preflight to estimate chunks, pairs and task counts.</div></div>`;
+    async function doPreview() {
+      const result = await api("/api/workflow/preview", { method: "POST", body: {} });
+      state.preview = result;
+      renderPreviewResult(result);
+    }
+    function renderPreviewResult(plan) {
+      const el = $("#previewResult");
+      if (!plan) return;
+      const pairs = plan.pairs || {};
+      const taskTypes = plan.taskTypes || {};
+      el.innerHTML = `
+        <div class="grid grid-4">
+          <div class="stat"><div class="stat-label">Books</div><div class="stat-value">${plan.books ? plan.books.length : "—"}</div><div class="stat-sub">Markdown: ${plan.inputFiles ? plan.inputFiles.length : 0}</div></div>
+          <div class="stat"><div class="stat-label">Estimated chunks</div><div class="stat-value">${fmtNum(plan.chunkEstimateKnown ? plan.chunkEstimate.totalChunks : null)}</div><div class="stat-sub">${plan.chunkEstimateKnown ? "Deterministic preflight" : "Unknown"}</div></div>
+          <div class="stat"><div class="stat-label">Potential pairs</div><div class="stat-value">${fmtNum(pairs.totalPairs)}</div><div class="stat-sub">same ${fmtNum(pairs.sameBookPairs)} · cross ${fmtNum(pairs.crossBookPairs)}</div></div>
+          <div class="stat"><div class="stat-label">Ready to start</div><div class="stat-value">${plan.ready ? "Yes" : "No"}</div><div class="stat-sub">${plan.errors.length} blocking errors</div></div>
+        </div>
+        ${warningsBlock(plan.warnings, plan.errors)}
+        <div class="grid grid-2" style="margin-top:14px">
+          <div class="card"><div class="card-title">Workflow</div><div class="card-sub">Toggles from the saved configuration.</div><div class="table-wrap"><table><thead><tr><th>Step</th><th>Enabled</th></tr></thead><tbody>${plan.workflow.map((w) => `<tr><td>${esc(w.label)}</td><td>${w.enabled ? `<span class="badge green">enabled</span>` : `<span class="badge gray">disabled</span>`}</td></tr>`).join("")}</tbody></table></div></div>
+          <div class="card"><div class="card-title">Task type estimates</div><div class="card-sub">Question-dependent counts are reported as unknown rather than guessed.</div><div class="table-wrap"><table><thead><tr><th>Task type</th><th>Estimated count</th></tr></thead><tbody>${Object.entries(taskTypes).map(([k, v]) => `<tr><td class="mono small">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div></div>
+        </div>
+        <div class="card" style="margin-top:14px"><div class="card-title">Models and concurrency</div><div class="table-wrap"><table><thead><tr><th>Role</th><th>Resolved model</th></tr></thead><tbody>${Object.entries(plan.modelAssignments || {}).map(([role, model]) => `<tr><td class="mono small">${esc(role)}</td><td class="mono small">${esc(model || "unresolved")}</td></tr>`).join("")}</tbody></table></div><dl class="kv" style="margin-top:10px"><dt>Global concurrency</dt><dd>${esc(plan.concurrency ? plan.concurrency.global : "—")}</dd><dt>Cross worker cap</dt><dd>${esc(plan.concurrency && plan.concurrency.cross ? plan.concurrency.cross : "global")}</dd><dt>External dependencies</dt><dd>${plan.externalDependencies && plan.externalDependencies.length ? esc(plan.externalDependencies.join(", ")) : "None — bundled modules (standalone runtime)"}</dd><dt>Potentially skipped</dt><dd>${plan.skipped && plan.skipped.length ? plan.skipped.map(esc).join("<br>") : "None"}</dd></dl></div>`;
+      $("#startRun").disabled = !plan.ready;
+    }
+    $("#previewRefresh").addEventListener("click", async () => {
+      try {
+        await doPreview();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+    $("#startRun").addEventListener("click", async () => {
+      const runId = $("#previewRunId").value.trim();
+      try {
+        const result = await api("/api/runs", { method: "POST", body: runId ? { runId } : {} });
+        toast(`Run started: ${result.runId}`, "ok");
+        location.hash = `#/runs/${result.runId}`;
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    });
+    try {
+      await doPreview();
+    } catch (err) {
+      $("#previewResult").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Runs list
+  // ---------------------------------------------------------------------------
+  async function pageRuns(content, activeOnly) {
+    setTitle(activeOnly ? "Active Runs" : "Run History");
+    let runs = [];
+    let err = null;
+    try {
+      runs = await refreshRuns();
+    } catch (e) {
+      err = e.message;
+    }
+    const filtered = activeOnly ? runs.filter((r) => ["running", "paused", "starting", "partial"].includes(r.status)) : runs;
+    content.innerHTML = `
+      ${pageHead(activeOnly ? "Active Runs" : "Run History", activeOnly ? "Runs that are currently running, paused or partially completed." : "All runs under the configured output root. Open a run for the live monitor.", `<button class="btn" id="runsRefresh">Refresh</button><a class="btn primary" href="#/workflow/preview">New Run</a>`)}
+      ${err ? `<div class="notice warn">${esc(err)}</div>` : ""}
+      ${filtered.length ? `<div class="table-wrap"><table><thead><tr><th>Run</th><th>Status</th><th>Updated</th><th>Tasks</th><th></th></tr></thead><tbody>${filtered.map((r) => `<tr><td class="mono">${esc(r.runId)}</td><td>${badge(r.status)}</td><td>${esc(fmtDate(r.updatedAt))}</td><td class="small">${esc(JSON.stringify((r.taskStatus && r.taskStatus.byStatus) || {}))}</td><td><a class="btn sm" href="#/runs/${esc(r.runId)}">Monitor</a></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${activeOnly ? "No active runs." : "No runs yet."}</div>`}`;
+    $("#runsRefresh").addEventListener("click", () => renderRoute());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Run monitor
+  // ---------------------------------------------------------------------------
+  async function loadRunMonitor(runId) {
+    const outputRoot = getOutputRoot();
+    if (!outputRoot) throw new Error("outputRoot is not configured.");
+    const data = await api(`/api/runs/${encodeURIComponent(runId)}?${qs({ outputRoot })}`);
+    const tasksData = await api(`/api/runs/${encodeURIComponent(runId)}/tasks?${qs({ outputRoot })}`);
+    const logs = await api(`/api/runs/${encodeURIComponent(runId)}/logs?${qs({ outputRoot, tail: 400 })}`);
+    return { data, tasks: tasksData.tasks || [], logs: logs.lines || [], outputRoot };
+  }
+
+  function runProgressHtml(runInfo) {
+    const tasks = runInfo.tasks || [];
+    const byStatus = {};
+    const byStep = {};
+    const byBook = {};
+    for (const t of tasks) {
+      byStatus[t.status] = (byStatus[t.status] || 0) + 1;
+      if (!byStep[t.step]) byStep[t.step] = { total: 0, done: 0, failed: 0 };
+      byStep[t.step].total++;
+      if (t.status === "succeeded") byStep[t.step].done++;
+      if (t.status === "failed" || t.status === "blocked") byStep[t.step].failed++;
+      const book = t.bookId || "cross-book";
+      if (!byBook[book]) byBook[book] = { total: 0, done: 0, failed: 0 };
+      byBook[book].total++;
+      if (t.status === "succeeded") byBook[book].done++;
+      if (t.status === "failed" || t.status === "blocked") byBook[book].failed++;
+    }
+    const pct = (done, total) => (total ? Math.round((done / total) * 100) : 0);
+    return `<div class="grid grid-2"><div class="card"><div class="card-title">Overall task status</div><div class="grid grid-4">${["pending", "running", "succeeded", "failed", "blocked", "skipped"].map((s) => `<div><div class="stat-label">${esc(s)}</div><div class="stat-value">${fmtNum(byStatus[s] || 0)}</div></div>`).join("")}</div></div><div class="card"><div class="card-title">Book progress</div>${Object.entries(byBook).map(([book, v]) => `<div class="progress-line"><span>${esc(book)}</span><div class="progress"><span style="width:${pct(v.done, v.total)}%"></span></div><span>${v.done}/${v.total}</span></div>`).join("")}</div></div>
+      <div class="card" style="margin-top:14px"><div class="card-title">Step progress</div>${Object.entries(byStep).sort((a,b)=>Number(a[0])-Number(b[0])).map(([step, v]) => `<div class="progress-line"><span>Step ${esc(step)}</span><div class="progress"><span style="width:${pct(v.done, v.total)}%"></span></div><span>${v.done}/${v.total}${v.failed ? ` · ${v.failed} failed` : ""}</span></div>`).join("")}</div>`;
+  }
+
+  function renderRunTasksHtml(runInfo) {
+    const tasks = runInfo.tasks || [];
+    const checked = runInfo.checked || new Set();
+    const rows = tasks.slice(0, 1000);
+    return `<div class="table-wrap"><table><thead><tr><th></th><th>Task</th><th>Type</th><th>Step</th><th>Book</th><th>Status</th><th>Attempts</th><th>Started</th><th>Finished</th><th>Error</th></tr></thead><tbody>${rows
+      .map((t) => `<tr class="clickable" data-task-id="${esc(t.id)}"><td><input type="checkbox" data-task-check="${esc(t.id)}" ${checked.has(t.id) ? "checked" : ""}></td><td class="mono tiny">${esc(t.id)}</td><td class="small">${esc(t.type)}</td><td>${esc(t.step)}</td><td>${esc(t.bookId || "—")}</td><td>${badge(t.status)}</td><td>${esc(t.attempts)}/${esc(t.maxAttempts)}</td><td class="tiny">${esc(fmtDate(t.startedAt))}</td><td class="tiny">${esc(fmtDate(t.finishedAt))}</td><td class="small">${esc(t.error && t.error.message || "")}</td></tr>`)
+      .join("")}</tbody></table></div>${tasks.length > rows.length ? `<div class="tiny muted" style="margin-top:6px">Showing first ${rows.length} of ${tasks.length} tasks.</div>` : ""}`;
+  }
+
+  function renderTaskDetail(task) {
+    if (!task) return `<div class="empty">Click a task row to inspect its payload, result, attempts and errors.</div>`;
+    return `<div class="card"><div class="card-title mono">${esc(task.id)}</div><div class="card-sub">${esc(task.type)} · step ${esc(task.step)} · ${badge(task.status)}</div><dl class="kv">
+      <dt>Book ID</dt><dd>${esc(task.bookId || "—")}</dd><dt>Space ID</dt><dd>${esc(task.spaceId || "—")}</dd><dt>Payload</dt><dd><div class="json-box">${esc(JSON.stringify(task.payload || {}, null, 2))}</div></dd><dt>Result</dt><dd><div class="json-box">${esc(JSON.stringify(task.result || null, null, 2))}</div></dd><dt>Deps</dt><dd class="small">${(task.deps || []).map((d) => `<span class="mono">${esc(d)}</span>`).join("<br>")}</dd><dt>Attempts</dt><dd>${esc(task.attempts)} / ${esc(task.maxAttempts)}</dd><dt>Retry history</dt><dd><div class="json-box">${esc(JSON.stringify(task.retryHistory || task.attemptsHistory || [], null, 2))}</div></dd><dt>Error</dt><dd>${task.error ? `<div class="json-box">${esc(JSON.stringify(task.error, null, 2))}</div>` : "—"}</dd></dl></div>`;
+  }
+
+  function renderLogsHtml(logs, filter = {}) {
+    const lines = (logs || []).map((x) => x.line || "").filter((line) => {
+      if (filter.q && !line.toLowerCase().includes(String(filter.q).toLowerCase())) return false;
+      if (filter.level && !new RegExp(`\\b${filter.level}\\b`, "i").test(line)) return false;
+      return true;
+    });
+    return `<div class="log-view" id="logView">${esc(lines.slice(-400).join("\n") || "No log lines yet.")}</div>`;
+  }
+
+  async function pageRunMonitor(content, runId) {
+    setTitle("Run Monitor");
+    const outputRoot = getOutputRoot();
+    if (!outputRoot) {
+      content.innerHTML = `${pageHead("Run Monitor", "No output root configured.", `<a class="btn" href="#/config/input">Configure</a>`)}`;
+      return;
+    }
+    const runInfo = {
+      runId,
+      outputRoot,
+      data: null,
+      tasks: [],
+      logs: [],
+      filters: { status: "", type: "", book: "", step: "", q: "" },
+      checked: new Set(),
+      selectedTaskId: null,
+      logFilter: { q: "", level: "" },
+    };
+    async function refresh() {
+      try {
+        const loaded = await loadRunMonitor(runId);
+        runInfo.data = loaded.data;
+        runInfo.tasks = loaded.tasks;
+        runInfo.logs = loaded.logs;
+        state.runMonitor = runInfo;
+        renderView();
+      } catch (err) {
+        content.innerHTML = `${pageHead("Run Monitor", esc(err.message))}`;
+      }
+    }
+    function renderView() {
+      const data = runInfo.data || {};
+      const stateData = data.state || {};
+      const status = stateData.status || data.status || "unknown";
+      const tasks = runInfo.tasks || [];
+      const typeOptions = [...new Set(tasks.map((t) => t.type))].sort();
+      const bookOptions = [...new Set(tasks.map((t) => t.bookId || "cross-book"))].sort();
+      const stepOptions = [...new Set(tasks.map((t) => t.step))].sort((a, b) => Number(a) - Number(b));
+      let visible = tasks;
+      const f = runInfo.filters;
+      if (f.status) visible = visible.filter((t) => t.status === f.status);
+      if (f.type) visible = visible.filter((t) => t.type === f.type);
+      if (f.book) visible = visible.filter((t) => (t.bookId || "cross-book") === f.book);
+      if (f.step) visible = visible.filter((t) => String(t.step) === String(f.step));
+      if (f.q) {
+        const needle = f.q.toLowerCase();
+        visible = visible.filter((t) => [t.id, t.type, t.bookId, t.error && t.error.message].some((v) => String(v || "").toLowerCase().includes(needle)));
+      }
+      const selectedTask = runInfo.selectedTaskId ? tasks.find((t) => t.id === runInfo.selectedTaskId) : null;
+      content.innerHTML = `
+        ${pageHead(`Run ${runId}`, `Mode ${esc(data.manifest ? "snapshot" : "")} · ${esc(status)} · Output ${esc(outputRoot)}`, `<span class="badge ${statusClass(status)}">${esc(status)}</span> <button class="btn" id="runRefresh">Refresh</button> <button class="btn" id="runPause">Pause</button> <button class="btn primary" id="runResume">Resume</button> <button class="btn danger" id="runStop">Stop</button> <button class="btn warn" id="runRetry">Retry Failed</button>`)}
+        ${runProgressHtml(runInfo)}
+        <div class="card" style="margin-top:14px">
+          <div class="row" style="justify-content:space-between"><div><div class="card-title">Tasks</div><div class="card-sub">Filter, inspect and rerun selected tasks. Buttons call the same workflow service as the CLI.</div></div><div class="row"><button class="btn sm" id="runSelectedTasks" disabled>Run selected</button></div></div>
+          <div class="row" style="margin:10px 0">
+            <select id="filterStatus"><option value="">All status</option>${["pending", "running", "succeeded", "failed", "blocked", "skipped"].map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+            <select id="filterType"><option value="">All types</option>${typeOptions.map((t) => `<option value="${esc(t)}" ${f.type === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+            <select id="filterBook"><option value="">All books</option>${bookOptions.map((b) => `<option value="${esc(b)}" ${f.book === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
+            <select id="filterStep"><option value="">All steps</option>${stepOptions.map((s) => `<option value="${esc(s)}" ${String(f.step) === String(s) ? "selected" : ""}>step ${esc(s)}</option>`).join("")}</select>
+            <input id="filterQ" placeholder="Search task id / type / error" value="${esc(f.q)}" style="min-width:220px">
+          </div>
+          <div id="runTaskTable">${renderRunTasksHtml({ tasks: visible, checked: runInfo.checked })}</div>
+          <div class="tiny muted" style="margin-top:6px">Showing ${visible.length} of ${tasks.length} tasks.</div>
+        </div>
+        <div class="grid grid-2" style="margin-top:14px">
+          <div id="runTaskDetail">${renderTaskDetail(selectedTask)}</div>
+          <div class="card"><div class="card-title">Live logs</div><div class="row" style="margin-bottom:8px"><input id="logSearch" placeholder="Search log" value="${esc(runInfo.logFilter.q)}"><select id="logLevel"><option value="">All levels</option><option value="ERROR" ${runInfo.logFilter.level === "ERROR" ? "selected" : ""}>ERROR</option><option value="WARN" ${runInfo.logFilter.level === "WARN" ? "selected" : ""}>WARN</option><option value="INFO" ${runInfo.logFilter.level === "INFO" ? "selected" : ""}>INFO</option></select></div>${renderLogsHtml(runInfo.logs, runInfo.logFilter)}</div>
+        </div>`;
+      const actions = {
+        runRefresh: () => refresh(),
+        runPause: () => postAction("pause"),
+        runResume: () => postAction("resume"),
+        runStop: () => postAction("stop"),
+        runRetry: () => postAction("retry"),
+      };
+      for (const [id, fn] of Object.entries(actions)) $(`#${id}`)?.addEventListener("click", fn);
+      $("#runSelectedTasks")?.addEventListener("click", async () => {
+        const ids = [...runInfo.checked];
+        if (!ids.length) return toast("Select at least one task.", "error");
+        try {
+          await api(`/api/runs/${encodeURIComponent(runId)}/tasks/run`, { method: "POST", body: { taskIds: ids }, ...{}});
+          toast(`Queued ${ids.length} task(s).`, "ok");
+          await refresh();
+        } catch (err) {
+          toast(errorMessage(err), "error");
+        }
+      });
+      for (const [id, key] of [["filterStatus", "status"], ["filterType", "type"], ["filterBook", "book"], ["filterStep", "step"], ["filterQ", "q"]]) {
+        $(`#${id}`)?.addEventListener("change", (e) => {
+          runInfo.filters[key] = e.target.value;
+          renderView();
+        });
+      }
+      $("#filterQ")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          runInfo.filters.q = e.target.value;
+          renderView();
+        }
+      });
+      $("#logSearch")?.addEventListener("input", (e) => {
+        runInfo.logFilter.q = e.target.value;
+        const view = $("#logView");
+        if (view) view.outerHTML = renderLogsHtml(runInfo.logs, runInfo.logFilter);
+      });
+      $("#logLevel")?.addEventListener("change", (e) => {
+        runInfo.logFilter.level = e.target.value;
+        const view = $("#logView");
+        if (view) view.outerHTML = renderLogsHtml(runInfo.logs, runInfo.logFilter);
+      });
+      $$("[data-task-check]").forEach((cb) =>
+        cb.addEventListener("change", (e) => {
+          if (e.target.checked) runInfo.checked.add(cb.dataset.taskCheck);
+          else runInfo.checked.delete(cb.dataset.taskCheck);
+          const btn = $("#runSelectedTasks");
+          if (btn) btn.disabled = runInfo.checked.size === 0;
+        })
+      );
+      $$("[data-task-id]").forEach((row) => {
+        row.addEventListener("click", (e) => {
+          if (e.target.matches("input")) return;
+          runInfo.selectedTaskId = row.dataset.taskId;
+          const task = tasks.find((t) => t.id === row.dataset.taskId);
+          const detail = $("#runTaskDetail");
+          if (detail) detail.innerHTML = renderTaskDetail(task);
+        });
+      });
+      const selectedButton = $("#runSelectedTasks");
+      if (selectedButton) selectedButton.disabled = runInfo.checked.size === 0;
+    }
+    async function postAction(action) {
+      try {
+        await api(`/api/runs/${encodeURIComponent(runId)}/${action}`, { method: "POST" });
+        toast(`Run ${action} requested.`, "ok");
+        await refresh();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+      }
+    }
+    state.runMonitor = runInfo;
+    await refresh();
+    if (state.eventSource) state.eventSource.close();
+    const tokenParam = state.token ? `&token=${encodeURIComponent(state.token)}` : "";
+    const es = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events?${qs({ outputRoot })}${tokenParam}`);
+    const eventTypes = ["run.state", "run.started", "run.resumed", "run.paused", "run.stopped", "run.completed", "run.failed", "task.started", "task.succeeded", "task.failed", "task.retrying", "artifact.updated"];
+    let timer = null;
+    const schedule = () => {
+      if (timer) return;
+      timer = setTimeout(async () => {
+        timer = null;
+        if (state.route !== `/runs/${runId}`) return;
+        try {
+          const loaded = await loadRunMonitor(runId);
+          runInfo.data = loaded.data;
+          runInfo.tasks = loaded.tasks;
+          runInfo.logs = loaded.logs;
+          if (state.route === `/runs/${runId}`) renderView();
+        } catch {
+          /* transient */
+        }
+      }, 700);
+    };
+    for (const type of eventTypes) es.addEventListener(type, schedule);
+    es.onerror = () => {
+      /* browser reconnects automatically */
+    };
+    state.eventSource = es;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Artifacts
+  // ---------------------------------------------------------------------------
+  async function pageArtifacts(content, type) {
+    const titles = { chunks: "Chunks", knowledge: "Knowledge Points", questions: "Questions", answers: "Answers", thinking: "Thinking", overview: "Overview" };
+    setTitle(titles[type] || "Artifacts");
+    let runs = [];
+    try {
+      runs = await refreshRuns();
+    } catch (err) {
+      content.innerHTML = `${pageHead(titles[type] || "Artifacts", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">${esc(err.message)}</div>`;
+      return;
+    }
+    if (!state.artifactRunId && runs.length) state.artifactRunId = runs[0].runId;
+    const runId = state.artifactRunId;
+    if (!runId) {
+      content.innerHTML = `${pageHead(titles[type] || "Artifacts", "No runs available.", `<a class="btn primary" href="#/workflow/preview">New Run</a>`)}<div class="empty">Start a run to generate artifacts.</div>`;
+      return;
+    }
+    const runSelect = `<select id="artifactRun" style="min-width:260px">${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`;
+    const actions = `${runSelect}<button class="btn" id="artifactRefresh">Refresh</button>`;
+    if (type === "overview") {
+      await renderOverviewPage(content, runs, runId, actions);
+      return;
+    }
+    content.innerHTML = `${pageHead(titles[type] || "Artifacts", "Read directly from the run's artifact JSONL files. No separate demo dataset.", actions)}<div id="artifactBody"><div class="empty">Loading artifacts…</div></div>`;
+    $("#artifactRun").addEventListener("change", (e) => {
+      state.artifactRunId = e.target.value;
+      state.artifactRows = [];
+      renderRoute();
+    });
+    $("#artifactRefresh").addEventListener("click", () => renderRoute());
+    let rows = [];
+    try {
+      const data = await api(`/api/runs/${encodeURIComponent(runId)}/artifacts/${type}?${qs({ outputRoot: getOutputRoot(), limit: 500 })}`);
+      rows = data.rows || [];
+    } catch (err) {
+      $("#artifactBody").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      return;
+    }
+    state.artifactRows = rows;
+    state.artifactType = type;
+    content.querySelector("#artifactBody").innerHTML = `
+      <div class="row" style="margin-bottom:10px"><input id="artifactSearch" placeholder="Filter ${esc(titles[type] || type)}…" style="min-width:320px">${type === "questions" ? `<select id="artifactQuestionType"><option value="">All question types</option><option value="basic">Basic</option><option value="single">Single</option><option value="cross">Cross</option></select>` : ""}<span class="small muted">${rows.length} row(s)</span></div>
+      <div id="artifactList"></div>`;
+    let artifactSearch = "";
+    let artifactQuestionType = "";
+    function renderRows(list) {
+      const el = $("#artifactList");
+      if (!el) return;
+      if (!list.length) {
+        el.innerHTML = `<div class="empty">No records for this artifact yet.</div>`;
+        return;
+      }
+      const sourceBlock = (row) => {
+        const paragraphs = row.sourceParagraphs || [
+          ...(row.sourceParagraphsA || []),
+          ...(row.sourceParagraphsB || []),
+        ];
+        if (!paragraphs.length) return "";
+        return `<details><summary>Source paragraphs (${paragraphs.length})</summary><div class="json-box">${esc(paragraphs.map((p) => `${p.paragraphId || ""}: ${p.text || ""}`).join("\n\n"))}</div></details>`;
+      };
+      const answerBlock = (row) =>
+        `<div class="artifact-body">${esc(row.answer || "")}</div>
+         ${row.questionRecord ? `<div class="artifact-meta">Question: ${esc(row.questionRecord.question || "")}</div>` : ""}
+         <details><summary>Answer pipeline / validation</summary><div class="json-box">${esc(JSON.stringify({ answer_pipeline: row.answer_pipeline || null, answerValidation: row.answerValidation || null }, null, 2))}</div></details>`;
+      const thinkingBlock = (row) =>
+        `<div class="artifact-body">${esc(row.thinking || "")}</div>
+         <details><summary>Thinking plan / draft / validation</summary><div class="json-box">${esc(JSON.stringify({ thinkingPlan: row.thinkingPlan || null, thinkingDraft: row.thinkingDraft || null, thinkingValidation: row.thinkingValidation || null }, null, 2))}</div></details>`;
+      el.innerHTML = list
+        .map((row) => {
+          let title = row.questionId || row.chunkId || row.knowledgeId || row.id || "";
+          let body = "";
+          if (type === "answers") {
+            title = row.questionRecord ? row.questionRecord.question : row.question || title;
+            body = answerBlock(row);
+          } else if (type === "thinking") {
+            title = row.question || (row.questionRecord && row.questionRecord.question) || title;
+            body = thinkingBlock(row);
+          } else if (type === "questions") {
+            title = row.question || title;
+            body = `<div class="row" style="margin-top:6px">${badge(row.questionType || "question")} ${badge(row.status || "")}</div>
+              <div class="artifact-meta">Knowledge targets: ${esc((row.knowledgeTargets || []).map((k) => k.knowledgeId || k).join(", ") || "—")}</div>
+              <div class="artifact-meta">Value: ${esc(row.valueCheck ? JSON.stringify(row.valueCheck) : "—")}</div>
+              <div class="artifact-meta">Format: ${esc(row.formatCheck ? (row.formatCheck.passed === false ? "failed" : "passed") : "—")}</div>`;
+          } else if (type === "knowledge") {
+            title = row.knowledgeId || title;
+            body = `<div class="artifact-body">${esc(row.proposition || "")}</div>
+              <div class="artifact-meta">Chunk: ${esc(row.chunkId || "—")} · status ${esc(row.status || "—")}</div>
+              <div class="artifact-meta">Value: ${esc(row.valueCheck ? JSON.stringify(row.valueCheck) : "—")}</div>
+              <div class="artifact-meta">Format: ${esc(row.formatCheck ? (row.formatCheck.passed === false ? "failed" : "passed") : "—")}</div>`;
+          } else if (type === "chunks") {
+            title = row.title || row.chunkId || title;
+            body = `<div class="artifact-body">${esc(row.content || row.text || "")}</div>
+              <div class="artifact-meta">Chapter: ${esc((row.chapterPath || []).join(" → ") || "—")} · offset ${esc(row.sourceStartOffset)}–${esc(row.sourceEndOffset)} · ${esc(row.charLen || "")} chars</div>`;
+          } else {
+            body = `<div class="artifact-body">${esc(row.question || row.proposition || row.answer || row.thinking || row.content || JSON.stringify(row, null, 2))}</div>`;
+          }
+          return `<div class="artifact-card">
+            <div class="row" style="justify-content:space-between"><div class="artifact-title mono small">${esc(title)}</div><div>${badge(row.status || row.questionType || row.type || "record")}</div></div>
+            ${row.chunkTitle || row.title ? `<div class="artifact-meta">${esc(row.chunkTitle || row.title)}</div>` : ""}
+            ${body}
+            <div class="artifact-meta">${esc(
+              [
+                row.chunkId && `chunk ${row.chunkId}`,
+                row.knowledgeId && `knowledge ${row.knowledgeId}`,
+                row.questionType && `type ${row.questionType}`,
+                row.pairId && `pair ${row.pairId}`,
+                row.canonicalSpaceId && `space ${row.canonicalSpaceId}`,
+              ].filter(Boolean).join(" · ")
+            )}</div>
+            ${sourceBlock(row)}
+            <details><summary>Structured record</summary><div class="json-box">${esc(JSON.stringify(row, null, 2))}</div></details>
+          </div>`;
+        })
+        .join("");
+    }
+    function applyArtifactFilter() {
+      const n = artifactSearch.toLowerCase();
+      renderRows(
+        rows.filter(
+          (r) =>
+            (!artifactQuestionType || r.questionType === artifactQuestionType) &&
+            (!n || JSON.stringify(r).toLowerCase().includes(n))
+        )
+      );
+    }
+    renderRows(rows);
+    $("#artifactSearch")?.addEventListener("input", (e) => {
+      artifactSearch = e.target.value;
+      applyArtifactFilter();
+    });
+    $("#artifactQuestionType")?.addEventListener("change", (e) => {
+      artifactQuestionType = e.target.value;
+      applyArtifactFilter();
+    });
+  }
+
+  async function renderOverviewPage(content, runs, runId, actions) {
+    let run = await api(`/api/runs/${encodeURIComponent(runId)}?${qs({ outputRoot: getOutputRoot() })}`);
+    const books = (run.manifest && run.manifest.books || []).map((b) => b.bookId);
+    const spaces = [...books, "cross-book"];
+    if (!state.statsBookId || !spaces.includes(state.statsBookId)) state.statsBookId = spaces[0];
+    let kind = state.statsBookId === "cross-book" ? "cross" : "normal";
+    content.innerHTML = `${pageHead("Overview", "Reads the workflow-generated overview Markdown, with raw HTML and MathML rendered inside a sandboxed iframe.", actions)}<div class="row" style="margin-bottom:10px"><select id="overviewBook" style="min-width:240px">${spaces.map((b) => `<option value="${esc(b)}" ${b === state.statsBookId ? "selected" : ""}>${esc(b)}</option>`).join("")}</select><div class="tabs" style="margin:0"><button class="tab ${kind === "normal" ? "active" : ""}" data-overview-kind="normal">Book view (2 columns)</button><button class="tab ${kind === "cross" ? "active" : ""}" data-overview-kind="cross">Cross view (3 columns)</button></div></div><div id="overviewBody"><div class="empty">Loading overview…</div></div>`;
+    $("#artifactRun")?.addEventListener("change", (e) => {
+      state.artifactRunId = e.target.value;
+      renderRoute();
+    });
+    async function load() {
+      try {
+        const endpoint = kind === "cross" ? "overview-cross" : "overview";
+        const data = await api(`/api/runs/${encodeURIComponent(runId)}/books/${encodeURIComponent(state.statsBookId)}/${endpoint}?${qs({ outputRoot: getOutputRoot() })}`);
+        const body = $("#overviewBody");
+        body.innerHTML = "";
+        const frame = document.createElement("iframe");
+        frame.className = "overview-frame";
+        frame.setAttribute("sandbox", "");
+        frame.title = "Overview";
+        frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Inter,"PingFang SC",Arial,sans-serif;color:#101828;padding:16px;line-height:1.55}table{border-collapse:collapse}th,td{vertical-align:top}code{background:#f2f4f7;padding:1px 4px;border-radius:4px}a{color:#2563eb}</style></head><body>${data.html}</body></html>`;
+        body.appendChild(frame);
+      } catch (err) {
+        $("#overviewBody").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      }
+    }
+    $("#overviewBook").addEventListener("change", (e) => {
+      state.statsBookId = e.target.value;
+      if (state.statsBookId === "cross-book") {
+        kind = "cross";
+        $$("[data-overview-kind]").forEach((b) => b.classList.toggle("active", b.dataset.overviewKind === "cross"));
+      }
+      load();
+    });
+    $$("[data-overview-kind]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        kind = btn.dataset.overviewKind;
+        $$("[data-overview-kind]").forEach((b) => b.classList.toggle("active", b === btn));
+        load();
+      })
+    );
+    $("#artifactRefresh")?.addEventListener("click", () => renderRoute());
+    await load();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Statistics
+  // ---------------------------------------------------------------------------
+  async function pageStatistics(content) {
+    setTitle("Statistics");
+    let runs = [];
+    try {
+      runs = await refreshRuns();
+    } catch (err) {
+      content.innerHTML = `${pageHead("Statistics", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure</a>`)}<div class="notice warn">${esc(err.message)}</div>`;
+      return;
+    }
+    if (!state.statsRunId || !runs.some((r) => r.runId === state.statsRunId)) state.statsRunId = runs.length ? runs[0].runId : null;
+    if (!state.statsRunId) {
+      content.innerHTML = `${pageHead("Statistics", "No runs available.")}<div class="empty">Start a run first.</div>`;
+      return;
+    }
+    const data = await api(`/api/runs/${encodeURIComponent(state.statsRunId)}/statistics?${qs({ outputRoot: getOutputRoot() })}`);
+    const books = Object.keys(data.books || {});
+    if (!state.statsBookId || !books.includes(state.statsBookId)) state.statsBookId = books[0] || null;
+    const current = state.statsBookId ? data.books[state.statsBookId] : data.overall;
+    const dg = (current && current.dataGeneration) || {};
+    const cls = (current && current.classification) || {};
+    const lengths = (current && current.lengths) || {};
+    content.innerHTML = `${pageHead("Statistics", "Data comes from the workflow-generated statistics.json files. Charts are the SVG artifacts produced by the workflow.", `<select id="statsRun" style="min-width:260px">${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.statsRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select><select id="statsBook" style="min-width:180px">${books.map((b) => `<option value="${esc(b)}" ${b === state.statsBookId ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`)}<div class="grid grid-4">
+      <div class="stat"><div class="stat-label">Chunks</div><div class="stat-value">${fmtNum(dg.chunks)}</div></div><div class="stat"><div class="stat-label">Knowledge</div><div class="stat-value">${fmtNum(dg.knowledgePoints)}</div><div class="stat-sub">${fmtNum(dg.knowledgeAccepted)} accepted</div></div><div class="stat"><div class="stat-label">Questions</div><div class="stat-value">${fmtNum((dg.basicQuestions || 0) + (dg.singleQuestions || 0) + (dg.crossQuestions || 0))}</div><div class="stat-sub">Basic ${fmtNum(dg.basicQuestions)} · Single ${fmtNum(dg.singleQuestions)} · Cross ${fmtNum(dg.crossQuestions)}</div></div><div class="stat"><div class="stat-label">Final QA</div><div class="stat-value">${fmtNum(dg.finalQA)}</div><div class="stat-sub">Answers ${fmtNum(dg.answers)} · Thinking ${fmtNum(dg.thinking)}</div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="card-title">Classification</div><div class="card-sub">${esc(cls.counting || "")}</div><div class="grid grid-2"><div><strong class="small">Top-level</strong><div class="json-box">${esc(JSON.stringify(cls.topLevel || {}, null, 2))}</div></div><div><strong class="small">Second-level</strong><div class="json-box">${esc(JSON.stringify(cls.secondLevel || {}, null, 2))}</div></div></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-title">Length statistics</div><div class="grid grid-3">${["question", "answer", "thinking"].map((kind) => { const l = lengths[kind] || {}; const c = l.chars || {}; const t = l.tokensEstimated || {}; return `<div><strong class="small">${kind}</strong><div class="json-box">${esc(JSON.stringify({ chars: c, tokensEstimated: t }, null, 2))}</div></div>`; }).join("")}</div></div>
+    ${data.charts && data.charts.books && data.charts.books[state.statsBookId] ? `<div class="chart-grid" style="margin-top:14px">${data.charts.books[state.statsBookId].map((url) => `<img src="${esc(url + (state.token ? `&token=${encodeURIComponent(state.token)}` : ""))}" alt="statistics chart">`).join("")}</div>` : ""}
+    <details style="margin-top:14px"><summary>Raw statistics JSON</summary><div class="json-box">${esc(JSON.stringify({ books: data.books, cross: data.cross, overall: data.overall }, null, 2))}</div></details>`;
+    $("#statsRun").addEventListener("change", (e) => {
+      state.statsRunId = e.target.value;
+      state.statsBookId = null;
+      renderRoute();
+    });
+    $("#statsBook").addEventListener("change", (e) => {
+      state.statsBookId = e.target.value;
+      renderRoute();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // System
+  // ---------------------------------------------------------------------------
+  async function pageSystem(content, kind) {
+    setTitle(kind === "logs" ? "Logs" : kind === "environment" ? "Environment" : "About");
+    if (kind === "environment") {
+      const env = await api("/api/system/environment");
+      const status = await api("/api/system/status");
+      content.innerHTML = `${pageHead("Environment", "Runtime information and allowed filesystem roots for the local Web service.")}<div class="grid grid-2"><div class="card"><div class="card-title">Runtime</div><dl class="kv"><dt>Repo root</dt><dd class="mono small">${esc(env.repoRoot)}</dd><dt>Working directory</dt><dd class="mono small">${esc(env.cwd)}</dd><dt>Node</dt><dd>${esc(env.node)}</dd><dt>Platform</dt><dd>${esc(env.platform)}</dd><dt>Data directory</dt><dd class="mono small">${esc(env.dataDir)}</dd><dt>Web host / port</dt><dd>${esc(status.web.host)} / ${esc(status.web.port)}</dd><dt>Auth</dt><dd>${status.web.authRequired ? "bearer token required" : "local loopback only"}</dd></dl></div><div class="card"><div class="card-title">Allowed roots</div><div class="json-box">${esc(JSON.stringify(env.allowedRoots, null, 2))}</div><div class="hint" style="margin-top:8px">API and artifact paths must resolve inside these roots. Set <code>ECL_ALLOWED_ROOTS</code> to add more.</div></div></div><div class="card" style="margin-top:14px"><div class="card-title">Taxonomy files</div><div class="json-box">${esc(JSON.stringify(env.taxonomyFiles, null, 2))}</div></div>`;
+      return;
+    }
+    if (kind === "about") {
+      const version = await api("/api/system/version");
+      content.innerHTML = `${pageHead("About", "Standalone Earth Corpus LangGraphy + Web Control Center.")}<div class="card"><div class="card-title">Earth Corpus LangGraphy</div><div class="card-sub">Version ${esc(version.version)} · Node ${esc(version.node)} · LangGraph ${esc(version.langgraph || "—")}</div><p>The workflow keeps the ten-stage task scheduler: Markdown cleaning, chapter-aware chunking, deterministic titles, single-chunk knowledge/questions, exhaustive cross-chunk pairing and synthesis, classification, per-question answers, thinking, validation and final statistics.</p><p>CLI and Web share one <code>WorkflowService</code>, one task store, one run-state file and one event log. The Web server never shells out to the CLI for workflow execution.</p><p>Runtime is standalone: business modules, prompts and taxonomy are bundled in this repository.</p></div>`;
+      return;
+    }
+    let lines = [];
+    try {
+      const data = await api("/api/system/logs");
+      lines = data.lines || [];
+    } catch (err) {
+      lines = [`Unable to read server logs: ${err.message}`];
+    }
+    content.innerHTML = `${pageHead("Logs", "Web server log. Run logs are available from the Run Monitor and per-run logs API.", `<button class="btn" id="serverLogsRefresh">Refresh</button>`)}<div class="log-view">${esc(lines.slice(-500).join("\n") || "No Web server log lines yet.")}</div>`;
+    $("#serverLogsRefresh").addEventListener("click", () => renderRoute());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Router
+  // ---------------------------------------------------------------------------
+  function parseRoute() {
+    const raw = (location.hash || "#/dashboard").replace(/^#/, "") || "/dashboard";
+    const parts = raw.split("/").filter(Boolean);
+    return { raw, parts };
+  }
+
+  function closeEvents() {
+    if (state.eventSource) {
+      state.eventSource.close();
+      state.eventSource = null;
+    }
+  }
+
+  async function renderRoute() {
+    closeEvents();
+    const { raw, parts } = parseRoute();
+    state.route = raw;
+    markActiveNav(raw);
+    const content = $("#content");
+    if (!content) return;
+    content.innerHTML = `<div class="empty">Loading…</div>`;
+    try {
+      if (parts[0] === "dashboard" || !parts.length) return await pageDashboard(content);
+      if (parts[0] === "workflow" && parts[1] === "preview") return await pagePreview(content);
+      if (parts[0] === "workflow" && parts[1] === "graph") return await pageGraph(content);
+      if (parts[0] === "config") {
+        const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };
+        if (map[parts[1]]) return await map[parts[1]](content);
+      }
+      if (parts[0] === "runs" && parts[1] === "active") return await pageRuns(content, true);
+      if (parts[0] === "runs" && parts[1] === "history") return await pageRuns(content, false);
+      if (parts[0] === "runs" && parts[1]) return await pageRunMonitor(content, decodeURIComponent(parts[1]));
+      if (parts[0] === "artifacts" && parts[1]) return await pageArtifacts(content, parts[1]);
+      if (parts[0] === "statistics") return await pageStatistics(content);
+      if (parts[0] === "system") {
+        const kind = parts[1] || "about";
+        if (["environment", "logs", "about"].includes(kind)) return await pageSystem(content, kind);
+      }
+      content.innerHTML = `${pageHead("Not found", `Unknown route: ${esc(raw)}`, `<a class="btn" href="#/dashboard">Dashboard</a>`)}`;
+    } catch (err) {
+      content.innerHTML = `${pageHead("Error", esc(errorMessage(err)), `<button class="btn" onclick="location.reload()">Reload</button>`)}<div class="notice error">${esc(errorMessage(err))}</div>`;
+    }
+  }
+
+  async function boot() {
+    try {
+      await loadConfig();
+    } catch (err) {
+      $("#app").innerHTML = `<div class="boot">Unable to load configuration: ${esc(errorMessage(err))}</div>`;
+      return;
+    }
+    renderShell();
+    updateTopbar();
+    await renderRoute();
+  }
+
+  boot();
+})();

@@ -4,9 +4,11 @@
 const fs = require("fs");
 const path = require("path");
 const { parseArgv } = require("./workflow/cli-args");
-const { runWorkflow } = require("./workflow/engine/engine");
 const { TASK_TYPES } = require("./workflow/engine/task-types");
-const { PIPELINE_ROOT, readJson, readJsonIfExists } = require("./workflow/config");
+const { readJson } = require("./workflow/config");
+const { loadEnvFile } = require("./workflow/services/env");
+const { getModels, getAssignments, getDefaultModel } = require("./workflow/services/config-store");
+const { createWorkflowService } = require("./workflow/service/workflow-service");
 const pkg = require("../package.json");
 
 const STEP_NAMES = [
@@ -32,7 +34,7 @@ Usage:
   node src/cli.js --mode resume --run-id <id> --input <markdown|folder> --output-root <dir>
   node src/cli.js --mode task --run-id <id> --input <markdown|folder> --output-root <dir> --node <taskType> [--task-id <id>]
   node src/cli.js --mode inspect --run-id <id> --input <markdown|folder> --output-root <dir>
-  node src/cli.js --list-models [--config <file>] [--workspace-root <dir>]
+  node src/cli.js --list-models [--config <file>]
 
 Workflow steps:
 ${STEP_NAMES.map((s) => `  ${s}`).join("\n")}
@@ -51,7 +53,6 @@ Common options:
   --node <taskType>             Task type for task mode.
   --task-id <id>                Repeatable; restrict task mode to specific task ids.
   --override <kind>=<file>      Replace intermediate artifact records (chunks, knowledge, questions, answers).
-  --project <key>=<path>        Project path override (repeatable).
   --model <role>=<model-key>    Model-role assignment (repeatable).
   --taxonomy <file>             Taxonomy JSON path.
   --prompts-dir <dir>           Prompt override directory.
@@ -62,8 +63,7 @@ Common options:
   --create-missing-book-dirs    Create missing <BookName>/ folders instead of erroring.
   --force                       Ignore caches and force task handlers to recompute.
   --json                        Print machine-readable summary to stdout; logs to stderr.
-  --list-models                 List discovered models and assignments (redacted).
-  --workspace-root <dir>        Workspace containing sibling projects.
+  --list-models                 List local models and role assignments (redacted).
   --help, -h                    Show help.
   --version                     Show versions.
 
@@ -94,47 +94,13 @@ function loadConfigFile(file) {
 }
 
 function listModels(options, userConfig) {
-  const defaults = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "workflow-defaults.json")) || {};
-  const modelsFile = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "models.json")) || {};
-  const assignmentsFile = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "model-assignments.json")) || {};
-  const models = {};
-  for (const [key, m] of Object.entries({ ...(modelsFile.models || {}), ...((userConfig && userConfig.models && userConfig.models.models) || {}) })) {
-    if (!m || typeof m !== "object") continue;
-    models[key] = { ...m, key, source: "config" };
-  }
-  const stateFiles = [
-    ...((userConfig && userConfig.models && userConfig.models.stateFiles) || []),
-    ...((defaults.models && defaults.models.stateFiles) || []),
-  ];
-  for (const raw of [...new Set(stateFiles)]) {
-    const file = path.isAbsolute(raw) ? raw : path.resolve(PIPELINE_ROOT, raw);
-    if (!fs.existsSync(file)) continue;
-    const state = readJsonIfExists(file);
-    const settings = (state && (state.settings || state)) || {};
-    const project = path.basename(path.dirname(path.dirname(file)));
-    for (const [modelKey, m] of Object.entries(settings.models || {})) {
-      if (!m || typeof m !== "object") continue;
-      if (!m.endpoint && !m.modelId && !m.modelName) continue;
-      const key = `${project}:${modelKey}`;
-      if (models[key]) continue;
-      models[key] = { ...m, key, source: "project-state", sourceProject: project };
-    }
-  }
-  const assignments = {
-    ...assignmentsFile,
+  const assignments = { ...getAssignments() };
+  const configured = {
     ...((userConfig && (userConfig.modelAssignments || userConfig.assignments)) || {}),
     ...(options.modelAssignments || {}),
   };
-  const described = Object.values(models).map((m) => ({
-    key: m.key,
-    provider: m.provider || null,
-    endpoint: m.endpoint || null,
-    modelId: m.modelId || m.modelName || null,
-    hasApiKey: !!m.apiKey,
-    source: m.source || null,
-    contextWindow: m.contextWindow || (defaults.models && defaults.models.contextWindow) || null,
-  }));
-  return { models: described, assignments };
+  Object.assign(assignments, configured);
+  return { defaultModel: getDefaultModel(), models: getModels(), assignments };
 }
 
 function humanSummary(result) {
@@ -198,7 +164,7 @@ async function main() {
     process.stdout.write(JSON.stringify({ name: pkg.name, version: pkg.version, node: process.version, langgraph }, null, 2) + "\n");
     return 0;
   }
-  if (options.workspaceRoot) process.env.OCEAN_WORKSPACE_ROOT = path.resolve(process.cwd(), options.workspaceRoot);
+  loadEnvFile();
   let userConfig = {};
   try {
     if (options.config) userConfig = loadConfigFile(options.config);
@@ -220,7 +186,12 @@ async function main() {
     return 0;
   }
   try {
-    const result = await runWorkflow({ cliOptions: options, userConfig, quiet: false });
+    const service = createWorkflowService();
+    const mode = options.mode || userConfig.mode || "full";
+    const result =
+      mode === "inspect"
+        ? await service.inspectRun({ runId: options.runId, outputRoot: options.outputRoot || userConfig.outputRoot, cliOptions: options, userConfig })
+        : await service.startRun({ cliOptions: options, userConfig, wait: true, quiet: false });
     if (options.json) process.stdout.write(JSON.stringify(result.summary || result, null, 2) + "\n");
     else process.stdout.write(humanSummary(result) + "\n");
     return result.exitCode;
@@ -231,13 +202,15 @@ async function main() {
   }
 }
 
-main()
-  .then((code) => {
-    process.exitCode = code;
-  })
-  .catch((error) => {
-    process.stderr.write(`Fatal error: ${error.stack || error.message}\n`);
-    process.exitCode = 1;
-  });
+if (require.main === module) {
+  main()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      process.stderr.write(`Fatal error: ${error.stack || error.message}\n`);
+      process.exitCode = 1;
+    });
+}
 
 module.exports = { main };

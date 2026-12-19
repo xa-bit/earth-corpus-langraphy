@@ -1,0 +1,171 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { startMockLlmServer } = require("../workflow/helpers/mock-llm-server");
+const { createWebServer } = require("../../src/web/server/index");
+const { createWorkflowService } = require("../../src/workflow/service/workflow-service");
+
+const PIPELINE_ROOT = path.resolve(__dirname, "..", "..");
+const CHROME =
+  process.env.CHROME_PATH ||
+  [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].find((file) => fs.existsSync(file));
+
+function createOneBookWorkspace(root) {
+  const inputDir = path.join(root, "inputs");
+  const outputRoot = path.join(root, "try");
+  fs.mkdirSync(inputDir, { recursive: true });
+  fs.mkdirSync(path.join(outputRoot, "One Book"), { recursive: true });
+  const input = path.join(inputDir, "One Book.md");
+  fs.writeFileSync(
+    input,
+    "# One Book\n\n## Chapter 1: Ocean Heat\n\nSolar radiation heats the ocean surface. Longwave radiation, sensible heat flux and latent heat flux cool the surface. Wind-driven mixing redistributes heat in the upper ocean. A representative relation is $T_s = T_0 e^{-z/H}$.\n",
+    "utf8"
+  );
+  return { inputFiles: [input], outputRoot };
+}
+
+async function api(base, url, opts = {}) {
+  const res = await fetch(base + url, {
+    method: opts.method || "GET",
+    headers: { "content-type": "application/json" },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  });
+  const text = await res.text();
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = text;
+  }
+  if (!res.ok) throw new Error(`${url} -> ${res.status}: ${JSON.stringify(body)}`);
+  return body;
+}
+
+test("browser: dashboard, config save, graph, preview, run monitor, overview and statistics", async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome/Chromium is not available for browser tests");
+    return;
+  }
+  let chromium;
+  try {
+    chromium = require("playwright-core").chromium;
+  } catch {
+    t.skip("playwright-core is not installed");
+    return;
+  }
+  const mock = await startMockLlmServer();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-browser-"));
+  const dataDir = path.join(root, "data");
+  fs.mkdirSync(dataDir, { recursive: true });
+  const ws = createOneBookWorkspace(root);
+  const envBefore = process.env.ECL_DATA_DIR;
+  const service = createWorkflowService({ dataDir });
+  const { server } = createWebServer({
+    webSettings: {
+      host: "127.0.0.1",
+      port: 0,
+      token: "",
+      maxBodyBytes: 1048576,
+      allowedRoots: [root],
+      repoRoot: PIPELINE_ROOT,
+      loopback: true,
+      help: false,
+    },
+    service,
+    dataDir,
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let browser;
+  t.after(async () => {
+    if (browser) await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+    await mock.close();
+    fs.rmSync(root, { recursive: true, force: true });
+    if (envBefore === undefined) delete process.env.ECL_DATA_DIR;
+    else process.env.ECL_DATA_DIR = envBefore;
+  });
+
+  await api(base, "/api/models", {
+    method: "POST",
+    body: {
+      key: "mock",
+      name: "Mock model",
+      endpoint: mock.url,
+      modelId: "mock-model",
+      apiKey: "mock",
+      contextWindow: 128000,
+      maxOutputTokens: 4096,
+      default: true,
+    },
+  });
+  const roles = await api(base, "/api/model-assignments");
+  await api(base, "/api/model-assignments", {
+    method: "PUT",
+    body: { assignments: Object.fromEntries(roles.roles.map((role) => [role, "mock"])) },
+  });
+  await api(base, "/api/config", {
+    method: "PUT",
+    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, run: { maxConcurrency: 4 } },
+  });
+
+  browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".sidebar");
+  await page.waitForFunction(() => document.querySelector("#content") && document.querySelector("#content").innerText.includes("Dashboard"));
+
+  assert.ok((await page.locator(".nav a").count()) >= 20);
+  await page.click('a[href="#/config/chunk"]');
+  await page.waitForSelector("#chunkTarget");
+  await page.fill("#chunkTarget", "3100");
+  await page.click("#saveChunk");
+  await page.waitForTimeout(300);
+  const saved = await api(base, "/api/config");
+  assert.equal(saved.settings.chunk.targetChunkSize, 3100);
+
+  await page.click('a[href="#/workflow/graph"]');
+  await page.waitForSelector("#graphCanvas svg");
+  assert.ok((await page.locator("g.graph-node").count()) >= 15);
+  await page.click('[data-node-id="pairRelation"]');
+  await page.waitForFunction(() => document.querySelector("#graphNodeDetail")?.innerText.includes("Relation and variable analysis"));
+
+  await page.click('a[href="#/config/models"]');
+  await page.waitForSelector("[data-model-test]");
+  assert.match(await page.locator("body").innerText(), /mock/);
+
+  await page.click('a[href="#/workflow/preview"]');
+  await page.waitForSelector("#startRun:not([disabled])", { timeout: 30000 });
+  await page.click("#startRun");
+  await page.waitForFunction(() => location.hash.startsWith("#/runs/"), null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector("#content")?.innerText.includes("completed"), null, { timeout: 60000 });
+  assert.ok((await page.locator("#logView").count()) === 1);
+  assert.match(await page.locator("#content").innerText(), /Run Monitor|Run /);
+
+  await page.click('a[href="#/artifacts/overview"]');
+  await page.waitForSelector("iframe.overview-frame", { timeout: 30000 });
+  const hasMath = await page.$eval("iframe.overview-frame", (el) => el.srcdoc.includes("<math"));
+  assert.equal(hasMath, true, "overview iframe should preserve rendered math");
+
+  await page.click('a[href="#/artifacts/questions"]');
+  await page.waitForSelector(".artifact-card", { timeout: 30000 });
+  assert.ok((await page.locator(".artifact-card").count()) > 0);
+
+  await page.click('a[href="#/statistics"]');
+  await page.waitForSelector(".chart-grid img", { timeout: 30000 });
+  assert.ok((await page.locator(".chart-grid img").count()) >= 1);
+  assert.match(await page.locator("#content").innerText(), /Final QA/i);
+  assert.deepEqual(pageErrors, []);
+});

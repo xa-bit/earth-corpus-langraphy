@@ -3,9 +3,13 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { PIPELINE_ROOT, getWorkspaceRoot } = require("../../config/projects");
-const { projectKeys, resolveProject } = require("../../config/projects");
 const { createBookSpace, createCrossBookSpace, ensureDir } = require("./paths");
+
+const PIPELINE_ROOT = path.resolve(__dirname, "..", "..");
+
+function getDataDir() {
+  return path.resolve(process.env.ECL_DATA_DIR || path.join(PIPELINE_ROOT, "data"));
+}
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -124,33 +128,7 @@ function loadTaxonomySync({ taxonomyPath, contentTypesPath, validateFn }) {
   return { taxonomy, contentTypes };
 }
 
-function resolveProjectRoots(projectPaths) {
-  const roots = {};
-  const known = new Set(projectKeys());
-  const defaults = {
-    mdClean: "md-clean-factual",
-    mdChunks: "md-chunks-factual",
-    knowledgeGroup: "chunks-knowledge-groups",
-    qFactual: "chunks-q-factual",
-    qa: "q-a-factual",
-    qaThinking: "qa-r",
-    qaStats: "qa-stats",
-    wikiQa: "wiki-qa",
-  };
-  const workspaceRoot = getWorkspaceRoot();
-  for (const [key, def] of Object.entries(defaults)) {
-    if (known.has(key)) {
-      roots[key] = resolveProject(key, { projectPaths }).path;
-    } else {
-      roots[key] = projectPaths && projectPaths[key]
-        ? path.resolve(projectPaths[key])
-        : path.resolve(workspaceRoot, def);
-    }
-  }
-  return roots;
-}
-
-function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDirs }) {
+function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDirs, dryRun = false }) {
   const seen = new Map();
   const spaces = [];
   for (const file of inputFiles) {
@@ -175,12 +153,12 @@ function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDir
             ` Create it explicitly or set run.createMissingBookDirs=true.`
         );
       }
-      ensureDir(bookDir);
+      if (!dryRun) ensureDir(bookDir);
     }
-    if (!fs.statSync(bookDir).isDirectory()) {
+    if (fs.existsSync(bookDir) && !fs.statSync(bookDir).isDirectory()) {
       throw new Error(`Book path is not a directory: ${bookDir}`);
     }
-    ensureDir(expected);
+    if (!dryRun) ensureDir(expected);
     const space = createBookSpace({ bookId: stem, inputPath: file, bookDir, outputDir: expected });
     space.runId = runId;
     spaces.push(space);
@@ -188,7 +166,7 @@ function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDir
   }
   const crossBookDir = path.join(outputRoot, "cross-book");
   const crossOutput = path.join(crossBookDir, "langgraphy output");
-  ensureDir(crossOutput);
+  if (!dryRun) ensureDir(crossOutput);
   const crossSpace = createCrossBookSpace({ outputDir: crossOutput });
   crossSpace.runId = runId;
   return { spaces, crossSpace };
@@ -197,10 +175,12 @@ function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDir
 /**
  * Resolve the run configuration. `cliOptions` come from src/workflow/cli-args.js.
  */
-function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
+function resolveWorkflowConfig({ cliOptions = {}, userConfig = {}, dryRun = false } = {}) {
   const defaultsFile = path.join(PIPELINE_ROOT, "config", "workflow-defaults.json");
   const defaults = readJson(defaultsFile);
-  const pipelineConfig = deepMerge(defaults, userConfig || {});
+  const dataDir = getDataDir();
+  const localSettings = readJsonIfExists(path.join(dataDir, "settings.local.json")) || {};
+  const pipelineConfig = deepMerge(defaults, localSettings, userConfig || {});
 
   // CLI overrides for scalar/high-value options.
   const cfg = deepMerge(pipelineConfig, {
@@ -249,78 +229,40 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
   }
   const inputFiles = expandInputSpec(inputSpec);
   if (!inputFiles.length) throw new Error("No Markdown files found in the input specification.");
-  ensureDir(outputRoot);
+  if (!dryRun) ensureDir(outputRoot);
 
-  const projectPaths = {
-    ...(cfg.projectPaths || {}),
-  };
-  // CLI --project overrides.
-  for (const [key, value] of Object.entries(cliOptions.projectPaths || {})) {
-    projectPaths[key] = resolveFromCwd(value);
-  }
-  const projectRoots = resolveProjectRoots(projectPaths);
-
-  const defaultModels = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "models.json")) || {};
+  const baseModels = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "models.json")) || {};
+  const localModels = readJsonIfExists(path.join(dataDir, "models.local.json")) || {};
   const defaultAssignments =
     readJsonIfExists(path.join(PIPELINE_ROOT, "config", "model-assignments.json")) || {};
-
+  const localAssignments = readJsonIfExists(path.join(dataDir, "model-assignments.local.json")) || {};
   const modelConfig = deepMerge(
     {
-      discoverFromProjectState: cfg.models?.discoverFromProjectState !== false,
-      stateFiles: cfg.models?.stateFiles || [],
       contextWindow: cfg.models?.contextWindow || cfg.text?.contextWindow || 128000,
       maxOutputTokens: cfg.models?.maxOutputTokens || cfg.text?.maxOutputTokens || 8192,
       models: {},
+      default: null,
     },
-    defaultModels,
+    baseModels,
+    localModels,
     cfg.models && isPlainObject(cfg.models) ? cfg.models : {}
   );
   const models = {
     ...(modelConfig.models || {}),
   };
-
-  // Auto-discover existing project model settings. Secrets remain in memory only.
-  if (modelConfig.discoverFromProjectState !== false) {
-    for (const raw of cfg.models?.stateFiles || defaultModels.stateFiles || []) {
-      const statePath = path.isAbsolute(raw) ? raw : path.resolve(PIPELINE_ROOT, raw);
-      if (!fs.existsSync(statePath)) continue;
-      let state;
-      try {
-        state = readJson(statePath);
-      } catch {
-        continue;
-      }
-      const settings = state.settings || state || {};
-      const projectName = path.basename(path.dirname(path.dirname(statePath))) || "project";
-      for (const [modelKey, m] of Object.entries(settings.models || {})) {
-        if (!isPlainObject(m)) continue;
-        if (!m.endpoint && !m.modelId && !m.modelName) continue;
-        const key = `${projectName}:${modelKey}`;
-        if (models[key]) continue;
-        models[key] = {
-          ...m,
-          key,
-          source: "project-state",
-          sourceProject: projectName,
-          contextWindow: m.contextWindow || modelConfig.contextWindow,
-          maxOutputTokens: m.maxOutputTokens || m.maxTokens || modelConfig.maxOutputTokens,
-          supportsJson: m.supportsJson !== false,
-        };
-      }
-    }
-  }
   // Config models may use apiKeyEnv.
   for (const [key, m] of Object.entries(models)) {
     if (!isPlainObject(m)) continue;
     if (m.apiKeyEnv && !m.apiKey && process.env[m.apiKeyEnv]) m.apiKey = process.env[m.apiKeyEnv];
     m.key = key;
+    if (m.source == null) m.source = localModels.models && localModels.models[key] ? "local" : "config";
     if (m.contextWindow == null) m.contextWindow = modelConfig.contextWindow;
     if (m.maxOutputTokens == null) m.maxOutputTokens = m.maxTokens || modelConfig.maxOutputTokens;
     if (m.supportsJson == null) m.supportsJson = true;
-    if (m.source == null) m.source = "config";
   }
+  const defaultModel = modelConfig.default && models[modelConfig.default] ? modelConfig.default : null;
 
-  const assignments = deepMerge(defaultAssignments, cfg.modelAssignments || {});
+  const assignments = deepMerge(defaultAssignments, localAssignments, cfg.modelAssignments || {});
   // CLI --model role=key
   for (const [role, value] of Object.entries(cliOptions.modelAssignments || {})) {
     assignments[role] = value;
@@ -339,6 +281,7 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
   );
 
   const defaultPromptsDir = path.join(PIPELINE_ROOT, "config", "prompts");
+  const localPromptsDir = path.join(dataDir, "prompts");
   const promptsDir = cliOptions.promptsDir
     ? resolveFromCwd(cliOptions.promptsDir)
     : cfg.promptsDir
@@ -346,6 +289,7 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
       : null;
   const promptOverrides = {
     ...loadPromptOverrides(defaultPromptsDir),
+    ...loadPromptOverrides(localPromptsDir),
     ...(promptsDir ? loadPromptOverrides(promptsDir) : {}),
   };
 
@@ -354,16 +298,17 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
     outputRoot,
     runId,
     createMissingBookDirs: cfg.run?.createMissingBookDirs === true || cliOptions.createMissingBookDirs === true,
+    dryRun,
   });
 
-  const runDir = ensureDir(path.join(outputRoot, ".langgraphy", "runs", runId));
+  const runDir = dryRun
+    ? path.join(outputRoot, ".langgraphy", "runs", runId)
+    : ensureDir(path.join(outputRoot, ".langgraphy", "runs", runId));
   const selectedBooks = spaces.map((s) => s.id);
 
   return {
     pipelineRoot: PIPELINE_ROOT,
-    workspaceRoot: getWorkspaceRoot(),
-    projectRoots,
-    projectPaths,
+    dataDir,
     config: cfg,
     runId,
     mode: cliOptions.mode || cfg.mode || "full",
@@ -375,9 +320,11 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {} } = {}) {
     inputFiles,
     models,
     assignments,
+    defaultModel,
     modelRegistry: {
       models,
       assignments,
+      defaultModel,
     },
     promptOverrides,
     promptsDir,
@@ -409,6 +356,7 @@ function makeRunId() {
 
 module.exports = {
   PIPELINE_ROOT,
+  getDataDir,
   deepMerge,
   readJson,
   readJsonIfExists,

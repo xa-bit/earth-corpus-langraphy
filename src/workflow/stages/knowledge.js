@@ -8,6 +8,7 @@ const { validateArtifact } = require("../services/validation");
 const { availableInputChars } = require("../services/llm");
 const { windowId: makeWindowId, knowledgeId: makeKnowledgeId, safeId } = require("../engine/ids");
 const { hashText } = require("../services/store");
+const { validationAttempts } = require("../services/retry-policy");
 
 function buildWindows(chunk, interval, overlapParagraphs, maxChars) {
   const paragraphs = Array.isArray(chunk.paragraphs) ? chunk.paragraphs : [];
@@ -159,6 +160,19 @@ async function extractFromWindow(ctx, window, chunk, attempt, feedback) {
 
 async function judgeKnowledgeValues(ctx, window, records, attempt) {
   if (!records.length) return [];
+  if (ctx.config.knowledge?.valueCheck === false) {
+    return records.map((record) => ({
+      ...record,
+      valueCheck: {
+        disposition: "eligible",
+        keep: true,
+        reason: "knowledge value check disabled by configuration",
+        attempt,
+      },
+      status: "pending",
+      businessStatus: "validating",
+    }));
+  }
   const prompt = ctx.prompts.knowledgeValue({
     contextText: window.text,
     inventory: valueJudgePayload(records),
@@ -196,19 +210,23 @@ async function judgeKnowledgeValues(ctx, window, records, attempt) {
 }
 
 async function validateKnowledgeFormat(ctx, record) {
+  const llmChecks =
+    ctx.config.knowledge?.formatCheck === false
+      ? []
+      : [
+          {
+            role: "knowledgeFormatJudge",
+            prompt: (input, context) =>
+              context.prompts.newPrompt("knowledge-format", { payload: JSON.stringify(input, null, 1) }),
+          },
+        ];
   const result = await validateArtifact(
     "knowledge-point",
     record,
     ctx,
     {
       attempt: record.attempt,
-      llmChecks: [
-        {
-          role: "knowledgeFormatJudge",
-          prompt: (input, context) =>
-            context.prompts.newPrompt("knowledge-format", { payload: JSON.stringify(input, null, 1) }),
-        },
-      ],
+      llmChecks,
     }
   );
   return {
@@ -240,7 +258,7 @@ async function knowledgeChunk(task, ctx) {
     );
   }
   const windows = buildWindows(chunk, interval, overlap, maxChars);
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "knowledge");
   const knowledgeRows = [];
   const windowRows = [];
   let allCovered = true;
@@ -387,7 +405,7 @@ async function knowledgeChunk(task, ctx) {
     ctx.outputs.stats.refreshSpace(book.id);
     ctx.outputs.stats.refreshOverall();
   }
-  if (!allCovered) {
+  if (!allCovered && ctx.config.knowledge?.strictCoverage !== false) {
     throw new Error(
       `Coverage gap: one or more knowledge windows in ${chunk.chunkId} have no accepted knowledge point after ${attemptsMax} attempts. See ${coverageFile}.`
     );

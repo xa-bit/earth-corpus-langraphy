@@ -401,7 +401,7 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
   if (["stage", "resume", "task", "inspect"].includes(resolved.mode) && !runIdHint) {
     throw new Error(`${resolved.mode} mode requires --run-id <existing-run>.`);
   }
-  const releaseLock = acquireRunLock(resolved.runDir);
+  const releaseLock = resolved.mode === "inspect" ? () => {} : acquireRunLock(resolved.runDir);
   let ctx = null;
   try {
     const configuredStage = effectiveUserConfig.stage;
@@ -426,8 +426,24 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
         ...((cliOptions && cliOptions.artifactOverrides) || {}),
       },
     };
-    ctx = createWorkflowContext(resolved, { json: cliOptions.json === true, quiet });
+    ctx = createWorkflowContext(resolved, {
+      json: cliOptions.json === true,
+      quiet,
+      recoverRunning: resolved.mode !== "inspect",
+    });
     ctx.mode = resolved.mode;
+    ctx.controlSignal = null;
+    ctx.readControlSignal = () => {
+      const control = readJsonIfExists(path.join(ctx.runDir, "control.json"));
+      if (!control) return null;
+      if (control.stop === true) return "stop";
+      if (control.pause === true) return "pause";
+      return null;
+    };
+    ctx.clearControlFile = () => {
+      const file = path.join(ctx.runDir, "control.json");
+      if (fs.existsSync(file)) fs.rmSync(file, { force: true });
+    };
     ctx.buildStateSnapshot = (phase) => buildStateSnapshot(ctx, phase);
     ctx.persistRunState = (snapshot, extra) => persistRunState(ctx, snapshot, extra);
     ctx.finalizeWorkflow = async () => {
@@ -435,9 +451,23 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
         ctx.outputs.overview.refreshAll();
         ctx.outputs.stats.refreshAll();
       }
-      const status = runStatusOf(ctx);
+      const controlled = ctx.controlSignal === "pause" ? "paused" : ctx.controlSignal === "stop" ? "stopped" : null;
+      const status = controlled || runStatusOf(ctx);
       const snapshot = buildStateSnapshot(ctx, "finalized");
-      persistRunState(ctx, snapshot, { status });
+      persistRunState(ctx, snapshot, { status, control: ctx.controlSignal || null });
+      ctx.events?.emit({
+        type:
+          controlled === "paused"
+            ? "run.paused"
+            : controlled === "stopped"
+              ? "run.stopped"
+              : status === "completed"
+                ? "run.completed"
+                : "run.failed",
+        runId: ctx.runId,
+        status,
+        taskStatus: snapshot.taskStatus,
+      });
       return { ...snapshot, status };
     };
     if (ctx.mode === "inspect") {
@@ -464,8 +494,16 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       };
       return { exitCode: 0, status: summary.status, summary, snapshot };
     }
+    if (["full", "stage", "task", "resume"].includes(ctx.mode)) {
+      ctx.clearControlFile();
+    }
     const manifest = buildManifest(ctx, { cliOptions });
     writeJson(ctx.paths.manifestFile, manifest);
+    ctx.events?.emit({
+      type: ctx.mode === "resume" ? "run.resumed" : "run.started",
+      runId: ctx.runId,
+      mode: ctx.mode,
+    });
     const taskStoreWasEmpty = ctx.tasks.all().length === 0;
     if (effective.artifactOverrides && Object.keys(effective.artifactOverrides).length) {
       applyArtifactOverrides(ctx, effective.artifactOverrides);
@@ -479,6 +517,31 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       configurable: { thread_id: invocationId },
       recursionLimit: 100000,
     });
+    if (ctx.controlSignal) {
+      const status = ctx.controlSignal === "pause" ? "paused" : "stopped";
+      const active = ctx.tasks.all().filter(scope.isActiveTask);
+      const invocation = {
+        status,
+        activeTasks: active.length,
+        failedTasks: active.filter((t) => t.status === "failed" || t.status === "blocked").length,
+        openTasks: active.filter((t) => t.status === "pending" || t.status === "running").length,
+      };
+      const snapshot = buildStateSnapshot(ctx, status);
+      const finalState = persistRunState(ctx, snapshot, {
+        status,
+        invocation,
+        invocationId,
+        scope: scope.describe,
+        control: ctx.controlSignal,
+      });
+      return {
+        exitCode: 0,
+        status,
+        invocation,
+        summary: finalState,
+        snapshot: finalState,
+      };
+    }
     const invocation = invocationStatusOf(ctx, scope);
     const runStatus = runStatusOf(ctx);
     const snapshot = buildStateSnapshot(ctx, "finalized");
@@ -502,6 +565,12 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       const state = persistRunState(ctx, snapshot, {
         status: "failed",
         fatalError: { message: error.message, stack: error.stack || null },
+      });
+      ctx.events?.emit({
+        type: "run.failed",
+        runId: ctx.runId,
+        status: "failed",
+        error: error.message,
       });
       return { exitCode: 1, status: "failed", invocation: { status: "failed", error: error.message }, summary: state, snapshot: state, error };
     }

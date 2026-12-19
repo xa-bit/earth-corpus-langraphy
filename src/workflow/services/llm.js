@@ -1,12 +1,10 @@
 "use strict";
 
-const path = require("path");
 const { AsyncLocalStorage } = require("node:async_hooks");
 
-function createLlmService({ resolver, projectRoots, textDefaults, logger, chatCompletion, cache }) {
+function createLlmService({ resolver, textDefaults, logger, chatCompletion, cache }) {
   if (!chatCompletion) {
-    const qaLlm = require(path.join(projectRoots.qa, "server", "llm.js"));
-    chatCompletion = qaLlm.chatCompletion;
+    chatCompletion = require("../../core/answers/server/llm.js").chatCompletion;
   }
   const defaults = textDefaults || {};
   const cacheSaltStore = new AsyncLocalStorage();

@@ -1,18 +1,46 @@
-# Nonlinear scientific corpus workflow (scheduler v2)
+# Workflow architecture and contracts
 
-Date: 2026-12-19. Entry point: `src/cli.js`. This document describes the refactor that replaces the earlier six-stage global chain with a dependency-aware task scheduler. The legacy six-stage chain is still available through `npm run legacy`.
+Date: 2026-12-19. Current implementation: standalone scheduler-v2 plus Web Control Center. The legacy six-stage path is documented separately and is not used by the default CLI or Web entry point.
 
-## 1. Why the graph is nonlinear
+## 1. Architecture
 
-The workflow is no longer a sequence of six root nodes. The LangGraph graph has:
+```text
+CLI (src/cli.js)       Web frontend (src/web/public)
+        \                      |
+         \                     v
+          +--> WorkflowService (src/workflow/service/workflow-service.js)
+                         |
+                         v
+              LangGraph coordinator + TaskStore
+                         |
+        +----------------+----------------+
+        v                                 v
+  step handlers                     run/control files
+  (src/workflow/stages)             manifest, tasks, events, state
+        |
+        v
+  bundled core modules (src/core)
+```
 
-- one `coordinator` node that asks the file-backed `TaskStore` for runnable tasks;
-- five worker targets (`prepWorker`, `knowledgeWorker`, `questionWorker`, `crossWorker`, `qaWorker`);
-- one `finalize` node that refreshes overviews/statistics and writes the final run state.
+The Web server never shells out to the CLI for workflow execution. CLI and Web call the same workflow engine and write the same run state. The Web frontend is plain HTML/CSS/JavaScript and uses REST plus Server-Sent Events.
 
-The coordinator returns `Send` objects for currently ready tasks. A worker runs exactly one step handler and returns `{}`; the next coordinator round decides what is ready. There is no global barrier between steps. For example, while one pair is waiting for both of its chunk knowledge tasks, other pairs and all Single questions can already run.
+Standalone sources:
 
-State is intentionally path/status based. The graph state records run metadata, book/step status, indexes of artifact paths and errors. Corpus text is not embedded in the graph state or `run-state.json`.
+| Concern | Location |
+|---|---|
+| Workflow graph/scheduler | `src/workflow/engine/` |
+| Task handlers | `src/workflow/stages/` |
+| Workflow service | `src/workflow/service/` |
+| Shared services | `src/workflow/services/` |
+| Migrated Markdown core | `src/core/markdown/` |
+| Migrated chunker and knowledge normalizer | `src/core/chunking/` |
+| Migrated question prompts/plans/dedup | `src/core/questions/` |
+| Migrated q-a answer pipeline | `src/core/answers/` |
+| Migrated qa-r thinking pipeline | `src/core/thinking/` |
+| Migrated taxonomy logic | `src/core/classification/` |
+| Migrated overview/math helpers | `src/core/overview/` |
+| Web API/static server | `src/web/server/` |
+| Web frontend | `src/web/public/` |
 
 ## 2. Task graph and dependencies
 
@@ -20,184 +48,176 @@ State is intentionally path/status based. The graph state records run metadata, 
 |---|---:|---|---|
 | `cleanBook` | 1 | none | cleaned Markdown |
 | `chunkBook` | 2 | `cleanBook` | chapter-aware raw chunks |
-| `titleBook` | 3 | `chunkBook` | titled chunks; `knowledgeChunk`, `questionChunk`, `basicDedupBook` |
-| `pairInit` | 5 | all `titleBook` tasks, `depPolicy: all_terminal` | every unordered pair across all chunks and books (`C(N,2)`) |
-| `knowledgeChunk` | 4 | `titleBook` | windows, knowledge points, value/format verdicts |
-| `questionChunk` | 4 | `knowledgeChunk` | Basic + Single question attempts/verdicts, accepted Single downstream tasks |
-| `basicDedupBook` | 4 | all `questionChunk` tasks, `all_terminal` | Basic-only dedup; downstream tasks for kept Basic questions |
-| `pairScreen` | 5 | `pairInit` | title-only screening decision; related pairs create `pairRelation` |
-| `pairRelation` | 5 | `pairScreen`, both chunk `knowledgeChunk` tasks | relation/variable analysis |
-| `crossSynthesis` | 5 | `pairRelation` | cross-chunk knowledge tiers |
-| `crossQuestion` | 5 | `crossSynthesis` | cross question, value/necessity/format verdicts, downstream tasks |
-| `classifyQuestion` | 6 | question-producing task | classification (max 2 L1 and 2 L2) + basic question statistics |
-| `answerQuestion` | 7 | question-producing task | four-stage q-a answer pipeline + format/leak validation |
-| `thinkingQuestion` | 8/9 | `answerQuestion` | qa-r prepare/generate, final `<think>` check |
-| `finalStatsQuestion` | 10 | `thinkingQuestion`, `classifyQuestion` | length stats and final QA record |
+| `titleBook` | 3 | `chunkBook` | titled chunks; knowledge/question/basic-dedup tasks |
+| `pairInit` | 5 | all `titleBook`, `depPolicy: all_terminal` | allowed unordered pairs |
+| `knowledgeChunk` | 4 | `titleBook` | knowledge points, value/format verdicts |
+| `questionChunk` | 4 | `knowledgeChunk` | Basic + Single questions; accepted Single downstream tasks |
+| `basicDedupBook` | 4 | all `questionChunk`, `all_terminal` | Basic-only dedup; kept Basic downstream tasks |
+| `pairScreen` | 5 | `pairInit` | title-only pair decision; related pairs create `pairRelation` |
+| `pairRelation` | 5 | `pairScreen`, both chunk knowledge tasks | relation/variable analysis |
+| `crossSynthesis` | 5 | `pairRelation` | cross-chunk knowledge |
+| `crossQuestion` | 5 | `crossSynthesis` | cross questions and downstream tasks |
+| `classifyQuestion` | 6 | question-producing task | classification and question statistics |
+| `answerQuestion` | 7 | question-producing task | q-a four-stage answer and validation |
+| `thinkingQuestion` | 8/9 | `answerQuestion` | qa-r prepare/generate and format check |
+| `finalStatsQuestion` | 10 | `thinkingQuestion`, `classifyQuestion` | length stats and final QA |
 
-Important semantics:
+Key semantics:
 
-- `pairInit` uses `all_terminal`: pairing starts only after all titles are available. This is the only global wait in the pairing branch.
-- `pairRelation` waits only for the two chunks in that pair. It never waits for unrelated chunks or the whole knowledge stage.
-- Basic questions wait for `basicDedupBook`; Single questions can enter classification/answer immediately. Basic downstream tasks are created only for kept Basic questions.
-- Cross-book canonical QA is stored in `<outputRoot>/cross-book/langgraphy output/`. It appears in both participating books' cross overviews, but overall statistics count it once.
+- no global barrier between the single-chunk and cross-chunk branches;
+- `pairInit` waits for all titles; `pairRelation` waits only for its two chunks;
+- Basic questions wait for `basicDedupBook`; Single questions go directly to classification/answer;
+- cross-book QA is stored once in the cross-book space and counted once in overall statistics;
+- the Web graph preview is generated from the same task-type metadata/dependency map used for the graph view.
 
-## 3. Step semantics
+## 3. Pipeline semantics
 
 ### Steps 1-3: preparation
 
-1. `md-clean-factual` cleans each input Markdown file in conservative mode.
-2. `md-chunks-factual#processDocument` runs with knowledge extraction disabled. Its hard chapter boundaries and heading metadata are preserved.
-3. Titles are deterministic from `chapterPath` + `headingPath`; no LLM is used. The title task also records paragraph IDs/offsets.
+1. Bundled Markdown cleaner runs in conservative mode and writes the processed Markdown, change report and validation.
+2. Bundled chapter-aware chunker runs with knowledge extraction and semantic enrichment disabled.
+3. Titles are deterministic from `chapterPath` + `headingPath`; no LLM is used.
 
 ### Step 4: single-chunk branch
 
-Per chunk and per knowledge window:
+Per chunk and knowledge window:
 
-- 4-1 windowed knowledge extraction, reusing the md-chunks-factual knowledge prompt/normalizer;
-- 4-2 value judgment (eligible/conditional/exclude);
-- 4-3 hard source/format checks plus a light LLM check; retries feed the rejected evidence back;
+- 4-1 knowledge extraction from complete paragraphs;
+- 4-2 value judgment;
+- 4-3 hard source/format checks plus the bundled LLM check;
 - 4-4 Basic and Single question generation;
-- 4-5 per-question value judgment;
-- 4-6 deterministic format checks plus LLM independence and leakage checks;
-- 4-7 Basic-only deduplication via chunks-q-factual's dedup functions.
+- 4-5 question value judgment;
+- 4-6 deterministic format checks plus independence/leakage checks;
+- 4-7 Basic-only dedup through the migrated chunks-q-factual functions.
 
-Knowledge windows are complete paragraphs, with configured overlap and a character target. Coverage is checked before a knowledge task is marked complete. The workflow does not split a paragraph to hit a target.
+Windows never split a paragraph. Coverage is recorded; `knowledge.strictCoverage` controls whether an uncovered window fails the chunk task.
 
 ### Step 5: cross-chunk branch
 
-1. Pair every unordered pair of chunks across all books. There is no embedding or similarity pre-filter.
-2. Screen each pair from titles only.
-3. Wait for both chunks' knowledge tasks.
-4. Analyze relations and variables across the two knowledge sets.
-5. Synthesize cross-chunk knowledge using both sides' knowledge and complete source paragraphs.
-6. Run cross-knowledge value and format/traceability checks.
-7. Generate cross-chunk questions using a two-chunk adapted group-question prompt.
-8. Run value, two-chunk necessity, and format/leak checks.
-9. Accepted cross questions enter the same per-question classification/answer/thinking/final pipeline as Single and kept Basic questions.
+1. Generate every allowed unordered pair across chunks and books; self-pairs and A–B/B–A duplicates are omitted.
+2. Optional title-only screening.
+3. Wait for both chunk knowledge tasks.
+4. Relation/variable analysis.
+5. Cross-chunk knowledge synthesis using both complete source sides.
+6. Cross-knowledge value and format/traceability checks.
+7. Cross-chunk question generation.
+8. Value, two-chunk necessity, format and leakage checks.
+9. Accepted questions enter the per-question pipeline.
 
-### Steps 6-10: per-question pipeline
+No similarity embedding pre-filter is used. `cross.enabled`, `cross.sameBook`, `cross.crossBook`, `cross.titleScreen`, `pairing.maxPairs`, and `cross.maxConcurrency`/`batchSize` control the branch. `cross.maxConcurrency`/`batchSize` cap cross-worker tasks in a dispatch round.
 
-6. Classification against the loaded taxonomy (content types, up to two L1 and two L2 labels) and basic question statistics.
-7. Answer generation through q-a-factual's `runAnswerPipeline` (extract → enhance → answer → correct), followed by answer format/source-leak validation and repair.
-8. Thinking generation through qa-r's `processFile` (prepare → generate).
-9. Thinking format check, using qa-r's validation and a hard `<think>` structure check.
-10. Length statistics, final QA record, per-book/overall statistics and charts.
+### Step 6-10: per question
 
-## 4. File contracts
+6. Taxonomy classification (up to 2 L1 and 2 L2 labels) and basic statistics.
+7. q-a answer pipeline: extract → enhance → answer → correct, then answer format/source-leak validation and repair.
+8. qa-r thinking: prepare → generate.
+9. Thinking validation: qa-r validator plus hard `<think>` structure checks.
+10. Final length statistics, final QA JSONL and statistics/overview refresh.
 
-Book outputs live in:
+## 4. Workflow service and run lifecycle
 
-```text
-<outputRoot>/<BookId>/langgraphy output/
-  step 01-clean/<runId>/
-  step 02-chunking/<runId>/
-  step 03-titles/<runId>/
-  step 04-knowledge-questions/<runId>/
-  step 05-cross-chunk/<runId>/
-  step 07-answer/<runId>/
-  step 08-thinking/<runId>/
-  step 09-thinking-validation/<runId>/
-  step 10-final-statistics/<runId>/
-  overview.md
-  overview-cross-chunks.md
-  statistics/statistics.json
-  statistics/question-classification.svg
-  statistics/question-length.svg
-  statistics/answer-length.svg
-  statistics/thinking-length.svg
-```
-
-Cross-book canonical records live in:
+`createWorkflowService()` exposes:
 
 ```text
-<outputRoot>/cross-book/langgraphy output/
+validateConfig()        previewRun()
+startRun()              pauseRun()
+resumeRun()             stopRun()
+retryTasks()            runStage()
+runSelectedTasks()      inspectRun()
+getRunStatus()          getTaskDetails()
+getRunLogs()            listRuns()
+getWorkflowGraph()      getArtifacts()
+getOverview()           getStatistics()
+getActiveRuns()
 ```
 
-Run internals live in:
+Run control uses `<runDir>/control.json`:
+
+```json
+{ "pause": true }
+{ "stop": true }
+```
+
+The coordinator checks the file before dispatching new tasks. In-flight tasks finish; the run then reaches `paused` or `stopped` without marking remaining tasks as blocked. Resume clears the control file and continues pending work. The CLI and Web both use this mechanism.
+
+Each run writes:
 
 ```text
-<outputRoot>/.langgraphy/runs/<runId>/
-  manifest.json
-  run-state.json
-  run.lock
-  tasks.json
-  cache/
-  logs/
-  tmp/
-  overrides.jsonl        (when overrides are used)
+manifest.json
+run-state.json
+tasks.json
+events.jsonl
+control.json (when requested)
+run.lock
+cache/
+logs/
+tmp/
 ```
 
-Key artifact fields:
+`events.jsonl` contains `run.started`, `run.resumed`, `run.paused`, `run.stopped`, `run.completed`, `run.failed`, task events and artifact-update events. The Web SSE endpoint follows this file, so it works for runs started by either CLI or Web.
 
-| Artifact | Important fields |
-|---|---|
-| chunk | `chunkId`, `bookId`, `title`, `chapterPath`, `headingPath`, `content`, `paragraphs[]` with paragraph IDs/offsets, `contentHash` |
-| knowledge | `knowledgeId`, `windowId`, `chunkId`, `proposition`, `status`, `valueCheck`, `formatCheck`, `sourceParagraphs`, `sourceEvidence` |
-| question | `questionId`, `questionType` (`basic`/`single`/`cross`), `canonicalSpaceId`, `bookIds`, `knowledgeTargets`, `sourceParagraphs`, `sourceContexts`, `status`, `businessStatus`, `attempt`, `valueCheck`, `formatCheck`, `classification` |
-| pair | stable `pairId`; `chunkAId`, `chunkBId`, `spaceId`; cross-book pairs use the cross-book space |
-| cross knowledge | `crossKnowledgeId`, `pairId`, `knowledgeIdsA/B`, `sourceParagraphsA/B`, value/format checks |
-| answer | `questionId`, `answer`, `answer_pipeline` (stages 1-4), `answerValidation` |
-| thinking | `questionId`, `thinkingPlan`, `thinkingDraft`, `thinkingValidation`, `thinking` |
-| final QA | question fields + `answer`, `thinking`, `classification`, `lengthStats`, `status: completed` |
+## 5. Run manifest and configuration snapshot
 
-## 5. Models, prompts, taxonomy, cache
+The manifest records:
 
-- Model registry: defaults in `config/models.json` plus auto-discovery of sibling `server/state.json` files. Model keys are namespaced by project (for example `chunks-q-factual:primary`).
-- Role assignments: `config/model-assignments.json` maps each role to `auto` or an explicit model key. `auto` prefers an explicitly configured model over a discovered one and prefers models with an API key.
-- API keys are kept in memory and redacted from manifests/run state/CLI output. They are not written to disk by this workflow.
-- Prompt overrides: new workflow prompts and override-enabled existing prompts live in `config/prompts/`. `--prompts-dir` adds files on top of that directory. Existing prompts for knowledge extraction/value, Basic/Single/cross question generation, question value and question format can be overridden this way; Basic dedup, the q-a four-stage/check prompts and qa-r's thinking prompts are not overridable through this project.
-- Taxonomy: loaded and validated through qa-stats interfaces; the classification prompt enforces the configured label caps.
-- LLM cache: keyed by role, prompt, model, temperature, max tokens, and a task-attempt salt. Validation calls bypass the cache so a validation retry can obtain a genuinely different result.
+- input files and per-book paths;
+- output root and run directory;
+- model assignments and model descriptions (no keys);
+- prompt hashes (including q-a/qa-r/basic-dedup read-only prompts);
+- taxonomy path and version;
+- chunk, knowledge, question, cross, pairing, text and retry settings;
+- code/tool version and mode.
 
-## 6. CLI modes
+API keys are supplied through environment variables or local Web storage and are not written to the manifest. The manifest pins prompt/taxonomy/chunk settings for the run. Model credentials themselves are not persisted in the manifest.
+
+## 6. Configuration, models, prompts, taxonomy and cache
+
+- Model registry: `config/models.json` plus `data/models.local.json`; keys come from `apiKeyEnv`/environment or local write-only storage.
+- Assignments: `config/model-assignments.json` plus `data/model-assignments.local.json`.
+- Local settings: `data/settings.local.json`.
+- Prompt defaults: `config/prompts/`; local overrides: `data/prompts/`; an explicit `--prompts-dir` adds on top.
+- Read-only internal prompts: q-a four-stage/check prompts, qa-r thinking prompts, and Basic dedup prompts remain bundled with their migrated modules.
+- Taxonomy defaults: `data/taxonomy/taxonomy-mainstream.json` and `content-types.json`.
+- LLM cache: keyed by role, prompt, model, temperature, max tokens and task-attempt salt. Validation calls bypass the cache.
+
+## 7. Web Control Center
+
+Default startup:
 
 ```bash
-node src/cli.js --mode full --input <md|dir> --output-root <dir> [--run-id <id>]
-node src/cli.js --mode stage --run-id <id> --output-root <dir> --from-step 7 --to-step 9
-node src/cli.js --mode task --run-id <id> --output-root <dir> --node answerQuestion --task-id <id>
-node src/cli.js --mode resume --run-id <id> --output-root <dir>
-node src/cli.js --mode inspect --run-id <id> --output-root <dir>
-node src/cli.js --list-models
+npm start
+# or npm run web
 ```
 
-For `stage`, `task`, `resume` and `inspect`, missing run details (inputs, chunking, knowledge, taxonomy) are restored from the run manifest. Model objects are intentionally not restored from the redacted manifest; supply current model configuration or rely on auto-discovery. This avoids writing secrets into the manifest.
+Default address: `http://127.0.0.1:3000`. Non-loopback binding requires `ECL_WEB_TOKEN`.
 
-`--mode node` is accepted as an alias for `task`. `--stage 1-3` is shorthand for `--from-step 1 --to-step 3`.
+API groups:
 
-## 7. Artifact override
+- system status/version/config/environment/logs;
+- inputs scan/validate;
+- config get/put/defaults/validate;
+- models CRUD, model test, default model, assignments;
+- prompts list/get/put/reset/export/import;
+- workflow graph/nodes/preview/validate;
+- runs list/start/get/pause/resume/stop/retry/selected-tasks/tasks/logs/events;
+- artifacts summary/rows, overview, overview-cross, statistics and chart files;
+- taxonomies list/get/import.
 
-`--override <kind>=<file>` accepts JSON or JSONL and supports:
+Security:
 
-- `chunks`
-- `knowledge`
-- `questions`
-- `answers`
+- paths are checked against `ECL_ALLOWED_ROOTS` plus the repository root;
+- API keys never appear in GET responses;
+- authentication accepts a bearer/header token or a query token for browser SSE and chart requests;
+- JSON bodies have a size limit;
+- overview HTML is displayed in a sandboxed iframe;
+- errors/logs are redacted.
 
-The merge is keyed by `chunkId`, `knowledgeId`, `questionId`/`id`. After merging, only related downstream tasks are reset. Existing obsolete downstream records and tasks are removed so that a rerun does not leave stale accepted QA or orphan tasks. Examples:
+## 8. Known gaps
 
-- replacing a chunk refreshes its knowledge, questions, answers, thinking, final QA and affected pair data;
-- replacing knowledge refreshes questions, pair relations, cross knowledge, cross questions and downstream QA for that chunk, while unrelated chunks keep their task attempts;
-- replacing a question keeps the question record and resets classification/answer/thinking/final for that question;
-- replacing an answer resets thinking/final for that question.
-
-This is a targeted invalidation path, not a generic provenance graph over every possible edit.
-
-## 8. Test scope
-
-`npm test` runs 20 tests:
-
-- 12 legacy tests for the original six-stage workflow;
-- 8 new tests covering unit behavior, a two-book mock LLM end-to-end run, stage/task/resume/override modes, and validation retry/value rejection.
-
-The mock run covers cross-book pairing, all question strategies, Basic-only dedup, cross knowledge/questions, per-question answers/thinking, overviews and statistics. A separate small real LLM run is recorded in `docs/verification.md`.
-
-## 9. Known gaps
-
-- The overview generator embeds stable chunk/pair markers, but it currently rebuilds the overview Markdown from artifacts on refresh. True section-level in-place replacement is not implemented.
-- Statistics are correct and avoid cross-book double counting, but they recompute from artifact files rather than updating counters incrementally.
-- `TaskStore` rewrites `tasks.json` on mutations. Exhaustive pairing is intentionally unbounded by similarity; very large corpora will need a more scalable task store or deferred persistence.
-- `stage`/`task` mode resets task state and reruns the selected handlers, but it does not perform the artifact-cleanup pass that `--override` does. Rerunning steps that regenerate knowledge/question/pair IDs can therefore leave old records in the append-only artifact files; for re-extraction, re-chunking or re-pairing, prefer a new run or the `chunks`/`knowledge` override path. The artifact-cleanup guarantee is currently scoped to `--override`.
-- The overlap/independent format checks are LLM-based plus deterministic checks; they are not a formal verification.
-- The q-a and qa-r internal prompt files are not overridable through this project's `--prompts-dir`; edit those sibling projects or extend the adapter if their prompts must change.
-- Custom model credentials are deliberately not persisted in the run manifest. Resuming a run with custom models requires supplying model configuration again; auto-discovery is the zero-config path.
-- The real LLM verification used a one-chunk synthetic book (8 final QA). Real cross-book generation was exercised with the mock server, not with live models.
+- Overview files embed stable chunk/pair markers, but refreshes currently rebuild the Markdown file; true section-level in-place replacement is not implemented.
+- Statistics are correct and avoid cross-book double counting, but they recompute from artifacts rather than updating counters incrementally.
+- `TaskStore` rewrites `tasks.json` on mutations; exhaustive pairing will need a more scalable store for very large corpora.
+- `stage`/`task` reruns do not perform the full artifact-cleanup pass used by `--override`; regenerated knowledge/question/pair IDs can leave old append-only records. Use a new run or override for those operations.
+- Model objects and API keys are not restored from a redacted manifest. Resuming a run uses the current local model registry/credentials.
+- q-a, qa-r and Basic-dedup internal prompts are shown read-only in the Web UI; editing them requires changing bundled modules.
+- Cross-chunk live LLM generation was verified with mock runs; the post-migration real-provider smoke run was single-chunk.

@@ -8,6 +8,7 @@ const artifacts = require("./artifacts");
 const { validateArtifact } = require("../services/validation");
 const { addQuestionDownstreamTasks, modelConfigFor, refreshQuestionOutputs } = require("./task-helpers");
 const { TASK_IDS } = require("../engine/task-types");
+const { validationAttempts } = require("../services/retry-policy");
 
 function contextTextFor(knowledge, chunk) {
   const parts = [];
@@ -36,7 +37,9 @@ function inventoryFor(knowledge) {
 
 function basicPlansFor(knowledge, ctx) {
   const slots = ctx.prompts.qBasicPlans.buildBasicQuestionPlans(knowledge);
-  return slots.map((slot) => ({
+  const limit = Number(ctx.config.question?.basicMaxPlans);
+  const selected = Number.isFinite(limit) && limit > 0 ? slots.slice(0, limit) : slots;
+  return selected.map((slot) => ({
     plan_id: `${knowledge.knowledgeId}::plan:basic:${slot.slotIdx}`,
     node_id: knowledge.knowledgeId,
     concept: slot.concept,
@@ -45,16 +48,18 @@ function basicPlansFor(knowledge, ctx) {
   }));
 }
 
-function singlePlansFor(knowledge) {
-  return [
-    {
-      plan_id: `${knowledge.knowledgeId}::plan:single`,
+function singlePlansFor(knowledge, ctx) {
+  const raw = Number(ctx.config.question?.singleMaxPlans);
+  const count = Number.isFinite(raw) && raw > 0 ? Math.min(5, Math.floor(raw)) : 1;
+  return Array.from({ length: count }, (_, index) => ({
+      plan_id: count === 1
+        ? `${knowledge.knowledgeId}::plan:single`
+        : `${knowledge.knowledgeId}::plan:single:${index + 1}`,
       node_id: knowledge.knowledgeId,
       disposition: knowledge.valueCheck?.disposition || "eligible",
       proposition: knowledge.proposition,
-      slotIdx: null,
-    },
-  ];
+      slotIdx: count === 1 ? null : index + 1,
+    }));
 }
 
 function planPromptLine(plan, questionType) {
@@ -161,6 +166,9 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
 }
 
 async function judgeQuestionValue(ctx, record, contextText) {
+  if (ctx.config.question?.valueCheck === false) {
+    return { keep: true, reason: "question value check disabled by configuration", attempt: record.attempt };
+  }
   const payload = [
     {
       index: 1,
@@ -190,39 +198,44 @@ async function judgeQuestionValue(ctx, record, contextText) {
 
 async function validateQuestionFormat(ctx, record, contextText) {
   const artifactType = record.questionType === "basic" ? "basic-question" : "single-question";
+  const llmChecks = [];
+  if (ctx.config.question?.formatCheck !== false) {
+    llmChecks.push({
+      name: "question-format",
+      role: "questionFormatJudge",
+      parse: (raw) => ctx.prompts.extractJson(raw),
+      prompt: (input, context) =>
+        context.prompts.questionFormat({
+          questions: JSON.stringify([{ index: 1, question: input.question, turn: 1 }], null, 1),
+        }),
+      normalize: (parsed) => {
+        const item = Array.isArray(parsed) ? parsed[0] : parsed;
+        if (!item || typeof item.keep !== "boolean") return { passed: false, issues: ["format validator returned invalid output"], retryable: true };
+        return { passed: item.keep === true, issues: item.keep ? [] : [String(item.reason || "question independence/format check failed")], retryable: true };
+      },
+    });
+  }
+  if (ctx.config.question?.leakageCheck !== false) {
+    llmChecks.push({
+      name: "question-leakage",
+      role: "questionFormatJudge",
+      parse: (raw) => ctx.prompts.extractJson(raw),
+      prompt: (input, context) =>
+        context.prompts.newPrompt("question-leakage", {
+          payload: JSON.stringify({ question: input.question, source: contextText }, null, 1),
+        }),
+    });
+  }
   const result = await validateArtifact(artifactType, record, ctx, {
     attempt: record.attempt,
-    llmChecks: [
-      {
-        name: "question-format",
-        role: "questionFormatJudge",
-        parse: (raw) => ctx.prompts.extractJson(raw),
-        prompt: (input, context) =>
-          context.prompts.questionFormat({
-            questions: JSON.stringify([{ index: 1, question: input.question, turn: 1 }], null, 1),
-          }),
-        normalize: (parsed) => {
-          const item = Array.isArray(parsed) ? parsed[0] : parsed;
-          if (!item || typeof item.keep !== "boolean") return { passed: false, issues: ["format validator returned invalid output"], retryable: true };
-          return { passed: item.keep === true, issues: item.keep ? [] : [String(item.reason || "question independence/format check failed")], retryable: true };
-        },
-      },
-      {
-        name: "question-leakage",
-        role: "questionFormatJudge",
-        parse: (raw) => ctx.prompts.extractJson(raw),
-        prompt: (input, context) =>
-          context.prompts.newPrompt("question-leakage", {
-            payload: JSON.stringify({ question: input.question, source: contextText }, null, 1),
-          }),
-      },
-    ],
+    llmChecks,
   });
   return result;
 }
 
 async function batchQuestionValueCheck(ctx, records, type) {
   if (!records.length) return records;
+  if (ctx.config.question?.valueCheck === false) return records;
   const batchSize = Math.max(10, Number(ctx.config.questionDedup?.batchSize) || 24);
   const kept = [];
   for (let offset = 0; offset < records.length; offset += batchSize) {
@@ -273,7 +286,7 @@ async function batchQuestionValueCheck(ctx, records, type) {
 }
 
 async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, questionType, basePlanId }) {
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "question");
   let feedback = "";
   let attempt = 0;
   let finalRecord = null;
@@ -407,8 +420,8 @@ async function questionChunk(task, ctx) {
   for (const kp of knowledge) {
     const contextText = contextTextFor(kp, chunk);
     const planGroups = [
-      { type: "basic", plans: basicPlansFor(kp, ctx) },
-      { type: "single", plans: singlePlansFor(kp) },
+      ...(ctx.config.question?.basic !== false ? [{ type: "basic", plans: basicPlansFor(kp, ctx) }] : []),
+      ...(ctx.config.question?.single !== false ? [{ type: "single", plans: singlePlansFor(kp, ctx) }] : []),
     ];
     for (const group of planGroups) {
       for (const plan of group.plans) {
@@ -489,6 +502,36 @@ async function basicDedupBook(task, ctx) {
   for (const row of rows) {
     if (!rowsByChunk.has(row.chunkKey)) rowsByChunk.set(row.chunkKey, []);
     rowsByChunk.get(row.chunkKey).push(row);
+  }
+  if (ctx.config.question?.basicDedup === false) {
+    const kept = [];
+    for (const row of rows) {
+      const base = questions.find((q) => q.questionId === row.id);
+      if (!base) continue;
+      const updated = {
+        ...base,
+        dedup: { excluded: false, excludedBy: null, exclusionReason: null, duplicateOf: null, reason: "disabled" },
+      };
+      artifacts.append(book, ctx.runId, "question", updated);
+      kept.push(updated);
+      addQuestionDownstreamTasks(ctx, task.id, updated, book.id);
+    }
+    const summary = {
+      bookId: book.id,
+      runId: ctx.runId,
+      totalBasic: rows.length,
+      kept: kept.length,
+      dropped: 0,
+      droppedInfo: [],
+      disabled: true,
+      updatedAt: new Date().toISOString(),
+    };
+    writeJson(stepFile(book, "knowledgeQuestions", ctx.runId, "basic-dedup.json"), summary);
+    ctx.outputs?.overview?.refreshBook(book.id);
+    ctx.outputs?.stats?.refreshSpace(book.id);
+    ctx.outputs?.stats?.refreshOverall();
+    logger.success(`basic dedup disabled; kept ${kept.length}/${rows.length}`);
+    return { stats: { total: rows.length, kept: kept.length, dropped: 0 } };
   }
   const dropped = [];
   try {

@@ -2,12 +2,14 @@
 
 const fs = require("fs");
 const path = require("path");
-const { runNodeScript, tail } = require("../../utils/process-runner");
 const { stepDir, stepFile } = require("../paths");
 const { ensureDir, readJsonl, writeJsonlAtomic, writeJson, readJson, hashFile, hashText } = require("../services/store");
 const artifacts = require("./artifacts");
 const { chunkId, pairKey, pairScope } = require("../engine/ids");
 const { TASK_IDS } = require("../engine/task-types");
+const { cleanFile } = require("../../core/markdown/service");
+const mdChunkState = require("../../core/chunking/server/state.js");
+const mdChunkPipeline = require("../../core/chunking/server/pipeline.js");
 
 function lineStarts(text) {
   const starts = [0];
@@ -146,56 +148,33 @@ function titleFromChunk(chunk) {
   };
 }
 
-async function runProjectScript(ctx, projectRoot, scriptRelative, args, stageTag) {
-  const script = path.join(projectRoot, scriptRelative);
-  if (!fs.existsSync(script)) throw new Error(`Entry script not found: ${script}`);
-  const logger = ctx.logger.withStage(stageTag);
-  logger.info(`calling ${scriptRelative} ${args.join(" ")}`);
-  const result = await runNodeScript({
-    script,
-    args,
-    cwd: projectRoot,
-    onStdout: (line) => logger.info(line),
-    onStderr: (line) => logger.warn(line),
-  });
-  if (result.exitCode !== 0) {
-    throw new Error(
-      `${scriptRelative} exited with ${result.exitCode}: ${tail(result.stderr, 4000) || tail(result.stdout, 2000) || "(no output)"}`
-    );
-  }
-  return result;
-}
-
 async function cleanBook(task, ctx) {
   const book = ctx.bookSpace(task.bookId);
   const step = stepDir(book, 1, ctx.runId);
   const logger = ctx.logger.withStage("step01-clean");
   const inputHash = hashFile(book.inputPath);
   const inputStem = path.basename(book.inputPath).replace(/\.md$/i, "");
-  await runProjectScript(ctx, ctx.projectRoots.mdClean, "scripts/run-file.js", [book.inputPath, "--out", step], "step01-clean");
   const cleanedDir = path.join(step, `${inputStem}-cleaned`);
   const cleanedPath = path.join(cleanedDir, `${inputStem}-processed.md`);
+  const cleanResult = cleanFile({
+    inputPath: book.inputPath,
+    outDir: step,
+    mode: "conservative",
+    log: (line) => logger.info(String(line)),
+  });
   if (!fs.existsSync(cleanedPath)) throw new Error(`md-clean did not produce cleaned Markdown: ${cleanedPath}`);
-  const changesPath = path.join(cleanedDir, `${inputStem}-changes.json`);
-  let validation = null;
-  if (fs.existsSync(changesPath)) {
-    try {
-      validation = readJson(changesPath, null)?.validation || null;
-    } catch {
-      validation = null;
-    }
-  }
+  const changesPath = cleanResult.changesJsonPath;
+  const validation = cleanResult.validation;
   if (validation && validation.ok === false) {
     throw new Error(`md-clean fidelity validation failed: ${changesPath}`);
   }
-  const pkg = readJson(path.join(ctx.projectRoots.mdClean, "package.json"), {});
   const clean = {
     bookId: book.id,
     inputPath: book.inputPath,
     inputHash,
     cleanedPath,
     cleanedHash: hashFile(cleanedPath),
-    cleanerVersion: pkg.version || null,
+    cleanerVersion: "md-clean-factual@2.0.0 (standalone migration)",
     validation,
     createdAt: new Date().toISOString(),
   };
@@ -212,9 +191,7 @@ async function chunkBook(task, ctx) {
   const clean = readJson(cleanPath, null);
   if (!clean) throw new Error(`Missing clean.json for ${book.id}; run Step 1 first.`);
   const legacyOut = ensureDir(path.join(step, "legacy-md-chunks"));
-  const stateMod = require(path.join(ctx.projectRoots.mdChunks, "server", "state.js"));
-  const pipelineMod = require(path.join(ctx.projectRoots.mdChunks, "server", "pipeline.js"));
-  const settings = stateMod.sanitizeSettings(stateMod.loadState().settings);
+  const settings = mdChunkState.sanitizeSettings(mdChunkState.DEFAULT_SETTINGS);
   const min = Number(ctx.config.chunk?.minChunkSize) || Number(settings.taskConfig.textSplitMinLength) || 1500;
   const max = Math.max(min, Number(ctx.config.chunk?.maxChunkSize) || Number(settings.taskConfig.textSplitMaxLength) || 4500);
   settings.taskConfig.textSplitMinLength = min;
@@ -223,7 +200,7 @@ async function chunkBook(task, ctx) {
   settings.taskConfig.semanticEnrichment.enabled = false;
   settings.force = true;
   settings.chunkLimit = 0;
-  const result = await pipelineMod.processDocument({
+  const result = await mdChunkPipeline.processDocument({
     inputPath: clean.cleanedPath,
     outDir: legacyOut,
     settings,
@@ -283,7 +260,7 @@ async function chunkBook(task, ctx) {
     inputPath: clean.cleanedPath,
     cleanedHash: clean.cleanedHash,
     chunker: "md-chunks-factual/server/pipeline#processDocument",
-    chunkerVersion: readJson(path.join(ctx.projectRoots.mdChunks, "package.json"), {}).version || null,
+    chunkerVersion: "md-chunks-factual@1.0.0 (standalone migration)",
     settings: {
       targetChunkSize: Number(ctx.config.chunk?.targetChunkSize) || null,
       minChunkSize: min,
@@ -368,7 +345,18 @@ async function pairInit(task, ctx) {
   for (const space of spaces) {
     for (const chunk of artifacts.readChunks(space, ctx.runId)) allChunks.push({ ...chunk, spaceId: space.id });
   }
-  const pairCount = (allChunks.length * (allChunks.length - 1)) / 2;
+  const crossCfg = ctx.config.cross || {};
+  if (crossCfg.enabled === false) {
+    ctx.logger.withStage("step05-pairing").info("cross-chunk branch disabled by configuration");
+    return { stats: { totalPairs: 0, newPairTasks: 0, chunks: allChunks.length, disabled: true } };
+  }
+  const byBook = new Map();
+  for (const chunk of allChunks) byBook.set(chunk.bookId, (byBook.get(chunk.bookId) || 0) + 1);
+  const sameBookPairs = [...byBook.values()].reduce((sum, n) => sum + (n * (n - 1)) / 2, 0);
+  const totalAllPairs = (allChunks.length * (allChunks.length - 1)) / 2;
+  const sameBook = crossCfg.sameBook !== false;
+  const crossBook = crossCfg.crossBook !== false;
+  const pairCount = (sameBook ? sameBookPairs : 0) + (crossBook ? totalAllPairs - sameBookPairs : 0);
   const maxPairs = Number(ctx.config.pairing?.maxPairs) || 0;
   if (maxPairs > 0 && pairCount > maxPairs) {
     throw new Error(
@@ -379,12 +367,16 @@ async function pairInit(task, ctx) {
   for (const space of ctx.spaces) {
     for (const p of artifacts.readPairs(space, ctx.runId)) existing.add(p.pairId);
   }
+  const titleScreen = crossCfg.titleScreen !== false && ctx.config.pairing?.titleOnly !== false;
   const pairTasks = [];
   const recordsBySpace = new Map();
   for (let i = 0; i < allChunks.length; i++) {
     for (let j = i + 1; j < allChunks.length; j++) {
       const a = allChunks[i];
       const b = allChunks[j];
+      const isSameBook = a.bookId === b.bookId;
+      if (isSameBook && !sameBook) continue;
+      if (!isSameBook && !crossBook) continue;
       const pairId = pairKey(a.chunkId, b.chunkId);
       if (existing.has(pairId)) continue;
       existing.add(pairId);
@@ -401,14 +393,26 @@ async function pairInit(task, ctx) {
       };
       if (!recordsBySpace.has(spaceId)) recordsBySpace.set(spaceId, []);
       recordsBySpace.get(spaceId).push(record);
-      pairTasks.push({
-        id: TASK_IDS.pairScreen(pairId),
-        type: "pairScreen",
-        bookId: a.bookId === b.bookId ? a.bookId : null,
-        spaceId,
-        payload: { pairId, chunkAId: a.chunkId, chunkBId: b.chunkId, spaceId, bookIds: [a.bookId, b.bookId] },
-        deps: [task.id],
-      });
+      if (titleScreen) {
+        pairTasks.push({
+          id: TASK_IDS.pairScreen(pairId),
+          type: "pairScreen",
+          bookId: a.bookId === b.bookId ? a.bookId : null,
+          spaceId,
+          payload: { pairId, chunkAId: a.chunkId, chunkBId: b.chunkId, spaceId, bookIds: [a.bookId, b.bookId] },
+          deps: [task.id],
+        });
+      } else {
+        pairTasks.push({
+          id: TASK_IDS.pairRelation(pairId),
+          type: "pairRelation",
+          bookId: a.bookId === b.bookId ? a.bookId : null,
+          spaceId,
+          payload: { pairId, chunkAId: a.chunkId, chunkBId: b.chunkId, spaceId, bookIds: [a.bookId, b.bookId] },
+          deps: [task.id, TASK_IDS.knowledgeChunk(a.chunkId), TASK_IDS.knowledgeChunk(b.chunkId)],
+          depPolicy: "all_success",
+        });
+      }
     }
   }
   for (const [spaceId, records] of recordsBySpace) {
@@ -418,8 +422,8 @@ async function pairInit(task, ctx) {
   ctx.tasks.addMany(pairTasks);
   ctx.logger
     .withStage("step05-pairing")
-    .info(`created ${pairTasks.length} title-only pair screening tasks (total ${pairCount} unique pairs across ${allChunks.length} chunks)`);
-  return { stats: { totalPairs: pairCount, newPairTasks: pairTasks.length, chunks: allChunks.length } };
+    .info(`created ${pairTasks.length} pair tasks (total ${pairCount} allowed pairs across ${allChunks.length} chunks; titleScreen=${titleScreen})`);
+  return { stats: { totalPairs: pairCount, newPairTasks: pairTasks.length, chunks: allChunks.length, titleScreen } };
 }
 
 module.exports = {

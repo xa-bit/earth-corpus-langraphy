@@ -4,6 +4,8 @@ const ROLE_FALLBACKS = {
   questionGenerationBasic: ["questionGeneration"],
   questionGenerationSingle: ["questionGeneration"],
   crossQuestionGeneration: ["questionGeneration"],
+  crossQuestionValueJudge: ["questionValueJudge"],
+  crossQuestionFormatJudge: ["crossQuestionValueJudge", "questionFormatJudge"],
   questionFormatJudge: ["questionValueJudge"],
   knowledgeFormatJudge: ["knowledgeValueJudge"],
   crossKnowledgeFormatJudge: ["crossKnowledgeValueJudge"],
@@ -17,7 +19,7 @@ function hasUsableEndpoint(m) {
 
 function modelScore(m) {
   let score = 0;
-  if (m.source === "config") score += 100;
+  if (m.source === "config" || m.source === "local") score += 100;
   if (m.apiKey) score += 20;
   const endpoint = String(m.endpoint || "");
   const modelId = String(m.modelId || m.modelName || "");
@@ -29,12 +31,15 @@ function modelScore(m) {
   return score;
 }
 
-function createModelResolver({ models, assignments }) {
+function createModelResolver({ models, assignments, defaultModel }) {
   function pickAuto() {
+    if (defaultModel && models[defaultModel] && hasUsableEndpoint(models[defaultModel])) {
+      return models[defaultModel];
+    }
     const candidates = Object.values(models).filter(hasUsableEndpoint);
     if (!candidates.length) {
       throw new Error(
-        "No usable model is configured. Add a model under `models` in the run config or configure a sibling project's server/state.json."
+        "No usable model is configured. Add a model under `models` in the run config or the Web model registry."
       );
     }
     return candidates.sort((a, b) => modelScore(b) - modelScore(a) || String(a.key).localeCompare(String(b.key)))[0];

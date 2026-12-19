@@ -36,10 +36,10 @@
 <text x="1420" y="216" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#667085">tasks are dispatched by readiness, not by a global round barrier</text>
 <rect x="50" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
 <text x="230" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">1 · Markdown cleaning</text>
-<text x="230" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">md-clean-factual (conservative)</text>
+<text x="230" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">bundled Markdown core (conservative)</text>
 <rect x="460" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
 <text x="640" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">2 · Chapter-aware chunking</text>
-<text x="640" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">md-chunks-factual: chapters, sections, paragraphs</text>
+<text x="640" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">bundled chapter-aware chunker: chapters, sections, paragraphs</text>
 <rect x="870" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
 <text x="1050" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">3 · Deterministic title assignment</text>
 <text x="1050" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">chapter + section path; no LLM</text>
@@ -143,8 +143,8 @@
 <text x="84" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Modes: full · stage · task / node · resume · inspect</text>
 <text x="84" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Recovery: file-backed TaskStore, run lock, task attempts, pending/failed/blocked reset, manifest restore</text>
 <text x="84" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Artifact override: chunks · knowledge · questions · answers; only related downstream tasks and records are invalidated</text>
-<text x="800" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Models: auto-discovered registry + per-role assignment + fallbacks; API keys stay in memory only</text>
+<text x="800" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Models: local registry + per-role assignment + fallbacks; API keys come from env or local write-only storage</text>
 <text x="800" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Config: prompts, taxonomy, chunking, knowledge interval, model roles, book/cross-book paths</text>
 <text x="800" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Checks: llm cache keyed by model/prompt/task attempt; validation calls bypass cache so retries are real</text>
-<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">Legacy six-stage path remains available via npm run legacy; the scheduler workflow is the default CLI.</text>
+<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">CLI and Web share the same WorkflowService; npm start opens the Web Control Center, npm run cli runs the CLI.</text>
 </svg>

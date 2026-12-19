@@ -19,13 +19,11 @@ const VALUE_FLAGS = {
   "--knowledge-point-interval": "knowledgePointInterval",
   "--concurrency": "concurrency",
   "--temperature": "temperature",
-  "--workspace-root": "workspaceRoot",
 };
 
 const MULTI_VALUE_FLAGS = {
   "--input": "input",
   "--model": "modelAssignments",
-  "--project": "projectPaths",
   "--override": "artifactOverrides",
   "--task-id": "taskIds",
 };
@@ -51,7 +49,6 @@ function parseArgv(argv) {
   const options = {
     input: [],
     modelAssignments: {},
-    projectPaths: {},
     artifactOverrides: {},
     taskIds: [],
   };

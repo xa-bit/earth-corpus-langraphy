@@ -1,5 +1,7 @@
 # Project integration audit
 
+> Historical note: this audit describes the pre-standalone integration where the workflow read sibling project modules and state files at runtime. The current runtime bundles the required modules under `src/core/`, moves taxonomy to `data/taxonomy/`, and no longer reads sibling projects. See `docs/standalone-dependency-audit.md` for the current state. This document remains for migration provenance only.
+
 Audit date: 2026-12-19. Scope: `earth-corpus-langraphy` refactor and the sibling scientific projects in the workspace.
 
 Baseline before the refactor: `npm test` in `earth-corpus-langraphy` ran 12 tests, all passing. The legacy six-stage workflow remains in `src/main.js`, `src/graphs/`, `src/adapters/` and the original tests; the new workflow uses `src/cli.js` and `src/workflow/`.

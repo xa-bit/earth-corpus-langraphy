@@ -13,6 +13,8 @@ const ROLES = [
   "questionCrossGeneration",
   "crossQuestionGeneration",
   "questionValueJudge",
+  "crossQuestionValueJudge",
+  "crossQuestionFormatJudge",
   "questionFormatJudge",
   "pairScreening",
   "relationAnalysis",

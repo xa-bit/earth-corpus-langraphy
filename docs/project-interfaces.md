@@ -90,3 +90,6 @@ node scripts/run-questions.js --mode single \
 - `md-chunks-factual/server/state.json` 当前可能含 `force` 等本地设置；流水线的 `--force` 只是额外传入 CLI 选项，不会重置项目自己的设置。
 - `chunks-q-factual` 的问题生成可通过 `--only-chunks` / `--only` 做小范围生成，但流水线 Adapter 首版未暴露这些参数；可后续扩展 stageOptions。
 - 所有现有项目入口都通过 `child_process` 子进程调用，除了 `qa-r` 的 helper 也通过子进程加载它的 Node API。这样项目内部异常不会污染流水线进程状态。
+# Historical note
+
+> This file documents the interfaces of the original sibling projects as inspected before the standalone migration. The current workflow uses bundled modules under `src/core/` and does not require the sibling directories at runtime. See `docs/standalone-dependency-audit.md` and `docs/migration-sources.md`.

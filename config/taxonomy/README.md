@@ -1,11 +1,14 @@
 # Taxonomy selection
 
-The default taxonomy is the existing qa-stats preset:
+The default taxonomy is bundled with this project:
 
-- `../qa-stats/presets/taxonomy-mainstream.json`
-- `../qa-stats/presets/content-types.json`
+- `data/taxonomy/taxonomy-mainstream.json`
+- `data/taxonomy/content-types.json`
 
-Override them in a run config:
+The tree, hierarchy and descriptions were migrated from the qa-stats mainstream
+preset. No sibling project is required at runtime.
+
+Override the defaults in a run config or from the Web Control Center:
 
 ```json
 {
@@ -16,4 +19,7 @@ Override them in a run config:
 }
 ```
 
-The workflow validates the taxonomy with qa-stats' `validateTaxonomy` before starting a run and records the taxonomy version/path in the run manifest.
+The workflow validates the taxonomy with the bundled qa-stats validation
+logic before starting a run and records the taxonomy version/path in the run
+manifest. Additional taxonomy files can be placed under `data/taxonomy/` and
+selected from the Web UI.

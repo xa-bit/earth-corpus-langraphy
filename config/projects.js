@@ -1,7 +1,11 @@
 "use strict";
 
 /**
- * Existing project registry.
+ * Legacy project registry.
+ *
+ * The standalone scheduler-v2 workflow and the Web Control Center do not
+ * import this file. It remains only for the optional legacy six-stage entry
+ * point (`npm run legacy`) and its external-adapter tests.
  *
  * The six project names in the original task do not all exist as directories in
  * this workspace. Defaults below point at the closest existing project that

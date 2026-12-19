@@ -8,6 +8,7 @@ const { estimateTokens } = require("../services/llm");
 const { ensureDir, writeJsonlAtomic, appendJsonl, safeFilename } = require("../services/store");
 const { stepFile } = require("../paths");
 const { TASK_IDS } = require("../engine/task-types");
+const { validationAttempts } = require("../services/retry-policy");
 
 function questionById(ctx, space, questionId) {
   return artifacts.readQuestions(space, ctx.runId).find((q) => q.questionId === questionId);
@@ -193,10 +194,6 @@ function modelConfigForAnswer(ctx, role) {
   };
 }
 
-function qaRStateMod(ctx) {
-  return require(path.join(ctx.projectRoots.qaThinking, "server", "state.js"));
-}
-
 async function answerQuestion(task, ctx) {
   const { questionId, spaceId } = task.payload;
   const space = ctx.space(spaceId);
@@ -209,7 +206,7 @@ async function answerQuestion(task, ctx) {
     throw error;
   }
   const sourceText = sourceTextForQuestion(question);
-  const qaPipeline = ctx.qaPipeline || (ctx.qaPipeline = require(path.join(ctx.projectRoots.qa, "server", "pipeline.js")));
+  const qaPipeline = ctx.qaPipeline || (ctx.qaPipeline = require("../../core/answers/server/pipeline.js"));
   const settings = qaSettingsFor(ctx);
   const tokens = qaPipeline.createTokenTracker();
   let result;
@@ -255,7 +252,7 @@ async function answerQuestion(task, ctx) {
     businessStatus: "generated",
     createdAt: new Date().toISOString(),
   };
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "answer");
   let accepted = false;
   for (let attempt = 1; attempt <= attemptsMax; attempt++) {
     const validation = await validateArtifact("answer", record, ctx, {
@@ -380,11 +377,11 @@ async function thinkingQuestion(task, ctx) {
   const answer = artifacts.readAnswers(space, ctx.runId).find((a) => a.questionId === questionId);
   if (!question || !answer) throw new Error(`Question or answer missing for thinking: ${questionId}`);
   if (answer.status !== "accepted") throw new Error(`Answer is not accepted for thinking: ${questionId}`);
-  const qaR = ctx.qaR || (ctx.qaR = require(path.join(ctx.projectRoots.qaThinking, "server", "pipeline.js")));
+  const qaR = ctx.qaR || (ctx.qaR = require("../../core/thinking/server/pipeline.js"));
   const sourceText = sourceTextForQuestion(question);
   const stem = safeFilename(questionId);
   const settings = qaRSettings(ctx);
-  const attemptsMax = Math.max(1, (Number(ctx.config.run?.maxValidationRetries) || 2) + 1);
+  const attemptsMax = validationAttempts(ctx, "thinking");
   let accepted = null;
   for (let attempt = 1; attempt <= attemptsMax; attempt++) {
     const attemptDir = ensureDir(path.join(ctx.runDir, "tmp", "thinking", stem, `attempt-${attempt}`));

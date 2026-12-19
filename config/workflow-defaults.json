@@ -1,4 +1,8 @@
 {
+  "runtime": {
+    "mode": "standalone",
+    "allowExternalAdapters": false
+  },
   "run": {
     "maxConcurrency": 4,
     "maxTaskAttempts": 3,
@@ -10,12 +14,51 @@
     "targetChunkSize": 3000,
     "maxChunkSize": 4500,
     "minChunkSize": 1500,
-    "chunkSizeUnit": "characters"
+    "chunkSizeUnit": "characters",
+    "allowCrossSmallChapters": false,
+    "allowCrossLargeChapters": false,
+    "preserveChapterStructure": true
   },
   "knowledge": {
     "knowledgePointInterval": 2000,
     "windowOverlapParagraphs": 0,
-    "maxWindowsPerChunk": 0
+    "maxWindowsPerChunk": 0,
+    "valueCheck": true,
+    "formatCheck": true,
+    "strictCoverage": true,
+    "maxValidationRetries": null
+  },
+  "question": {
+    "basic": true,
+    "single": true,
+    "valueCheck": true,
+    "formatCheck": true,
+    "leakageCheck": true,
+    "basicDedup": true,
+    "basicMaxPlans": 0,
+    "singleMaxPlans": 1,
+    "maxValidationRetries": null
+  },
+  "cross": {
+    "enabled": true,
+    "sameBook": true,
+    "crossBook": true,
+    "titleScreen": true,
+    "knowledgeValueCheck": true,
+    "knowledgeFormatCheck": true,
+    "questionValueCheck": true,
+    "necessityCheck": true,
+    "questionFormatCheck": true,
+    "questionLeakageCheck": true,
+    "maxConcurrency": 0,
+    "batchSize": 0,
+    "maxValidationRetries": null
+  },
+  "answer": {
+    "maxValidationRetries": null
+  },
+  "thinking": {
+    "maxValidationRetries": null
   },
   "pairing": {
     "maxPairs": 0,
@@ -33,8 +76,8 @@
     "contextWindow": 128000
   },
   "taxonomy": {
-    "path": "../qa-stats/presets/taxonomy-mainstream.json",
-    "contentTypes": "../qa-stats/presets/content-types.json",
+    "path": "data/taxonomy/taxonomy-mainstream.json",
+    "contentTypes": "data/taxonomy/content-types.json",
     "maxTopLevelSubjects": 2,
     "maxSecondLevelSubjects": 2
   },
@@ -43,15 +86,6 @@
     "stepDirPattern": "step {step}-{name}"
   },
   "models": {
-    "discoverFromProjectState": true,
-    "stateFiles": [
-      "../q-a-factual/server/state.json",
-      "../qa-r/server/state.json",
-      "../chunks-q-factual/server/state.json",
-      "../md-chunks-factual/server/state.json",
-      "../wiki-qa/server/state.json",
-      "../qa-stats/server/state.json"
-    ],
     "contextWindow": 128000,
     "maxOutputTokens": 8192
   }

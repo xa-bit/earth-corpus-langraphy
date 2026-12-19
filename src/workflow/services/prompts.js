@@ -1,6 +1,5 @@
 "use strict";
 
-const path = require("path");
 const { hashText } = require("./store");
 
 function fill(template, params) {
@@ -11,27 +10,22 @@ function fill(template, params) {
   return out;
 }
 
-function createPromptService({ projectRoots, promptOverrides }) {
+function createPromptService({ promptOverrides }) {
   const overrides = promptOverrides || {};
 
   function override(name, fallback) {
     return Object.prototype.hasOwnProperty.call(overrides, name) ? overrides[name] : fallback;
   }
 
-  function requireProject(projectKey, relative) {
-    return require(path.join(projectRoots[projectKey], relative));
-  }
-
-  const mdKnowledge = requireProject("mdChunks", "server/knowledge.js");
-  const qPrompts = requireProject("qFactual", "server/prompts.js");
-  const qBasicPlans = requireProject("qFactual", "server/basic-plans.js");
-  const qPipeline = requireProject("qFactual", "server/pipeline.js");
-  const qBasicDedup = requireProject("qFactual", "server/basic-dedup.js");
-  const qaPrompts = requireProject("qa", "server/prompts.js");
-  const qaStatsTaxonomy = requireProject("qaStats", "server/taxonomy.js");
-  const qaStatsRules = requireProject("qaStats", "server/rules.js");
-  const wikiOverview = requireProject("wikiQa", "server/overview.js");
-  const qaRLlm = requireProject("qaThinking", "server/llm.js");
+  const mdKnowledge = require("../../core/chunking/server/knowledge.js");
+  const qPrompts = require("../../core/questions/server/prompts.js");
+  const qBasicPlans = require("../../core/questions/server/basic-plans.js");
+  const qBasicDedup = require("../../core/questions/server/basic-dedup.js");
+  const qaPrompts = require("../../core/answers/server/prompts.js");
+  const qaStatsTaxonomy = require("../../core/classification/server/taxonomy.js");
+  const wikiOverview = require("../../core/overview/server/overview.js");
+  const qaRLlm = require("../../core/thinking/server/llm.js");
+  const qaThinkPrompts = require("../../core/thinking/server/prompts.js");
 
   const extractJson = (output) => qPrompts.extractJson(output);
 
@@ -42,18 +36,15 @@ function createPromptService({ projectRoots, promptOverrides }) {
   }
 
   return {
-    projectRoots,
     promptOverrides: overrides,
     extractJson,
     fill,
     mdKnowledge,
     qBasicPlans,
-    qPipeline,
     qBasicDedup,
     qaPrompts,
     qaRLlm,
     qaStatsTaxonomy,
-    qaStatsRules,
     wikiOverview,
 
     knowledgeExtraction({ text, quota }) {
@@ -152,6 +143,15 @@ function createPromptService({ projectRoots, promptOverrides }) {
       out["question-value"] = hashText(override("question-value", qPrompts.QCHECK_PROMPT)).slice(0, 12);
       out["question-format"] = hashText(override("question-format", qPrompts.FORMAT_CHECK_PROMPT)).slice(0, 12);
       out["answer-check"] = hashText(qaPrompts.ACHECK_PROMPT).slice(0, 12);
+      out["answer-extract"] = hashText(qaPrompts.getExtractTemplate()).slice(0, 12);
+      out["answer-enhance"] = hashText(qaPrompts.getEnhanceTemplate()).slice(0, 12);
+      out["answer"] = hashText(qaPrompts.getAnswerTemplate()).slice(0, 12);
+      out["answer-correct"] = hashText(qaPrompts.getCorrectTemplate()).slice(0, 12);
+      out["thinking-prepare"] = hashText(qaThinkPrompts.getThinkingPrepareTemplate()).slice(0, 12);
+      out["thinking-generate"] = hashText(qaThinkPrompts.getThinkingGenerateTemplate()).slice(0, 12);
+      out["thinking-validate"] = hashText(qaThinkPrompts.getThinkingValidateTemplate()).slice(0, 12);
+      out["basic-dedup-within-chunk"] = hashText(qBasicDedup.WITHIN_CHUNK_PROMPT_EN).slice(0, 12);
+      out["basic-dedup-whole-book"] = hashText(qBasicDedup.WHOLE_BOOK_PROMPT_EN).slice(0, 12);
       for (const name of names) {
         if (!Object.prototype.hasOwnProperty.call(out, name) && overrides[name]) {
           out[name] = hashText(overrides[name]).slice(0, 12);

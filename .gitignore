@@ -8,6 +8,8 @@ runs/*
 !runs/.gitkeep
 data/*
 !data/.gitkeep
+!data/taxonomy/
+!data/taxonomy/**
 
 # Local scratch
 *.tmp

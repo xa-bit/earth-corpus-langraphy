@@ -124,8 +124,8 @@ arrow(1050, 220, 1050, 250);
 text(1420, 216, "tasks are dispatched by readiness, not by a global round barrier", { size: 11, fill: "#667085" });
 
 // Preparation.
-box(50, 250, 360, 78, "1 · Markdown cleaning", "md-clean-factual (conservative)", palettePrep);
-box(460, 250, 360, 78, "2 · Chapter-aware chunking", "md-chunks-factual: chapters, sections, paragraphs", palettePrep);
+box(50, 250, 360, 78, "1 · Markdown cleaning", "bundled Markdown core (conservative)", palettePrep);
+box(460, 250, 360, 78, "2 · Chapter-aware chunking", "bundled chapter-aware chunker: chapters, sections, paragraphs", palettePrep);
 box(870, 250, 360, 78, "3 · Deterministic title assignment", "chapter + section path; no LLM", palettePrep);
 arrow(410, 289, 460, 289);
 arrow(820, 289, 870, 289);
@@ -213,14 +213,14 @@ text(84, 1265, "Runtime and reuse", { size: 17, weight: 700, fill: "#101828", an
 text(84, 1295, "Modes: full · stage · task / node · resume · inspect", { size: 12.5, fill: "#344054", anchor: "start" });
 text(84, 1318, "Recovery: file-backed TaskStore, run lock, task attempts, pending/failed/blocked reset, manifest restore", { size: 12.5, fill: "#344054", anchor: "start" });
 text(84, 1341, "Artifact override: chunks · knowledge · questions · answers; only related downstream tasks and records are invalidated", { size: 12.5, fill: "#344054", anchor: "start" });
-text(800, 1295, "Models: auto-discovered registry + per-role assignment + fallbacks; API keys stay in memory only", { size: 12.5, fill: "#344054", anchor: "start" });
+text(800, 1295, "Models: local registry + per-role assignment + fallbacks; API keys come from env or local write-only storage", { size: 12.5, fill: "#344054", anchor: "start" });
 text(800, 1318, "Config: prompts, taxonomy, chunking, knowledge interval, model roles, book/cross-book paths", { size: 12.5, fill: "#344054", anchor: "start" });
 text(800, 1341, "Checks: llm cache keyed by model/prompt/task attempt; validation calls bypass cache so retries are real", { size: 12.5, fill: "#344054", anchor: "start" });
 
 text(
   W / 2,
   1395,
-  "Legacy six-stage path remains available via npm run legacy; the scheduler workflow is the default CLI.",
+  "CLI and Web share the same WorkflowService; npm start opens the Web Control Center, npm run cli runs the CLI.",
   { size: 12, fill: "#667085" }
 );
 parts.push(`</svg>`);

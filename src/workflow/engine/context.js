@@ -9,6 +9,7 @@ const { LlmCache } = require("../services/cache");
 const { TaskStore } = require("../services/task-store");
 const { loadTaxonomySync } = require("../config");
 const { ensureDir } = require("../services/store");
+const { createEventSink } = require("../services/events");
 
 function createWorkflowContext(resolved, options = {}) {
   const spacesById = new Map();
@@ -23,9 +24,11 @@ function createWorkflowContext(resolved, options = {}) {
     json: options.json === true,
     silent: options.quiet === true,
   });
+  const events = createEventSink(resolved.runDir);
   const resolver = createModelResolver({
     models: resolved.models,
     assignments: resolved.assignments,
+    defaultModel: resolved.defaultModel,
   });
   const cache = new LlmCache({
     dir: path.join(resolved.runDir, "cache"),
@@ -33,14 +36,13 @@ function createWorkflowContext(resolved, options = {}) {
   });
   const llm = createLlmService({
     resolver,
-    projectRoots: resolved.projectRoots,
     textDefaults: resolved.config?.text || {},
     logger,
+    events,
     chatCompletion: options.chatCompletion,
     cache,
   });
   const prompts = createPromptService({
-    projectRoots: resolved.projectRoots,
     promptOverrides: resolved.promptOverrides,
   });
   const taxonomy = loadTaxonomySync({
@@ -54,6 +56,7 @@ function createWorkflowContext(resolved, options = {}) {
 
   const tasks = new TaskStore(resolved.paths.tasksFile, {
     maxAttempts: resolved.config?.run?.maxTaskAttempts || 3,
+    recoverRunning: options.recoverRunning !== false,
   });
 
   const context = {
@@ -65,9 +68,7 @@ function createWorkflowContext(resolved, options = {}) {
     runDir: resolved.runDir,
     paths: resolved.paths,
     pipelineRoot: resolved.pipelineRoot,
-    workspaceRoot: resolved.workspaceRoot,
-    projectRoots: resolved.projectRoots,
-    projectPaths: resolved.projectPaths,
+    dataDir: resolved.dataDir,
     spaces,
     spacesById,
     books: resolved.spaces,
@@ -83,12 +84,16 @@ function createWorkflowContext(resolved, options = {}) {
     contentTypes: taxonomy.contentTypes,
     models: resolved.models,
     assignments: resolved.assignments,
+    defaultModel: resolved.defaultModel,
     tasks,
     force: resolved.config?.run?.force === true || options.force === true,
     maxConcurrency: Math.max(1, Number(resolved.config?.run?.maxConcurrency) || 4),
     maxValidationRetries: Math.max(0, Number(resolved.config?.run?.maxValidationRetries ?? 2)),
     textDefaults: resolved.config?.text || {},
   };
+  const crossLimit =
+    Number(resolved.config?.cross?.maxConcurrency) || Number(resolved.config?.cross?.batchSize) || 0;
+  context.schedulerLimits = crossLimit > 0 ? { crossWorker: crossLimit } : {};
 
   context.space = (id) => {
     if (!id) return null;

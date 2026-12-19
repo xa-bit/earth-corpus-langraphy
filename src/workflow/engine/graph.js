@@ -34,9 +34,33 @@ function buildSchedulerGraph(ctx, scope) {
   let finalizeNext = false;
 
   async function coordinatorNode(state) {
+    const control = ctx.readControlSignal ? ctx.readControlSignal() : null;
+    if (control === "pause" || control === "stop") {
+      ctx.controlSignal = control;
+      pendingSends = [];
+      finalizeNext = true;
+      const phase = control === "pause" ? "paused" : "stopped";
+      const snapshot = ctx.buildStateSnapshot(phase);
+      ctx.persistRunState(snapshot, { status: phase, control });
+      return snapshot;
+    }
     ctx.tasks.resolveBlocked();
-    const ready = ctx.tasks.nextReady(ctx.maxConcurrency, scope.isActiveTask);
+    const ready = ctx.tasks.nextReady(ctx.maxConcurrency, scope.isActiveTask, {
+      limits: ctx.schedulerLimits || {},
+    });
     for (const task of ready) ctx.tasks.markRunning(task.id);
+    for (const task of ready) {
+      ctx.events?.emit({
+        type: "task.started",
+        runId: ctx.runId,
+        taskId: task.id,
+        taskType: task.type,
+        step: task.step,
+        bookId: task.bookId,
+        spaceId: task.spaceId,
+        attempts: task.attempts,
+      });
+    }
     pendingSends = ready.map((task) => ({
       worker: task.worker || "qaWorker",
       payload: { taskId: task.id },
@@ -83,6 +107,25 @@ function buildSchedulerGraph(ctx, scope) {
     try {
       const result = await ctx.llm.withCacheSalt(`${task.id}:${task.attempts}`, () => handler(task, ctx));
       ctx.tasks.markSucceeded(taskId, result || null);
+      ctx.events?.emit({
+        type: "task.succeeded",
+        runId: ctx.runId,
+        taskId: task.id,
+        taskType: task.type,
+        step: task.step,
+        bookId: task.bookId,
+        spaceId: task.spaceId,
+        attempts: task.attempts,
+      });
+      ctx.events?.emit({
+        type: "artifact.updated",
+        runId: ctx.runId,
+        taskId: task.id,
+        taskType: task.type,
+        step: task.step,
+        bookId: task.bookId,
+        spaceId: task.spaceId,
+      });
       stage.debug(`succeeded ${taskId}`);
     } catch (error) {
       const retryable = error.retryable !== false;
@@ -93,6 +136,18 @@ function buildSchedulerGraph(ctx, scope) {
       stage.error(
         `failed ${taskId} (status=${after.status}, attempts=${after.attempts}/${after.maxAttempts}): ${error.message}`
       );
+      ctx.events?.emit({
+        type: after.status === "pending" ? "task.retrying" : "task.failed",
+        runId: ctx.runId,
+        taskId: task.id,
+        taskType: task.type,
+        step: task.step,
+        bookId: task.bookId,
+        spaceId: task.spaceId,
+        attempts: after.attempts,
+        maxAttempts: after.maxAttempts,
+        error: error.message,
+      });
     }
     ctx.tasks.save();
     return {};

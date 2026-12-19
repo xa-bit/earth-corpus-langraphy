@@ -69,6 +69,7 @@ function respond(prompt, system) {
   const p = String(prompt || "");
   const sys = String(system || "");
   const all = sys + "\n" + p;
+  if (p.includes("Reply with exactly: OK")) return "OK";
 
   // ---- q-a-factual four-stage answer pipeline ----
   if (p.includes("question-oriented scientific information extraction")) {
@@ -326,14 +327,15 @@ function startMockLlmServer(options = {}) {
     }
     let body = "";
     req.on("data", (chunk) => (body += chunk));
-    req.on("end", () => {
+    req.on("end", async () => {
       try {
         const parsed = JSON.parse(body || "{}");
         const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
         const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
         const prompt = messages.filter((m) => m.role !== "system").map((m) => m.content).join("\n");
+        if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, Number(options.delayMs)));
         const content = options.customRespond
-          ? options.customRespond(prompt, system, respond)
+          ? await options.customRespond(prompt, system, respond)
           : respond(prompt, system);
         res.writeHead(200, { "content-type": "application/json" });
         res.end(
