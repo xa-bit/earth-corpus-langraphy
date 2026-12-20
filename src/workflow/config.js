@@ -227,8 +227,22 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {}, dryRun = fals
   if (!/^[A-Za-z0-9._-]+$/.test(runId)) {
     throw new Error(`Invalid runId "${runId}". Use letters, digits, dot, underscore or hyphen only.`);
   }
-  const inputFiles = expandInputSpec(inputSpec);
+  let inputFiles = expandInputSpec(inputSpec);
   if (!inputFiles.length) throw new Error("No Markdown files found in the input specification.");
+  const selectedBookSpec = cfg.selectedBooks;
+  if (Array.isArray(selectedBookSpec) && selectedBookSpec.length) {
+    const wanted = new Set(selectedBookSpec.map((bookId) => String(bookId)));
+    const available = new Map(
+      inputFiles.map((file) => [path.basename(file).replace(/\.md$/i, ""), file])
+    );
+    const missing = [...wanted].filter((bookId) => !available.has(bookId));
+    if (missing.length) {
+      throw new Error(
+        `selectedBooks not found in input: ${missing.join(", ")}. Available: ${[...available.keys()].join(", ")}`
+      );
+    }
+    inputFiles = inputFiles.filter((file) => wanted.has(path.basename(file).replace(/\.md$/i, "")));
+  }
   if (!dryRun) ensureDir(outputRoot);
 
   const baseModels = readJsonIfExists(path.join(PIPELINE_ROOT, "config", "models.json")) || {};
@@ -291,6 +305,7 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {}, dryRun = fals
     ...loadPromptOverrides(defaultPromptsDir),
     ...loadPromptOverrides(localPromptsDir),
     ...(promptsDir ? loadPromptOverrides(promptsDir) : {}),
+    ...(isPlainObject(cfg.promptOverrides) ? cfg.promptOverrides : {}),
   };
 
   const { spaces, crossSpace } = resolveBookSpaces({

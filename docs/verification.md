@@ -1,17 +1,18 @@
 # Verification record
 
-Date: 2026-12-19. Environment: Node.js 24.21.0, LangGraph.js 1.8.1, macOS. Repository: `/Users/xsc/d/git project/earth-corpus-langraphy`.
+Date: 2026-12-20. Environment: Node.js 24.21.0, LangGraph.js 1.8.1, `@langchain/langgraph-cli` 1.10.2, macOS. Repository: `/Users/xsc/d/git project/earth-corpus-langraphy`.
 
-## 1. Automated tests after standalone + Web changes
+## 1. Automated tests after standalone, Web and Studio changes
 
 ```bash
 npm test
 ```
 
-Result: **24 tests passed, 0 failed**:
+Result: **27 tests passed, 0 failed**:
 
 - 12 legacy six-stage/adapters tests;
 - 8 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries);
+- 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state);
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
 Additional suites:
@@ -19,16 +20,16 @@ Additional suites:
 | Command | Result |
 |---|---|
 | `npm run test:web` | 4 passed |
+| `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
 | `npm run test:browser` | 1 passed via Playwright Core + installed Chrome |
+| `npm run test:integration` | 6 passed |
 | `npm run test:standalone` | passed in a copied repository with no sibling projects |
-
-The browser test covers page load, navigation, saving chunk settings, backend graph rendering, model table, run preflight, run start, live run monitor, tasks/logs, overview iframe math and statistics charts.
 
 ## 2. Standalone smoke test
 
 `scripts/standalone-smoke.js`:
 
-1. copies this repository's `package.json`, `package-lock.json`, `src/`, `config/`, `data/` and `tests/` into a temp directory;
+1. copies this repository's `package.json`, `package-lock.json`, `langgraph.json`, `src/`, `config/`, `data/` and `tests/` into a temp directory;
 2. runs `npm install --omit=dev` there;
 3. runs the copy's own `npm test`;
 4. configures a local OpenAI-compatible mock model and role assignments;
@@ -42,7 +43,7 @@ Result:
   "ok": true,
   "siblingProjectsPresent": false,
   "npmInstall": "ok",
-  "npmTest": { "tests": 24, "pass": 21, "fail": 0, "skipped": 3 },
+  "npmTest": { "tests": 27, "pass": 24, "fail": 0, "skipped": 3 },
   "cli": { "status": "completed", "finalQA": 2 },
   "web": {
     "graphNodes": 15,
@@ -53,27 +54,56 @@ Result:
 }
 ```
 
-The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 24 tests: 21 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent.
+The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 27 tests: 24 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json` and the Studio graph-level tests run without the Studio CLI dev dependency.
 
-## 3. Real LLM smoke run after migration
+## 3. Real LLM smoke runs after the Studio refactor
 
-One small synthetic book was run through the standalone core with real model calls. The credential was supplied through the process environment (`DEEPSEEK_API_KEY`); the runtime did not read any sibling project state.
+Both runs used environment credentials only. No credentials were read by the runtime from a sibling project and none were written to manifests, run state, logs or the repository.
 
-```text
-Run: real-standalone-001
-Input: one synthetic one-chapter Markdown book
-Result: completed
-Tasks: 39/39 succeeded
-Chunks: 1
-Knowledge points: 3 accepted
-Basic questions: 9 generated
-Single questions: 3
-Final QA: 8
-```
+| Run | Entry point | Result |
+|---|---|---|
+| `real-studio-refactor-001` | CLI full run | 27/27 tasks, 5 final QA, 8 Basic, 3 Single, 3 accepted knowledge points |
+| `studio-real-002` | Official LangGraph Studio/Agent Server API, graph `scheduler` | 31/31 tasks, 6 final QA, 6 Basic, 2 Single, 2 accepted knowledge points |
 
-This run covered steps 1-4 and 6-10 with real Markdown cleaning, chunking, knowledge extraction, Basic/Single question generation, Basic dedup, classification, q-a answers, qa-r thinking and final statistics. Step 5 had no pair because the input was one chunk; cross-chunk/cross-book language was exercised by the mock tests and the Web API test.
+The Studio real-provider run used the compiled Studio graph and its default recursion configuration. During implementation, Studio initially inherited LangGraph's default recursion limit of 25 and failed a real run with `GraphRecursionError`; the Studio graph now compiles with `recursionLimit: 100000`, matching the CLI scheduler. The successful `studio-real-002` run was executed after that fix.
 
-## 4. Web browser smoke
+An earlier pre-Studio run (`real-standalone-001`) completed 39/39 tasks with 8 final QA; it remains useful as a larger baseline but predates the Studio engine refactor.
+
+## 4. Official LangGraph Studio CLI integration
+
+`npm run test:studio` starts a fresh Agent Server with the official `@langchain/langgraph-cli` and a local mock model. It verifies:
+
+- `langgraph.json` registers graph `scheduler` from `./src/studio/graphs.js:scheduler`;
+- the loaded graph contains the real `coordinator`, `prepWorker`, `knowledgeWorker`, `questionWorker`, `crossWorker`, `qaWorker` and `finalize` nodes;
+- conditional edges from the coordinator exist for every worker and finalize;
+- the input schema exposes required `input`/`outputRoot` plus all documented Studio fields and does not expose model credentials;
+- a new Studio thread runs to completion;
+- Studio task mode re-executes only the selected `finalStatsQuestion` tasks on a completed run while unrelated succeeded tasks keep their finished timestamps;
+- a repeated `full` invocation does not re-execute already-succeeded tasks;
+- replay from an earlier checkpoint does not duplicate succeeded work;
+- cancellation releases `run.lock`, records `paused`/`phase: "running"`, and resumes to completion;
+- two independent Studio threads/runs execute concurrently;
+- a second Studio thread with the same `runId` is rejected, and a concurrent CLI process using the same run/output root is rejected by the durable run lock.
+
+Result: **1 test passed**.
+
+Manual official-CLI/Studio-UI verification:
+
+1. Started `langgraphjs dev` and the temporary official tunnel (`--tunnel`).
+2. Opened the hosted Studio UI, allowed the tunnel domain, and connected.
+3. Confirmed the real graph and flat input form were displayed.
+4. Submitted `studio-ui-001` through the Studio UI Input form; the run completed with 15 succeeded tasks.
+5. Confirmed the finalize State showed `mode: full`, `phase: finalized`, `runId: studio-ui-001`, `status: completed`, `errors: []`.
+
+The screenshot is [docs/langgraph-studio.png](langgraph-studio.png).
+
+Chrome blocked the direct public-Studio → `http://localhost` connection with Private Network Access (`Permission was denied ... loopback`). The official `--tunnel` route worked. The tunnel domain must be added once in Studio's **Configure connection → Add to allowed domains** dialog.
+
+No Docker installation was available. The no-Docker `langgraph dev` path was tested; LangGraph Studio Desktop and `langgraph up` were not executed. Docker Desktop 4.24+ and docker-compose 2.22+ are documented as the Desktop/`up` prerequisites.
+
+No `LANGSMITH_API_KEY` was available. The local Studio UI loaded and ran with a warning that LangSmith runs are not visible; local graph execution and State inspection worked. Full LangSmith prompt/token/tool traces were therefore not verified.
+
+## 5. Web browser smoke
 
 The browser suite starts the real Web server with the mock model, then uses a real Chrome browser to:
 
@@ -88,9 +118,12 @@ The browser suite starts the real Web server with the mock model, then uses a re
 
 No page-level JavaScript errors were recorded.
 
-## 5. Scope and honesty notes
+## 6. Scope and honesty notes
 
-- The real LLM run was intentionally small (one chapter, one chunk, 8 final QA). It is a correctness smoke test, not a corpus-scale benchmark.
-- Cross-book live LLM generation was not run; it is covered by the mock two-book workflow, Web API and browser tests.
+- The real LLM runs were intentionally small (one chapter/one chunk); they are correctness smoke tests, not corpus-scale benchmarks.
+- Cross-book live LLM generation was not run; it is covered by the mock two-book workflow, Web API, Studio graph test and browser tests.
 - Browser automation requires a local Chrome/Chromium and the devDependency `playwright-core`; it is intentionally separate from `npm test`.
 - The standalone copy test uses a mock model endpoint. A real-provider standalone copy run would additionally require the user's API key in its environment.
+- Studio's `test:studio` uses a mock model; the `studio-real-002` API run is the separate real-provider verification.
+- Studio Desktop / Docker and LangSmith full traces were not verified in this environment for the reasons recorded above.
+- The temporary Cloudflare tunnel is public and account-less; it is a debugging workaround, not a production deployment mechanism.

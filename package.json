@@ -1,22 +1,26 @@
 {
   "name": "earth-corpus-langraphy",
-  "version": "0.3.0",
-  "description": "Standalone nonlinear LangGraph.js scientific corpus workflow with a local Web Control Center: bundled cleaning, chunking, knowledge/question/answer/thinking engines, classification, statistics and overviews.",
+  "version": "0.4.0",
+  "description": "Standalone nonlinear LangGraph.js scientific corpus workflow with a Web Control Center and LangGraph Studio support: bundled cleaning, chunking, knowledge/question/answer/thinking engines, classification, statistics and overviews.",
   "private": true,
   "type": "commonjs",
   "main": "src/cli.js",
   "scripts": {
     "start": "node src/start.js",
     "web": "node src/web/server/index.js",
+    "studio": "langgraphjs dev",
+    "studio:no-browser": "langgraphjs dev --no-browser",
+    "studio:tunnel": "langgraphjs dev --tunnel",
     "cli": "node src/cli.js",
     "workflow": "node src/cli.js",
     "models": "node src/cli.js --list-models",
-    "test": "node --test tests/adapters/*.test.js tests/graphs/*.test.js tests/workflow/*.test.js tests/web/*.test.js",
+    "test": "node --test tests/adapters/*.test.js tests/graphs/*.test.js tests/workflow/*.test.js tests/web/*.test.js tests/studio/*.test.js",
     "test:workflow": "node --test tests/workflow/*.test.js",
     "test:legacy": "node --test tests/adapters/*.test.js tests/graphs/*.test.js",
     "test:integration": "node --test tests/graphs/fake-full.integration.test.js tests/adapters/real-tools.integration.test.js",
     "test:web": "node --test tests/web/*.test.js",
     "test:browser": "node --test tests/browser/*.test.js",
+    "test:studio": "node --test tests/studio-cli/*.test.js",
     "test:standalone": "node scripts/standalone-smoke.js",
     "diagram": "node scripts/render-workflow-diagram.js",
     "legacy": "node src/main.js",
@@ -33,6 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@langchain/langgraph-cli": "^1.10.2",
     "playwright-core": "^1.66.1"
   }
 }

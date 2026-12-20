@@ -14,3 +14,7 @@ data/*
 # Local scratch
 *.tmp
 *.log
+
+# LangGraph Studio / local Agent Server runtime state
+.langgraph_api/
+.langgraphjs_api.checkpointer.json

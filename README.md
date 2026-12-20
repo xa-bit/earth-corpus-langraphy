@@ -44,6 +44,7 @@ Requirements:
 
 - Node.js >= 20 (validated with Node.js 24.21.0)
 - a local model endpoint or an API key for a configured OpenAI-compatible model
+- for LangGraph Studio, `npm install` also installs the official `@langchain/langgraph-cli` development dependency. Docker Desktop 4.24+ / docker-compose 2.22+ are needed only for Studio Desktop or `langgraph up`; `npm run studio` uses `langgraph dev` and does not require Docker.
 
 ```bash
 cd earth-corpus-langraphy
@@ -80,7 +81,109 @@ ECL_WEB_TOKEN=change-me npm run web   # required for non-loopback access
 
 `npm start` with CLI flags (for example `npm start -- --help`, `npm start -- --list-models`, `npm start -- --mode full ...`) is forwarded to the CLI for compatibility with the previous entry point. Web-only flags (`--port`, `--host`, `--token`) also start the Web Control Center. Web startup is `npm start` with no arguments, `npm start -- --port ...`, or `npm run web`.
 
-## 4. CLI usage
+## 4. LangGraph Studio
+
+LangGraph Studio can load the real scheduler graph through the root `langgraph.json`:
+
+```text
+./src/studio/graphs.js:scheduler
+```
+
+The graph is the actual Coordinator / `prepWorker` / `knowledgeWorker` / `questionWorker` / `crossWorker` / `qaWorker` / Finalize graph with conditional routing and dynamic `Send` dispatch. It is not a single wrapper node.
+
+![LangGraph Studio showing the real scheduler graph and finalized State](docs/langgraph-studio.png)
+
+### Prerequisites
+
+- Node.js >= 20 and `npm install` (this installs the official `@langchain/langgraph-cli` dev dependency);
+- a local model registry or environment API keys (the same `data/` + environment configuration as the CLI/Web);
+- optional: a LangSmith account/API key for run history and full traces. In this repository's verification, the local Agent Server loaded and executed the graph without a key, with a Studio warning that LangSmith runs are not visible. Add `LANGSMITH_API_KEY` to `.env` for traces;
+- **Docker Desktop 4.24+ and docker-compose 2.22+** are required only for the LangGraph Studio Desktop app or `langgraph up`; `npm run studio` / `langgraph dev` does **not** require Docker. Docker was not installed in this verification environment, so the Desktop path was documented but not executed;
+- a browser with access to the Studio web UI. Chrome may block a public HTTPS Studio page from reaching `localhost` because of Private Network Access. Use `npm run studio:tunnel` if `npm run studio` reports `Failed to fetch` / `Permission was denied for this request to access the loopback address space`.
+
+### Start and open the local repository
+
+From the repository root:
+
+```bash
+npm install
+cp .env.example .env       # optional: add model and LangSmith keys
+npm run studio
+```
+
+`npm run studio` uses the official JavaScript CLI (`langgraphjs dev`), starts the local Agent Server at `http://localhost:2024`, and opens:
+
+```text
+https://smith.langchain.com/studio?baseUrl=http://localhost:2024
+```
+
+Useful variants:
+
+```bash
+npm run studio:no-browser          # start the API + Studio URL without opening a browser
+npm run studio:tunnel             # temporary Cloudflare tunnel if the hosted Studio cannot reach localhost
+npm run studio:tunnel -- --no-browser
+```
+
+The tunnel flag downloads/runs `cloudflared`, prints the temporary tunnel URL, and uses it as Studio's `baseUrl` when browser opening is enabled. If Studio does not open automatically, use `https://smith.langchain.com/studio?baseUrl=<the-printed-tunnel-url>`. The tunnel is temporary and public; stop it when done.
+
+When Studio reports that a domain is not allowed, use **Configure connection → Add to allowed domains → Add domain → Connect**. This applies to the temporary `trycloudflare.com` hostname used by the tunnel.
+
+The Docker/Desktop alternative is to start **LangGraph Studio Desktop** and open this repository directory after Docker Desktop and docker-compose are running. That path is not required for the commands above and was not tested here because Docker is absent.
+
+### Run a graph
+
+In Studio, select graph **scheduler**, open the Input panel, and submit. The flat input form has the same fields as the validation schema; use **View Raw** to paste JSON:
+
+```json
+{
+  "input": ["/data/Book A.md"],
+  "outputRoot": "/data/output",
+  "runId": "studio-run-1",
+  "mode": "full",
+  "concurrency": 4
+}
+```
+
+`input` accepts one path or an array of Markdown files/directories. `<outputRoot>/<bookId>/` must exist unless `createMissingBookDirs` is true. Optional fields include `selectedBooks`, `fromStep`/`toStep`, `taskTypes`/`taskIds`, `modelAssignments`, `promptsDir`, `promptOverrides`, `taxonomy`, `chunk`, `knowledge`, `retry`, `force` and `createMissingBookDirs`.
+
+### Inspect nodes and State
+
+- The graph view shows every real scheduler node and conditional edge. Click a node or use the **Interact** / **Trace** tabs to inspect its state update.
+- Finalize State displays `mode`, `phase`, `runId`, `status`, `taskStatus`, `errors`, `lastTask`, `artifactPaths`, book/space indexes and statistics.
+- `lastTask` records the most recent worker result, including failure message/attempts. `errors` lists failed or blocked tasks.
+- For full LLM prompt/token/tool traces, set `LANGSMITH_API_KEY` in `.env` and restart Studio. Local graph execution and business state inspection work without it.
+
+### Debug a failed task
+
+1. Check the failed task in Studio State (`errors` and `lastTask`) and the node sequence on the graph.
+2. Read the durable business evidence under `<outputRoot>/.langgraphy/runs/<runId>/`: `tasks.json`, `run-state.json`, `events.jsonl`, `logs/pipeline.log`, and the cache.
+3. Retry with `mode: "task"` and `taskTypes` / `taskIds`, or use the Web Run Monitor / CLI task or resume modes.
+4. Already-succeeded tasks are skipped by the worker guard during checkpoint replay and repeated full/resume invocation. An explicit `stage`/`task` invocation intentionally resets its selected scope. An in-flight task interrupted mid-run may be retried once, so its `attempts` can increase.
+
+### Preserve and resume existing runs
+
+- Studio manages its own thread checkpoint store under `.langgraph_api/`. The graph is compiled without a custom checkpointer, so the Agent Server and CLI/Web checkpointing do not conflict.
+- Business persistence is unchanged: `tasks.json`, `run-state.json`, `manifest.json`, artifacts, cache, events and `run.lock` remain the source of truth.
+- `studio-request.json` in the run directory keeps the sanitized Studio request as a rehydration fallback when a worker node resumes without a full checkpoint State.
+- Reuse the Studio thread and submit the same run (or resume with no new input) to continue. Cancelling a Studio run releases the business lock, writes a `paused` run-state with `phase: "running"`, and leaves it resumable.
+- A second Studio thread with the same `runId`, or a CLI process with the same run and output root, is rejected by the active-run/lock checks. Concurrent runs with different `runId`s on separate threads work.
+- To deliberately rerun a completed step range or task type, submit `mode: "stage"` or `"task"` with the existing `runId` (or use the CLI/Web controls); the shared engine resets the selected tasks. Replaying/resuming an interrupted or time-traveled run uses the preserved Studio request/config and does not reset succeeded tasks.
+
+### Differences from CLI/Web execution
+
+| Aspect | LangGraph Studio | CLI / Web Control Center |
+|---|---|---|
+| Runtime | Official LangGraph Agent Server + hosted Studio UI | `WorkflowService` + local Web server / CLI |
+| Checkpointer | Agent Server-owned (`.langgraph_api/`) | Per-invocation `MemorySaver` for the scheduler graph |
+| Business state | Same `tasks.json`, `run-state.json`, manifest, artifacts, cache | Same files |
+| Modes | `full`, `resume`, `stage`, `task` | `full`, `resume`, `stage`, `task`, `inspect` |
+| Rerun control | New `runId`, task-mode input, or CLI/Web | New run, stage/task, Web Run Monitor |
+| Recursion default | 100000 set on the compiled Studio graph | 100000 passed by the CLI |
+
+See [docs/langgraph-studio.md](docs/langgraph-studio.md) for the detailed verified workflow and troubleshooting.
+
+## 5. CLI usage
 
 ```bash
 # CLI directly
@@ -110,7 +213,7 @@ Modes:
 | `resume` | Continue an existing run, resetting failed/blocked tasks |
 | `inspect` | Read status and failures without acquiring the run lock |
 
-## 5. Inputs, books and outputs
+## 6. Inputs, books and outputs
 
 An input Markdown file's stem is the book ID:
 
@@ -162,7 +265,7 @@ Run state and task state:
   tmp/
 ```
 
-## 6. Model configuration
+## 7. Model configuration
 
 Built-in models are in `config/models.json`. They use environment API keys, for example:
 
@@ -189,7 +292,7 @@ npm run cli -- --mode full ... --model answerGeneration=deepseek-flash-answer
 
 The default registry includes DeepSeek Flash, DeepSeek Flash with answer temperature, DeepSeek V4 Pro, and a local OpenCode-gateway DeepSeek V4.1 Flash entry. Add or replace models as needed.
 
-## 7. Web Control Center pages
+## 8. Web Control Center pages
 
 The Web Control Center is a local single-page application served by the Node.js backend. It uses the same `WorkflowService` as the CLI; it does not run the CLI as a child process.
 
@@ -210,7 +313,7 @@ Navigation:
 
 The Web API is under `/api/*`; run events are available at `GET /api/runs/:runId/events` using Server-Sent Events. The backend binds to `127.0.0.1` by default.
 
-## 8. Security and file access
+## 9. Security and file access
 
 The Web API only reads/writes paths inside the configured allowed roots. By default these are the repository root and the server's working directory. Add local data roots explicitly:
 
@@ -227,51 +330,61 @@ Other safeguards:
 - artifacts and overviews are read through run manifests, not arbitrary filesystem paths;
 - the overview iframe is sandboxed and rendered from workflow output files;
 - errors and logs are redacted for common secret patterns.
+- LangGraph Studio's input schema never accepts model API keys; Studio runs use the same local model registry/environment keys as the CLI/Web. `langgraph.json`, `.env` and `.langgraph_api/` are not committed/shareable credential stores.
+- The Studio Agent Server is a local development server. `npm run studio:tunnel` deliberately exposes it through a temporary public Cloudflare tunnel; use it only while debugging, do not expose it on an untrusted network, and stop it when finished.
 
 This is a local scientific tool. It does not provide multi-tenant isolation or enterprise authentication.
 
-## 9. Run lifecycle, pause and recovery
+## 10. Run lifecycle, pause and recovery
 
-The CLI and Web both write the same run files. A run started by one entry point can be inspected by the other.
+The CLI, Web and LangGraph Studio all write the same business run files. A run started by one entry point can be inspected by the others.
 
 - **Pause** writes `control.json`; the coordinator stops dispatching new tasks after in-flight tasks finish and the run status becomes `paused`.
 - **Resume** clears the control file and continues pending work without rerunning succeeded tasks.
 - **Stop** requests no further dispatch, preserves unfinished tasks, and records `stopped`.
 - **Retry Failed** resets failed/blocked tasks and continues; pending tasks may also continue.
 - **Run selected tasks** uses the task scheduler on specific task IDs.
+- **Studio cancellation** releases the business lock and writes `paused` run-state with `phase: "running"`; the Studio thread/run can be resumed without rerunning tasks that already succeeded.
+- The active Studio run request is also stored as `<runDir>/studio-request.json` so a restarted Studio server can rehydrate worker nodes when the checkpoint State lacks the full input.
+- **Studio concurrency** is guarded by both the in-process runtime registry and the durable `run.lock`: a second Studio thread with the same `runId`, or a CLI process using the same run/output root, is rejected while the run is active.
 
 Stage/task reruns that regenerate knowledge, question or pair IDs do not perform the artifact cleanup used by `--override`. For re-extraction, re-chunking or re-pairing, prefer a new run or the `chunks`/`knowledge` override path.
 
-## 10. Caching, model roles and run snapshots
+## 11. Caching, model roles and run snapshots
 
 - LLM cache keys include role, prompt, model, temperature, max tokens and task-attempt salt.
 - Validation LLM calls bypass the cache so format/value retries can obtain a fresh result.
 - Every run writes a manifest with input files, books, model assignments, prompt hashes, taxonomy version, chunk/knowledge settings, concurrency and retry policy.
 - API keys are never written to the manifest.
 - Changing global settings does not modify an already-started run's manifest.
+- The scheduler worker skips already-terminal tasks. Repeated full/resume Studio invocation and replay from an earlier Studio checkpoint therefore do not re-execute already-succeeded expensive tasks; an explicit `stage`/`task` invocation resets its selected scope. An in-flight task interrupted mid-run may retry (its `attempts` can increase).
 
-## 11. Tests
+## 12. Tests
 
 ```bash
-npm test                 # 24 tests: legacy + workflow + Web API
+npm test                 # 27 tests: legacy + workflow + Studio graph + Web API
 npm run test:workflow    # scheduler-v2 unit and end-to-end tests
 npm run test:web         # Web API integration tests
 npm run test:browser     # Playwright Core + installed Chrome
+npm run test:studio      # official LangGraph CLI: graph load, schema, run, replay, cancel, concurrency, locks
 npm run test:standalone  # copied repo: npm install + its own npm test + CLI + Web
 npm run test:legacy      # old six-stage tests
 ```
 
 Current verification:
 
-- `npm test`: **24 passed**;
+- `npm test`: **27 passed**;
+- `npm run test:studio`: **1 passed** against the official JavaScript LangGraph CLI (real graph nodes/edges, input schema, new thread, task-mode selected rerun, repeated invocation, checkpoint replay, cancellation/resume, concurrent runs, duplicate-run rejection and CLI lock rejection);
 - Playwright browser smoke: **1 passed**;
-- standalone copy smoke: **passed** with no sibling projects;
-- post-migration real LLM smoke: **39/39 tasks**, 8 final QA from one chapter;
+- standalone copy smoke: **passed** with no sibling projects (27 tests: 24 pass, 3 sibling-only skips);
+- post-Studio-refactor CLI real LLM smoke: **27/27 tasks**, 5 final QA from one chapter;
+- post-Studio-refactor Studio API real LLM smoke: **31/31 tasks**, 6 final QA, no errors;
+- Studio UI manual verification through the official CLI and a temporary tunnel: the real coordinator/workers/finalize graph loaded, an input form run (`studio-ui-001`) completed with 15 succeeded tasks, and finalize State showed `phase: finalized`, `status: completed`, `errors: []`;
 - Web API tests cover config, model CRUD/test, assignments, prompt save/reset, input scan, preview, run start, pause/resume, SSE, selected-task rerun, artifacts, overview, statistics and CLI-shared state.
 
 See [docs/verification.md](docs/verification.md) for details and honest scope limits.
 
-## 12. Troubleshooting
+## 13. Troubleshooting
 
 **No usable model**: run `npm run cli -- --list-models`; ensure an API key is set through the environment or the Web model registry. A model with no key can still be selected by `auto` if it is the only usable model, but real calls will fail.
 
@@ -289,13 +402,25 @@ See [docs/verification.md](docs/verification.md) for details and honest scope li
 
 **Legacy path fails without siblings**: the legacy six-stage path still expects the old sibling workspace. It is not part of the standalone runtime.
 
-## 13. Documentation map
+**Studio says "Failed to fetch" / "Permission was denied ... loopback"**: a public HTTPS Studio page is being blocked from reaching `localhost` by Private Network Access. Use `npm run studio:tunnel`, then add the generated `trycloudflare.com` domain in Studio's **Configure connection → Add to allowed domains**. The tunnel is temporary and public; stop it when finished.
+
+**Studio says "Domain not allowed"**: open **Configure connection**, choose **Add to allowed domains**, confirm **Add domain**, then click **Connect**.
+
+**Studio shows "Not seeing LangSmith runs? ... API key is missing"**: this only affects LangSmith run history/tracing. The local Agent Server can still load and inspect the graph and business State. Add `LANGSMITH_API_KEY` to `.env` and restart Studio for full prompts/token/tool traces.
+
+**Studio `GraphRecursionError`**: the compiled Studio graph sets a default recursion limit of 100000 for the scheduler's coordinator/worker supersteps. If you supply a lower `config.recursion_limit` through the API, raise it for full runs.
+
+**Studio Desktop / Docker issues**: start Docker Desktop 4.24+ and ensure docker-compose 2.22+ is available before opening the Desktop app or running `langgraph up`. The `npm run studio` path in this repository does not require Docker.
+
+## 14. Documentation map
 
 - [Standalone dependency audit](docs/standalone-dependency-audit.md)
 - [Migration sources](docs/migration-sources.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Verification record](docs/verification.md)
 - [Workflow architecture / contracts](docs/workflow-v2.md)
+- [LangGraph Studio guide, verified behavior and troubleshooting](docs/langgraph-studio.md)
+- [LangGraph Studio screenshot](docs/langgraph-studio.png)
 - [Workflow diagram SVG](docs/workflow.svg)
 - [Legacy six-stage diagram](docs/workflow-v1.png)
 - [Historical project integration audit](docs/project-integration-audit.md)

@@ -12,7 +12,7 @@ const artifacts = require("../stages/artifacts");
 const { writeJson, ensureDir, hashText, shortHash, safeFilename } = require("../services/store");
 const { stepDir } = require("../paths");
 
-function acquireRunLock(runDir) {
+function acquireRunLock(runDir, options = {}) {
   ensureDir(runDir);
   const lockFile = path.join(runDir, "run.lock");
   if (fs.existsSync(lockFile)) {
@@ -31,7 +31,10 @@ function acquireRunLock(runDir) {
         alive = false;
       }
       if (alive) {
-        throw new Error(`Run ${path.basename(runDir)} is locked by process ${info.pid} (${lockFile}).`);
+        const sameProcess = Number(info.pid) === process.pid;
+        if (!(options.allowSameProcess === true && sameProcess)) {
+          throw new Error(`Run ${path.basename(runDir)} is locked by process ${info.pid} (${lockFile}).`);
+        }
       }
     }
     fs.rmSync(lockFile, { force: true });
@@ -270,7 +273,7 @@ function normalizeMode(mode) {
   return mode || "full";
 }
 
-function prepareScope(ctx, options, taskStoreWasEmpty) {
+function prepareScope(ctx, options, taskStoreWasEmpty, rehydrate = false) {
   const mode = ctx.mode;
   if (mode === "full") {
     if (taskStoreWasEmpty) createInitialTasks(ctx);
@@ -298,7 +301,7 @@ function prepareScope(ctx, options, taskStoreWasEmpty) {
     }
     const selected = ctx.tasks.find((t) => t.step >= fromStep && t.step <= toStep);
     const ids = selected.map((t) => t.id);
-    ctx.tasks.resetTasks(ids, { includeDescendants: true });
+    if (!rehydrate) ctx.tasks.resetTasks(ids, { includeDescendants: true });
     const scope = {
       mode,
       fromStep,
@@ -312,19 +315,34 @@ function prepareScope(ctx, options, taskStoreWasEmpty) {
   if (mode === "task") {
     if (taskStoreWasEmpty) throw new Error("task mode requires an existing run with tasks.");
     const type = options.node;
+    const taskTypes =
+      options.taskTypes !== undefined
+        ? Array.isArray(options.taskTypes)
+          ? options.taskTypes
+          : [options.taskTypes]
+        : type
+          ? [type]
+          : [];
     const taskIds = Array.isArray(options.taskIds) ? options.taskIds : [];
     let selected = [];
-    if (type) {
-      if (!TASK_TYPES[type]) throw new Error(`Unknown task type: ${type}. Known: ${Object.keys(TASK_TYPES).join(", ")}`);
-      selected = ctx.tasks.tasksOfType(type);
+    if (taskTypes.length) {
+      for (const taskType of taskTypes) {
+        if (!TASK_TYPES[taskType]) {
+          throw new Error(`Unknown task type: ${taskType}. Known: ${Object.keys(TASK_TYPES).join(", ")}`);
+        }
+      }
+      const wantedTypes = new Set(taskTypes);
+      selected = ctx.tasks.find((t) => wantedTypes.has(t.type));
     }
     if (taskIds.length) {
-      const byId = taskIds.map((id) => ctx.tasks.get(id)).filter(Boolean);
-      selected = type ? selected.filter((t) => taskIds.includes(t.id)) : byId;
+      const wantedIds = new Set(taskIds);
+      selected = taskTypes.length
+        ? selected.filter((t) => wantedIds.has(t.id))
+        : taskIds.map((id) => ctx.tasks.get(id)).filter(Boolean);
     }
     if (!selected.length) throw new Error("task mode requires --node <taskType> and/or --task-id <id> matching existing tasks.");
     const ids = selected.map((t) => t.id);
-    ctx.tasks.resetTasks(ids, { includeDescendants: true });
+    if (!rehydrate) ctx.tasks.resetTasks(ids, { includeDescendants: true });
     const activeIds = new Set(ids);
     const scope = {
       mode,
@@ -361,13 +379,29 @@ function prepareContextOptions(cliOptions, userConfig) {
   return { cliOptions, userConfig };
 }
 
-async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } = {}) {
-  const modeHint = normalizeMode(cliOptions.mode || userConfig.mode || "full");
+async function createRunSession({
+  cliOptions = {},
+  userConfig = {},
+  quiet = false,
+  modeHint: modeHintOverride,
+  rehydrate = false,
+  allowSameProcessLock = false,
+  writeManifest = true,
+  emitRunEvent = true,
+  clearControl = true,
+} = {}) {
+  const modeHint = normalizeMode(modeHintOverride || cliOptions.mode || userConfig.mode || "full");
   let effectiveUserConfig = { ...userConfig };
   const runIdHint = cliOptions.runId || userConfig.runId || (userConfig.run && userConfig.run.runId);
   const outputRootHint = cliOptions.outputRoot || userConfig.outputRoot;
-  if (modeHint !== "full" && runIdHint && outputRootHint) {
-    const manifestPath = path.join(path.resolve(outputRootHint), ".langgraphy", "runs", String(runIdHint), "manifest.json");
+  if ((modeHint !== "full" || rehydrate) && runIdHint && outputRootHint) {
+    const manifestPath = path.join(
+      path.resolve(outputRootHint),
+      ".langgraphy",
+      "runs",
+      String(runIdHint),
+      "manifest.json"
+    );
     const previousManifest = readJsonIfExists(manifestPath);
     if (previousManifest) {
       const baseConfig = previousManifest.config || {};
@@ -396,12 +430,17 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       if (!Object.keys(effectiveUserConfig.taxonomy || {}).length) delete effectiveUserConfig.taxonomy;
     }
   }
+
   const resolved = resolveWorkflowConfig({ cliOptions, userConfig: effectiveUserConfig });
   resolved.mode = modeHint;
   if (["stage", "resume", "task", "inspect"].includes(resolved.mode) && !runIdHint) {
     throw new Error(`${resolved.mode} mode requires --run-id <existing-run>.`);
   }
-  const releaseLock = resolved.mode === "inspect" ? () => {} : acquireRunLock(resolved.runDir);
+  const releaseLock =
+    resolved.mode === "inspect"
+      ? () => {}
+      : acquireRunLock(resolved.runDir, { allowSameProcess: allowSameProcessLock });
+
   let ctx = null;
   try {
     const configuredStage = effectiveUserConfig.stage;
@@ -420,7 +459,12 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       fromStep: cliOptions.fromStep !== undefined ? cliOptions.fromStep : configuredFrom,
       toStep: cliOptions.toStep !== undefined ? cliOptions.toStep : configuredTo,
       node: cliOptions.node !== undefined ? cliOptions.node : effectiveUserConfig.node,
-      taskIds: cliOptions.taskIds !== undefined && cliOptions.taskIds.length ? cliOptions.taskIds : effectiveUserConfig.taskIds,
+      taskTypes:
+        cliOptions.taskTypes !== undefined ? cliOptions.taskTypes : effectiveUserConfig.taskTypes,
+      taskIds:
+        cliOptions.taskIds !== undefined && cliOptions.taskIds.length
+          ? cliOptions.taskIds
+          : effectiveUserConfig.taskIds,
       artifactOverrides: {
         ...((effectiveUserConfig && effectiveUserConfig.artifactOverrides) || {}),
         ...((cliOptions && cliOptions.artifactOverrides) || {}),
@@ -470,6 +514,7 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
       });
       return { ...snapshot, status };
     };
+
     if (ctx.mode === "inspect") {
       if (ctx.tasks.all().length === 0) throw new Error("No tasks found for inspect (run has not started).");
       const snapshot = buildStateSnapshot(ctx, "inspect");
@@ -492,96 +537,152 @@ async function runWorkflow({ cliOptions = {}, userConfig = {}, quiet = false } =
         unresolvedPairs: ctx.tasks.find((t) => t.type === "pairScreen" && t.status !== "succeeded").length,
         state: snapshot,
       };
-      return { exitCode: 0, status: summary.status, summary, snapshot };
+      return { inspectResult: { exitCode: 0, status: summary.status, summary, snapshot }, releaseLock };
     }
-    if (["full", "stage", "task", "resume"].includes(ctx.mode)) {
+
+    if (clearControl && ["full", "stage", "task", "resume"].includes(ctx.mode)) {
       ctx.clearControlFile();
     }
-    const manifest = buildManifest(ctx, { cliOptions });
-    writeJson(ctx.paths.manifestFile, manifest);
-    ctx.events?.emit({
-      type: ctx.mode === "resume" ? "run.resumed" : "run.started",
-      runId: ctx.runId,
-      mode: ctx.mode,
-    });
+    let manifest = null;
+    if (writeManifest) {
+      manifest = buildManifest(ctx, { cliOptions });
+      writeJson(ctx.paths.manifestFile, manifest);
+    }
+    if (emitRunEvent) {
+      ctx.events?.emit({
+        type: ctx.mode === "resume" ? "run.resumed" : "run.started",
+        runId: ctx.runId,
+        mode: ctx.mode,
+      });
+    }
     const taskStoreWasEmpty = ctx.tasks.all().length === 0;
     if (effective.artifactOverrides && Object.keys(effective.artifactOverrides).length) {
       applyArtifactOverrides(ctx, effective.artifactOverrides);
     }
-    const scope = prepareScope(ctx, effective, taskStoreWasEmpty);
+    const scope = prepareScope(ctx, effective, taskStoreWasEmpty, rehydrate);
     const initialSnapshot = buildStateSnapshot(ctx, "starting");
-    const graph = buildSchedulerGraph(ctx, scope);
-    const initialState = initialSnapshot;
     const invocationId = `${ctx.runId}:${Date.now()}`;
-    await graph.invoke(initialState, {
-      configurable: { thread_id: invocationId },
-      recursionLimit: 100000,
-    });
-    if (ctx.controlSignal) {
-      const status = ctx.controlSignal === "pause" ? "paused" : "stopped";
-      const active = ctx.tasks.all().filter(scope.isActiveTask);
-      const invocation = {
-        status,
-        activeTasks: active.length,
-        failedTasks: active.filter((t) => t.status === "failed" || t.status === "blocked").length,
-        openTasks: active.filter((t) => t.status === "pending" || t.status === "running").length,
-      };
-      const snapshot = buildStateSnapshot(ctx, status);
-      const finalState = persistRunState(ctx, snapshot, {
-        status,
-        invocation,
-        invocationId,
-        scope: scope.describe,
-        control: ctx.controlSignal,
-      });
-      return {
-        exitCode: 0,
-        status,
-        invocation,
-        summary: finalState,
-        snapshot: finalState,
-      };
-    }
-    const invocation = invocationStatusOf(ctx, scope);
-    const runStatus = runStatusOf(ctx);
-    const snapshot = buildStateSnapshot(ctx, "finalized");
+    return {
+      ctx,
+      scope,
+      releaseLock,
+      initialSnapshot,
+      invocationId,
+      manifest,
+      effective,
+      resolved,
+      modeHint,
+      rehydrate,
+    };
+  } catch (error) {
+    if (ctx) error.workflowContext = ctx;
+    releaseLock();
+    throw error;
+  }
+}
+
+function finishRunSession(session) {
+  const { ctx, scope, invocationId } = session;
+  if (ctx.controlSignal) {
+    const status = ctx.controlSignal === "pause" ? "paused" : "stopped";
+    const active = ctx.tasks.all().filter(scope.isActiveTask);
+    const invocation = {
+      status,
+      activeTasks: active.length,
+      failedTasks: active.filter((t) => t.status === "failed" || t.status === "blocked").length,
+      openTasks: active.filter((t) => t.status === "pending" || t.status === "running").length,
+    };
+    const snapshot = buildStateSnapshot(ctx, status);
     const finalState = persistRunState(ctx, snapshot, {
-      status: runStatus,
+      status,
       invocation,
       invocationId,
       scope: scope.describe,
+      control: ctx.controlSignal,
     });
-    // Guarantee the highest-level outputs are fresh even when finalize ran earlier.
-    return {
-      exitCode: invocation.status === "completed" ? 0 : 1,
-      status: runStatus,
-      invocation,
-      summary: finalState,
-      snapshot: finalState,
-    };
+    return { exitCode: 0, status, invocation, summary: finalState, snapshot: finalState };
+  }
+  const invocation = invocationStatusOf(ctx, scope);
+  const runStatus = runStatusOf(ctx);
+  const snapshot = buildStateSnapshot(ctx, "finalized");
+  const finalState = persistRunState(ctx, snapshot, {
+    status: runStatus,
+    invocation,
+    invocationId,
+    scope: scope.describe,
+  });
+  return {
+    exitCode: invocation.status === "completed" ? 0 : 1,
+    status: runStatus,
+    invocation,
+    summary: finalState,
+    snapshot: finalState,
+  };
+}
+
+async function finalizeStudioSession(session) {
+  await session.ctx.finalizeWorkflow();
+  return finishRunSession(session);
+}
+
+function failRunSession(ctx, error) {
+  const snapshot = buildStateSnapshot(ctx, "failed");
+  const state = persistRunState(ctx, snapshot, {
+    status: "failed",
+    fatalError: { message: error.message, stack: error.stack || null },
+  });
+  ctx.events?.emit({
+    type: "run.failed",
+    runId: ctx.runId,
+    status: "failed",
+    error: error.message,
+  });
+  return {
+    exitCode: 1,
+    status: "failed",
+    invocation: { status: "failed", error: error.message },
+    summary: state,
+    snapshot: state,
+    error,
+  };
+}
+
+async function runWorkflow(options = {}) {
+  let session = null;
+  try {
+    session = await createRunSession(options);
+    if (session.inspectResult) return session.inspectResult;
+    const { ctx, scope, initialSnapshot, invocationId } = session;
+    const graph = buildSchedulerGraph(ctx, scope, {
+      runtimeKey: `run:${ctx.runId}:${invocationId}`,
+    });
+    await graph.invoke(initialSnapshot, {
+      configurable: { thread_id: invocationId },
+      recursionLimit: 100000,
+    });
+    return finishRunSession(session);
   } catch (error) {
-    if (ctx) {
-      const snapshot = buildStateSnapshot(ctx, "failed");
-      const state = persistRunState(ctx, snapshot, {
-        status: "failed",
-        fatalError: { message: error.message, stack: error.stack || null },
-      });
-      ctx.events?.emit({
-        type: "run.failed",
-        runId: ctx.runId,
-        status: "failed",
-        error: error.message,
-      });
-      return { exitCode: 1, status: "failed", invocation: { status: "failed", error: error.message }, summary: state, snapshot: state, error };
+    const failedCtx = (session && session.ctx) || error.workflowContext || null;
+    if (failedCtx) {
+      const result = failRunSession(failedCtx, error);
+      if (session && session.releaseLock) session.releaseLock();
+      return result;
     }
     throw error;
   } finally {
-    releaseLock();
+    if (session && session.releaseLock) session.releaseLock();
   }
 }
 
 module.exports = {
   runWorkflow,
+  createRunSession,
+  finishRunSession,
+  finalizeStudioSession,
+  failRunSession,
+  prepareScope,
+  normalizeMode,
+  invocationStatusOf,
   buildStateSnapshot,
   persistRunState,
   runStatusOf,

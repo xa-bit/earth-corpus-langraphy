@@ -220,7 +220,7 @@ text(800, 1341, "Checks: llm cache keyed by model/prompt/task attempt; validatio
 text(
   W / 2,
   1395,
-  "CLI and Web share the same WorkflowService; npm start opens the Web Control Center, npm run cli runs the CLI.",
+  "CLI, Web and LangGraph Studio share the scheduler; npm start opens Web, npm run studio opens Studio, npm run cli runs the CLI.",
   { size: 12, fill: "#667085" }
 );
 parts.push(`</svg>`);
