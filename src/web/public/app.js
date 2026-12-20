@@ -345,6 +345,8 @@
               chunks: dataGeneration.chunks,
               basic: dataGeneration.basicQuestions,
               single: dataGeneration.singleQuestions,
+              counterexample: dataGeneration.counterexampleQuestions,
+              counterexampleDetected: `${dataGeneration.counterexampleAnswersDetected ?? 0}/${dataGeneration.counterexampleAnswersEvaluated ?? 0}`,
               cross: dataGeneration.crossQuestions,
               finalQA: dataGeneration.finalQA,
             }))}</dd>
@@ -559,18 +561,21 @@
     setTitle("Question Settings");
     const q = settings().question || {};
     content.innerHTML = `
-      ${pageHead("Question Settings", "Basic and Single are independent strategies. Basic questions are the only strategy that waits for Basic-only deduplication.")}
+      ${pageHead("Question Settings", "Basic and Single are independent strategies. Basic questions are the only strategy that waits for Basic-only deduplication. Counterexample Single questions are normal-looking questions with one intentional false premise for answer-time detection.")}
       ${sectionNav()}
       <div class="card">
         <div class="form-grid">
           <div class="field full">${check("qBasic", "Enable Basic question generation", q.basic !== false)}</div>
           <div class="field full">${check("qSingle", "Enable Single knowledge-point question generation", q.single !== false)}</div>
+          <div class="field full">${check("qCounterexample", "Generate counterexample Single questions", q.counterexample !== false, "Normal-looking questions with one intentional false premise; the answerer is not told it is a counterexample.")}</div>
+          <div class="field full">${check("qCounterexampleCheck", "Validate counterexample construction", q.counterexampleCheck !== false, "Uses a dedicated auditor instead of the normal scientific-value check.")}</div>
           <div class="field full">${check("qValue", "Enable per-question value judgment", q.valueCheck !== false)}</div>
           <div class="field full">${check("qFormat", "Enable format / independence check", q.formatCheck !== false)}</div>
           <div class="field full">${check("qLeakage", "Enable source-leakage check", q.leakageCheck !== false)}</div>
           <div class="field full">${check("qDedup", "Enable Basic-only deduplication", q.basicDedup !== false, "Within-chunk + whole-book prompts from the migrated chunks-q-factual logic.")}</div>
           ${field("Basic plan cap", "qBasicMax", "number", q.basicMaxPlans ?? 0, "0 = use all plans produced by the Basic planner.")}
           ${field("Single plan count", "qSingleMax", "number", q.singleMaxPlans ?? 1, "Number of Single plans per knowledge point (1-5).")}
+          ${field("Counterexample count", "qCounterexampleMax", "number", q.counterexampleMaxPlans ?? 1, "Counterexample Single questions per knowledge point (0-3).")}
           ${field("Max validation retries", "qRetries", "number", q.maxValidationRetries ?? "", "Empty uses run.maxValidationRetries.")}
         </div>
         <div class="notice" style="margin-top:12px">Basic and Single prompts, models, and checks are configured separately through <a href="#/config/assignments">Model Assignments</a> and <a href="#/config/prompts">Prompts</a>.</div>
@@ -582,12 +587,15 @@
           question: {
             basic: $("#qBasic").checked,
             single: $("#qSingle").checked,
+            counterexample: $("#qCounterexample").checked,
+            counterexampleCheck: $("#qCounterexampleCheck").checked,
             valueCheck: $("#qValue").checked,
             formatCheck: $("#qFormat").checked,
             leakageCheck: $("#qLeakage").checked,
             basicDedup: $("#qDedup").checked,
             basicMaxPlans: numberValue("qBasicMax"),
             singleMaxPlans: numberValue("qSingleMax"),
+            counterexampleMaxPlans: numberValue("qCounterexampleMax"),
             maxValidationRetries: numberValue("qRetries"),
           },
         });
@@ -1525,7 +1533,7 @@
       const answerBlock = (row) =>
         `<div class="artifact-body">${esc(row.answer || "")}</div>
          ${row.questionRecord ? `<div class="artifact-meta">Question: ${esc(row.questionRecord.question || "")}</div>` : ""}
-         <details><summary>Answer pipeline / validation</summary><div class="json-box">${esc(JSON.stringify({ answer_pipeline: row.answer_pipeline || null, answerValidation: row.answerValidation || null }, null, 2))}</div></details>`;
+         <details><summary>Answer pipeline / validation</summary><div class="json-box">${esc(JSON.stringify({ answer_pipeline: row.answer_pipeline || null, answerValidation: row.answerValidation || null, counterexampleEvaluation: row.counterexampleEvaluation || null }, null, 2))}</div></details>`;
       const thinkingBlock = (row) =>
         `<div class="artifact-body">${esc(row.thinking || "")}</div>
          <details><summary>Thinking plan / draft / validation</summary><div class="json-box">${esc(JSON.stringify({ thinkingPlan: row.thinkingPlan || null, thinkingDraft: row.thinkingDraft || null, thinkingValidation: row.thinkingValidation || null }, null, 2))}</div></details>`;
@@ -1541,7 +1549,8 @@
             body = thinkingBlock(row);
           } else if (type === "questions") {
             title = row.question || title;
-            body = `<div class="row" style="margin-top:6px">${badge(row.questionType || "question")} ${badge(row.status || "")}</div>
+            body = `<div class="row" style="margin-top:6px">${badge(row.questionType || "question")} ${row.counterexample ? badge("counterexample") : ""} ${badge(row.status || "")}</div>
+              ${row.counterexample ? `<div class="artifact-meta">Counterexample: ${esc(row.counterexample.flawType || "")} — ${esc(row.counterexample.falsePremise || "")}<br>Expected correction: ${esc(row.counterexample.expectedCorrection || "")}</div>` : ""}
               <div class="artifact-meta">Knowledge targets: ${esc((row.knowledgeTargets || []).map((k) => k.knowledgeId || k).join(", ") || "—")}</div>
               <div class="artifact-meta">Value: ${esc(row.valueCheck ? JSON.stringify(row.valueCheck) : "—")}</div>
               <div class="artifact-meta">Format: ${esc(row.formatCheck ? (row.formatCheck.passed === false ? "failed" : "passed") : "—")}</div>`;
@@ -1669,7 +1678,7 @@
     const cls = (current && current.classification) || {};
     const lengths = (current && current.lengths) || {};
     content.innerHTML = `${pageHead("Statistics", "Data comes from the workflow-generated statistics.json files. Charts are the SVG artifacts produced by the workflow.", `<select id="statsRun" style="min-width:260px">${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.statsRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select><select id="statsBook" style="min-width:180px">${books.map((b) => `<option value="${esc(b)}" ${b === state.statsBookId ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`)}<div class="grid grid-4">
-      <div class="stat"><div class="stat-label">Chunks</div><div class="stat-value">${fmtNum(dg.chunks)}</div></div><div class="stat"><div class="stat-label">Knowledge</div><div class="stat-value">${fmtNum(dg.knowledgePoints)}</div><div class="stat-sub">${fmtNum(dg.knowledgeAccepted)} accepted</div></div><div class="stat"><div class="stat-label">Questions</div><div class="stat-value">${fmtNum((dg.basicQuestions || 0) + (dg.singleQuestions || 0) + (dg.crossQuestions || 0))}</div><div class="stat-sub">Basic ${fmtNum(dg.basicQuestions)} · Single ${fmtNum(dg.singleQuestions)} · Cross ${fmtNum(dg.crossQuestions)}</div></div><div class="stat"><div class="stat-label">Final QA</div><div class="stat-value">${fmtNum(dg.finalQA)}</div><div class="stat-sub">Answers ${fmtNum(dg.answers)} · Thinking ${fmtNum(dg.thinking)}</div></div>
+      <div class="stat"><div class="stat-label">Chunks</div><div class="stat-value">${fmtNum(dg.chunks)}</div></div><div class="stat"><div class="stat-label">Knowledge</div><div class="stat-value">${fmtNum(dg.knowledgePoints)}</div><div class="stat-sub">${fmtNum(dg.knowledgeAccepted)} accepted</div></div><div class="stat"><div class="stat-label">Questions</div><div class="stat-value">${fmtNum((dg.basicQuestions || 0) + (dg.singleQuestions || 0) + (dg.crossQuestions || 0))}</div><div class="stat-sub">Basic ${fmtNum(dg.basicQuestions)} · Single ${fmtNum(dg.singleQuestions)} · Counterexample ${fmtNum(dg.counterexampleQuestions)} · Cross ${fmtNum(dg.crossQuestions)}</div><div class="stat-sub">Counterexample detected ${fmtNum(dg.counterexampleAnswersDetected)}/${fmtNum(dg.counterexampleAnswersEvaluated)}</div></div><div class="stat"><div class="stat-label">Final QA</div><div class="stat-value">${fmtNum(dg.finalQA)}</div><div class="stat-sub">Answers ${fmtNum(dg.answers)} · Thinking ${fmtNum(dg.thinking)}</div></div>
     </div>
     <div class="card" style="margin-top:14px"><div class="card-title">Classification</div><div class="card-sub">${esc(cls.counting || "")}</div><div class="grid grid-2"><div><strong class="small">Top-level</strong><div class="json-box">${esc(JSON.stringify(cls.topLevel || {}, null, 2))}</div></div><div><strong class="small">Second-level</strong><div class="json-box">${esc(JSON.stringify(cls.secondLevel || {}, null, 2))}</div></div></div></div>
     <div class="card" style="margin-top:14px"><div class="card-title">Length statistics</div><div class="grid grid-3">${["question", "answer", "thinking"].map((kind) => { const l = lengths[kind] || {}; const c = l.chars || {}; const t = l.tokensEstimated || {}; return `<div><strong class="small">${kind}</strong><div class="json-box">${esc(JSON.stringify({ chars: c, tokensEstimated: t }, null, 2))}</div></div>`; }).join("")}</div></div>

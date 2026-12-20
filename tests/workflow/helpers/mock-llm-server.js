@@ -71,6 +71,16 @@ function respond(prompt, system) {
   const all = sys + "\n" + p;
   if (p.includes("Reply with exactly: OK")) return "OK";
 
+  // ---- counterexample answer detection ----
+  if (p.includes("Counterexample Answer Detection Judge")) {
+    return JSON.stringify({
+      detected: true,
+      identified_error: "The mock answer identifies the intentionally false premise.",
+      corrected_answer: "The mock answer corrects the false premise.",
+      reason: "mock counterexample detection passes",
+    });
+  }
+
   // ---- q-a-factual four-stage answer pipeline ----
   if (p.includes("question-oriented scientific information extraction")) {
     return JSON.stringify({
@@ -87,6 +97,7 @@ function respond(prompt, system) {
     });
   }
   if (p.includes("scientific knowledge enhancement and validation")) {
+    const counterexample = p.includes("Why does the mock scientific process");
     return JSON.stringify({
       preserved_source_information: ["The supplied source supports the mock scientific claim."],
       integrated_knowledge: [
@@ -99,6 +110,15 @@ function respond(prompt, system) {
       process_provenance: [],
       mathematical_verification: [],
       answer_constraints: [],
+      question_premise_issues: counterexample
+        ? [
+            {
+              premise: "The mock scientific process increases when its controlling variable is removed.",
+              issue: "The mock source establishes the opposite direction.",
+              scientifically_valid_interpretation: "The mock process decreases when the controlling variable is removed.",
+            },
+          ]
+        : [],
     });
   }
   if (p.includes("conservative technical correction audit")) {
@@ -188,6 +208,22 @@ function respond(prompt, system) {
   }
 
   // ---- question generation (Basic / Single / Cross) ----
+  if (p.includes("Scientific Counterexample Question Writer")) {
+    const plans = jsonAfter(p, "## Approved Counterexample Question Plans");
+    return JSON.stringify(
+      (Array.isArray(plans) ? plans : []).map((plan) => ({
+        plan_id: plan.plan_id,
+        question: "Why does the mock scientific process increase when its controlling variable is removed?",
+        evidence_quotes: [],
+        counterexample: {
+          flaw_type: "false_premise",
+          false_premise: "The mock scientific process increases when its controlling variable is removed.",
+          why_false: "The mock source establishes the opposite relationship.",
+          expected_correction: "The mock process decreases when the controlling variable is removed.",
+        },
+      }))
+    );
+  }
   if (p.includes("Basic Scientific Question Writer")) {
     const plans = jsonAfter(p, "## Approved Basic Question Plans");
     return JSON.stringify(
@@ -219,6 +255,16 @@ function respond(prompt, system) {
   }
 
   // ---- value / format prompts ----
+  if (p.includes("Counterexample Question Quality Auditor")) {
+    const questions = jsonAfter(p, "Questions (JSON):");
+    return JSON.stringify(
+      (Array.isArray(questions) ? questions : []).map((q) => ({
+        index: q.index,
+        keep: true,
+        reason: "mock counterexample construction passes",
+      }))
+    );
+  }
   if (p.includes("strict scientific QA quality reviewer")) {
     const questions = jsonAfter(p, "Questions (JSON):");
     return JSON.stringify(

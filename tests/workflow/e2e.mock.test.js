@@ -29,7 +29,13 @@ function readJson(file) {
 }
 
 test("mock end-to-end two-book workflow exercises all branches, sources, overviews and statistics", async (t) => {
-  const mock = await startMockLlmServer();
+  const prompts = [];
+  const mock = await startMockLlmServer({
+    customRespond: (prompt, system, baseRespond) => {
+      prompts.push(prompt);
+      return baseRespond(prompt, system);
+    },
+  });
   t.after(() => mock.close());
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-e2e-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -107,6 +113,32 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
     assert.ok(row.chunkAId && row.chunkBId);
     assert.ok(row.sourceParagraphsA.length > 0 && row.sourceParagraphsB.length > 0);
   }
+  const finalCounterexamples = finalA.filter((row) => row.counterexample);
+  assert.ok(finalCounterexamples.length > 0, "counterexample questions must reach final QA");
+  for (const row of finalCounterexamples) {
+    assert.ok(row.counterexampleEvaluation, "final QA must carry the answer detection evaluation");
+    assert.equal(row.counterexampleEvaluation.detectedInAnswer, true);
+    assert.equal(row.counterexampleEvaluation.detectedAtStage2, true);
+  }
+  const answerGenerationPrompts = prompts.filter(
+    (p) =>
+      p.includes("question-oriented scientific information extraction") ||
+      p.includes("scientific knowledge enhancement and validation") ||
+      p.includes("conservative technical correction audit") ||
+      p.includes("Produce a complete, scientifically accurate, self-contained answer")
+  );
+  assert.ok(answerGenerationPrompts.length > 0);
+  for (const p of answerGenerationPrompts) {
+    assert.equal(
+      /counterexample|false_premise|expected_correction/i.test(p),
+      false,
+      "the answerer must not be told that the question is a counterexample"
+    );
+  }
+  assert.ok(
+    prompts.some((p) => p.includes("Counterexample Answer Detection Judge")),
+    "counterexample answers must receive a post-answer detection judgment"
+  );
 
   // Accepted question types include both single-chunk strategies and cross questions.
   const questionsA = latestById(
@@ -116,6 +148,15 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   assert.ok(questionsA.some((q) => q.questionType === "basic"));
   assert.ok(questionsA.some((q) => q.questionType === "single"));
   assert.ok(finalCross.some((q) => q.questionType === "cross"));
+  const counterexamples = questionsA.filter((q) => q.counterexample);
+  assert.ok(counterexamples.length > 0, "counterexample Single questions must be generated");
+  for (const q of counterexamples) {
+    assert.equal(q.generationType, "individual_counterexample");
+    assert.ok(q.counterexample.falsePremise);
+    assert.ok(q.counterexample.whyFalse);
+    assert.ok(q.counterexample.expectedCorrection);
+    assert.equal(/counterexample|false premise|spot the error|trick question|wrong|incorrect|flawed/i.test(q.question), false);
+  }
 
   // Basic dedup is restricted to Basic questions.
   const dedup = readJson(path.join(bookAOut, "step 04-knowledge-questions", "e2e-run", "basic-dedup.json"));
@@ -133,6 +174,8 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   assert.match(bookOverview, /width:50%/);
   assert.match(bookOverview, /<math/);
   assert.match(bookOverview, /Knowledge point/);
+  assert.match(bookOverview, /Counterexample annotation \(internal\)/);
+  assert.match(bookOverview, /Answer detection:/);
   assert.match(bookOverview, /<!-- chunk:/);
   assert.match(crossOverview, /width:33%/);
   assert.match(crossOverview, /Chunk A source/);
@@ -164,6 +207,8 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   );
   assert.equal(statsA.relatedCrossBook.finalQA, finalCross.filter((r) => r.bookIds.includes("Book A")).length);
   assert.equal(statsB.relatedCrossBook.finalQA, finalCross.filter((r) => r.bookIds.includes("Book B")).length);
+  assert.ok(statsA.dataGeneration.counterexampleQuestions > 0);
+  assert.ok(statsA.dataGeneration.counterexampleAnswersDetected > 0);
   for (const dir of [bookAOut, bookBOut, crossOut]) {
     for (const file of ["question-classification.svg", "question-length.svg", "answer-length.svg", "thinking-length.svg"]) {
       assert.ok(fs.existsSync(path.join(dir, "statistics", file)), `missing chart ${file} under ${dir}`);

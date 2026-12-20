@@ -75,6 +75,15 @@ function createPromptService({ promptOverrides }) {
         question_language: language || "English",
       });
     },
+    counterexampleQuestions({ plans, inventory, contextText, language }) {
+      const template = override("question-counterexample", qPrompts.COUNTEREXAMPLE_GENERATION_PROMPT_EN);
+      return fill(template, {
+        plans,
+        inventory,
+        contextText,
+        question_language: language || "English",
+      });
+    },
     crossQuestions({ plans, inventory, contextText, language }) {
       const template = override("question-cross", qPrompts.CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN);
       return fill(template, {
@@ -92,6 +101,14 @@ function createPromptService({ promptOverrides }) {
       const template = override("question-format", qPrompts.FORMAT_CHECK_PROMPT);
       return fill(template, { questions });
     },
+    questionCounterexampleCheck({ questions }) {
+      const template = override("question-counterexample-check", qPrompts.COUNTEREXAMPLE_CHECK_PROMPT);
+      return fill(template, { questions });
+    },
+    counterexampleAnswerCheck({ question, text, answer, counterexample }) {
+      const template = override("counterexample-answer-check", qaPrompts.COUNTEREXAMPLE_ANSWER_CHECK_PROMPT);
+      return fill(template, { question, text, answer, counterexample });
+    },
     answerCheck({ question, text, answer }) {
       return fill(qaPrompts.ACHECK_PROMPT, { question, text, answer });
     },
@@ -108,6 +125,8 @@ function createPromptService({ promptOverrides }) {
         "knowledge-value",
         "question-basic",
         "question-single",
+        "question-counterexample",
+        "question-counterexample-check",
         "question-cross",
         "question-value",
         "question-format",
@@ -121,6 +140,7 @@ function createPromptService({ promptOverrides }) {
         "knowledge-format",
         "answer-format",
         "answer-repair",
+        "counterexample-answer-check",
         "classification",
       ];
       const out = {};
@@ -137,6 +157,12 @@ function createPromptService({ promptOverrides }) {
       out["question-single"] = hashText(
         override("question-single", qPrompts.INDIVIDUAL_GENERATION_PROMPT_EN)
       ).slice(0, 12);
+      out["question-counterexample"] = hashText(
+        override("question-counterexample", qPrompts.COUNTEREXAMPLE_GENERATION_PROMPT_EN)
+      ).slice(0, 12);
+      out["question-counterexample-check"] = hashText(
+        override("question-counterexample-check", qPrompts.COUNTEREXAMPLE_CHECK_PROMPT)
+      ).slice(0, 12);
       out["question-cross"] = hashText(
         override("question-cross", qPrompts.CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN)
       ).slice(0, 12);
@@ -147,6 +173,9 @@ function createPromptService({ promptOverrides }) {
       out["answer-enhance"] = hashText(qaPrompts.getEnhanceTemplate()).slice(0, 12);
       out["answer"] = hashText(qaPrompts.getAnswerTemplate()).slice(0, 12);
       out["answer-correct"] = hashText(qaPrompts.getCorrectTemplate()).slice(0, 12);
+      out["counterexample-answer-check"] = hashText(
+        override("counterexample-answer-check", qaPrompts.COUNTEREXAMPLE_ANSWER_CHECK_PROMPT)
+      ).slice(0, 12);
       out["thinking-prepare"] = hashText(qaThinkPrompts.getThinkingPrepareTemplate()).slice(0, 12);
       out["thinking-generate"] = hashText(qaThinkPrompts.getThinkingGenerateTemplate()).slice(0, 12);
       out["thinking-validate"] = hashText(qaThinkPrompts.getThinkingValidateTemplate()).slice(0, 12);

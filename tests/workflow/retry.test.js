@@ -24,12 +24,13 @@ function readJsonl(file) {
 }
 
 test("validation retries and value rejection are recovered within a run", async (t) => {
-  const state = { formatFailed: false, valueRejected: false };
+  const state = { formatFailed: false, valueRejected: false, counterexampleRejected: false };
   const customRespond = (prompt, system, baseRespond) => {
     if (
       !state.formatFailed &&
       prompt.includes("strict question-independence auditor") &&
-      prompt.includes("plan:basic:1")
+      prompt.includes("plan:basic:1") &&
+      prompt.includes("Book A::")
     ) {
       state.formatFailed = true;
       const base = JSON.parse(baseRespond(prompt, system));
@@ -40,7 +41,8 @@ test("validation retries and value rejection are recovered within a run", async 
     if (
       !state.valueRejected &&
       prompt.includes("strict scientific QA quality reviewer") &&
-      prompt.includes("plan:single")
+      prompt.includes("plan:single") &&
+      prompt.includes("Book A::")
     ) {
       const questions = jsonAfter(prompt, "Questions (JSON):");
       const target = Array.isArray(questions)
@@ -53,6 +55,22 @@ test("validation retries and value rejection are recovered within a run", async 
         if (item) {
           item.keep = false;
           item.reason = "mock value rejection";
+        }
+        return JSON.stringify(base);
+      }
+    }
+    if (
+      !state.counterexampleRejected &&
+      prompt.includes("Counterexample Question Quality Auditor") &&
+      prompt.includes("Book A::")
+    ) {
+      const questions = jsonAfter(prompt, "Questions (JSON):");
+      if (Array.isArray(questions) && questions.some((q) => String(q.question || "").includes("mock scientific process"))) {
+        state.counterexampleRejected = true;
+        const base = JSON.parse(baseRespond(prompt, system));
+        for (const item of base) {
+          item.keep = false;
+          item.reason = "mock counterexample construction rejection";
         }
         return JSON.stringify(base);
       }
@@ -76,6 +94,7 @@ test("validation retries and value rejection are recovered within a run", async 
   assert.equal(result.status, "completed");
   assert.ok(state.formatFailed, "the mock format failure must have been injected");
   assert.ok(state.valueRejected, "the mock value rejection must have been injected");
+  assert.ok(state.counterexampleRejected, "the mock counterexample rejection must have been injected");
 
   const bookAQuestions = path.join(
     ws.outputRoot,
@@ -94,6 +113,10 @@ test("validation retries and value rejection are recovered within a run", async 
     (row) => row.status === "rejected" && /value-rejected/.test(row.businessStatus || "")
   );
   assert.ok(rejected.length >= 1, "value rejection must remain visible in the question ledger");
+  const retriedCounterexamples = rows.filter(
+    (row) => row.status === "accepted" && row.counterexample && /::a2$/.test(row.questionId)
+  );
+  assert.ok(retriedCounterexamples.length >= 1, "counterexample construction rejection must lead to a second accepted attempt");
   const rejectedIds = new Set(rejected.map((row) => row.questionId));
   const finalRows = readJsonl(
     path.join(ws.outputRoot, "Book A", "langgraphy output", "step 10-final-statistics", "retry-run", "final-qa.jsonl")

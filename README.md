@@ -2,14 +2,14 @@
 
 **A standalone LangGraph.js scientific corpus workflow with a local Web Control Center.**
 
-This repository turns one or more Markdown books into traceable scientific knowledge points, Basic/Single/Cross questions, classified final QA, answers, thinking sections, statistics, charts and two- or three-column overviews.
+This repository turns one or more Markdown books into traceable scientific knowledge points, Basic/Single/Cross questions (including optional counterexample Single questions), classified final QA, answers, thinking sections, statistics, charts and two- or three-column overviews.
 
 The workflow is a dependency-aware task scheduler, not a linear chain:
 
 1. Markdown cleaning.
 2. Chapter-aware chunking.
 3. Deterministic title assignment.
-4. Single-chunk branch: windowed knowledge extraction → value → format/source check → Basic + Single questions → value → format/leakage check → Basic-only dedup.
+4. Single-chunk branch: windowed knowledge extraction → value → format/source check → Basic + Single + optional counterexample Single questions → value/construction → format/leakage check → Basic-only dedup.
 5. Cross-chunk branch: exhaustive chunk pairing → title screening → wait for both chunk knowledge sets → relation/variable analysis → cross synthesis → value/format → cross questions → value/necessity/format.
 6. Question classification and basic statistics (at most 2 L1 + 2 L2).
 7. Per-question Answer generation.
@@ -20,6 +20,18 @@ The workflow is a dependency-aware task scheduler, not a linear chain:
 ![scheduler v2 workflow](docs/workflow.png)
 
 The ten-stage implementation is preserved from the scheduler-v2 refactor. Its business modules, prompts and taxonomy are now bundled in this repository; no sibling project is required at runtime.
+
+## Counterexample Single questions
+
+The Single question stage can also produce normal-looking questions that contain one deliberate scientific error. The intended test is whether the answerer notices and corrects the false premise; the question text never announces that it is a counterexample, and the answerer never receives the counterexample annotation.
+
+- Generation is controlled by `question.counterexample` (default `true`), `question.counterexampleMaxPlans` (default `1`, allowed 0-3 per knowledge point) and `question.counterexampleCheck` (default `true`). Change them in **Web Control Center → Configuration → Question Settings** or in the local workflow config.
+- A counterexample is generated as a `single` question from the same knowledge point and source context. It is stored with a `counterexample` annotation (`flawType`, `falsePremise`, `whyFalse`, `expectedCorrection`) and `generationType: "individual_counterexample"`. The annotation is internal metadata; the `question` field itself is the normal-looking question.
+- The dedicated construction auditor checks that the question is self-contained, reads normally, has exactly one central false premise, and has a demonstrable source-grounded correction. Failed constructions are regenerated instead of being judged by the normal scientific-value prompt. Normal source-independence and leakage checks still run.
+- Counterexample questions keep `questionType: "single"`, so classification, answer generation, thinking generation and final QA work unchanged. The normal batch scientific-value/deduplication pass is skipped for counterexamples because it would reject their intentional false premise.
+- The q-a pipeline still performs its own question-premise audit. After an accepted answer, a separate counterexample-answer judge records `counterexampleEvaluation.detectedInAnswer` and the Stage 2 `question_premise_issues` signal. A failure to detect the false premise does not invalidate the answer; it is recorded for evaluation.
+- Results are visible in the final QA records, the per-book overview and the two- or three-column Markdown overviews (internal counterexample annotation plus answer detection), the Web Questions/Answers artifacts, and statistics (`counterexampleQuestions`, `counterexampleAnswersEvaluated`, `counterexampleAnswersDetected`, `counterexampleDetectionRate`).
+- Prompt IDs: `question-counterexample`, `question-counterexample-check` and `counterexample-answer-check`. They are editable through the prompt manager and the normal override mechanism; see [config/prompts/README.md](config/prompts/README.md).
 
 ## 1. Standalone runtime
 
@@ -354,7 +366,7 @@ Navigation:
 - **Prompts** — view/edit/reset/import/export with content-hash versions. Runtime pipeline prompts from q-a/qa-r and Basic dedup are shown read-only.
 - **Taxonomy** — select bundled or imported JSON taxonomy/content-types files.
 - **Runs** — Active Runs, Run History and Run Monitor (pause, resume, stop, retry failed, run selected tasks, task details, logs, live SSE).
-- **Artifacts** — Chunks, Knowledge Points, Questions (Basic/Single/Cross), Answers, Thinking and Overview.
+- **Artifacts** — Chunks, Knowledge Points, Questions (Basic/Single/Counterexample Single/Cross), Answers, Thinking and Overview.
 - **Statistics** — per-book and overall statistics, classification, lengths, charts.
 - **System** — Environment, Logs and About.
 
@@ -420,13 +432,14 @@ npm run test:legacy      # old six-stage tests
 
 Current verification:
 
-- `npm test`: **27 passed**;
+- `npm test`: **27 passed**; the mock end-to-end and retry tests cover counterexample generation, dedicated construction retry, no-meta question checks, answerer prompt isolation, final QA detection evaluation, and overview/statistics counters;
 - `npm test` Studio schema/request probe: local-defaults loading is exercised in an isolated child process; the normal/test Studio graph schema remains `required: ["input", "outputRoot"]` when defaults are disabled;
 - `npm run test:studio`: **1 passed** against the official JavaScript LangGraph CLI (real graph nodes/edges, input schema, new thread, task-mode selected rerun, repeated invocation, checkpoint replay, cancellation/resume, concurrent runs, duplicate-run rejection and CLI lock rejection);
 - Playwright browser smoke: **1 passed**;
-- standalone copy smoke: **passed** with no sibling projects (27 tests: 24 pass, 3 sibling-only skips);
+- standalone copy smoke: **passed** with no sibling projects (27 tests: 24 pass, 3 sibling-only skips; CLI `finalQA: 3`, including the default counterexample branch);
 - post-Studio-refactor CLI real LLM smoke: **27/27 tasks**, 5 final QA from one chapter;
 - post-Studio-refactor Studio API real LLM smoke: **31/31 tasks**, 6 final QA, no errors;
+- counterexample real LLM smoke: `ce-real-001` (CLI full run, default counterexample settings, real DeepSeek) completed **39/39 tasks, 8 final QA**; 2 counterexample Single questions were generated, both detected by q-a Stage 2 and by the post-answer judge, with final QA/overview/statistics counters consistent;
 - local Studio defaults direct-run smoke: `studio-ui-verify-001` with only a `runId` override used the default input/outputRoot/taxonomy/chunk/knowledge/retry settings (and resolved the current 23 model role assignments) and completed **23/23 tasks, 4 final QA, no errors**; the Agent Server schema showed `required: []` and Studio's empty form had **Submit** enabled;
 - task-node graph refactor: Studio now exports `coordinator` + all 15 task-type nodes + `finalize` (17 substantive nodes). `npm test` and `npm run test:studio` assert the task nodes and conditional routes; no `prepWorker`/`qaWorker`-style group nodes remain. Real run `studio-tasknode-verify-001` completed **31/31 tasks, 6 final QA, no errors**;
 - Studio UI manual verification through the official CLI and a temporary tunnel: the real coordinator/workers/finalize graph loaded, an input form run (`studio-ui-001`) completed with 15 succeeded tasks, and finalize State showed `phase: finalized`, `status: completed`, `errors: []`;

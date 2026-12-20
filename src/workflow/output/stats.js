@@ -186,6 +186,14 @@ class StatsService {
     const basicDropped = basic.filter((q) => q.status === "duplicate");
     const answerRows = answers.filter((a) => a.answer);
     const thinkingRows = finals.filter((f) => f.thinking);
+    const counterexampleQuestions = acceptedQuestions.filter((q) => q.counterexample);
+    const counterexampleAnswers = answerRows.filter((a) => a.counterexampleEvaluation);
+    const counterexampleEvaluated = counterexampleAnswers.filter(
+      (a) => typeof a.counterexampleEvaluation?.detectedInAnswer === "boolean"
+    );
+    const counterexampleDetected = counterexampleEvaluated.filter(
+      (a) => a.counterexampleEvaluation.detectedInAnswer === true
+    );
     const chunks = options.allSpaces ? ctx.spaces.flatMap((sp) => artifacts.readChunks(sp, this.runId)) : artifacts.readChunks(space, this.runId);
     const knowledge = options.allSpaces
       ? ctx.spaces.flatMap((sp) => artifacts.readKnowledge(sp, this.runId))
@@ -228,6 +236,12 @@ class StatsService {
         knowledgeRejected: rejectedKnowledge.length,
         basicQuestions: basic.length,
         singleQuestions: single.length,
+        counterexampleQuestions: counterexampleQuestions.length,
+        counterexampleAnswersEvaluated: counterexampleEvaluated.length,
+        counterexampleAnswersDetected: counterexampleDetected.length,
+        counterexampleDetectionRate: counterexampleEvaluated.length
+          ? counterexampleDetected.length / counterexampleEvaluated.length
+          : null,
         crossQuestions: cross.length,
         basicKeptAfterDedup: basicKept.length,
         basicDroppedByDedup: basicDropped.length,
@@ -340,6 +354,8 @@ class StatsService {
     lines.push(`| Total chunks | ${d.chunks} |`);
     lines.push(`| Total knowledge points | ${d.knowledgePoints} |`);
     lines.push(`| Total questions | ${d.basicQuestions + d.singleQuestions + d.crossQuestions} |`);
+    lines.push(`| Counterexample questions | ${d.counterexampleQuestions} |`);
+    lines.push(`| Counterexample detected | ${d.counterexampleAnswersDetected}/${d.counterexampleAnswersEvaluated} |`);
     lines.push(`| Total answers | ${d.answers} |`);
     lines.push(`| Total thinking | ${d.thinking} |`);
     lines.push(`| Total final QA | ${d.finalQA} |`);
@@ -353,6 +369,8 @@ class StatsService {
       lines.push(`| Knowledge points | ${x.knowledgePoints} |`);
       lines.push(`| Basic questions | ${x.basicQuestions} |`);
       lines.push(`| Single questions | ${x.singleQuestions} |`);
+      lines.push(`| Counterexample questions | ${x.counterexampleQuestions} |`);
+      lines.push(`| Counterexample detected | ${x.counterexampleAnswersDetected}/${x.counterexampleAnswersEvaluated} |`);
       lines.push(`| Cross questions | ${x.crossQuestions} |`);
       lines.push(`| Answers | ${x.answers} |`);
       lines.push(`| Thinking | ${x.thinking} |`);

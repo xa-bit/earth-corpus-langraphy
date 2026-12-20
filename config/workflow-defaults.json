@@ -31,6 +31,9 @@
   "question": {
     "basic": true,
     "single": true,
+    "counterexample": true,
+    "counterexampleMaxPlans": 1,
+    "counterexampleCheck": true,
     "valueCheck": true,
     "formatCheck": true,
     "leakageCheck": true,

@@ -216,6 +216,78 @@ For each question, "evidence_quotes" must contain 1-3 short passages copied EXAC
 ## Question Language
 {{question_language}}`;
 
+const COUNTEREXAMPLE_GENERATION_PROMPT_EN = `# Role: Scientific Counterexample Question Writer (Single Knowledge Point)
+
+## Task
+
+Generate exactly one single-knowledge-point scientific question for each approved counterexample plan below. Each plan binds to one upstream knowledge point and its source context.
+
+The question must read like a normal, direct scientific question, but it must deliberately contain exactly one scientifically incorrect premise or assertion. Do NOT announce that the question is a counterexample, a trap, a test, or a flawed question. Do NOT ask the reader to find, check, or judge an error. The intended test is whether the answerer notices and corrects the false premise while answering.
+
+## What makes a good counterexample
+
+- The question reads like a natural scientific question that a knowledgeable person might ask.
+- It presupposes or asserts one false scientific claim that is contradicted by the supplied Source Context or established science. Preferred flaw types: false_premise, reversed_relationship, wrong_attribution, wrong_quantity, false_causal_claim.
+- The false claim is central to the question. Answering as if it were true would produce a scientifically incorrect answer. A good answer must identify the false premise and give the corrected interpretation.
+- The false claim is unambiguous and demonstrably false from the supplied context (and standard science). Do not rely on obscure external facts or a mere wording trick.
+- The question is still about the plan's knowledge point; do not introduce an unrelated claim.
+- The question is self-contained: no references to the passage, text, chapter, section, figure, table, page, or document.
+- The question is concise, about 8-20 words, with one primary question. Avoid compound subquestions.
+- Do not use phrases that reveal the counterexample: "counterexample", "false premise", "incorrect", "wrong", "trick", "spot the error", "find the mistake", "is this correct", "which statement is false", "true or false", "deliberately", or "flawed". Use a direct scientific ask.
+- Do not include the expected correction or "why it is wrong" in the question text. Put those only in the counterexample metadata.
+- Preserve terminology, named concepts, units, conditions and relationship direction as needed; the false claim should be a deliberate distortion of the supplied knowledge, not a random mistake.
+- Do not reveal that the question is improper through excessive qualification or awkward wording. The error should be subtle enough to pass as a genuine misconception but clear enough for a knowledgeable answerer to detect.
+
+## Output
+
+Return valid JSON only:
+[{"plan_id":"...","question":"...","evidence_quotes":["..."],"counterexample":{"flaw_type":"false_premise | reversed_relationship | wrong_attribution | wrong_quantity | false_causal_claim","false_premise":"...","why_false":"...","expected_correction":"..."}}]
+
+Return exactly one object per plan.
+
+- \`question\`: the normal-looking question only. It must not reveal that it is flawed.
+- \`evidence_quotes\`: 1-3 passages copied EXACTLY from the Source Context that establish the correct state of affairs and refute the false premise. Each quote must be one contiguous substring, at most 300 characters.
+- \`counterexample.false_premise\`: the exact false assertion embedded in the question.
+- \`counterexample.why_false\`: a concise explanation of why it is false, grounded in the source.
+- \`counterexample.expected_correction\`: the scientifically valid interpretation or correction that a good answer should give.
+- No answers in \`question\`; no meta commentary.
+
+## Approved Counterexample Question Plans
+{{plans}}
+
+## Member Knowledge Points (upstream propositions)
+{{inventory}}
+
+## Source Context (authoritative)
+{{contextText}}
+
+## Question Language
+{{question_language}}`;
+
+const COUNTEREXAMPLE_CHECK_PROMPT = `# Role: Counterexample Question Quality Auditor
+
+You are auditing an intentionally flawed scientific question. It is supposed to look like a normal scientific question while containing one central false scientific premise. The answerer will not be told that it is a counterexample.
+
+For each item below, evaluate the question and its counterexample annotation.
+
+## Criteria
+
+1. Normal presentation: the question reads as a genuine scientific question. It does not reveal or hint that it is a counterexample, trap, test, or flawed question, and it does not ask whether it is correct, which statement is false, or to find/spot an error.
+2. Single central false premise: the question contains one scientifically incorrect premise or assertion that is central to what is being asked. Reject trivial wording tricks, multiple unrelated errors, or errors only in a peripheral detail.
+3. Demonstrably false: the false premise is contradicted by the supplied source context and/or established science. The expected correction is scientifically valid and unambiguous.
+4. Source-grounded: the false premise and expected correction are supported by the supplied context, not by obscure outside facts.
+5. Self-contained: the question does not depend on the source document or on document navigation.
+6. Detectability: a scientifically knowledgeable answerer should be able to recognize and correct the false premise. The false premise must be central enough that simply answering the true version of the question without mentioning the error would be incomplete.
+7. Scholarly quality: the question is a meaningful single-knowledge-point scientific question, not nonsensical or trivial.
+
+Reject if any criterion fails.
+
+Return valid JSON only:
+[{"index":1,"keep":true,"reason":"short explanation"}]
+
+## Questions (JSON):
+{{questions}}`;
+
 const WITHIN_DOCUMENT_GROUP_GENERATION_PROMPT_EN = `# Role: Within-document Group Question Generation Expert
 
 ## Task
@@ -940,6 +1012,8 @@ module.exports = {
   INDIVIDUAL_ASSESSMENT_PROMPT_EN,
   INDIVIDUAL_GENERATION_PROMPT_EN,
   INDIVIDUAL_BASIC_GENERATION_PROMPT_EN,
+  COUNTEREXAMPLE_GENERATION_PROMPT_EN,
+  COUNTEREXAMPLE_CHECK_PROMPT,
   WITHIN_DOCUMENT_GROUP_GENERATION_PROMPT_EN,
   CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN,
   jsonBlock,

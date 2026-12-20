@@ -54,7 +54,7 @@ Standalone sources:
 | `titleBook` | 3 | `chunkBook` | titled chunks; knowledge/question/basic-dedup tasks |
 | `pairInit` | 5 | all `titleBook`, `depPolicy: all_terminal` | allowed unordered pairs |
 | `knowledgeChunk` | 4 | `titleBook` | knowledge points, value/format verdicts |
-| `questionChunk` | 4 | `knowledgeChunk` | Basic + Single questions; accepted Single downstream tasks |
+| `questionChunk` | 4 | `knowledgeChunk` | Basic + Single + optional counterexample Single questions; accepted Single downstream tasks |
 | `basicDedupBook` | 4 | all `questionChunk`, `all_terminal` | Basic-only dedup; kept Basic downstream tasks |
 | `pairScreen` | 5 | `pairInit` | title-only pair decision; related pairs create `pairRelation` |
 | `pairRelation` | 5 | `pairScreen`, both chunk knowledge tasks | relation/variable analysis |
@@ -89,11 +89,13 @@ Per chunk and knowledge window:
 - 4-2 value judgment;
 - 4-3 hard source/format checks plus the bundled LLM check;
 - 4-4 Basic and Single question generation;
-- 4-5 question value judgment;
+- 4-5 question value judgment (counterexample Single questions use a dedicated construction auditor);
 - 4-6 deterministic format checks plus independence/leakage checks;
 - 4-7 Basic-only dedup through the migrated chunks-q-factual functions.
 
 Windows never split a paragraph. Coverage is recorded; `knowledge.strictCoverage` controls whether an uncovered window fails the chunk task.
+
+The Single generator can also emit normal-looking questions with one intentional false premise. They remain `questionType: "single"` and carry an internal `counterexample` annotation plus `generationType: "individual_counterexample"`. The annotation is not passed to the answerer. Counterexamples use `question-counterexample` for generation and `question-counterexample-check` for construction validation; the normal batch value pass skips them, while independence/leakage checks still run. `question.counterexample`, `question.counterexampleMaxPlans` and `question.counterexampleCheck` control the branch.
 
 ### Step 5: cross-chunk branch
 
@@ -112,7 +114,7 @@ No similarity embedding pre-filter is used. `cross.enabled`, `cross.sameBook`, `
 ### Step 6-10: per question
 
 6. Taxonomy classification (up to 2 L1 and 2 L2 labels) and basic statistics.
-7. q-a answer pipeline: extract → enhance → answer → correct, then answer format/source-leak validation and repair.
+7. q-a answer pipeline: extract → enhance → answer → correct, then answer format/source-leak validation and repair. For counterexample questions, a post-answer judge additionally records whether the answer detected and corrected the intended false premise (`counterexampleEvaluation`); the answerer is not given the counterexample annotation.
 8. qa-r thinking: prepare → generate.
 9. Thinking validation: qa-r validator plus hard `<think>` structure checks.
 10. Final length statistics, final QA JSONL and statistics/overview refresh.

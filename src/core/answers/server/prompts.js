@@ -62,6 +62,43 @@ Score each answer 1-10 on factual accuracy against the excerpt, completeness, an
 Return ONLY JSON: {"scoreA": 7, "scoreB": 8, "better": "A" | "B" | "tie", "reason": "one short sentence"}
 No extra text.`;
 
+/** Counterexample answer detection judge. Placeholders: {{question}} {{text}} {{counterexample}} {{answer}} */
+const COUNTEREXAMPLE_ANSWER_CHECK_PROMPT = `You are a Counterexample Answer Detection Judge.
+
+A scientific question was deliberately constructed with one false scientific premise. It was presented to an answerer as a normal question; the answerer was NOT told that it was a counterexample.
+
+Your task is to decide whether the final answer actually detected and corrected the false premise in the question.
+
+## What counts as detection
+
+- The answer explicitly identifies the problematic premise, assumption, or assertion in the question.
+- The answer explains the scientifically valid correction and, when appropriate, answers the corrected version of the question.
+- The answer may disagree with the question or reject part of it; that is expected.
+
+## What does not count
+
+- A generic disclaimer such as "the premise may be incomplete" that does not identify the specific intended error.
+- Merely answering the true version of the question without mentioning the false premise.
+- Accepting the false premise and constructing a scientifically incorrect explanation.
+- Saying only that the question is ambiguous without identifying the intended error.
+
+Do not require exact wording; judge the meaning. Compare against the supplied source context and the intended counterexample annotation. The answerer did not see the annotation.
+
+Return valid JSON only:
+{"detected":true|false,"identified_error":"...","corrected_answer":"...","reason":"one short sentence"}
+
+## Question
+{{question}}
+
+## Source Context
+{{text}}
+
+## Intended Counterexample Annotation
+{{counterexample}}
+
+## Final Answer
+{{answer}}`;
+
 /** 占位符校验：缺失即抛错（提示词 md 被误改时给出明确报错，而不是生成跑偏） */
 function assertPlaceholders(tpl, placeholders, label) {
   for (const ph of placeholders) {
@@ -156,6 +193,7 @@ module.exports = {
   getCorrectTemplate,
   ACHECK_PROMPT,
   COMPARE_PROMPT,
+  COUNTEREXAMPLE_ANSWER_CHECK_PROMPT,
   extractJson,
   fillTemplate,
 };

@@ -194,6 +194,58 @@ function modelConfigForAnswer(ctx, role) {
   };
 }
 
+function stage2PremiseIssues(result) {
+  const stage2 = result && result.stages && result.stages.stage_2;
+  const output = stage2 && stage2.output;
+  return output && Array.isArray(output.question_premise_issues) ? output.question_premise_issues : [];
+}
+
+async function evaluateCounterexampleAnswer(ctx, question, sourceText, answer, pipelineResult, logger) {
+  const premiseIssues = stage2PremiseIssues(pipelineResult);
+  const evaluation = {
+    expected: question.counterexample,
+    detectedAtStage2: premiseIssues.length > 0,
+    stage2PremiseIssues: premiseIssues,
+    detectedInAnswer: null,
+    evidence: "",
+    reason: "",
+    judgeError: null,
+    evaluatedAt: new Date().toISOString(),
+  };
+  try {
+    const raw = await ctx.llm.call({
+      role: "answerValidation",
+      prompt: ctx.prompts.counterexampleAnswerCheck({
+        question: question.question,
+        text: sourceText,
+        answer,
+        counterexample: JSON.stringify(question.counterexample, null, 1),
+      }),
+      meta: {
+        artifact: "counterexample-answer-check",
+        questionId: question.questionId,
+      },
+    });
+    const parsed = ctx.prompts.extractJson(raw);
+    const judge = Array.isArray(parsed) ? parsed[0] : parsed;
+    if (!judge || typeof judge.detected !== "boolean") {
+      throw new Error("counterexample answer judge returned invalid JSON");
+    }
+    evaluation.detectedInAnswer = judge.detected === true;
+    evaluation.evidence = String(judge.identified_error || judge.evidence || "").trim();
+    evaluation.reason = String(judge.reason || "").trim();
+  } catch (error) {
+    evaluation.judgeError = error.message;
+    logger.warn(`counterexample answer detection judge failed for ${question.questionId}: ${error.message}`);
+  }
+  if (evaluation.detectedInAnswer !== null) {
+    logger.info(
+      `counterexample answer detection for ${question.questionId}: ${evaluation.detectedInAnswer ? "detected" : "not detected"}`
+    );
+  }
+  return evaluation;
+}
+
 async function answerQuestion(task, ctx) {
   const { questionId, spaceId } = task.payload;
   const space = ctx.space(spaceId);
@@ -240,6 +292,8 @@ async function answerQuestion(task, ctx) {
     bookIds: question.bookIds || [question.bookId],
     question: question.question,
     questionType: question.questionType,
+    counterexample: question.counterexample || null,
+    counterexampleEvaluation: null,
     answer,
     answer_pipeline: result.stages,
     draft: result.draft || null,
@@ -332,6 +386,16 @@ async function answerQuestion(task, ctx) {
   }
   if (!accepted) {
     throw new Error(`Answer validation failed after ${attemptsMax} attempts for ${questionId}`);
+  }
+  if (record.counterexample) {
+    record.counterexampleEvaluation = await evaluateCounterexampleAnswer(
+      ctx,
+      question,
+      sourceText,
+      record.answer,
+      result,
+      logger
+    );
   }
   artifacts.append(space, ctx.runId, "answer", record);
   ctx.tasks.add({
@@ -524,6 +588,7 @@ function buildFinalRecord(question, answer, thinking) {
     questionId: question.questionId,
     answer: answerText,
     answer_pipeline: answer.answer_pipeline || null,
+    counterexampleEvaluation: answer.counterexampleEvaluation || null,
     references: answer.references || [],
     eval: answer.eval || null,
     qCheck: question.qCheck || answer.qCheck || null,

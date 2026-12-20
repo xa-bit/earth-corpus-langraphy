@@ -19,6 +19,8 @@ const EDITABLE_META = {
   "knowledge-format": { name: "Knowledge format / source check", step: "4-3", role: "knowledgeFormatJudge" },
   "question-basic": { name: "Basic question generation", step: "4-4", role: "questionGenerationBasic" },
   "question-single": { name: "Single knowledge-point question generation", step: "4-4", role: "questionGenerationSingle" },
+  "question-counterexample": { name: "Counterexample Single question generation", step: "4-4", role: "questionGenerationSingle" },
+  "question-counterexample-check": { name: "Counterexample question construction check", step: "4-5", role: "questionValueJudge" },
   "question-value": { name: "Question value judgment", step: "4-5 / 5-7", role: "questionValueJudge" },
   "question-format": { name: "Question format / independence check", step: "4-6 / 5-9", role: "questionFormatJudge" },
   "question-leakage": { name: "Question leakage check", step: "4-6 / 5-9", role: "questionFormatJudge" },
@@ -31,6 +33,7 @@ const EDITABLE_META = {
   "cross-necessity": { name: "Two-chunk necessity judgment", step: "5-7", role: "crossNecessityJudge" },
   "answer-format": { name: "Answer format / source-leakage check", step: "7-2", role: "answerValidation" },
   "answer-repair": { name: "Answer repair", step: "7-2", role: "answerGeneration" },
+  "counterexample-answer-check": { name: "Counterexample answer detection judgment", step: "7-2", role: "answerValidation" },
   classification: { name: "Discipline classification", step: "6", role: "disciplineClassification" },
 };
 
@@ -39,9 +42,12 @@ const DEFAULT_TEXT = {
   "knowledge-value": qPrompts.INDIVIDUAL_ASSESSMENT_PROMPT_EN,
   "question-basic": qPrompts.INDIVIDUAL_BASIC_GENERATION_PROMPT_EN,
   "question-single": qPrompts.INDIVIDUAL_GENERATION_PROMPT_EN,
+  "question-counterexample": qPrompts.COUNTEREXAMPLE_GENERATION_PROMPT_EN,
+  "question-counterexample-check": qPrompts.COUNTEREXAMPLE_CHECK_PROMPT,
   "question-cross": qPrompts.CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN,
   "question-value": qPrompts.QCHECK_PROMPT,
   "question-format": qPrompts.FORMAT_CHECK_PROMPT,
+  "counterexample-answer-check": qaPrompts.COUNTEREXAMPLE_ANSWER_CHECK_PROMPT,
 };
 
 const READONLY_PROMPTS = [

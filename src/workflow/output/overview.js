@@ -23,6 +23,7 @@ function statusAccepted(q) {
 }
 
 function labelForQuestion(q) {
+  if (q.counterexample) return "Counterexample single question";
   const base = q.questionType === "cross" ? "Cross-chunk question" : q.questionType === "basic" ? "Basic question" : "Single knowledge-point question";
   return base;
 }
@@ -73,6 +74,23 @@ class OverviewService {
     parts.push(`<div style="font-size:11px;font-weight:700;color:${color};text-transform:uppercase;letter-spacing:.03em;">${escapeHtml(labelForQuestion(question))}</div>`);
     parts.push(classificationLabel(question));
     parts.push(`<div style="font-weight:600;margin:4px 0;">${this._md(question.question)}</div>`);
+    if (question.counterexample) {
+      const ce = question.counterexample;
+      parts.push(
+        `<div style="font-size:11px;color:#B42318;margin:4px 0;padding-left:8px;border-left:3px solid #F04438;"><b>Counterexample annotation (internal):</b> ${escapeHtml(ce.flawType || "false_premise")} — ${escapeHtml(ce.falsePremise || "")}<br><b>Expected correction:</b> ${escapeHtml(ce.expectedCorrection || "")}</div>`
+      );
+    }
+    const ceEval = (finalRow && finalRow.counterexampleEvaluation) || (answer && answer.counterexampleEvaluation);
+    if (question.counterexample && ceEval) {
+      const detectedLabel = ceEval.detectedInAnswer === true
+        ? "detected"
+        : ceEval.detectedInAnswer === false
+          ? "not detected"
+          : "not evaluated";
+      parts.push(
+        `<div style="font-size:11px;color:${ceEval.detectedInAnswer === true ? "#067647" : ceEval.detectedInAnswer === false ? "#B42318" : "#667085"};margin:4px 0;"><b>Answer detection:</b> ${detectedLabel}</div>`
+      );
+    }
     if (ans) parts.push(`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #D0D5DD;"><div style="font-size:11px;font-weight:700;color:#0E9384;">Answer</div>${this._md(ans)}</div>`);
     if (think) parts.push(`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #D0D5DD;"><div style="font-size:11px;font-weight:700;color:#DD2590;">Thinking</div>${this._md(think)}</div>`);
     parts.push("</div>");

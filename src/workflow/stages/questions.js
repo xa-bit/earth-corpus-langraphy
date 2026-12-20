@@ -62,6 +62,54 @@ function singlePlansFor(knowledge, ctx) {
     }));
 }
 
+function counterexamplePlansFor(knowledge, ctx) {
+  if (ctx.config.question?.counterexample === false) return [];
+  const raw = Number(ctx.config.question?.counterexampleMaxPlans);
+  const count = Number.isFinite(raw) ? Math.max(0, Math.min(3, Math.floor(raw))) : 1;
+  return Array.from({ length: count }, (_, index) => ({
+    plan_id: count === 1
+      ? `${knowledge.knowledgeId}::plan:counterexample`
+      : `${knowledge.knowledgeId}::plan:counterexample:${index + 1}`,
+    node_id: knowledge.knowledgeId,
+    disposition: knowledge.valueCheck?.disposition || "eligible",
+    proposition: knowledge.proposition,
+    counterexample: true,
+    slotIdx: count === 1 ? null : index + 1,
+  }));
+}
+
+function normalizeCounterexample(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const flawType = String(raw.flaw_type || raw.flawType || "false_premise").trim() || "false_premise";
+  const falsePremise = String(raw.false_premise || raw.falsePremise || "").trim();
+  const whyFalse = String(raw.why_false || raw.whyFalse || "").trim();
+  const expectedCorrection = String(raw.expected_correction || raw.expectedCorrection || "").trim();
+  if (!falsePremise || !whyFalse || !expectedCorrection) return null;
+  return { flawType, falsePremise, whyFalse, expectedCorrection };
+}
+
+function counterexampleMetaLeak(question) {
+  const patterns = [
+    /\bcounter[-\s]?example\b/i,
+    /\bfalse\s+premise\b/i,
+    /\bspot\s+(the\s+)?(error|mistake)\b/i,
+    /\bfind\s+(the\s+)?(error|mistake)\b/i,
+    /\bidentify\s+(the\s+)?(error|mistake)\b/i,
+    /\bwhich\s+(statement|claim|option|premise)\s+is\s+(false|incorrect|wrong)\b/i,
+    /\bis\s+(this|the)\s+(statement|claim|question|premise)\s+(correct|true|incorrect|false)\b/i,
+    /\btrue\s+or\s+false\b/i,
+    /\btrick\s+question\b/i,
+    /\bflawed\s+question\b/i,
+    /\b(wrong|incorrect|flawed)\b/i,
+    /\b(deliberately|intentionally)\s+(wrong|incorrect|false|flawed)\b/i,
+  ];
+  for (const pattern of patterns) {
+    const match = String(question || "").match(pattern);
+    if (match) return match[0];
+  }
+  return null;
+}
+
 function planPromptLine(plan, questionType) {
   if (questionType === "basic") {
     return {
@@ -76,12 +124,18 @@ function planPromptLine(plan, questionType) {
     node_id: plan.node_id,
     disposition: plan.disposition || "eligible",
     proposition: plan.proposition,
+    ...(plan.counterexample ? { counterexample: true } : {}),
   };
 }
 
 async function generateQuestion(ctx, knowledge, plan, questionType, contextText, promptText) {
   const role = questionType === "basic" ? "questionGenerationBasic" : "questionGenerationSingle";
-  const promptFn = questionType === "basic" ? ctx.prompts.basicQuestions.bind(ctx.prompts) : ctx.prompts.singleQuestions.bind(ctx.prompts);
+  const isCounterexample = plan.counterexample === true;
+  const promptFn = questionType === "basic"
+    ? ctx.prompts.basicQuestions.bind(ctx.prompts)
+    : isCounterexample
+      ? ctx.prompts.counterexampleQuestions.bind(ctx.prompts)
+      : ctx.prompts.singleQuestions.bind(ctx.prompts);
   const plans = [planPromptLine(plan, questionType)];
   let prompt = promptFn({
     plans: JSON.stringify(plans, null, 1),
@@ -105,8 +159,17 @@ async function generateQuestion(ctx, knowledge, plan, questionType, contextText,
   if (!list) throw new Error("question generation did not return a JSON array");
   const item = list.find((x) => x && String(x.plan_id || x.planId || "") === plan.plan_id);
   if (!item || !String(item.question || "").trim()) throw new Error(`question generation did not return a question for plan ${plan.plan_id}`);
+  const counterexample = isCounterexample ? normalizeCounterexample(item.counterexample) : null;
+  if (isCounterexample && !counterexample) {
+    throw new Error(`question generation did not return a valid counterexample annotation for plan ${plan.plan_id}`);
+  }
+  const metaLeak = isCounterexample ? counterexampleMetaLeak(item.question) : null;
+  if (metaLeak) {
+    throw new Error(`counterexample question text reveals its role: "${metaLeak}"`);
+  }
   return {
     question: String(item.question).trim(),
+    counterexample,
     evidenceQuotes: (Array.isArray(item.evidence_quotes) ? item.evidence_quotes : Array.isArray(item.evidenceQuotes) ? item.evidenceQuotes : [])
       .map((x) => String(x || "").trim())
       .filter(Boolean)
@@ -114,13 +177,13 @@ async function generateQuestion(ctx, knowledge, plan, questionType, contextText,
   };
 }
 
-function questionRecord({ knowledge, chunk, plan, questionType, question, evidenceQuotes, attempt, basePlanId, book }) {
+function questionRecord({ knowledge, chunk, plan, questionType, question, evidenceQuotes, counterexample, attempt, basePlanId, book }) {
   const record = {
     questionId: `${basePlanId}::a${attempt}`,
     id: `${basePlanId}::a${attempt}`,
     planId: basePlanId,
     questionType,
-    generationType: questionType === "basic" ? "individual_basic" : "individual",
+    generationType: counterexample ? "individual_counterexample" : questionType === "basic" ? "individual_basic" : "individual",
     question,
     evidenceQuotes,
     label: "",
@@ -153,6 +216,8 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
     ],
     concept: plan.concept || null,
     basicConcept: plan.concept || null,
+    counterexample: counterexample || null,
+    counterexampleCheck: null,
     attempt,
     status: "pending",
     businessStatus: "generated",
@@ -189,6 +254,46 @@ async function judgeQuestionValue(ctx, record, contextText) {
   if (!Array.isArray(parsed)) throw new Error("question value judge did not return an array");
   const verdict = parsed.find((x) => Number(x.index) === 1) || parsed[0];
   if (!verdict || typeof verdict.keep !== "boolean") throw new Error("question value judge response lacks keep");
+  return {
+    keep: verdict.keep === true,
+    reason: String(verdict.reason || ""),
+    attempt: record.attempt,
+  };
+}
+
+async function judgeCounterexampleQuestion(ctx, record, contextText) {
+  if (ctx.config.question?.counterexampleCheck === false) {
+    return { keep: true, reason: "counterexample construction check disabled by configuration", attempt: record.attempt };
+  }
+  const payload = [
+    {
+      index: 1,
+      plan_id: record.planId,
+      question: record.question,
+      counterexample: record.counterexample,
+      context_excerpt: String(contextText || "").slice(0, 6000),
+    },
+  ];
+  const prompt = ctx.prompts.questionCounterexampleCheck({
+    questions: JSON.stringify(payload, null, 1),
+  });
+  const raw = await ctx.llm.call({
+    role: "questionValueJudge",
+    prompt,
+    cache: false,
+    meta: {
+      artifact: "question-counterexample-check",
+      questionId: record.questionId,
+      questionType: record.questionType,
+    },
+  });
+  const parsed = ctx.prompts.extractJson(raw);
+  const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.questions) ? parsed.questions : null;
+  if (!list) throw new Error("counterexample question auditor did not return an array");
+  const verdict = list.find((x) => Number(x.index) === 1) || list[0];
+  if (!verdict || typeof verdict.keep !== "boolean") {
+    throw new Error("counterexample question auditor response lacks keep");
+  }
   return {
     keep: verdict.keep === true,
     reason: String(verdict.reason || ""),
@@ -319,13 +424,16 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
       questionType,
       question: generated.question,
       evidenceQuotes: generated.evidenceQuotes,
+      counterexample: generated.counterexample,
       attempt,
       basePlanId,
       book,
     });
     let value;
     try {
-      value = await judgeQuestionValue(ctx, record, contextText);
+      value = record.counterexample
+        ? await judgeCounterexampleQuestion(ctx, record, contextText)
+        : await judgeQuestionValue(ctx, record, contextText);
     } catch (error) {
       appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
         bookId: book.id,
@@ -334,18 +442,35 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
         planId: basePlanId,
         questionType,
         attempt,
-        stage: "value",
+        stage: record.counterexample ? "counterexample-check" : "value",
         status: "failed",
         question: record.question,
         error: error.message,
         at: new Date().toISOString(),
       });
-      feedback = `Question value check failed: ${error.message}`;
+      feedback = `${record.counterexample ? "Counterexample construction check" : "Question value check"} failed: ${error.message}`;
       if (round === attemptsMax) return { accepted: null, stats: { generationFailures: 1 } };
       continue;
     }
     record.valueCheck = value;
-    if (!value.keep) {
+    if (record.counterexample && !value.keep) {
+      record.counterexampleCheck = value;
+      appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+        ...record,
+        stage: "counterexample-check",
+        status: "invalid",
+        at: new Date().toISOString(),
+      });
+      feedback = `Counterexample construction check failed: ${value.reason}. Redesign a normal-looking question with one clear false premise; do not reveal the error in the question.`;
+      if (round === attemptsMax) {
+        record.status = "invalid";
+        record.businessStatus = "counterexample-invalid";
+        artifacts.append(book, ctx.runId, "question", record);
+        return { accepted: null, stats: { invalid: 1 } };
+      }
+      continue;
+    }
+    if (!record.counterexample && !value.keep) {
       record.status = "rejected";
       record.businessStatus = "value-rejected";
       artifacts.append(book, ctx.runId, "question", record);
@@ -357,6 +482,7 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
       });
       return { accepted: null, stats: { rejected: 1 } };
     }
+    if (record.counterexample) record.counterexampleCheck = value;
     let format;
     try {
       format = await validateQuestionFormat(ctx, record, contextText);
@@ -410,6 +536,7 @@ async function questionChunk(task, ctx) {
   const stats = {
     acceptedBasic: 0,
     acceptedSingle: 0,
+    acceptedCounterexample: 0,
     rejected: 0,
     invalid: 0,
     generationFailures: 0,
@@ -421,7 +548,12 @@ async function questionChunk(task, ctx) {
     const contextText = contextTextFor(kp, chunk);
     const planGroups = [
       ...(ctx.config.question?.basic !== false ? [{ type: "basic", plans: basicPlansFor(kp, ctx) }] : []),
-      ...(ctx.config.question?.single !== false ? [{ type: "single", plans: singlePlansFor(kp, ctx) }] : []),
+      ...(ctx.config.question?.single !== false
+        ? [{
+            type: "single",
+            plans: [...singlePlansFor(kp, ctx), ...counterexamplePlansFor(kp, ctx)],
+          }]
+        : []),
     ];
     for (const group of planGroups) {
       for (const plan of group.plans) {
@@ -442,6 +574,7 @@ async function questionChunk(task, ctx) {
           } else {
             acceptedSingle.push(result.accepted);
             stats.acceptedSingle++;
+            if (result.accepted.counterexample) stats.acceptedCounterexample++;
           }
         }
         stats.rejected += result.stats.rejected || 0;
@@ -453,11 +586,15 @@ async function questionChunk(task, ctx) {
 
   // Extra value/duplicate pass over accepted questions of the same strategy in this chunk.
   // This reuses QCHECK_PROMPT's cross-question duplicate criteria while keeping per-plan retries local.
-  const finalSingle = await batchQuestionValueCheck(ctx, acceptedSingle, "single");
+  const normalSingle = acceptedSingle.filter((q) => !q.counterexample);
+  const finalCounterexamples = acceptedSingle.filter((q) => q.counterexample);
+  const finalNormalSingle = await batchQuestionValueCheck(ctx, normalSingle, "single");
+  const finalSingle = [...finalNormalSingle, ...finalCounterexamples];
   const finalBasic = await batchQuestionValueCheck(ctx, acceptedBasic, "basic");
   const acceptedSingleIds = new Set(finalSingle.map((r) => r.questionId));
   const acceptedBasicIds = new Set(finalBasic.map((r) => r.questionId));
   stats.acceptedSingle = finalSingle.length;
+  stats.acceptedCounterexample = finalCounterexamples.length;
   stats.acceptedBasic = finalBasic.length;
 
   for (const rec of finalSingle) {
@@ -469,7 +606,7 @@ async function questionChunk(task, ctx) {
   ctx.outputs?.stats?.refreshSpace(book.id);
   ctx.outputs?.stats?.refreshOverall();
   logger.success(
-    `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle}, rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
+    `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle} (counterexample ${stats.acceptedCounterexample}), rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
   );
   return { stats, acceptedBasicIds: [...acceptedBasicIds], acceptedSingleIds: [...acceptedSingleIds] };
 }

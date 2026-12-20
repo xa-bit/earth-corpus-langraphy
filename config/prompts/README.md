@@ -28,9 +28,12 @@ The following mature prompts are loaded from the migrated bundled modules and ca
 | `knowledge-value.md` | Step 4-2 knowledge value | `src/core/questions/server/prompts.js` (`INDIVIDUAL_ASSESSMENT_PROMPT_EN`) |
 | `question-basic.md` | Step 4-4 Basic generation | `src/core/questions/server/prompts.js` (`INDIVIDUAL_BASIC_GENERATION_PROMPT_EN`) |
 | `question-single.md` | Step 4-4 Single generation | `src/core/questions/server/prompts.js` (`INDIVIDUAL_GENERATION_PROMPT_EN`) |
+| `question-counterexample.md` | Step 4-4 counterexample Single generation | `src/core/questions/server/prompts.js` (`COUNTEREXAMPLE_GENERATION_PROMPT_EN`) |
+| `question-counterexample-check.md` | Step 4-5 counterexample construction check | `src/core/questions/server/prompts.js` (`COUNTEREXAMPLE_CHECK_PROMPT`) |
 | `question-cross.md` | Step 5-6 cross question generation | `src/core/questions/server/prompts.js` (`CROSS_DOCUMENT_GROUP_GENERATION_PROMPT_EN`) |
 | `question-value.md` | Step 4-5 / 5-7 question value | `src/core/questions/server/prompts.js` (`QCHECK_PROMPT`) |
 | `question-format.md` | Step 4-6 / 5-9 format/independence | `src/core/questions/server/prompts.js` (`FORMAT_CHECK_PROMPT`) |
+| `counterexample-answer-check.md` | Step 7-2 counterexample answer detection judgment | `src/core/answers/server/prompts.js` (`COUNTEREXAMPLE_ANSWER_CHECK_PROMPT`) |
 
 Override files use the same placeholders as the built-in prompt they replace. If no override file exists, the built-in prompt is used. `--prompts-dir` adds files on top of this directory and `data/prompts/` rather than replacing them, so the bundled defaults remain available.
 

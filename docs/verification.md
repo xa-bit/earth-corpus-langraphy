@@ -15,15 +15,17 @@ Result: **27 tests passed, 0 failed**:
 - 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state). The graph/schema test also probes the optional local-defaults loader in an isolated child process; machine-local defaults are disabled for the normal test path via `ECL_STUDIO_DEFAULTS_FILE=0`;
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
+The counterexample feature is covered by the two-book mock end-to-end test (generation, internal annotation, no meta language in the question, final QA detection evaluation, overview/statistics counters, and proof that answer-generation prompts do not contain counterexample metadata) and by the validation-retry test (counterexample construction retry without changing the normal value/format retry coverage).
+
 Additional suites:
 
 | Command | Result |
 |---|---|
 | `npm run test:web` | 4 passed |
 | `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
-| `npm run test:browser` | 1 passed via Playwright Core + installed Chrome |
+| `npm run test:browser` | 1 passed via Playwright Core + installed Chrome (after the counterexample UI/statistics changes) |
 | `npm run test:integration` | 6 passed |
-| `npm run test:standalone` | passed in a copied repository with no sibling projects |
+| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 27 tests: 24 passed, 3 skipped; CLI `finalQA: 3` |
 
 ## 2. Standalone smoke test
 
@@ -44,7 +46,7 @@ Result:
   "siblingProjectsPresent": false,
   "npmInstall": "ok",
   "npmTest": { "tests": 27, "pass": 24, "fail": 0, "skipped": 3 },
-  "cli": { "status": "completed", "finalQA": 2 },
+  "cli": { "status": "completed", "finalQA": 3 },
   "web": {
     "graphNodes": 15,
     "mockModelLoaded": true,
@@ -66,10 +68,13 @@ These runs used environment credentials only. No credentials were read by the ru
 | `studio-real-002` | Official LangGraph Studio/Agent Server API, graph `scheduler` | 31/31 tasks, 6 final QA, 6 Basic, 2 Single, 2 accepted knowledge points |
 | `studio-ui-verify-001` | Studio Agent Server, input containing only a `runId` override; input/outputRoot/settings from local defaults, model roles resolved to the current 23 assignments | 23/23 tasks, 4 final QA, no errors |
 | `studio-tasknode-verify-001` | Studio Agent Server, current task-type-node graph; input containing only a `runId` override, defaults applied | 31/31 tasks, 6 final QA, no errors |
+| `ce-real-001` | CLI full run with the default counterexample feature (`ce-real-001` in a temporary output root, real DeepSeek) | 39/39 tasks, 8 final QA: 4 accepted Basic, 4 accepted Single of which 2 are counterexamples; both counterexamples detected by q-a Stage 2 and by the post-answer judge; no errors |
 
 The Studio real-provider run used the compiled Studio graph and its default recursion configuration. During implementation, Studio initially inherited LangGraph's default recursion limit of 25 and failed a real run with `GraphRecursionError`; the Studio graph now compiles with `recursionLimit: 100000`, matching the CLI scheduler. The successful `studio-real-002` run was executed after that fix.
 
 An earlier pre-Studio run (`real-standalone-001`) completed 39/39 tasks with 8 final QA; it remains useful as a larger baseline but predates the Studio engine refactor.
+
+The counterexample default (`question.counterexample=true`, `counterexampleMaxPlans=1`, `counterexampleCheck=true`) was exercised by `ce-real-001` on the one-chapter trial book. `questionChunk` accepted 4 Basic questions and 4 Single questions, 2 of them counterexamples. Both generated counterexample questions were normal-looking (one yes/no question and one presupposing "Why does..."), contained no counterexample/trick/error-finding meta language, and were accepted after the dedicated construction audit. The q-a Stage 2 premise audit set `detectedAtStage2=true` for both, and the post-answer judge set `detectedInAnswer=true` for both; the final QA `counterexampleEvaluation`, overview internal annotations, and statistics (`counterexampleQuestions=2`, `counterexampleAnswersEvaluated=2`, `counterexampleAnswersDetected=2`, rate 1) all agreed. The answer-generation prompts did not receive the counterexample annotation. One unrelated answer-pipeline stage failure on a normal Single was recovered by the existing retry path; the run completed with no errors.
 
 The task-node graph refactor (17 substantive nodes: `coordinator` + 15 task-type nodes + `finalize`) was verified with `studio-tasknode-verify-001`. The earlier `studio-real-002` and `studio-ui-verify-001` runs used the previous 7-node worker-group graph.
 

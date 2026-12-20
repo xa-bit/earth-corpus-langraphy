@@ -49,13 +49,13 @@ const NODE_SPECS = {
     toggles: ["knowledge.knowledgePointInterval", "knowledge.windowOverlapParagraphs", "knowledge.valueCheck", "knowledge.formatCheck", "knowledge.strictCoverage"],
   },
   questionChunk: {
-    label: "Basic + Single question generation",
-    description: "Generate Basic and Single questions from accepted knowledge, then run value and format/leakage checks. Basic questions wait for Basic-only dedup.",
+    label: "Basic + Single + counterexample question generation",
+    description: "Generate Basic and Single questions plus optional normal-looking counterexample Single questions with one false premise, then run value/format/leakage checks. Basic questions wait for Basic-only dedup.",
     inputs: ["accepted knowledge"],
     outputs: ["question attempts", "question.jsonl"],
     modelRoles: ["questionGenerationBasic", "questionGenerationSingle", "questionValueJudge", "questionFormatJudge"],
-    promptIds: ["question-basic", "question-single", "question-value", "question-format", "question-leakage"],
-    toggles: ["question.basic", "question.single", "question.valueCheck", "question.formatCheck", "question.leakageCheck"],
+    promptIds: ["question-basic", "question-single", "question-counterexample", "question-counterexample-check", "question-value", "question-format", "question-leakage"],
+    toggles: ["question.basic", "question.single", "question.counterexample", "question.counterexampleMaxPlans", "question.counterexampleCheck", "question.valueCheck", "question.formatCheck", "question.leakageCheck"],
   },
   basicDedupBook: {
     label: "Basic-only deduplication",
@@ -113,11 +113,11 @@ const NODE_SPECS = {
   },
   answerQuestion: {
     label: "Answer generation",
-    description: "Run the four-stage q-a pipeline, then a general answer format/source-leakage check and repair loop.",
+    description: "Run the four-stage q-a pipeline, then a general answer format/source-leakage check and repair loop. Counterexample questions additionally receive a post-answer detection judgment; the answerer is not told the question is flawed.",
     inputs: ["accepted question", "source paragraphs"],
     outputs: ["answers.jsonl", "answer pipeline stages"],
     modelRoles: ["answerGeneration", "answerValidation"],
-    promptIds: ["qa-answer-extract", "qa-answer-enhance", "qa-answer", "qa-answer-correct", "qa-answer-check", "answer-format", "answer-repair"],
+    promptIds: ["qa-answer-extract", "qa-answer-enhance", "qa-answer", "qa-answer-correct", "qa-answer-check", "answer-format", "answer-repair", "counterexample-answer-check"],
     toggles: ["run.maxValidationRetries"],
   },
   thinkingQuestion: {

@@ -51,6 +51,8 @@ const REQUIRED_PROMPTS = [
   "knowledge-format",
   "question-basic",
   "question-single",
+  "question-counterexample",
+  "question-counterexample-check",
   "question-value",
   "question-format",
   "question-leakage",
@@ -63,6 +65,7 @@ const REQUIRED_PROMPTS = [
   "cross-necessity",
   "answer-format",
   "answer-repair",
+  "counterexample-answer-check",
   "classification",
 ];
 
