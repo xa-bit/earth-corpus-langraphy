@@ -637,6 +637,23 @@ function registerApi(router, { service, security, settings }) {
     })
   );
   router.get(
+    "/api/runs/:runId/dependency-graph",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, service.getDependencyGraph({
+        runId: params.runId,
+        outputRoot,
+        spaceId: query.spaceId,
+        bookId: query.bookId,
+        step: query.step,
+        type: query.type,
+        status: query.status,
+        includeContext: query.includeContext !== "false",
+      }));
+    })
+  );
+  router.get(
     "/api/runs/:runId/logs",
     asyncRoute(async ({ res, params, query }) => {
       const outputRoot = requireOutputRoot(query, null, null);

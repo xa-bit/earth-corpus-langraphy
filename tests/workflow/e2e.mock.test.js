@@ -8,6 +8,8 @@ const path = require("path");
 const { startMockLlmServer } = require("./helpers/mock-llm-server");
 const { createWorkspace, mockConfig } = require("./helpers/workspace");
 const { runWorkflow } = require("../../src/workflow/engine/engine");
+const { EDGE_SPECS } = require("../../src/workflow/engine/workflow-graph");
+const { projectRuntimeDependencyGraph } = require("../../src/workflow/services/dependency-graph");
 
 function readJsonl(file) {
   if (!fs.existsSync(file)) return [];
@@ -67,6 +69,15 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   assert.ok(byType.answerQuestion > 0);
   assert.ok(byType.thinkingQuestion > 0);
   assert.ok(byType.finalStatsQuestion > 0);
+  const runtimeGraph = projectRuntimeDependencyGraph(tasks);
+  assert.equal(runtimeGraph.nodes.length, tasks.length);
+  assert.ok(runtimeGraph.edges.length > 0);
+  const runtimeNodeTypes = new Map(runtimeGraph.nodes.map((node) => [node.id, node.type]));
+  const declaredTypeEdges = new Set(EDGE_SPECS.map((edge) => `${edge.from}->${edge.to}`));
+  for (const edge of runtimeGraph.edges) {
+    const pair = `${runtimeNodeTypes.get(edge.from)}->${runtimeNodeTypes.get(edge.to)}`;
+    assert.ok(declaredTypeEdges.has(pair), `runtime task dependency ${pair} must be declared in EDGE_SPECS`);
+  }
 
   // Cross-book pairing exists and pair relations wait for both chunk knowledge tasks.
   const pairScreens = tasks.filter((task) => task.type === "pairScreen");

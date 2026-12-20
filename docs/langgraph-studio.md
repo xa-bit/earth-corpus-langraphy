@@ -307,9 +307,9 @@ The repository tests and manual checks recorded:
 
 | Check | Result |
 |---|---|
-| `npm test` | 27 passed (12 legacy + 8 workflow + 3 Studio graph/engine + 4 Web API) |
+| `npm test` | 28 passed (12 legacy + 9 workflow + 3 Studio graph/engine + 4 Web API) |
 | `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
-| `npm run test:standalone` | 27 tests in the no-sibling copy: 24 passed, 3 sibling-only legacy skips |
+| `npm run test:standalone` | 28 tests in the no-sibling copy: 25 passed, 3 sibling-only legacy skips |
 | Real CLI LLM run after Studio refactor | `real-studio-refactor-001`: 27/27 tasks, 5 final QA |
 | Real Studio API LLM run | `studio-real-002`: 31/31 tasks, 6 final QA, no errors |
 | Studio UI via official CLI + tunnel | Graph loaded; `studio-ui-001` run completed with 15 succeeded tasks; finalize State showed `phase: finalized`, `status: completed`, `errors: []` |

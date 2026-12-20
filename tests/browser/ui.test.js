@@ -154,6 +154,17 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok((await page.locator("#logView").count()) === 1);
   assert.match(await page.locator("#content").innerText(), /Run Monitor|Run /);
 
+  await page.click('a[href="#/workflow/graph"]');
+  await page.waitForSelector("#graphModeInstance");
+  await page.click("#graphModeInstance");
+  await page.waitForSelector("g.instance-node", { timeout: 30000 });
+  assert.ok((await page.locator("g.instance-node").count()) > 0);
+  await page.locator("g.instance-node").first().click();
+  await page.waitForFunction(() => {
+    const text = document.querySelector("#graphNodeDetail")?.innerText || "";
+    return text.includes("Incoming dependencies") && text.includes("Task payload");
+  });
+
   await page.click('a[href="#/artifacts/overview"]');
   await page.waitForSelector("iframe.overview-frame", { timeout: 30000 });
   const hasMath = await page.$eval("iframe.overview-frame", (el) => el.srcdoc.includes("<math"));

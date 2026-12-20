@@ -8,14 +8,16 @@ Date: 2026-12-20. Environment: Node.js 24.21.0, LangGraph.js 1.8.1, `@langchain/
 npm test
 ```
 
-Result: **27 tests passed, 0 failed**:
+Result: **28 tests passed, 0 failed**:
 
 - 12 legacy six-stage/adapters tests;
-- 8 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries);
+- 9 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries, runtime dependency graph projection);
 - 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state). The graph/schema test also probes the optional local-defaults loader in an isolated child process; machine-local defaults are disabled for the normal test path via `ECL_STUDIO_DEFAULTS_FILE=0`;
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
 The counterexample feature is covered by the two-book mock end-to-end test (generation, internal annotation, no meta language in the question, final QA detection evaluation, overview/statistics counters, and proof that answer-generation prompts do not contain counterexample metadata) and by the validation-retry test (counterexample construction retry without changing the normal value/format retry coverage).
+
+The runtime dependency graph is covered by a unit test (instance edges, waiting-on/blocked-by diagnostics, depth/context filters, missing dependencies), by a Web API test (instance endpoint, filters, context on/off), by the browser test (Run instance DAG mode and task detail), and by a two-book mock end-to-end assertion that every runtime dependency type pair is declared in `EDGE_SPECS`.
 
 Additional suites:
 
@@ -23,9 +25,9 @@ Additional suites:
 |---|---|
 | `npm run test:web` | 4 passed |
 | `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
-| `npm run test:browser` | 1 passed via Playwright Core + installed Chrome (after the counterexample UI/statistics changes) |
+| `npm run test:browser` | 1 passed via Playwright Core + installed Chrome (counterexample UI/statistics changes plus the Run instance DAG mode and task detail) |
 | `npm run test:integration` | 6 passed |
-| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 27 tests: 24 passed, 3 skipped; CLI `finalQA: 3` |
+| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 28 tests: 25 passed, 3 skipped; CLI `finalQA: 3` |
 
 ## 2. Standalone smoke test
 
@@ -45,7 +47,7 @@ Result:
   "ok": true,
   "siblingProjectsPresent": false,
   "npmInstall": "ok",
-  "npmTest": { "tests": 27, "pass": 24, "fail": 0, "skipped": 3 },
+  "npmTest": { "tests": 28, "pass": 25, "fail": 0, "skipped": 3 },
   "cli": { "status": "completed", "finalQA": 3 },
   "web": {
     "graphNodes": 15,
@@ -56,7 +58,7 @@ Result:
 }
 ```
 
-The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 27 tests: 24 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json`; the Studio graph-level tests run without the Studio CLI dev dependency, and the standalone copy removes machine-local Studio defaults before testing.
+The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 28 tests: 25 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json`; the Studio graph-level tests run without the Studio CLI dev dependency, and the standalone copy removes machine-local Studio defaults before testing.
 
 ## 3. Real LLM smoke runs after the Studio refactor
 
@@ -75,6 +77,8 @@ The Studio real-provider run used the compiled Studio graph and its default recu
 An earlier pre-Studio run (`real-standalone-001`) completed 39/39 tasks with 8 final QA; it remains useful as a larger baseline but predates the Studio engine refactor.
 
 The counterexample default (`question.counterexample=true`, `counterexampleMaxPlans=1`, `counterexampleCheck=true`) was exercised by `ce-real-001` on the one-chapter trial book. `questionChunk` accepted 4 Basic questions and 4 Single questions, 2 of them counterexamples. Both generated counterexample questions were normal-looking (one yes/no question and one presupposing "Why does..."), contained no counterexample/trick/error-finding meta language, and were accepted after the dedicated construction audit. The q-a Stage 2 premise audit set `detectedAtStage2=true` for both, and the post-answer judge set `detectedInAnswer=true` for both; the final QA `counterexampleEvaluation`, overview internal annotations, and statistics (`counterexampleQuestions=2`, `counterexampleAnswersEvaluated=2`, `counterexampleAnswersDetected=2`, rate 1) all agreed. The answer-generation prompts did not receive the counterexample annotation. One unrelated answer-pipeline stage failure on a normal Single was recovered by the existing retry path; the run completed with no errors.
+
+Projecting `ce-real-001` into the runtime dependency DAG produced 39 task nodes and 46 edges with maximum dependency depth 8, no missing dependencies and no cycles. The instance nodes preserved waiting/dependency metadata and the full task payload; the same edge set was checked against the declared type-level `EDGE_SPECS`.
 
 The task-node graph refactor (17 substantive nodes: `coordinator` + 15 task-type nodes + `finalize`) was verified with `studio-tasknode-verify-001`. The earlier `studio-real-002` and `studio-ui-verify-001` runs used the previous 7-node worker-group graph.
 

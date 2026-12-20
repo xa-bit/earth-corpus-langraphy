@@ -78,11 +78,11 @@ Commands run after the migration:
 
 | Command | Result |
 |---|---|
-| `npm test` | 27 passed (12 legacy + 8 workflow + 3 Studio graph/engine + 4 Web API) |
+| `npm test` | 28 passed (12 legacy + 9 workflow + 3 Studio graph/engine + 4 Web API) |
 | `npm run test:web` | 4 passed |
 | `npm run test:studio` | 1 passed against the official LangGraph CLI |
 | `npm run test:browser` | 1 passed with installed Chrome + `playwright-core` |
-| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 27 tests, 24 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
+| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 28 tests, 25 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
 | Real LLM smoke runs after migration | `real-studio-refactor-001` CLI: 27/27 tasks, 5 final QA; `studio-real-002` Studio API: 31/31 tasks, 6 final QA |
 
 The standalone smoke test (`scripts/standalone-smoke.js`):

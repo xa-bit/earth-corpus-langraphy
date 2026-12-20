@@ -71,7 +71,10 @@ Key semantics:
 - `pairInit` waits for all titles; `pairRelation` waits only for its two chunks;
 - Basic questions wait for `basicDedupBook`; Single questions go directly to classification/answer;
 - cross-book QA is stored once in the cross-book space and counted once in overall statistics;
-- the Web graph preview is generated from the same task-type metadata/dependency map used for the graph view.
+- the Web type-level graph preview is generated from the same task-type metadata/dependency map used for the graph view;
+- the Web **Run instance DAG** projects the task store's real `deps` into nodes/edges, separate from the coordinator control-flow graph.
+
+The coordinator remains the scheduler. `GET /api/runs/:runId/dependency-graph` reads `tasks.json` and returns instance nodes (status, attempts, waiting-on/blocked-by, depth, context) and `dep -> task` edges. The Web graph offers type and instance modes, Space/Step/Status filters, and dashed direct-upstream context nodes when a filter is active. The e2e test aggregates runtime dependency pairs by task type and asserts they are declared in `EDGE_SPECS`, keeping the type-level contract and the executable dependency graph aligned.
 
 ## 3. Pipeline semantics
 
@@ -130,10 +133,10 @@ resumeRun()             stopRun()
 retryTasks()            runStage()
 runSelectedTasks()      inspectRun()
 getRunStatus()          getTaskDetails()
-getRunLogs()            listRuns()
-getWorkflowGraph()      getArtifacts()
-getOverview()           getStatistics()
-getActiveRuns()
+getDependencyGraph()    getRunLogs()
+listRuns()              getWorkflowGraph()
+getArtifacts()          getOverview()
+getStatistics()         getActiveRuns()
 ```
 
 Run control uses `<runDir>/control.json`:

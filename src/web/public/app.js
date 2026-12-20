@@ -8,8 +8,14 @@
     route: "/dashboard",
     runs: [],
     graph: null,
+    graphMode: "type",
+    graphInstance: null,
     graphRunId: null,
     graphSelected: "knowledgeChunk",
+    graphInstanceSelected: null,
+    graphInstanceSpace: "",
+    graphInstanceStep: "",
+    graphInstanceStatus: "",
     graphTasks: [],
     promptId: null,
     promptDetail: null,
@@ -1115,10 +1121,175 @@
     </div>`;
   }
 
+  function truncateLabel(value, max = 30) {
+    const text = String(value || "");
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  }
+
+  function instanceTaskFill(node) {
+    if (node.missing) return { fill: "#fff5f5", stroke: "#f04438", dash: "5 4" };
+    if (node.context) return { fill: "#f8fafc", stroke: "#98a2b3", dash: "4 3" };
+    if (node.status === "succeeded") return { fill: "#ecfdf3", stroke: "#75e0a7" };
+    if (node.status === "failed") return { fill: "#fef3f2", stroke: "#fda29b" };
+    if (node.status === "blocked") return { fill: "#fff4ed", stroke: "#fdb022" };
+    if (node.status === "running") return { fill: "#eff6ff", stroke: "#84adff" };
+    if (node.status === "pending") return { fill: "#fffaeb", stroke: "#fedf89" };
+    if (node.status === "skipped") return { fill: "#f2f4f7", stroke: "#98a2b3" };
+    return { fill: "#ffffff", stroke: "#cbd5e1" };
+  }
+
+  function instanceStatusColor(status) {
+    if (status === "succeeded") return "#12b76a";
+    if (status === "failed" || status === "missing") return "#f04438";
+    if (status === "running") return "#2e90fa";
+    if (status === "blocked" || status === "pending") return "#f79009";
+    return "#98a2b3";
+  }
+
+  function instanceGraphLayout(graph) {
+    const nodeW = 220;
+    const nodeH = 58;
+    const colWidth = 270;
+    const rowHeight = 88;
+    const left = 40;
+    const top = 58;
+    const depths = [...new Set(graph.nodes.map((node) => node.depth ?? 0))].sort((a, b) => a - b);
+    const byDepth = new Map();
+    for (const node of graph.nodes) {
+      const depth = node.depth ?? 0;
+      if (!byDepth.has(depth)) byDepth.set(depth, []);
+      byDepth.get(depth).push(node);
+    }
+    for (const list of byDepth.values()) {
+      list.sort(
+        (a, b) =>
+          Number(Boolean(a.context)) - Number(Boolean(b.context)) ||
+          Number(a.step ?? 0) - Number(b.step ?? 0) ||
+          String(a.type).localeCompare(String(b.type)) ||
+          String(a.id).localeCompare(String(b.id))
+      );
+    }
+    const maxRows = Math.max(...[...byDepth.values()].map((list) => list.length), 1);
+    const positions = new Map();
+    for (const depth of depths) {
+      (byDepth.get(depth) || []).forEach((node, row) => {
+        positions.set(node.id, { x: left + depth * colWidth, y: top + row * rowHeight, depth, row });
+      });
+    }
+    return {
+      positions,
+      width: left + Math.max(depths.length, 1) * colWidth + 30,
+      height: top + maxRows * rowHeight + 30,
+      nodeW,
+      nodeH,
+    };
+  }
+
+  function instanceGraphSvg(graph) {
+    const layout = instanceGraphLayout(graph);
+    const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+    let edges = "";
+    for (const edge of graph.edges) {
+      const s = layout.positions.get(edge.from);
+      const t = layout.positions.get(edge.to);
+      if (!s || !t) continue;
+      const sx = s.x + layout.nodeW;
+      const sy = s.y + layout.nodeH / 2;
+      const tx = t.x;
+      const ty = t.y + layout.nodeH / 2;
+      const bend = Math.max(30, Math.min(130, Math.abs(tx - sx) * 0.45));
+      const d =
+        s.depth === t.depth
+          ? `M ${sx} ${sy} C ${sx + 42} ${sy}, ${tx + 42} ${ty}, ${tx} ${ty}`
+          : `M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`;
+      const color = edge.unresolved ? "#f04438" : edge.kind === "wait" ? "#7a5af8" : "#667085";
+      const dash = edge.unresolved || edge.fromContext ? "5 4" : "";
+      edges += `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-opacity=".72"${dash ? ` stroke-dasharray="${dash}"` : ""} marker-end="url(#graphArrow)"><title>${esc(edge.label || "")}${edge.condition ? ` · ${esc(edge.condition)}` : ""} · ${esc(edge.from)} → ${esc(edge.to)}</title></path>`;
+    }
+    let nodes = "";
+    for (const node of graph.nodes) {
+      const pos = layout.positions.get(node.id);
+      if (!pos) continue;
+      const colors = instanceTaskFill(node);
+      const typeLabel = truncateLabel(node.typeLabel || node.type, 30);
+      const scope = truncateLabel(node.scope || node.id, 34);
+      const dot = instanceStatusColor(node.status);
+      nodes += `<g class="graph-node instance-node${node.context ? " context-node" : ""}" data-task-id="${esc(node.id)}" transform="translate(${pos.x},${pos.y})"${node.context ? ' opacity="0.78"' : ""}>
+        <rect width="${layout.nodeW}" height="${layout.nodeH}" rx="11" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.4"${colors.dash ? ` stroke-dasharray="${colors.dash}"` : ""}/>
+        <text x="10" y="16" font-size="9.5" font-weight="700" fill="#175cd3">${esc(node.step ?? "—")}</text>
+        <text x="10" y="33" font-size="11" font-weight="700" fill="#101828">${esc(typeLabel)}</text>
+        <text x="10" y="49" font-size="9.5" fill="#667085">${esc(scope)}</text>
+        <circle cx="${layout.nodeW - 12}" cy="13" r="5" fill="${dot}"/>
+        <title>${esc(node.id)} · ${esc(node.status)}</title>
+      </g>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">
+      <defs><marker id="graphArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/></marker></defs>
+      <rect width="${layout.width}" height="${layout.height}" fill="#fbfdff"/>
+      ${edges}
+      ${nodes}
+    </svg>`;
+  }
+
+  function instanceEdgeList(edges, graph, direction) {
+    const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+    if (!edges.length) return `<div class="small muted">None</div>`;
+    return `<ul class="detail-list">${edges
+      .map((edge) => {
+        const otherId = direction === "in" ? edge.from : edge.to;
+        const other = byId.get(otherId);
+        const type = other ? other.typeLabel || other.type : otherId;
+        return `<li><span class="mono small">${esc(type)}</span> · <span class="mono small">${esc(otherId)}</span><br><span class="small muted">${esc(edge.label || "")}${edge.condition ? ` · ${esc(edge.condition)}` : ""}</span></li>`;
+      })
+      .join("")}</ul>`;
+  }
+
+  function instanceNodeDetail(node, graph) {
+    if (!node) return `<div class="empty">Select a task instance.</div>`;
+    const incoming = graph.edges.filter((edge) => edge.to === node.id);
+    const outgoing = graph.edges.filter((edge) => edge.from === node.id);
+    const badges = [
+      badge(node.status),
+      node.context ? `<span class="badge gray">context</span>` : "",
+      node.missing ? `<span class="badge red">missing</span>` : "",
+      node.critical ? `<span class="badge purple">longest chain</span>` : "",
+    ].join(" ");
+    const waitBlock =
+      node.waitingOn && node.waitingOn.length
+        ? `<dt>Waiting on</dt><dd>${node.waitingOn.map((id) => `<span class="mono small">${esc(id)}</span>`).join("<br>")}</dd>`
+        : "";
+    const blockBlock =
+      node.blockedBy && node.blockedBy.length
+        ? `<dt>Blocked by</dt><dd>${node.blockedBy.map((id) => `<span class="mono small">${esc(id)}</span>`).join("<br>")}</dd>`
+        : "";
+    return `<div class="card node-detail">
+      <div class="card-title">${esc(node.typeLabel || node.type)}</div>
+      <div class="card-sub"><span class="mono">${esc(node.id)}</span> · ${badges}</div>
+      <p class="small">${esc(node.description || "")}</p>
+      <dl class="kv">
+        <dt>Type</dt><dd><span class="mono">${esc(node.type)}</span></dd>
+        <dt>Step</dt><dd>${esc(node.step ?? "—")}</dd>
+        <dt>Status</dt><dd>${badge(node.status)}</dd>
+        <dt>Attempts</dt><dd>${esc(node.attempts)} / ${esc(node.maxAttempts)}</dd>
+        <dt>Space / book</dt><dd>${esc(node.spaceId || "—")}${node.bookId && node.bookId !== node.spaceId ? ` / ${esc(node.bookId)}` : ""}</dd>
+        <dt>Scope</dt><dd><span class="mono small">${esc(node.scope || "—")}</span></dd>
+        <dt>Depends on</dt><dd>${esc(node.dependencyCount ?? node.deps.length)} task(s), policy <span class="mono">${esc(node.depPolicy || "—")}</span></dd>
+        ${waitBlock}
+        ${blockBlock}
+        ${node.error ? `<dt>Error</dt><dd>${esc(node.error)}</dd>` : ""}
+      </dl>
+      ${node.context ? `<div class="notice" style="margin-top:10px">This is a direct upstream dependency outside the current filter; it is included as context.</div>` : ""}
+      <div style="margin-top:12px"><strong class="small">Incoming dependencies</strong>${instanceEdgeList(incoming, graph, "in")}</div>
+      <div style="margin-top:10px"><strong class="small">Outgoing dependents</strong>${instanceEdgeList(outgoing, graph, "out")}</div>
+      <details style="margin-top:12px"><summary>Task payload</summary><div class="json-box">${esc(JSON.stringify(node.payload || {}, null, 2))}</div></details>
+    </div>`;
+  }
+
   async function pageGraph(content) {
     setTitle("Workflow Graph");
     const graph = await api("/api/workflow/graph");
     state.graph = graph;
+    const isInstance = state.graphMode === "instance";
     let runs = [];
     try {
       runs = await refreshRuns();
@@ -1136,19 +1307,141 @@
       }
     }
     state.graphTasks = tasks;
-    const selected = graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0];
+    let instance = null;
+    let instanceError = null;
+    if (isInstance) {
+      if (state.graphRunId) {
+        try {
+          instance = await api(
+            `/api/runs/${encodeURIComponent(state.graphRunId)}/dependency-graph?${qs({
+              outputRoot: getOutputRoot(),
+              spaceId: state.graphInstanceSpace || undefined,
+              step: state.graphInstanceStep || undefined,
+              status: state.graphInstanceStatus || undefined,
+            })}`
+          );
+          state.graphInstance = instance;
+        } catch (err) {
+          instanceError = errorMessage(err);
+          instance = { nodes: [], edges: [], summary: {}, facets: { spaces: [], books: [], steps: [], types: [], statuses: [] } };
+        }
+      } else {
+        instance = { nodes: [], edges: [], summary: {}, facets: { spaces: [], books: [], steps: [], types: [], statuses: [] } };
+      }
+    }
+    const typeSelected = graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0];
+    const instanceSelected = instance
+      ? instance.nodes.find((n) => n.id === state.graphInstanceSelected) || instance.nodes[0]
+      : null;
+    if (instance && state.graphInstanceSelected !== (instanceSelected ? instanceSelected.id : null)) {
+      state.graphInstanceSelected = instanceSelected ? instanceSelected.id : null;
+    }
+    const facets = (instance && instance.facets) || { spaces: [], books: [], steps: [], types: [], statuses: [] };
+    const filtersHtml =
+      isInstance && state.graphRunId
+        ? `<div class="row" style="margin-bottom:10px">
+            <div class="field"><label for="instanceSpace">Space</label><select id="instanceSpace">
+              <option value="">All spaces</option>
+              ${(facets.spaces || []).map((value) => `<option value="${esc(value)}" ${String(value) === String(state.graphInstanceSpace) ? "selected" : ""}>${esc(value)}</option>`).join("")}
+            </select></div>
+            <div class="field"><label for="instanceStep">Step</label><select id="instanceStep">
+              <option value="">All steps</option>
+              ${(facets.steps || []).map((value) => `<option value="${esc(value)}" ${String(value) === String(state.graphInstanceStep) ? "selected" : ""}>Step ${esc(value)}</option>`).join("")}
+            </select></div>
+            <div class="field"><label for="instanceStatus">Status</label><select id="instanceStatus">
+              <option value="">All statuses</option>
+              ${(facets.statuses || []).map((value) => `<option value="${esc(value)}" ${String(value) === String(state.graphInstanceStatus) ? "selected" : ""}>${esc(value)}</option>`).join("")}
+            </select></div>
+          </div>`
+        : "";
+    const instanceSummary =
+      isInstance && instance && state.graphRunId
+        ? (() => {
+            const summary = instance.summary || {};
+            return `<div class="row" style="margin-bottom:10px">
+              <span class="badge gray">${esc(summary.includedTasks ?? 0)} nodes</span>
+              <span class="badge blue">${esc(summary.selectedTasks ?? 0)} / ${esc(summary.totalTasks ?? 0)} selected</span>
+              <span class="badge gray">${esc(summary.edges ?? 0)} edges</span>
+              ${summary.contextTasks ? `<span class="badge amber">${esc(summary.contextTasks)} context</span>` : ""}
+              ${summary.missingTasks ? `<span class="badge red">${esc(summary.missingTasks)} missing</span>` : ""}
+              ${summary.unresolvedEdges ? `<span class="badge red">${esc(summary.unresolvedEdges)} unresolved</span>` : ""}
+              <span class="small muted">Edges are actual task dependencies from tasks.json; use the filters to narrow large runs.</span>
+            </div>
+            ${summary.contextTasks ? `<div class="notice" style="margin-bottom:10px">Direct upstream dependencies outside the current filter are included as dashed context nodes.</div>` : ""}
+            ${summary.unresolvedEdges ? `<div class="notice warn" style="margin-bottom:10px">Some dependencies reference task IDs that are not present in tasks.json. They are shown as red missing nodes.</div>` : ""}
+            ${instance.nodes.length > 250 ? `<div class="notice warn" style="margin-bottom:10px">This run has ${esc(instance.nodes.length)} visible tasks. Use the Space/Step/Status filters or the type-level graph for a smaller view.</div>` : ""}`;
+          })()
+        : "";
+    const typeLegend = `<span class="badge blue">fan-out</span><span class="badge amber">conditional</span><span class="badge purple">wait condition</span><span class="badge gray">dependency</span><span class="small muted">↻ = task retry on failure · Hover an edge for its condition; click a node for inputs, outputs, models, prompts, retry and task counts.</span>`;
+    const instanceLegend = `<span class="badge gray">dependency</span><span class="badge purple">wait condition</span><span class="badge red">unresolved</span><span class="badge amber">context / dashed</span><span class="small muted">Edges show actual task prerequisites; click an instance for waiting/blocked diagnostics and payload.</span>`;
+    let canvasHtml;
+    let detailHtml;
+    if (isInstance) {
+      if (!state.graphRunId) {
+        canvasHtml = `<div class="empty">Select a run above to load its task-instance dependency DAG.</div>`;
+        detailHtml = `<div class="empty">No run selected.</div>`;
+      } else if (instanceError) {
+        canvasHtml = `<div class="empty">${esc(instanceError)}</div>`;
+        detailHtml = `<div class="empty">Dependency graph unavailable.</div>`;
+      } else if (!instance || !instance.nodes.length) {
+        canvasHtml = `<div class="empty">No tasks match the current filters.</div>`;
+        detailHtml = `<div class="empty">No task instance selected.</div>`;
+      } else {
+        canvasHtml = instanceGraphSvg(instance);
+        detailHtml = instanceNodeDetail(instanceSelected, instance);
+      }
+    } else {
+      canvasHtml = graphSvg(graph, tasks);
+      detailHtml = graphNodeDetail(typeSelected, graph, tasks);
+    }
     content.innerHTML = `
-      ${pageHead("Workflow Graph", "Generated from the backend task-type metadata and dependency edges. Node colors reflect the selected run's real task states.", `<select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
-      <div class="row" style="margin-bottom:12px"><span class="badge blue">fan-out</span><span class="badge amber">conditional</span><span class="badge purple">wait condition</span><span class="badge gray">dependency</span><span class="small muted">↻ = task retry on failure · Hover an edge for its condition; click a node for inputs, outputs, models, prompts, retry and task counts.</span></div>
+      ${pageHead("Workflow Graph", isInstance
+        ? "Runtime task-instance DAG built from each task's deps in tasks.json. Edges are real prerequisites, not coordinator dispatches; the type-level graph is available with the mode buttons."
+        : "Generated from the backend task-type metadata and dependency edges. Node colors reflect the selected run's real task states.", `<select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn sm ${!isInstance ? "primary" : ""}" id="graphModeType">Type-level logical graph</button>
+        <button class="btn sm ${isInstance ? "primary" : ""}" id="graphModeInstance">Run instance DAG</button>
+      </div>
+      ${filtersHtml}
+      ${instanceSummary}
+      <div class="row" style="margin-bottom:12px">${isInstance ? instanceLegend : typeLegend}</div>
       <div class="graph-wrap">
-        <div class="graph-canvas" id="graphCanvas">${graphSvg(graph, tasks)}</div>
-        <div id="graphNodeDetail">${graphNodeDetail(selected, graph, tasks)}</div>
+        <div class="graph-canvas" id="graphCanvas">${canvasHtml}</div>
+        <div id="graphNodeDetail">${detailHtml}</div>
       </div>`;
-    $("#graphRun").addEventListener("change", (e) => {
-      state.graphRunId = e.target.value || null;
+    $("#graphModeType").addEventListener("click", () => {
+      state.graphMode = "type";
       renderRoute();
     });
+    $("#graphModeInstance").addEventListener("click", () => {
+      state.graphMode = "instance";
+      renderRoute();
+    });
+    $("#graphRun").addEventListener("change", (e) => {
+      state.graphRunId = e.target.value || null;
+      state.graphInstanceSpace = "";
+      state.graphInstanceStep = "";
+      state.graphInstanceStatus = "";
+      state.graphInstanceSelected = null;
+      renderRoute();
+    });
+    const setInstanceFilter = (key, value) => {
+      state[key] = value;
+      state.graphInstanceSelected = null;
+      renderRoute();
+    };
+    $("#instanceSpace")?.addEventListener("change", (e) => setInstanceFilter("graphInstanceSpace", e.target.value));
+    $("#instanceStep")?.addEventListener("change", (e) => setInstanceFilter("graphInstanceStep", e.target.value));
+    $("#instanceStatus")?.addEventListener("change", (e) => setInstanceFilter("graphInstanceStatus", e.target.value));
     $("#graphCanvas").addEventListener("click", (e) => {
+      if (isInstance) {
+        const g = e.target.closest("[data-task-id]");
+        if (!g || !instance) return;
+        state.graphInstanceSelected = g.dataset.taskId;
+        const node = instance.nodes.find((n) => n.id === state.graphInstanceSelected);
+        $("#graphNodeDetail").innerHTML = instanceNodeDetail(node, instance);
+        return;
+      }
       const g = e.target.closest("[data-node-id]");
       if (!g) return;
       state.graphSelected = g.dataset.nodeId;

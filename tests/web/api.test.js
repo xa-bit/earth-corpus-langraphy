@@ -227,6 +227,31 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   const tasks = await srv.api(`/api/runs/web-api-run/tasks?outputRoot=${encodeURIComponent(ws.outputRoot)}`);
   assert.ok(tasks.tasks.length > 0);
   assert.ok(tasks.tasks.some((task) => task.type === "answerQuestion" && task.status === "succeeded"));
+  const dependencyGraph = await srv.api(
+    `/api/runs/web-api-run/dependency-graph?outputRoot=${encodeURIComponent(ws.outputRoot)}`
+  );
+  assert.equal(dependencyGraph.summary.totalTasks, tasks.tasks.length);
+  assert.equal(dependencyGraph.summary.selectedTasks, tasks.tasks.length);
+  assert.ok(dependencyGraph.nodes.length > 0 && dependencyGraph.edges.length > 0);
+  assert.ok(dependencyGraph.nodes.every((node) => node.id && node.type && node.status));
+  const singleAnswer = dependencyGraph.nodes.find(
+    (node) => node.type === "answerQuestion" && /::plan:(single|counterexample)/.test(node.questionId || "")
+  );
+  assert.ok(singleAnswer, "the run must include an answer task for a Single/counterexample question");
+  const answerDependency = dependencyGraph.edges.find((edge) => edge.to === singleAnswer.id);
+  assert.ok(answerDependency);
+  assert.equal(dependencyGraph.nodes.find((node) => node.id === answerDependency.from).type, "questionChunk");
+  const stepDependencyGraph = await srv.api(
+    `/api/runs/web-api-run/dependency-graph?outputRoot=${encodeURIComponent(ws.outputRoot)}&step=7`
+  );
+  assert.ok(stepDependencyGraph.summary.selectedTasks > 0);
+  assert.ok(stepDependencyGraph.summary.contextTasks > 0);
+  assert.ok(stepDependencyGraph.nodes.some((node) => node.context));
+  const withoutContext = await srv.api(
+    `/api/runs/web-api-run/dependency-graph?outputRoot=${encodeURIComponent(ws.outputRoot)}&step=7&includeContext=false`
+  );
+  assert.equal(withoutContext.summary.contextTasks, 0);
+  assert.equal(withoutContext.edges.length, 0);
   const logs = await srv.api(`/api/runs/web-api-run/logs?outputRoot=${encodeURIComponent(ws.outputRoot)}`);
   assert.ok(logs.lines.length > 0);
 

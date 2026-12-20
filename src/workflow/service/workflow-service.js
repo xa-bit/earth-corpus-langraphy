@@ -18,6 +18,7 @@ const { getWorkflowGraph } = require("../engine/workflow-graph");
 const { getModels, getAssignments, getDefaultModel } = require("../services/config-store");
 const { readJson, readJsonl, writeJson, ensureDir } = require("../services/store");
 const { createEventSink } = require("../services/events");
+const { projectRuntimeDependencyGraph } = require("../services/dependency-graph");
 const runArtifacts = require("../services/run-artifacts");
 
 const REQUIRED_ROLES = [
@@ -516,6 +517,31 @@ function createWorkflowService({ dataDir } = {}) {
     return { tasks: filtered, total: filtered.length };
   }
 
+  function getDependencyGraph({ runId, outputRoot, spaceId, bookId, step, type, status, includeContext } = {}) {
+    const paths = runPaths(outputRoot, runId);
+    if (!fs.existsSync(paths.tasksFile)) {
+      return projectRuntimeDependencyGraph([], {
+        runId,
+        spaceId,
+        bookId,
+        step,
+        type,
+        status,
+        includeContext,
+      });
+    }
+    const tasks = readJson(paths.tasksFile, { tasks: [] }).tasks || [];
+    return projectRuntimeDependencyGraph(tasks, {
+      runId,
+      spaceId,
+      bookId,
+      step,
+      type,
+      status,
+      includeContext,
+    });
+  }
+
   function listRuns({ outputRoot } = {}) {
     const root = path.resolve(outputRoot || getDataDir());
     const runsDir = path.join(root, ".langgraphy", "runs");
@@ -580,6 +606,7 @@ function createWorkflowService({ dataDir } = {}) {
     inspectRun,
     getRunStatus,
     getTaskDetails,
+    getDependencyGraph,
     listRuns,
     getRunLogs,
     getArtifacts,
