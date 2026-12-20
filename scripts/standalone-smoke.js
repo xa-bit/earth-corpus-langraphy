@@ -33,6 +33,7 @@ function copyRepo(target) {
     "model-assignments.local.json",
     "settings.local.json",
     "model-status.local.json",
+    "studio-defaults.local.json",
     "prompts",
     "logs",
   ]) {

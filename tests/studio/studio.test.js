@@ -6,6 +6,11 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
+
+// Keep the graph-level tests independent of machine-local Studio defaults.
+// A separate probe below verifies the defaults loader with an explicit file.
+process.env.ECL_STUDIO_DEFAULTS_FILE = "0";
+
 const { startMockLlmServer } = require("../workflow/helpers/mock-llm-server");
 const { createWorkspace } = require("../workflow/helpers/workspace");
 const { scheduler, runtimeManager } = require("../../src/studio/graphs");
@@ -14,7 +19,7 @@ const { runOptionsFromRequest } = require("../../src/studio/studio-input");
 const ROOT = path.resolve(__dirname, "..", "..");
 const CLI = path.join(ROOT, "src", "cli.js");
 
-test("Studio exports the real scheduler graph and a validated flat input schema", async () => {
+test("Studio exports the real scheduler graph and a validated flat input schema", async (t) => {
   const graph = await scheduler.getGraphAsync({});
   const nodeNames = Object.keys(graph.nodes);
   for (const node of [
@@ -69,6 +74,72 @@ test("Studio exports the real scheduler graph and a validated flat input schema"
   const graphPath = config.graphs.scheduler.path;
   assert.match(graphPath, /^\.\/src\/studio\/graphs\.js:scheduler$/);
   assert.ok(fs.existsSync(path.join(ROOT, graphPath.split(":")[0])));
+
+  const defaultsDir = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-studio-defaults-"));
+  t.after(() => fs.rmSync(defaultsDir, { recursive: true, force: true }));
+  const defaultsFile = path.join(defaultsDir, "studio-defaults.local.json");
+  fs.writeFileSync(
+    defaultsFile,
+    JSON.stringify({
+      input: ["/tmp/ecl-default-Book.md"],
+      outputRoot: "/tmp/ecl-default-output",
+      runId: "studio-default-check",
+      mode: "full",
+      concurrency: 2,
+    })
+  );
+  const probe = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `
+      const { StudioInput, StudioRequestSchema } = require("./src/workflow/engine/state");
+      const { runOptionsFromRequest } = require("./src/studio/studio-input");
+      const schema = StudioInput.getInputJsonSchema();
+      const parsed = StudioRequestSchema.parse({});
+      const options = runOptionsFromRequest({});
+      process.stdout.write(JSON.stringify({
+        required: schema.required,
+        inputDefault: schema.properties.input.default,
+        outputRootDefault: schema.properties.outputRoot.default,
+        parsed: {
+          input: parsed.input,
+          outputRoot: parsed.outputRoot,
+          runId: parsed.runId,
+          mode: parsed.mode,
+          concurrency: parsed.concurrency
+        },
+        userConfig: {
+          input: options.userConfig.input,
+          outputRoot: options.userConfig.outputRoot,
+          runId: options.userConfig.runId,
+          mode: options.userConfig.mode,
+          concurrency: options.userConfig.run?.maxConcurrency
+        }
+      }));
+      `,
+    ],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { ...process.env, ECL_STUDIO_DEFAULTS_FILE: defaultsFile },
+    }
+  );
+  assert.equal(probe.status, 0, probe.stderr);
+  const defaultInfo = JSON.parse(probe.stdout);
+  assert.deepEqual(defaultInfo.required, []);
+  assert.deepEqual(defaultInfo.inputDefault, ["/tmp/ecl-default-Book.md"]);
+  assert.equal(defaultInfo.outputRootDefault, "/tmp/ecl-default-output");
+  assert.equal(defaultInfo.parsed.runId, "studio-default-check");
+  assert.equal(defaultInfo.parsed.mode, "full");
+  assert.equal(defaultInfo.parsed.concurrency, 2);
+  assert.deepEqual(defaultInfo.userConfig, {
+    input: ["/tmp/ecl-default-Book.md"],
+    outputRoot: "/tmp/ecl-default-output",
+    runId: "studio-default-check",
+    mode: "full",
+    concurrency: 2,
+  });
 });
 
 test("Studio request normalization maps every supported input to shared engine options", () => {

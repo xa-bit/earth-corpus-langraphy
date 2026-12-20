@@ -1,8 +1,38 @@
 "use strict";
 
+const fs = require("fs");
+const path = require("path");
 const { StateSchema, ReducedValue } = require("@langchain/langgraph");
 const { z } = require("zod");
 const { TASK_TYPES } = require("./task-types");
+
+/**
+ * Optional machine-local Studio input defaults.
+ *
+ * The hosted Studio input form initializes empty and does not render JSON
+ * schema defaults. However, defaults on the graph's input schema are applied
+ * when a run is submitted with omitted fields. That makes it possible to keep
+ * previous-project paths/settings locally and submit the Studio form directly.
+ * The file is under the gitignored data directory so it never becomes shared
+ * repository configuration. Set ECL_STUDIO_DEFAULTS_FILE=0 to disable it.
+ */
+function loadStudioInputDefaults() {
+  const explicit = process.env.ECL_STUDIO_DEFAULTS_FILE;
+  if (explicit === "0" || explicit === "false") return {};
+  const file = explicit
+    ? path.resolve(explicit)
+    : path.join(
+        path.resolve(process.env.ECL_DATA_DIR || path.join(__dirname, "..", "..", "..", "data")),
+        "studio-defaults.local.json"
+      );
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return parsed;
+  } catch {
+    return {};
+  }
+}
 
 function mergeObject(left, right) {
   return { ...(left || {}), ...(right || {}) };
@@ -128,6 +158,21 @@ const studioInputFields = {
   createMissingBookDirs: z.boolean().optional().describe("Create missing <outputRoot>/<bookId>/ directories."),
 };
 
+const studioInputDefaults = loadStudioInputDefaults();
+const appliedStudioDefaults = new Set();
+for (const [key, value] of Object.entries(studioInputDefaults)) {
+  if (!Object.prototype.hasOwnProperty.call(studioInputFields, key)) continue;
+  const schema = studioInputFields[key];
+  // Ignore malformed local defaults rather than breaking the Studio graph.
+  if (schema.safeParse(value).success) {
+    studioInputFields[key] = schema.default(value);
+    appliedStudioDefaults.add(key);
+  }
+}
+const studioRequiredFields = ["input", "outputRoot"].filter(
+  (key) => !appliedStudioDefaults.has(key)
+);
+
 // State channels must be permissive: the CLI/Web scheduler does not require
 // Studio-only input fields. The StudioInput schema above is used for validation
 // and for Studio's input form.
@@ -160,9 +205,10 @@ class StudioInputSchema extends StateSchema {
   getInputJsonSchema() {
     const schema = super.getInputJsonSchema();
     // StateSchema's update schema intentionally makes all fields optional.
-    // Studio's input form is a new-run request, so input/outputRoot are
-    // required even though the runtime validation below is authoritative.
-    schema.required = ["input", "outputRoot"];
+    // Studio's input form is a new-run request. Keep input/outputRoot required
+    // unless a local defaults file supplies both, in which case an empty form
+    // submission is intentional and the defaults are applied by the schema.
+    schema.required = [...studioRequiredFields];
     return schema;
   }
 }
@@ -199,4 +245,5 @@ module.exports = {
   normalizeStudioInput,
   workflowFields,
   studioInputFields,
+  studioRequiredFields,
 };

@@ -123,6 +123,7 @@ Useful variants:
 npm run studio:no-browser          # start the API + Studio URL without opening a browser
 npm run studio:tunnel             # temporary Cloudflare tunnel if the hosted Studio cannot reach localhost
 npm run studio:tunnel -- --no-browser
+npm run studio:input              # print the effective default input JSON (with local defaults)
 ```
 
 The tunnel flag downloads/runs `cloudflared`, prints the temporary tunnel URL, and uses it as Studio's `baseUrl` when browser opening is enabled. If Studio does not open automatically, use `https://smith.langchain.com/studio?baseUrl=<the-printed-tunnel-url>`. The tunnel is temporary and public; stop it when done.
@@ -146,6 +147,8 @@ In Studio, select graph **scheduler**, open the Input panel, and submit. The fla
 ```
 
 `input` accepts one path or an array of Markdown files/directories. `<outputRoot>/<bookId>/` must exist unless `createMissingBookDirs` is true. Optional fields include `selectedBooks`, `fromStep`/`toStep`, `taskTypes`/`taskIds`, `modelAssignments`, `promptsDir`, `promptOverrides`, `taxonomy`, `chunk`, `knowledge`, `retry`, `force` and `createMissingBookDirs`.
+
+**Optional local input defaults:** `data/studio-defaults.local.json` (gitignored) can supply input/outputRoot/runId/mode/selectedBooks/concurrency/modelAssignments/taxonomy/chunk/knowledge/retry/force/createMissingBookDirs. The server applies them when Studio fields are omitted. When input and outputRoot defaults are present, they become optional in Studio, so an empty Submit uses them. The hosted Studio form does **not** render these schema defaults, so it may look blank even though Submit will run. Run `npm run studio:input` to print the effective request (on macOS, pipe to `pbcopy` to paste into **View Raw**). Mode-specific fields (`fromStep`/`toStep`, `taskTypes`/`taskIds`) must stay empty for a full run. The file is machine-local and must not contain credentials. Set `ECL_STUDIO_DEFAULTS_FILE=0` to disable it. Reusing the same default `runId` resumes/completes that run; change it for a fresh trial.
 
 ### Inspect nodes and State
 
@@ -374,11 +377,13 @@ npm run test:legacy      # old six-stage tests
 Current verification:
 
 - `npm test`: **27 passed**;
+- `npm test` Studio schema/request probe: local-defaults loading is exercised in an isolated child process; the normal/test Studio graph schema remains `required: ["input", "outputRoot"]` when defaults are disabled;
 - `npm run test:studio`: **1 passed** against the official JavaScript LangGraph CLI (real graph nodes/edges, input schema, new thread, task-mode selected rerun, repeated invocation, checkpoint replay, cancellation/resume, concurrent runs, duplicate-run rejection and CLI lock rejection);
 - Playwright browser smoke: **1 passed**;
 - standalone copy smoke: **passed** with no sibling projects (27 tests: 24 pass, 3 sibling-only skips);
 - post-Studio-refactor CLI real LLM smoke: **27/27 tasks**, 5 final QA from one chapter;
 - post-Studio-refactor Studio API real LLM smoke: **31/31 tasks**, 6 final QA, no errors;
+- local Studio defaults direct-run smoke: `studio-ui-verify-001` with only a `runId` override used the default input/outputRoot/taxonomy/chunk/knowledge/retry settings (and resolved the current 23 model role assignments) and completed **23/23 tasks, 4 final QA, no errors**; the Agent Server schema showed `required: []` and Studio's empty form had **Submit** enabled;
 - Studio UI manual verification through the official CLI and a temporary tunnel: the real coordinator/workers/finalize graph loaded, an input form run (`studio-ui-001`) completed with 15 succeeded tasks, and finalize State showed `phase: finalized`, `status: completed`, `errors: []`;
 - Web API tests cover config, model CRUD/test, assignments, prompt save/reset, input scan, preview, run start, pause/resume, SSE, selected-task rerun, artifacts, overview, statistics and CLI-shared state.
 
@@ -407,6 +412,10 @@ See [docs/verification.md](docs/verification.md) for details and honest scope li
 **Studio says "Domain not allowed"**: open **Configure connection**, choose **Add to allowed domains**, confirm **Add domain**, then click **Connect**.
 
 **Studio shows "Not seeing LangSmith runs? ... API key is missing"**: this only affects LangSmith run history/tracing. The local Agent Server can still load and inspect the graph and business State. Add `LANGSMITH_API_KEY` to `.env` and restart Studio for full prompts/token/tool traces.
+
+**Studio Input looks empty but Submit is enabled**: the hosted Studio form does not render JSON-schema defaults. If `data/studio-defaults.local.json` supplies input/outputRoot, the server applies the defaults on an empty Submit. Use **View Raw** or `npm run studio:input` to inspect/paste the effective request. The Input history arrows only remember inputs typed into the form; an empty submit stores an empty history entry because defaults are applied server-side.
+
+**A repeated trial seems to finish instantly**: the default `runId` was already used and is completed. Change `runId` for a fresh run, or use the thread's rerun controls.
 
 **Studio `GraphRecursionError`**: the compiled Studio graph sets a default recursion limit of 100000 for the scheduler's coordinator/worker supersteps. If you supply a lower `config.recursion_limit` through the API, raise it for full runs.
 

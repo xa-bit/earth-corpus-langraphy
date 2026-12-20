@@ -12,7 +12,7 @@ Result: **27 tests passed, 0 failed**:
 
 - 12 legacy six-stage/adapters tests;
 - 8 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries);
-- 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state);
+- 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state). The graph/schema test also probes the optional local-defaults loader in an isolated child process; machine-local defaults are disabled for the normal test path via `ECL_STUDIO_DEFAULTS_FILE=0`;
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
 Additional suites:
@@ -54,7 +54,7 @@ Result:
 }
 ```
 
-The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 27 tests: 24 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json` and the Studio graph-level tests run without the Studio CLI dev dependency.
+The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 27 tests: 24 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json`; the Studio graph-level tests run without the Studio CLI dev dependency, and the standalone copy removes machine-local Studio defaults before testing.
 
 ## 3. Real LLM smoke runs after the Studio refactor
 
@@ -64,6 +64,7 @@ Both runs used environment credentials only. No credentials were read by the run
 |---|---|---|
 | `real-studio-refactor-001` | CLI full run | 27/27 tasks, 5 final QA, 8 Basic, 3 Single, 3 accepted knowledge points |
 | `studio-real-002` | Official LangGraph Studio/Agent Server API, graph `scheduler` | 31/31 tasks, 6 final QA, 6 Basic, 2 Single, 2 accepted knowledge points |
+| `studio-ui-verify-001` | Studio Agent Server, input containing only a `runId` override; input/outputRoot/settings from local defaults, model roles resolved to the current 23 assignments | 23/23 tasks, 4 final QA, no errors |
 
 The Studio real-provider run used the compiled Studio graph and its default recursion configuration. During implementation, Studio initially inherited LangGraph's default recursion limit of 25 and failed a real run with `GraphRecursionError`; the Studio graph now compiles with `recursionLimit: 100000`, matching the CLI scheduler. The successful `studio-real-002` run was executed after that fix.
 
@@ -71,7 +72,7 @@ An earlier pre-Studio run (`real-standalone-001`) completed 39/39 tasks with 8 f
 
 ## 4. Official LangGraph Studio CLI integration
 
-`npm run test:studio` starts a fresh Agent Server with the official `@langchain/langgraph-cli` and a local mock model. It verifies:
+`npm run test:studio` starts a fresh Agent Server with the official `@langchain/langgraph-cli` and a local mock model. The child server runs with `ECL_STUDIO_DEFAULTS_FILE=0` so the no-defaults schema is asserted deterministically. It verifies:
 
 - `langgraph.json` registers graph `scheduler` from `./src/studio/graphs.js:scheduler`;
 - the loaded graph contains the real `coordinator`, `prepWorker`, `knowledgeWorker`, `questionWorker`, `crossWorker`, `qaWorker` and `finalize` nodes;
@@ -103,6 +104,19 @@ No Docker installation was available. The no-Docker `langgraph dev` path was tes
 
 No `LANGSMITH_API_KEY` was available. The local Studio UI loaded and ran with a warning that LangSmith runs are not visible; local graph execution and State inspection worked. Full LangSmith prompt/token/tool traces were therefore not verified.
 
+### Local input defaults / direct run
+
+The hosted Studio input form starts empty and does not render JSON-schema defaults. The integration adds an optional machine-local `data/studio-defaults.local.json` (gitignored) that the server applies to omitted fields. The local test environment used:
+
+- a one-chapter input copied from the previous real Studio run's record into a stable local trial directory;
+- a new trial output root (preserving the prior run's artifacts);
+- the prior project's local model credential, stored only in gitignored `.env` and `data/models.local.json`;
+- `runId: studio-try-001`, `mode: full`, `selectedBooks: ["Real Studio Book"]`, concurrency 4, the 23 current model role assignments, taxonomy, chunk, knowledge, retry, promptOverrides `{}`, force `false` and `createMissingBookDirs: true`.
+
+`npm run studio:input` prints this effective request. The running Agent Server's `/assistants/.../schemas` showed `required: []` and the defaults above. In Chrome the Studio Input panel showed Input/OutputRoot as **Optional** and the Submit button enabled.
+
+A real-provider direct run was submitted with only `{ "runId": "studio-ui-verify-001" }`; all other request fields came from the local defaults. It completed **23/23 tasks with 4 final QA and no errors** (recorded in the section 3 table). The default `studio-try-001` request remains available for an empty-form Submit.
+
 ## 5. Web browser smoke
 
 The browser suite starts the real Web server with the mock model, then uses a real Chrome browser to:
@@ -121,6 +135,8 @@ No page-level JavaScript errors were recorded.
 ## 6. Scope and honesty notes
 
 - The real LLM runs were intentionally small (one chapter/one chunk); they are correctness smoke tests, not corpus-scale benchmarks.
+- The local Studio defaults file and model credentials are machine-local and gitignored; they are not part of the repository or commit. Automated tests explicitly disable local defaults.
+- The hosted Studio input form does not visually render schema defaults. The direct-run verification relies on server-applied defaults and an enabled empty Submit; it is not a claim that the hosted form pre-populates visible field values.
 - Cross-book live LLM generation was not run; it is covered by the mock two-book workflow, Web API, Studio graph test and browser tests.
 - Browser automation requires a local Chrome/Chromium and the devDependency `playwright-core`; it is intentionally separate from `npm test`.
 - The standalone copy test uses a mock model endpoint. A real-provider standalone copy run would additionally require the user's API key in its environment.

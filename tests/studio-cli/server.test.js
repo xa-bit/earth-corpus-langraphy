@@ -122,7 +122,12 @@ test("official LangGraph CLI loads Studio and preserves run, task-mode rerun, re
     [LANGGRAPH_CLI, "dev", "--host", "127.0.0.1", "--port", String(port), "--no-browser"],
     {
       cwd: ROOT,
-      env: { ...process.env, ECL_DATA_DIR: dataDir, LANGSMITH_TRACING: "false" },
+      env: {
+        ...process.env,
+        ECL_DATA_DIR: dataDir,
+        LANGSMITH_TRACING: "false",
+        ECL_STUDIO_DEFAULTS_FILE: "0",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     }
   );
@@ -371,7 +376,7 @@ test("official LangGraph CLI loads Studio and preserves run, task-mode rerun, re
     {
       cwd: ROOT,
       encoding: "utf8",
-      env: { ...process.env, ECL_DATA_DIR: dataDir },
+      env: { ...process.env, ECL_DATA_DIR: dataDir, ECL_STUDIO_DEFAULTS_FILE: "0" },
       timeout: 30000,
     }
   );

@@ -16,6 +16,8 @@ This repository loads its real ten-step scheduler through the official JavaScrip
 | `src/workflow/engine/state.js` | StateSchema workflow channels and the validated `StudioInput` schema |
 | `src/workflow/engine/graph.js` | Shared node bodies and real scheduler graph builder |
 | `src/workflow/engine/engine.js` | Shared `createRunSession` / finalization / failure services |
+| `data/studio-defaults.local.json` (gitignored, optional) | Machine-local Studio input defaults applied by the input schema |
+| `scripts/studio-defaults.js` | `npm run studio:input`: prints the effective request with local defaults |
 
 The Studio entry does **not** wrap `runWorkflow()` in one node. It calls the same node factories and handler map used by the CLI/Web scheduler graph.
 
@@ -108,7 +110,7 @@ Studio's flat input schema is:
 }
 ```
 
-Required fields:
+Required fields (unless local defaults supply them, see below):
 
 - `input`: one Markdown file/folder path or an array of paths;
 - `outputRoot`: output root containing `<bookId>/` directories.
@@ -130,6 +132,39 @@ Optional fields:
 No model API keys are accepted in the input schema. Models come from `data/models.local.json` / environment keys, exactly as in the CLI and Web.
 
 In Studio, use **View Raw** to paste the JSON, then **Submit**. A successful run creates a thread; use **Interact** and **Trace** to follow coordinator/worker execution and state changes.
+
+### Optional local input defaults
+
+The hosted Studio Input form starts empty and does not render JSON-schema defaults. The server can still apply local defaults when a field is omitted from a submission.
+
+Create the gitignored file `data/studio-defaults.local.json` (or point `ECL_STUDIO_DEFAULTS_FILE` at another file) with the same fields as Studio input, for example:
+
+```json
+{
+  "input": ["/Users/me/books/Book A.md"],
+  "outputRoot": "/Users/me/books-output",
+  "runId": "studio-try-001",
+  "mode": "full",
+  "selectedBooks": ["Book A"],
+  "concurrency": 4,
+  "promptOverrides": {},
+  "createMissingBookDirs": true
+}
+```
+
+Behaviour:
+
+- when both `input` and `outputRoot` defaults are valid, they are removed from Studio's `required` list, so an empty Submit is accepted and the server fills the defaults;
+- the hosted Input form can therefore look blank while **Submit** is enabled and executes the default request;
+- click **View Raw** to inspect/paste values, or run `npm run studio:input` to print the effective request (on macOS, `npm run studio:input | pbcopy` copies it);
+- defaults are read when the graph module loads; after editing the file, restart/hot-reload Studio and refresh the browser;
+- `fromStep`/`toStep`, `taskTypes` and `taskIds` are mode-specific. Do not set them in a `full` run; use View Raw and the matching `mode` when needed;
+- `ECL_STUDIO_DEFAULTS_FILE=0` disables local defaults (the test suite uses this isolation);
+- this file is machine-local and must not contain credentials. Model keys stay in `.env` or `data/models.local.json`.
+
+The server applies these defaults to the run state, so the thread/run will show the effective input even though the form looked empty.
+
+If the default `runId` is already completed, submitting the same default resumes/completes that run instead of doing fresh work. Change `runId` for a new trial.
 
 ## 5. Inspecting nodes and State
 
@@ -235,12 +270,14 @@ The repository tests and manual checks recorded:
 | Real CLI LLM run after Studio refactor | `real-studio-refactor-001`: 27/27 tasks, 5 final QA |
 | Real Studio API LLM run | `studio-real-002`: 31/31 tasks, 6 final QA, no errors |
 | Studio UI via official CLI + tunnel | Graph loaded; `studio-ui-001` run completed with 15 succeeded tasks; finalize State showed `phase: finalized`, `status: completed`, `errors: []` |
+| Local Studio input defaults | `npm run studio:input` printed the effective default request; Agent Server schema showed `required: []`; Studio Input/OutputRoot were Optional and Submit enabled |
+| Real Studio direct run with local defaults | `studio-ui-verify-001`, with only a `runId` override, completed **23/23 tasks, 4 final QA, no errors** |
 
 The `npm run test:studio` test starts a fresh Agent Server with a local model, verifies:
 
 - the graph contains the real coordinator, all five workers and finalize;
 - conditional edges exist for every worker and finalize;
-- the sample input schema has required `input`/`outputRoot` and the documented fields;
+- the sample input schema has required `input`/`outputRoot` when local defaults are disabled (`ECL_STUDIO_DEFAULTS_FILE=0`) and the documented fields;
 - a new Studio thread runs successfully;
 - Studio task mode re-executes only the selected task type on a completed run (unrelated succeeded tasks keep their finished timestamps);
 - repeated `full` invocation does not re-execute succeeded tasks;
@@ -262,6 +299,10 @@ The verification environment had no Docker installed. The no-Docker `langgraph d
 **GraphRecursionError**: the Studio graph defaults to 100000. Do not supply a lower explicit `config.recursion_limit` for a full run.
 
 **Book directory not found**: create `<outputRoot>/<bookId>/` or set `createMissingBookDirs: true`.
+
+**Input looks empty while Submit is enabled**: the hosted Studio form does not render schema defaults. Local defaults are applied server-side. Use **View Raw** or `npm run studio:input` to see the effective request.
+
+**Repeated trial finishes immediately**: the default `runId` already has a completed run; change `runId` or rerun from the thread.
 
 **Run locked**: the same `runId` is active in another Studio thread/process. Use a different `runId`, wait for completion, or resume from the existing Studio thread.
 

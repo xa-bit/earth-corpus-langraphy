@@ -11,6 +11,7 @@
     "studio": "langgraphjs dev",
     "studio:no-browser": "langgraphjs dev --no-browser",
     "studio:tunnel": "langgraphjs dev --tunnel",
+    "studio:input": "node scripts/studio-defaults.js",
     "cli": "node src/cli.js",
     "workflow": "node src/cli.js",
     "models": "node src/cli.js --list-models",
