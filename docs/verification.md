@@ -152,14 +152,15 @@ No page-level JavaScript errors were recorded.
 
 ## 6. LangSmith Prompt Hub sync
 
-The Web Prompt Manager was extended with batch and save-time LangSmith Prompt Hub sync. The 31 project prompts (21 locally editable, 10 read-only internal prompts) are pushed as private `ChatPromptTemplate` prompts with one human message and mustache input variables.
+The Web Prompt Manager was extended with batch and save-time LangSmith Prompt Hub sync. The 31 project prompts (21 locally editable, 10 read-only internal prompts) are pushed as public `ChatPromptTemplate` prompts with one human message and mustache input variables.
 
 Verification:
 
 - `npm run prompts:sync -- --only answer-format`: 1 synced, 0 failed.
 - `npm run prompts:sync`: 31 total, 30 synced, 1 skipped, 0 failed.
 - A second `npm run prompts:sync`: 31 skipped, 0 synced, 0 failed (local hash state prevents duplicate commits).
-- LangSmith API listing: 31 private prompts present under the `ecl-` prefix, including `ecl-question-single`, `ecl-answer-format` and the q-a/thinking prompts; the prompt descriptions carry the local step/role/read-only metadata.
+- Visibility update: 31 prompts reported `visibility-updated` to public, with 0 new content commits; LangSmith listing then showed 31 public and 0 private prompts.
+- LangSmith API listing: 31 public prompts present under the `ecl-` prefix, including `ecl-question-single`, `ecl-answer-format` and the q-a/thinking prompts; the prompt descriptions carry the local step/role/read-only metadata.
 - The configured LangSmith organization ID matched the Prompt Hub page supplied for the task. The credential is stored only in the gitignored `.env` and is not present in the prompt sync state file.
 
 ## 7. Scope and honesty notes

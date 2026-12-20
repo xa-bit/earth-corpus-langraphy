@@ -26,6 +26,7 @@ function config(overrides = {}) {
     mode: "auto",
     enabled: true,
     auto: true,
+    public: true,
     ...overrides,
   };
 }
@@ -48,10 +49,14 @@ test("LangSmith prompt sync uses mustache templates, skips unchanged content and
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const stateFile = path.join(dir, "state.json");
   const calls = [];
+  const updates = [];
   const client = {
     async pushPrompt(name, options) {
       calls.push({ name, options });
       return `https://smith.langchain.com/prompts/${name}`;
+    },
+    async updatePrompt(name, options) {
+      updates.push({ name, options });
     },
   };
   const cfg = config();
@@ -66,6 +71,7 @@ test("LangSmith prompt sync uses mustache templates, skips unchanged content and
   assert.equal(first.name, "ecl-test-prompt");
   assert.equal(first.url, "https://smith.langchain.com/prompts/ecl-test-prompt");
   assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.isPublic, true);
   assert.equal(calls[0].options.description.includes("locally editable"), true);
   assert.match(calls[0].options.readme, /Variables: `name`/);
   assert.equal(calls[0].options.object.inputVariables[0], "name");
@@ -84,9 +90,21 @@ test("LangSmith prompt sync uses mustache templates, skips unchanged content and
   assert.equal(forced.status, "synced");
   assert.equal(calls.length, 3);
 
+  const hidden = await syncPromptToLangSmith(changed, { config: config({ public: false }), client, stateFile });
+  assert.equal(hidden.status, "visibility-updated");
+  assert.equal(calls.length, 3);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].options.isPublic, false);
+  const shown = await syncPromptToLangSmith(changed, { config: cfg, client, stateFile });
+  assert.equal(shown.status, "visibility-updated");
+  assert.equal(calls.length, 3);
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1].options.isPublic, true);
+
   const status = getLangSmithPromptStatus({ config: cfg, stateFile });
   assert.equal(status.configured, true);
   assert.equal(status.auto, true);
+  assert.equal(status.public, true);
   assert.equal(status.synced, 1);
   assert.ok(status.lastSyncedAt);
   const info = getLangSmithPromptInfo("test-prompt", { config: cfg, stateFile, prompt: changed });
@@ -128,4 +146,6 @@ test("LangSmith prompt sync uses mustache templates, skips unchanged content and
   assert.equal(promptSyncConfig({}).auto, true);
   assert.equal(promptSyncConfig({ LANGSMITH_PROMPT_SYNC: "manual" }).auto, false);
   assert.equal(promptSyncConfig({ LANGSMITH_PROMPT_SYNC: "off" }).enabled, false);
+  assert.equal(promptSyncConfig({}).public, true);
+  assert.equal(promptSyncConfig({ LANGSMITH_PROMPT_PUBLIC: "false" }).public, false);
 });

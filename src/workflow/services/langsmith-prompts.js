@@ -14,6 +14,7 @@ function promptSyncConfig(env = process.env) {
   const apiKey = env.LANGSMITH_API_KEY || env.LANGCHAIN_API_KEY || "";
   const workspaceId = env.LANGSMITH_WORKSPACE_ID || env.LANGCHAIN_WORKSPACE_ID || "";
   const rawPrefix = env.LANGSMITH_PROMPT_PREFIX;
+  const rawPublic = env.LANGSMITH_PROMPT_PUBLIC;
   const rawMode = String(env.LANGSMITH_PROMPT_SYNC || "auto").toLowerCase();
   const mode = ["auto", "manual", "off"].includes(rawMode) ? rawMode : "auto";
   return {
@@ -22,6 +23,7 @@ function promptSyncConfig(env = process.env) {
     workspaceId: workspaceId || null,
     prefix: rawPrefix === undefined ? DEFAULT_PREFIX : String(rawPrefix),
     endpoint: env.LANGSMITH_ENDPOINT || env.LANGCHAIN_ENDPOINT || null,
+    public: rawPublic === undefined ? true : !["false", "0", "no", "off"].includes(String(rawPublic).toLowerCase()),
     mode,
     enabled: mode !== "off",
     auto: mode === "auto",
@@ -118,6 +120,24 @@ function makeClient(config, options = {}) {
   });
 }
 
+async function pushPromptWithVisibility(client, name, options, isPublic) {
+  if (!isPublic) {
+    return client.pushPrompt(name, { ...options, isPublic: false });
+  }
+  try {
+    return await client.pushPrompt(name, { ...options, isPublic: true });
+  } catch (error) {
+    if (!/public prompt.*LangChain Hub handle|create a public prompt/i.test(String(error && error.message))) {
+      throw error;
+    }
+    // Some accounts cannot create a public prompt directly but can make an
+    // existing private prompt public via the metadata update endpoint.
+    const url = await client.pushPrompt(name, { ...options, isPublic: false });
+    await client.updatePrompt(name, { isPublic: true });
+    return url;
+  }
+}
+
 async function syncPromptToLangSmith(prompt, options = {}) {
   const config = options.config || promptSyncConfig();
   if (!config.configured) {
@@ -140,34 +160,60 @@ async function syncPromptToLangSmith(prompt, options = {}) {
   }
   const previous = state.prompts[prompt.id];
   if (!options.force && previous && previous.hash === prompt.version) {
+    const previousPublic = previous.public === undefined ? null : Boolean(previous.public);
+    if (previousPublic !== config.public) {
+      try {
+        const client = makeClient(config, options);
+        await client.updatePrompt(name, { isPublic: config.public });
+        previous.public = config.public;
+        writeSyncState(stateFile, state);
+        return {
+          status: "visibility-updated",
+          id: prompt.id,
+          name,
+          url: previous.url || null,
+          public: config.public,
+          reason: "Prompt content was unchanged; visibility was updated.",
+        };
+      } catch (error) {
+        return {
+          status: "failed",
+          id: prompt.id,
+          name,
+          error: redactError(error, config),
+        };
+      }
+    }
     return {
       status: "skipped",
       id: prompt.id,
       name,
       url: previous.url || null,
+      public: config.public,
       reason: "Content is unchanged since the last successful push.",
     };
   }
   try {
     const object = promptObject(prompt);
     const client = makeClient(config, options);
-    const url = await client.pushPrompt(name, {
+    const url = await pushPromptWithVisibility(client, name, {
       object,
       description: promptDescription(prompt),
       readme: promptReadme(prompt, object),
       commitDescription: `Sync ${prompt.id} v${prompt.version} from Earth Corpus LangGraphy`,
       commitTags: ["earth-corpus-langraphy", prompt.editable ? "editable" : "read-only"],
-    });
+    }, config.public);
     state.namespace = namespace;
     state.prompts[prompt.id] = {
       hash: prompt.version,
       name,
       url,
       editable: Boolean(prompt.editable),
+      public: config.public,
       syncedAt: new Date().toISOString(),
     };
     writeSyncState(stateFile, state);
-    return { status: "synced", id: prompt.id, name, url, hash: prompt.version };
+    return { status: "synced", id: prompt.id, name, url, public: config.public, hash: prompt.version };
   } catch (error) {
     return {
       status: "failed",
@@ -211,7 +257,7 @@ async function syncAllPrompts(options = {}) {
       acc[result.status] = (acc[result.status] || 0) + 1;
       return acc;
     },
-    { synced: 0, skipped: 0, failed: 0, disabled: 0 }
+    { synced: 0, skipped: 0, failed: 0, disabled: 0, "visibility-updated": 0 }
   );
   return {
     status: counts.failed ? "partial" : "ok",
@@ -231,6 +277,7 @@ function getLangSmithPromptStatus(options = {}) {
     configured: config.configured,
     enabled: config.enabled,
     auto: config.auto,
+    public: config.public,
     prefix: config.prefix,
     workspaceId: config.workspaceId,
     endpoint: config.endpoint,
@@ -254,6 +301,7 @@ function getLangSmithPromptInfo(promptId, options = {}) {
     configured: config.configured,
     enabled: config.enabled,
     auto: config.auto,
+    public: config.public,
     prefix: config.prefix,
     name: prompt ? promptSyncName(promptId, config.prefix) : null,
     url: previous ? previous.url || null : null,

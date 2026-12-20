@@ -45,9 +45,11 @@ async function main() {
   const summary = {
     status: result.status,
     prefix: config.prefix,
+    visibility: config.public ? "public" : "private",
     total: result.total,
     synced: result.synced,
     skipped: result.skipped,
+    "visibility-updated": result["visibility-updated"],
     failed: result.failed,
     disabled: result.disabled,
   };
@@ -59,6 +61,8 @@ async function main() {
       console.log(`SYNCED ${item.id} -> ${item.url || item.name}`);
     } else if (item.status === "skipped") {
       console.log(`SKIPPED ${item.id} (${item.reason})`);
+    } else if (item.status === "visibility-updated") {
+      console.log(`VISIBILITY ${item.id} -> ${item.public ? "public" : "private"}`);
     }
   }
   if (result.status !== "ok" || result.failed) process.exitCode = 1;
