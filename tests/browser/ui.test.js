@@ -69,6 +69,8 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   fs.mkdirSync(dataDir, { recursive: true });
   const ws = createOneBookWorkspace(root);
   const envBefore = process.env.ECL_DATA_DIR;
+  const promptSyncBefore = process.env.LANGSMITH_PROMPT_SYNC;
+  process.env.LANGSMITH_PROMPT_SYNC = "off";
   const service = createWorkflowService({ dataDir });
   const { server } = createWebServer({
     webSettings: {
@@ -94,6 +96,8 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
     fs.rmSync(root, { recursive: true, force: true });
     if (envBefore === undefined) delete process.env.ECL_DATA_DIR;
     else process.env.ECL_DATA_DIR = envBefore;
+    if (promptSyncBefore === undefined) delete process.env.LANGSMITH_PROMPT_SYNC;
+    else process.env.LANGSMITH_PROMPT_SYNC = promptSyncBefore;
   });
 
   await api(base, "/api/models", {
@@ -141,6 +145,11 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok((await page.locator("g.graph-node").count()) >= 15);
   await page.click('[data-node-id="pairRelation"]');
   await page.waitForFunction(() => document.querySelector("#graphNodeDetail")?.innerText.includes("Relation and variable analysis"));
+
+  await page.click('a[href="#/config/prompts"]');
+  await page.waitForSelector("#syncPrompts");
+  assert.equal(await page.locator("#syncPrompts").isDisabled(), true);
+  assert.match(await page.locator("#content").innerText(), /LangSmith sync/);
 
   await page.click('a[href="#/config/models"]');
   await page.waitForSelector("[data-model-test]");

@@ -48,6 +48,7 @@ The baseline was measured before the standalone and Web changes:
 | Child-process project CLI calls | Step 1 and old adapters | No | New workflow calls bundled modules directly; no `child_process` in `src/workflow/**` for core work | Source scan; full runs |
 | External prompt files from sibling projects | Knowledge/question/answer prompts | No | Prompt constants, `prompts.md` assets and `config/prompts` are all inside this repository | Prompt registry and manifest prompt hashes |
 | `@langchain/langgraph-cli` | Official JavaScript LangGraph development server/CLI for Studio | No for CLI/Web runtime; dev-only for Studio | Added as a devDependency; the compiled Studio graph itself uses the production `@langchain/langgraph` package | `npm run test:studio`; standalone copy `npm test` does not require the CLI devDependency |
+| `langsmith` | Prompt Hub sync client | Optional; only needed when `LANGSMITH_API_KEY` is configured | Added as a direct dependency for `npm run prompts:sync` and Web save-time sync | Unit test with an injected fake client; real upload of 31 prompts to the supplied workspace |
 
 ## 3. Runtime configuration
 
@@ -78,11 +79,11 @@ Commands run after the migration:
 
 | Command | Result |
 |---|---|
-| `npm test` | 28 passed (12 legacy + 9 workflow + 3 Studio graph/engine + 4 Web API) |
+| `npm test` | 29 passed (12 legacy + 10 workflow + 3 Studio graph/engine + 4 Web API) |
 | `npm run test:web` | 4 passed |
 | `npm run test:studio` | 1 passed against the official LangGraph CLI |
 | `npm run test:browser` | 1 passed with installed Chrome + `playwright-core` |
-| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 28 tests, 25 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
+| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 29 tests, 26 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
 | Real LLM smoke runs after migration | `real-studio-refactor-001` CLI: 27/27 tasks, 5 final QA; `studio-real-002` Studio API: 31/31 tasks, 6 final QA |
 
 The standalone smoke test (`scripts/standalone-smoke.js`):

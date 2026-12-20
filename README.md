@@ -45,6 +45,19 @@ The coordinator hub is the **control-flow** graph. The real prerequisites of tas
 
 Use the mode buttons at the top of **Workflow → Workflow Graph** to switch between **Type-level logical graph** and **Run instance DAG**.
 
+## LangSmith Prompt Hub sync
+
+The project can push its prompt registry to LangSmith Prompt Hub as private prompts. The current registry has 31 prompts: 21 locally editable and 10 read-only internal prompts.
+
+- Configure `LANGSMITH_API_KEY` in `.env` (never commit it). If the key's default workspace is not your target workspace, also set `LANGSMITH_WORKSPACE_ID`. The Web server loads `.env` on startup; the CLI sync command loads it directly.
+- Set the prompt name prefix with `LANGSMITH_PROMPT_PREFIX` (default `ecl-`). The current uploaded names are `ecl-answer-format`, `ecl-question-single`, and so on. Use an empty prefix to use the raw prompt IDs.
+- Batch upload: `npm run prompts:sync` pushes all prompts, or `npm run prompts:sync -- --only question-single` pushes one. Unchanged prompts are skipped using a local hash manifest; `--force` re-pushes.
+- Automatic upload: with the Web Control Center running and `LANGSMITH_API_KEY` configured, saving, importing or resetting a locally editable prompt pushes it to LangSmith immediately. Failures do not block the local save; the UI reports the sync status.
+- `LANGSMITH_PROMPT_SYNC` supports `auto` (default), `manual` (batch only) and `off`. A failed sync is reported but local prompts remain the source of truth. Changes made in LangSmith do not automatically flow back into the local runtime.
+- Read-only prompts can be uploaded by the batch command but are not editable in the Web Prompt Manager. Local file or code changes should be followed by `npm run prompts:sync`.
+
+The sync state is stored locally in `data/langsmith-prompts.local.json` (gitignored). Each push uses a `ChatPromptTemplate` with one human message and mustache `{{variable}}` placeholders, matching how the workflow submits prompts to models. The prompt description/readme records the local ID, step, role, variables and read-only status.
+
 ## 1. Standalone runtime
 
 Normal operation of the CLI and Web Control Center does **not** require:
@@ -376,7 +389,7 @@ Navigation:
 - **Configuration** — Input & Books, Chunk Settings, Knowledge Settings, Question Settings, Cross-chunk Settings.
 - **LLM Models** — registry, connection test, default model.
 - **Model Assignments** — role-to-model mapping with a “use for all roles” action.
-- **Prompts** — view/edit/reset/import/export with content-hash versions. Runtime pipeline prompts from q-a/qa-r and Basic dedup are shown read-only.
+- **Prompts** — view/edit/reset/import/export with content-hash versions; optional batch and save-time LangSmith Prompt Hub sync. Runtime pipeline prompts from q-a/qa-r and Basic dedup are shown read-only.
 - **Taxonomy** — select bundled or imported JSON taxonomy/content-types files.
 - **Runs** — Active Runs, Run History and Run Monitor (pause, resume, stop, retry failed, run selected tasks, task details, logs, live SSE).
 - **Artifacts** — Chunks, Knowledge Points, Questions (Basic/Single/Counterexample Single/Cross), Answers, Thinking and Overview.
@@ -434,7 +447,7 @@ Stage/task reruns that regenerate knowledge, question or pair IDs do not perform
 ## 12. Tests
 
 ```bash
-npm test                 # 28 tests: legacy + workflow + Studio graph + Web API
+npm test                 # 29 tests: legacy + workflow + Studio graph + Web API
 npm run test:workflow    # scheduler-v2 unit and end-to-end tests
 npm run test:web         # Web API integration tests
 npm run test:browser     # Playwright Core + installed Chrome
@@ -445,14 +458,15 @@ npm run test:legacy      # old six-stage tests
 
 Current verification:
 
-- `npm test`: **28 passed**; the mock end-to-end and retry tests cover counterexample generation, dedicated construction retry, no-meta question checks, answerer prompt isolation, final QA detection evaluation, and overview/statistics counters; the runtime dependency graph has unit, Web API, browser and runtime-vs-`EDGE_SPECS` consistency coverage;
+- `npm test`: **29 passed**; the mock end-to-end and retry tests cover counterexample generation, dedicated construction retry, no-meta question checks, answerer prompt isolation, final QA detection evaluation, and overview/statistics counters; the runtime dependency graph has unit, Web API, browser and runtime-vs-`EDGE_SPECS` consistency coverage; LangSmith prompt sync has template, hash-skip, forced-update and disabled-mode coverage;
 - `npm test` Studio schema/request probe: local-defaults loading is exercised in an isolated child process; the normal/test Studio graph schema remains `required: ["input", "outputRoot"]` when defaults are disabled;
 - `npm run test:studio`: **1 passed** against the official JavaScript LangGraph CLI (real graph nodes/edges, input schema, new thread, task-mode selected rerun, repeated invocation, checkpoint replay, cancellation/resume, concurrent runs, duplicate-run rejection and CLI lock rejection);
 - Playwright browser smoke: **1 passed**;
-- standalone copy smoke: **passed** with no sibling projects (28 tests: 25 pass, 3 sibling-only skips; CLI `finalQA: 3`, including the default counterexample branch);
+- standalone copy smoke: **passed** with no sibling projects (29 tests: 26 pass, 3 sibling-only skips; CLI `finalQA: 3`, including the default counterexample branch);
 - post-Studio-refactor CLI real LLM smoke: **27/27 tasks**, 5 final QA from one chapter;
 - post-Studio-refactor Studio API real LLM smoke: **31/31 tasks**, 6 final QA, no errors;
 - counterexample real LLM smoke: `ce-real-001` (CLI full run, default counterexample settings, real DeepSeek) completed **39/39 tasks, 8 final QA**; 2 counterexample Single questions were generated, both detected by q-a Stage 2 and by the post-answer judge, with final QA/overview/statistics counters consistent;
+- LangSmith Prompt Hub upload: 31 private prompts uploaded under the `ecl-` prefix; the first batch synced 30 and skipped the already-synced `answer-format`, and a rerun skipped all 31 by content hash;
 - local Studio defaults direct-run smoke: `studio-ui-verify-001` with only a `runId` override used the default input/outputRoot/taxonomy/chunk/knowledge/retry settings (and resolved the current 23 model role assignments) and completed **23/23 tasks, 4 final QA, no errors**; the Agent Server schema showed `required: []` and Studio's empty form had **Submit** enabled;
 - task-node graph refactor: Studio now exports `coordinator` + all 15 task-type nodes + `finalize` (17 substantive nodes). `npm test` and `npm run test:studio` assert the task nodes and conditional routes; no `prepWorker`/`qaWorker`-style group nodes remain. Real run `studio-tasknode-verify-001` completed **31/31 tasks, 6 final QA, no errors**;
 - Studio UI manual verification through the official CLI and a temporary tunnel: the real coordinator/workers/finalize graph loaded, an input form run (`studio-ui-001`) completed with 15 succeeded tasks, and finalize State showed `phase: finalized`, `status: completed`, `errors: []`;

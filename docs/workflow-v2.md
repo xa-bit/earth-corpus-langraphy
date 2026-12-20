@@ -187,6 +187,7 @@ API keys are supplied through environment variables or local Web storage and are
 - Local settings: `data/settings.local.json`.
 - Prompt defaults: `config/prompts/`; local overrides: `data/prompts/`; an explicit `--prompts-dir` adds on top.
 - Read-only internal prompts: q-a four-stage/check prompts, qa-r thinking prompts, and Basic dedup prompts remain bundled with their migrated modules.
+- Optional LangSmith Prompt Hub sync: `npm run prompts:sync` uploads all prompts; Web Prompt Manager Save/Import/Reset auto-pushes editable prompts when configured. Local prompts remain the source of truth, and `data/langsmith-prompts.local.json` tracks content hashes to skip unchanged prompts.
 - Taxonomy defaults: `data/taxonomy/taxonomy-mainstream.json` and `content-types.json`.
 - LLM cache: keyed by role, prompt, model, temperature, max tokens and task-attempt salt. Validation calls bypass the cache.
 

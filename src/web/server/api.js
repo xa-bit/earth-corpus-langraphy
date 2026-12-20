@@ -20,6 +20,12 @@ const {
   getDataDir,
 } = require("../../workflow/services/config-store");
 const { listPrompts, getPrompt } = require("../../workflow/services/prompt-registry");
+const {
+  autoSyncPrompt,
+  syncAllPrompts,
+  getLangSmithPromptStatus,
+  getLangSmithPromptInfo,
+} = require("../../workflow/services/langsmith-prompts");
 const { getWorkflowGraph, getWorkflowNode } = require("../../workflow/engine/workflow-graph");
 const { TASK_TYPES } = require("../../workflow/engine/task-types");
 const { expandInputSpec } = require("../../workflow/config");
@@ -359,6 +365,7 @@ function registerApi(router, { service, security, settings }) {
     asyncRoute(async ({ res }) => {
       const out = listPrompts();
       json(res, 200, {
+        langsmith: getLangSmithPromptStatus(),
         prompts: out.all.map((p) => ({
           id: p.id,
           name: p.name,
@@ -378,7 +385,10 @@ function registerApi(router, { service, security, settings }) {
     asyncRoute(async ({ res, params }) => {
       const prompt = getPrompt(params.id);
       if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
-      json(res, 200, prompt);
+      json(res, 200, {
+        ...prompt,
+        langsmith: getLangSmithPromptInfo(params.id, { prompt }),
+      });
     })
   );
   router.put(
@@ -389,7 +399,11 @@ function registerApi(router, { service, security, settings }) {
       if (!prompt.editable) throw new Error(`Prompt ${params.id} is read-only.`);
       if (typeof body.content !== "string") throw new Error("content must be a string.");
       writeLocalPrompt(params.id, body.content);
-      json(res, 200, getPrompt(params.id));
+      const updated = getPrompt(params.id);
+      json(res, 200, {
+        ...updated,
+        langsmithSync: await autoSyncPrompt(updated),
+      });
     })
   );
   router.post(
@@ -399,7 +413,11 @@ function registerApi(router, { service, security, settings }) {
       if (!prompt) throw new Error(`Prompt not found: ${params.id}`);
       if (!prompt.editable) throw new Error(`Prompt ${params.id} is read-only.`);
       deleteLocalPrompt(params.id);
-      json(res, 200, getPrompt(params.id));
+      const updated = getPrompt(params.id);
+      json(res, 200, {
+        ...updated,
+        langsmithSync: await autoSyncPrompt(updated),
+      });
     })
   );
   router.get(
@@ -422,7 +440,22 @@ function registerApi(router, { service, security, settings }) {
       if (!prompt) throw new Error(`Prompt not found: ${body.id}`);
       if (!prompt.editable) throw new Error(`Prompt ${body.id} is read-only.`);
       writeLocalPrompt(body.id, body.content);
-      json(res, 200, getPrompt(body.id));
+      const updated = getPrompt(body.id);
+      json(res, 200, {
+        ...updated,
+        langsmithSync: await autoSyncPrompt(updated),
+      });
+    })
+  );
+  router.post(
+    "/api/prompts/sync",
+    asyncRoute(async ({ res, body }) => {
+      const payload = body || {};
+      const result = await syncAllPrompts({
+        force: payload.force === true,
+        only: Array.isArray(payload.only) ? payload.only : payload.only ? [payload.only] : undefined,
+      });
+      json(res, 200, result);
     })
   );
 

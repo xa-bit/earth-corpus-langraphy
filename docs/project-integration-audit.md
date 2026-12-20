@@ -79,5 +79,5 @@ No project source was copied into the LangGraph project. The new workflow requir
 | `qa-stats` taxonomy validation/classification | Taxonomy validation reused; per-question two-L1 prompt is new; executed with live models in the real smoke run; qa-stats batch classifier not used directly |
 | `wiki-qa` overview style | Markdown/math helpers reused; new overview renderer executed for mock and real runs |
 | Full real LLM end-to-end run | One-chunk, 8-final-QA real run recorded in `docs/verification.md`; 39/39 tasks succeeded. Cross-book live generation is not claimed |
-| New scheduler test suite | 21 tests passing: 12 legacy + 9 scheduler-v2 (planning, mock e2e, modes/override, retries, runtime dependency graph) |
+| New workflow test suite | 22 tests passing: 12 legacy + 10 workflow (planning, mock e2e, modes/override, retries, runtime dependency graph, LangSmith prompt sync) |
 | Cross-book live LLM | Not run live; covered by the two-book mock end-to-end test |

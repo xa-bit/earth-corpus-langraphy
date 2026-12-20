@@ -8,16 +8,18 @@ Date: 2026-12-20. Environment: Node.js 24.21.0, LangGraph.js 1.8.1, `@langchain/
 npm test
 ```
 
-Result: **28 tests passed, 0 failed**:
+Result: **29 tests passed, 0 failed**:
 
 - 12 legacy six-stage/adapters tests;
-- 9 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries, runtime dependency graph projection);
+- 10 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries, runtime dependency graph projection, LangSmith prompt sync);
 - 3 Studio graph/engine tests (real graph shape, validated input schema, request mapping, Studio scheduler execution and CLI-shared durable state). The graph/schema test also probes the optional local-defaults loader in an isolated child process; machine-local defaults are disabled for the normal test path via `ECL_STUDIO_DEFAULTS_FILE=0`;
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
 The counterexample feature is covered by the two-book mock end-to-end test (generation, internal annotation, no meta language in the question, final QA detection evaluation, overview/statistics counters, and proof that answer-generation prompts do not contain counterexample metadata) and by the validation-retry test (counterexample construction retry without changing the normal value/format retry coverage).
 
 The runtime dependency graph is covered by a unit test (instance edges, waiting-on/blocked-by diagnostics, depth/context filters, missing dependencies), by a Web API test (instance endpoint, filters, context on/off), by the browser test (Run instance DAG mode and task detail), and by a two-book mock end-to-end assertion that every runtime dependency type pair is declared in `EDGE_SPECS`.
+
+LangSmith prompt sync is covered by a unit test (mustache template variables, local hash skip, forced update, read-only description, disabled modes) and by the Web API/browser prompt UI tests with automatic sync explicitly disabled. The real upload verification is recorded below.
 
 Additional suites:
 
@@ -27,7 +29,7 @@ Additional suites:
 | `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
 | `npm run test:browser` | 1 passed via Playwright Core + installed Chrome (counterexample UI/statistics changes plus the Run instance DAG mode and task detail) |
 | `npm run test:integration` | 6 passed |
-| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 28 tests: 25 passed, 3 skipped; CLI `finalQA: 3` |
+| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 29 tests: 26 passed, 3 skipped; CLI `finalQA: 3` |
 
 ## 2. Standalone smoke test
 
@@ -47,7 +49,7 @@ Result:
   "ok": true,
   "siblingProjectsPresent": false,
   "npmInstall": "ok",
-  "npmTest": { "tests": 28, "pass": 25, "fail": 0, "skipped": 3 },
+  "npmTest": { "tests": 29, "pass": 26, "fail": 0, "skipped": 3 },
   "cli": { "status": "completed", "finalQA": 3 },
   "web": {
     "graphNodes": 15,
@@ -58,7 +60,7 @@ Result:
 }
 ```
 
-The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 28 tests: 25 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json`; the Studio graph-level tests run without the Studio CLI dev dependency, and the standalone copy removes machine-local Studio defaults before testing.
+The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `q-a-factual` or other sibling project directories. The copy's own `npm test` ran 29 tests: 26 passed, 0 failed, and the 3 legacy real-tools tests skipped because their sibling fixtures are intentionally absent. The copied repository includes `langgraph.json`; the Studio graph-level tests run without the Studio CLI dev dependency, and the standalone copy removes machine-local Studio defaults before testing.
 
 ## 3. Real LLM smoke runs after the Studio refactor
 
@@ -117,7 +119,7 @@ Chrome blocked the direct public-Studio → `http://localhost` connection with P
 
 No Docker installation was available. The no-Docker `langgraph dev` path was tested; LangGraph Studio Desktop and `langgraph up` were not executed. Docker Desktop 4.24+ and docker-compose 2.22+ are documented as the Desktop/`up` prerequisites.
 
-No `LANGSMITH_API_KEY` was available. The local Studio UI loaded and ran with a warning that LangSmith runs are not visible; local graph execution and State inspection worked. Full LangSmith prompt/token/tool traces were therefore not verified.
+At the time of the Studio verification no `LANGSMITH_API_KEY` was available. The local Studio UI loaded and ran with a warning that LangSmith runs are not visible; local graph execution and State inspection worked. Full LangSmith prompt/token/tool traces were therefore not verified. A key was added later for Prompt Hub sync only; tracing remains disabled for the automated tests.
 
 ### Local input defaults / direct run
 
@@ -139,15 +141,28 @@ The browser suite starts the real Web server with the mock model, then uses a re
 1. load the dashboard and left navigation;
 2. save chunk target size through the Chunk Settings form;
 3. render the workflow graph from `/api/workflow/graph`;
-4. open the model registry;
-5. run the deterministic preflight and start a run;
-6. watch the run reach `completed` in the Run Monitor;
-7. open the generated overview iframe and verify MathML is present;
-8. open the Questions artifact viewer and Statistics charts.
+4. open the Prompts page and verify the LangSmith sync control is disabled under test conditions;
+5. open the model registry;
+6. run the deterministic preflight and start a run;
+7. watch the run reach `completed` in the Run Monitor;
+8. open the generated overview iframe and verify MathML is present;
+9. open the Questions artifact viewer and Statistics charts.
 
 No page-level JavaScript errors were recorded.
 
-## 6. Scope and honesty notes
+## 6. LangSmith Prompt Hub sync
+
+The Web Prompt Manager was extended with batch and save-time LangSmith Prompt Hub sync. The 31 project prompts (21 locally editable, 10 read-only internal prompts) are pushed as private `ChatPromptTemplate` prompts with one human message and mustache input variables.
+
+Verification:
+
+- `npm run prompts:sync -- --only answer-format`: 1 synced, 0 failed.
+- `npm run prompts:sync`: 31 total, 30 synced, 1 skipped, 0 failed.
+- A second `npm run prompts:sync`: 31 skipped, 0 synced, 0 failed (local hash state prevents duplicate commits).
+- LangSmith API listing: 31 private prompts present under the `ecl-` prefix, including `ecl-question-single`, `ecl-answer-format` and the q-a/thinking prompts; the prompt descriptions carry the local step/role/read-only metadata.
+- The configured LangSmith organization ID matched the Prompt Hub page supplied for the task. The credential is stored only in the gitignored `.env` and is not present in the prompt sync state file.
+
+## 7. Scope and honesty notes
 
 - The real LLM runs were intentionally small (one chapter/one chunk); they are correctness smoke tests, not corpus-scale benchmarks.
 - The local Studio defaults file and model credentials are machine-local and gitignored; they are not part of the repository or commit. Automated tests explicitly disable local defaults.
@@ -158,4 +173,5 @@ No page-level JavaScript errors were recorded.
 - Studio's `test:studio` uses a mock model; the `studio-real-002` API run is the separate real-provider verification.
 - The Studio task-node graph now has 17 substantive nodes; the previous 7-node worker-group graph is retained in historical run records. A thread paused on a worker-group checkpoint cannot resume on the task-node graph; start a new `runId`.
 - Studio Desktop / Docker and LangSmith full traces were not verified in this environment for the reasons recorded above.
+- The LangSmith key used for Prompt Hub sync was provided after the Studio tracing verification; `LANGSMITH_TRACING` remains disabled, so full Studio traces are still not claimed. The key is stored only in the gitignored `.env` and should be rotated because it was shared in the conversation.
 - The temporary Cloudflare tunnel is public and account-less; it is a debugging workaround, not a production deployment mechanism.

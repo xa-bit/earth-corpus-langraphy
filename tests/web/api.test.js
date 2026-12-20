@@ -154,9 +154,13 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   fs.mkdirSync(dataDir, { recursive: true });
   const ws = createWorkspace(root);
   const envBefore = process.env.ECL_DATA_DIR;
+  const promptSyncBefore = process.env.LANGSMITH_PROMPT_SYNC;
+  process.env.LANGSMITH_PROMPT_SYNC = "off";
   t.after(async () => {
     if (envBefore === undefined) delete process.env.ECL_DATA_DIR;
     else process.env.ECL_DATA_DIR = envBefore;
+    if (promptSyncBefore === undefined) delete process.env.LANGSMITH_PROMPT_SYNC;
+    else process.env.LANGSMITH_PROMPT_SYNC = promptSyncBefore;
     fs.rmSync(root, { recursive: true, force: true });
     await mock.close();
   });
@@ -280,10 +284,12 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
 
   // Prompt load/save/reset changes versions and restores defaults.
   const prompts = await srv.api("/api/prompts");
+  assert.equal(prompts.langsmith.auto, false);
   const pairPrompt = prompts.prompts.find((p) => p.id === "pair-screening");
   assert.ok(pairPrompt && pairPrompt.editable);
   const before = await srv.api("/api/prompts/pair-screening");
-  await srv.api("/api/prompts/pair-screening", { method: "PUT", body: { content: before.currentText + "\n# web test" } });
+  const savedPrompt = await srv.api("/api/prompts/pair-screening", { method: "PUT", body: { content: before.currentText + "\n# web test" } });
+  assert.equal(savedPrompt.langsmithSync.status, "disabled");
   const changed = await srv.api("/api/prompts/pair-screening");
   assert.notEqual(changed.version, before.version);
   assert.equal(changed.isOverridden, true);
@@ -291,6 +297,8 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   const reset = await srv.api("/api/prompts/pair-screening");
   assert.equal(reset.version, before.version);
   assert.equal(reset.isOverridden, false);
+  const syncResult = await srv.api("/api/prompts/sync", { method: "POST", body: {} });
+  assert.equal(syncResult.status, "disabled");
 
   // Re-run exactly one terminal task through the selected-task endpoint.
   const finalTask = tasks.tasks.find((task) => task.type === "finalStatsQuestion");

@@ -845,6 +845,16 @@
   // ---------------------------------------------------------------------------
   // Prompts
   // ---------------------------------------------------------------------------
+  function promptSyncMessage(base, sync) {
+    if (!sync) return `${base}.`;
+    if (sync.status === "synced") return `${base}, synced to LangSmith.`;
+    if (sync.status === "skipped") return `${base} (LangSmith already up to date).`;
+    if (sync.status === "failed") {
+      return `${base} locally, but LangSmith sync failed: ${sync.error || sync.reason || "unknown error"}`;
+    }
+    return `${base} locally (LangSmith sync ${sync.reason || "disabled"}).`;
+  }
+
   async function pagePrompts(content) {
     setTitle("Prompts");
     const data = await api("/api/prompts");
@@ -855,9 +865,15 @@
     let detail = null;
     if (state.promptId) detail = await api(`/api/prompts/${encodeURIComponent(state.promptId)}`);
     state.promptDetail = detail;
+    const ls = data.langsmith || {};
+    const canSync = Boolean(ls.configured && ls.enabled);
+    const syncState = ls.configured
+      ? `<div class="notice" style="margin-bottom:12px">LangSmith sync: prefix <span class="mono">${esc(ls.prefix || "(none)")}</span> · ${ls.auto ? "automatic on save" : "manual only"} · ${esc(ls.synced || 0)} prompt(s) synced${ls.lastSyncedAt ? ` · last ${esc(fmtDate(ls.lastSyncedAt))}` : ""}</div>`
+      : `<div class="notice warn" style="margin-bottom:12px">LangSmith sync is not configured. Add <code>LANGSMITH_API_KEY</code> to <code>.env</code> to enable batch upload and save-time sync.</div>`;
     content.innerHTML = `
-      ${pageHead("Prompts", "Prompt versions are content-hashed. Editing a prompt does not invalidate historical artifacts; new runs and rerun tasks use the new version.", `<button class="btn" id="reloadPrompts">Refresh</button>`)}
+      ${pageHead("Prompts", "Prompt versions are content-hashed. Editing a prompt does not invalidate historical artifacts; new runs and rerun tasks use the new version.", `<button class="btn" id="syncPrompts" ${canSync ? "" : "disabled"}>Sync all to LangSmith</button><button class="btn" id="reloadPrompts">Refresh</button>`)}
       ${sectionNav()}
+      ${syncState}
       <div class="split">
         <div class="card">
           <div class="card-title">Prompt list</div>
@@ -870,12 +886,31 @@
           ${detail ? `<div class="card-title">${esc(detail.name)}</div>
             <div class="card-sub"><span class="mono">${esc(detail.id)}</span> · step ${esc(detail.step || "—")} · role <span class="mono">${esc(detail.role || "—")}</span> · version <span class="mono">${esc(detail.version)}</span></div>
             <div class="row" style="margin-bottom:10px">${badge(detail.editable ? "editable" : "read-only")} ${detail.isOverridden ? `<span class="badge amber">local override</span>` : `<span class="badge gray">built-in</span>`} <span class="tiny muted">Modified: ${esc(fmtDate(detail.modifiedAt))}</span></div>
+            ${detail.langsmith && detail.langsmith.configured ? `<div class="tiny muted" style="margin:-4px 0 10px">LangSmith: <span class="mono">${esc(detail.langsmith.name || "—")}</span> · ${detail.langsmith.upToDate ? `<span class="badge green">synced</span>` : `<span class="badge amber">not synced</span>`}${detail.langsmith.url ? ` · <a href="${esc(detail.langsmith.url)}" target="_blank" rel="noopener">Open</a>` : ""}</div>` : ""}
             <div class="field full"><label for="promptText">Current prompt</label><textarea id="promptText" class="mono" style="min-height:420px" spellcheck="false" ${detail.editable ? "" : "readonly"}>${esc(detail.currentText)}</textarea></div>
             ${detail.editable ? `<div class="row" style="margin-top:12px"><button class="btn primary" id="savePrompt">Save Prompt</button><button class="btn warn" id="resetPrompt">Reset to Default</button><button class="btn" id="exportPrompt">Export</button><label class="btn">Import file<input id="importPrompt" type="file" accept=".md,text/markdown,text/plain" class="hidden"></label></div>` : `<div class="notice" style="margin-top:12px">This prompt is read-only because its upstream pipeline owns the prompt file. Change it in the bundled module if needed.</div>`}
             <div class="tiny muted" style="margin-top:10px">Default version: ${esc(detail.defaultVersion)}</div>` : `<div class="empty">Select a prompt.</div>`}
         </div>
       </div>`;
     $("#reloadPrompts").addEventListener("click", () => renderRoute());
+    $("#syncPrompts")?.addEventListener("click", async (e) => {
+      const button = e.currentTarget;
+      button.disabled = true;
+      button.textContent = "Syncing...";
+      try {
+        const result = await api("/api/prompts/sync", { method: "POST", body: {} });
+        const message =
+          result.status === "disabled"
+            ? `LangSmith sync disabled: ${result.reason || "not configured"}`
+            : `LangSmith sync: ${result.synced || 0} synced, ${result.skipped || 0} skipped, ${result.failed || 0} failed.`;
+        toast(message, result.failed || result.status === "disabled" ? "error" : "ok");
+        renderRoute();
+      } catch (err) {
+        toast(errorMessage(err), "error");
+        button.disabled = false;
+        button.textContent = "Sync all to LangSmith";
+      }
+    });
     $$("[data-prompt]").forEach((el) =>
       el.addEventListener("click", () => {
         state.promptId = el.dataset.prompt;
@@ -885,8 +920,8 @@
     if (detail && detail.editable) {
       $("#savePrompt").addEventListener("click", async () => {
         try {
-          await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: $("#promptText").value } });
-          toast("Prompt saved.", "ok");
+          const saved = await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: $("#promptText").value } });
+          toast(promptSyncMessage("Prompt saved", saved.langsmithSync), saved.langsmithSync?.status === "failed" ? "error" : "ok");
           renderRoute();
         } catch (err) {
           toast(errorMessage(err), "error");
@@ -895,8 +930,8 @@
       $("#resetPrompt").addEventListener("click", async () => {
         if (!window.confirm("Reset this prompt to its built-in default?")) return;
         try {
-          await api(`/api/prompts/${encodeURIComponent(detail.id)}/reset`, { method: "POST" });
-          toast("Prompt reset.", "ok");
+          const reset = await api(`/api/prompts/${encodeURIComponent(detail.id)}/reset`, { method: "POST" });
+          toast(promptSyncMessage("Prompt reset", reset.langsmithSync), reset.langsmithSync?.status === "failed" ? "error" : "ok");
           renderRoute();
         } catch (err) {
           toast(errorMessage(err), "error");
@@ -915,8 +950,8 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         try {
-          await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: await file.text() } });
-          toast("Prompt imported.", "ok");
+          const imported = await api(`/api/prompts/${encodeURIComponent(detail.id)}`, { method: "PUT", body: { content: await file.text() } });
+          toast(promptSyncMessage("Prompt imported", imported.langsmithSync), imported.langsmithSync?.status === "failed" ? "error" : "ok");
           renderRoute();
         } catch (err) {
           toast(errorMessage(err), "error");

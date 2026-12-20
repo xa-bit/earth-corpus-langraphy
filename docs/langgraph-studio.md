@@ -307,9 +307,9 @@ The repository tests and manual checks recorded:
 
 | Check | Result |
 |---|---|
-| `npm test` | 28 passed (12 legacy + 9 workflow + 3 Studio graph/engine + 4 Web API) |
+| `npm test` | 29 passed (12 legacy + 10 workflow + 3 Studio graph/engine + 4 Web API) |
 | `npm run test:studio` | 1 passed against the official JavaScript LangGraph CLI |
-| `npm run test:standalone` | 28 tests in the no-sibling copy: 25 passed, 3 sibling-only legacy skips |
+| `npm run test:standalone` | 29 tests in the no-sibling copy: 26 passed, 3 sibling-only legacy skips |
 | Real CLI LLM run after Studio refactor | `real-studio-refactor-001`: 27/27 tasks, 5 final QA |
 | Real Studio API LLM run | `studio-real-002`: 31/31 tasks, 6 final QA, no errors |
 | Studio UI via official CLI + tunnel | Graph loaded; `studio-ui-001` run completed with 15 succeeded tasks; finalize State showed `phase: finalized`, `status: completed`, `errors: []` |
@@ -331,7 +331,7 @@ The `npm run test:studio` test starts a fresh Agent Server with a local model, v
 - two independent Studio threads run concurrently;
 - a duplicate `runId` is rejected, and a concurrent CLI process is rejected by the run lock.
 
-The verification environment had no Docker installed. The no-Docker `langgraph dev` path was tested; Studio Desktop / `langgraph up` was not. The no-key Studio UI loaded (through the temporary tunnel in Chrome) and ran locally but showed the expected LangSmith warning; full LangSmith traces require `LANGSMITH_API_KEY`.
+The verification environment had no Docker installed. The no-Docker `langgraph dev` path was tested; Studio Desktop / `langgraph up` was not. At the time of Studio verification no key was configured; the Studio UI loaded (through the temporary tunnel in Chrome) and ran locally but showed the expected LangSmith warning. Full LangSmith traces require `LANGSMITH_API_KEY` plus tracing configuration; a key was later used only for Prompt Hub sync.
 
 The Studio runs through `studio-ui-verify-001` used the previous worker-group graph. `studio-tasknode-verify-001` is the current task-type-node graph; the screenshot at the top of this document is from that run.
 

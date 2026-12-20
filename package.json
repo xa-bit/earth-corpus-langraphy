@@ -12,6 +12,7 @@
     "studio:no-browser": "langgraphjs dev --no-browser",
     "studio:tunnel": "langgraphjs dev --tunnel",
     "studio:input": "node scripts/studio-defaults.js",
+    "prompts:sync": "node scripts/sync-prompts.js",
     "cli": "node src/cli.js",
     "workflow": "node src/cli.js",
     "models": "node src/cli.js --list-models",
@@ -34,6 +35,7 @@
   "dependencies": {
     "@langchain/core": "^1.5.6",
     "@langchain/langgraph": "^1.8.1",
+    "langsmith": "^0.16.1",
     "marked": "^18.4.2",
     "zod": "^4.6.7"
   },
