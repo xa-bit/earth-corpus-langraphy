@@ -152,10 +152,33 @@ In Studio, select graph **scheduler**, open the Input panel, and submit. The fla
 
 ### Inspect nodes and State
 
-- The graph view shows every real scheduler node and conditional edge. Click a node or use the **Interact** / **Trace** tabs to inspect its state update.
-- Finalize State displays `mode`, `phase`, `runId`, `status`, `taskStatus`, `errors`, `lastTask`, `artifactPaths`, book/space indexes and statistics.
-- `lastTask` records the most recent worker result, including failure message/attempts. `errors` lists failed or blocked tasks.
-- For full LLM prompt/token/tool traces, set `LANGSMITH_API_KEY` in `.env` and restart Studio. Local graph execution and business state inspection work without it.
+Use the right-hand thread history (the **Interact** view) for per-node State. The graph on the left shows topology; the thread rows on the right show the actual node executions. The **Trace** tab is the LangSmith trace when tracing is configured; without a LangSmith key, use **Interact** and the local State rows.
+
+1. Submit a run or select an existing thread.
+2. Use **Fit graph to view** to show every node and conditional edge: `coordinator`, `prepWorker`, `knowledgeWorker`, `questionWorker`, `crossWorker`, `qaWorker` and `finalize`.
+3. In the right pane under `TURN 1`, click a node row, then expand its chevrons to inspect State keys. A node can appear more than once; each row is one execution/state update, and the previous row is its input State.
+4. Use the thread detail slider (and **Pretty/JSON** when shown) to change the level of detail.
+5. For the final result, expand `finalize`. It displays `mode`, `phase`, `runId`, `status`, `taskStatus`, `errors`, `lastTask`, `artifactPaths`, `bookStatus`/space indexes, `statistics`, `runConfig` and `invocation`.
+
+| Node | Task types it runs (step) | State to expand |
+|---|---|---|
+| `coordinator` | Routing and dynamic `Send` dispatch | `pendingSends`, `finalizeNext`, `lastTask`, `taskStatus`, `errors`, `phase` |
+| `prepWorker` | `cleanBook` (1), `chunkBook` (2), `titleBook` (3), `pairInit` (5) | `stageStatus`, `artifactPaths`, `bookStatus`, `chunkIndex`, `lastTask`, `errors` |
+| `knowledgeWorker` | `knowledgeChunk` (4) | `knowledgeIndex`, `lastTask`, `errors` |
+| `questionWorker` | `questionChunk` (4), `basicDedupBook` (4) | `questionIndex`, `lastTask`, `errors` |
+| `crossWorker` | `pairScreen`, `pairRelation`, `crossSynthesis`, `crossQuestion` (5) | `pairIndex`, `knowledgeIndex`, `questionIndex`, `lastTask`, `errors`; only rows when pairs exist |
+| `qaWorker` | `classifyQuestion` (6), `answerQuestion` (7), `thinkingQuestion` (8), `finalStatsQuestion` (10) | `questionIndex`, `statistics`, `lastTask`, `errors` |
+| `finalize` | Finalization and statistics | Full final State (all fields above, plus `statistics`, `runConfig`, `invocation`) |
+
+`lastTask` is only the most recent task executed by that worker; `taskStatus` is cumulative. For all task payloads/results, inspect the durable run files:
+
+```text
+<outputRoot>/.langgraphy/runs/<runId>/tasks.json
+```
+
+Each task record has `worker`, `type`, `step`, `payload`, `status`, `attempts`, `error` and `result`. Filter by `worker` (for example `knowledgeWorker`) or `type` to see every task belonging to that node. `logs/pipeline.log` has the step logs, and the actual produced files are under `<outputRoot>/<bookId>/langgraphy output/step ...` (plus `<outputRoot>/cross-book/langgraphy output/`).
+
+For full LLM prompt/token/tool traces, set `LANGSMITH_API_KEY` in `.env` and restart Studio. Local graph execution and business State inspection work without it.
 
 ### Debug a failed task
 
