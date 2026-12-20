@@ -15,6 +15,7 @@ const { startMockLlmServer } = require("../workflow/helpers/mock-llm-server");
 const { createWorkspace } = require("../workflow/helpers/workspace");
 const { scheduler, runtimeManager } = require("../../src/studio/graphs");
 const { runOptionsFromRequest } = require("../../src/studio/studio-input");
+const { TASK_TYPES } = require("../../src/workflow/engine/task-types");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const CLI = path.join(ROOT, "src", "cli.js");
@@ -22,21 +23,15 @@ const CLI = path.join(ROOT, "src", "cli.js");
 test("Studio exports the real scheduler graph and a validated flat input schema", async (t) => {
   const graph = await scheduler.getGraphAsync({});
   const nodeNames = Object.keys(graph.nodes);
-  for (const node of [
-    "coordinator",
-    "prepWorker",
-    "knowledgeWorker",
-    "questionWorker",
-    "crossWorker",
-    "qaWorker",
-    "finalize",
-  ]) {
+  const taskNodes = Object.keys(TASK_TYPES);
+  for (const node of ["coordinator", ...taskNodes, "finalize"]) {
     assert.ok(nodeNames.includes(node), `missing scheduler node ${node}`);
   }
-  for (const worker of ["prepWorker", "knowledgeWorker", "questionWorker", "crossWorker", "qaWorker", "finalize"]) {
+  assert.equal(nodeNames.includes("prepWorker"), false, "worker-group nodes should not remain as graph nodes");
+  for (const target of [...taskNodes, "finalize"]) {
     assert.ok(
-      graph.edges.some((edge) => edge.source === "coordinator" && edge.target === worker && edge.conditional),
-      `coordinator must conditionally route to ${worker}`
+      graph.edges.some((edge) => edge.source === "coordinator" && edge.target === target && edge.conditional),
+      `coordinator must conditionally route to ${target}`
     );
   }
   assert.equal(scheduler.checkpointer, undefined, "Studio graph must not install its own checkpointer");

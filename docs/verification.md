@@ -58,25 +58,29 @@ The temp parent directory contains no `md-clean-factual`, `md-chunks-factual`, `
 
 ## 3. Real LLM smoke runs after the Studio refactor
 
-Both runs used environment credentials only. No credentials were read by the runtime from a sibling project and none were written to manifests, run state, logs or the repository.
+These runs used environment credentials only. No credentials were read by the runtime from a sibling project and none were written to manifests, run state, logs or the repository.
 
 | Run | Entry point | Result |
 |---|---|---|
 | `real-studio-refactor-001` | CLI full run | 27/27 tasks, 5 final QA, 8 Basic, 3 Single, 3 accepted knowledge points |
 | `studio-real-002` | Official LangGraph Studio/Agent Server API, graph `scheduler` | 31/31 tasks, 6 final QA, 6 Basic, 2 Single, 2 accepted knowledge points |
 | `studio-ui-verify-001` | Studio Agent Server, input containing only a `runId` override; input/outputRoot/settings from local defaults, model roles resolved to the current 23 assignments | 23/23 tasks, 4 final QA, no errors |
+| `studio-tasknode-verify-001` | Studio Agent Server, current task-type-node graph; input containing only a `runId` override, defaults applied | 31/31 tasks, 6 final QA, no errors |
 
 The Studio real-provider run used the compiled Studio graph and its default recursion configuration. During implementation, Studio initially inherited LangGraph's default recursion limit of 25 and failed a real run with `GraphRecursionError`; the Studio graph now compiles with `recursionLimit: 100000`, matching the CLI scheduler. The successful `studio-real-002` run was executed after that fix.
 
 An earlier pre-Studio run (`real-standalone-001`) completed 39/39 tasks with 8 final QA; it remains useful as a larger baseline but predates the Studio engine refactor.
+
+The task-node graph refactor (17 substantive nodes: `coordinator` + 15 task-type nodes + `finalize`) was verified with `studio-tasknode-verify-001`. The earlier `studio-real-002` and `studio-ui-verify-001` runs used the previous 7-node worker-group graph.
 
 ## 4. Official LangGraph Studio CLI integration
 
 `npm run test:studio` starts a fresh Agent Server with the official `@langchain/langgraph-cli` and a local mock model. The child server runs with `ECL_STUDIO_DEFAULTS_FILE=0` so the no-defaults schema is asserted deterministically. It verifies:
 
 - `langgraph.json` registers graph `scheduler` from `./src/studio/graphs.js:scheduler`;
-- the loaded graph contains the real `coordinator`, `prepWorker`, `knowledgeWorker`, `questionWorker`, `crossWorker`, `qaWorker` and `finalize` nodes;
-- conditional edges from the coordinator exist for every worker and finalize;
+- the loaded graph contains the real `coordinator`, all 15 task-type nodes and `finalize`;
+- no `prepWorker`/`knowledgeWorker`/`questionWorker`/`crossWorker`/`qaWorker` group nodes remain;
+- conditional edges from the coordinator exist for every task-type node and finalize;
 - the input schema exposes required `input`/`outputRoot` plus all documented Studio fields and does not expose model credentials;
 - a new Studio thread runs to completion;
 - Studio task mode re-executes only the selected `finalStatsQuestion` tasks on a completed run while unrelated succeeded tasks keep their finished timestamps;
@@ -98,6 +102,8 @@ Manual official-CLI/Studio-UI verification:
 
 The screenshot is [docs/langgraph-studio.png](langgraph-studio.png).
 
+The refreshed screenshot shows the current 15-task-node graph, the completed `studio-tasknode-verify-001` trace and its finalize State.
+
 Chrome blocked the direct public-Studio → `http://localhost` connection with Private Network Access (`Permission was denied ... loopback`). The official `--tunnel` route worked. The tunnel domain must be added once in Studio's **Configure connection → Add to allowed domains** dialog.
 
 No Docker installation was available. The no-Docker `langgraph dev` path was tested; LangGraph Studio Desktop and `langgraph up` were not executed. Docker Desktop 4.24+ and docker-compose 2.22+ are documented as the Desktop/`up` prerequisites.
@@ -111,11 +117,11 @@ The hosted Studio input form starts empty and does not render JSON-schema defaul
 - a one-chapter input copied from the previous real Studio run's record into a stable local trial directory;
 - a new trial output root (preserving the prior run's artifacts);
 - the prior project's local model credential, stored only in gitignored `.env` and `data/models.local.json`;
-- `runId: studio-try-001`, `mode: full`, `selectedBooks: ["Real Studio Book"]`, concurrency 4, the 23 current model role assignments, taxonomy, chunk, knowledge, retry, promptOverrides `{}`, force `false` and `createMissingBookDirs: true`.
+- `runId: studio-try-001` initially (moved to `studio-try-002` after the task-node graph change because the `studio-try-001` thread is a paused worker-group run), `mode: full`, `selectedBooks: ["Real Studio Book"]`, concurrency 4, the 23 current model role assignments, taxonomy, chunk, knowledge, retry, promptOverrides `{}`, force `false` and `createMissingBookDirs: true`.
 
 `npm run studio:input` prints this effective request. The running Agent Server's `/assistants/.../schemas` showed `required: []` and the defaults above. In Chrome the Studio Input panel showed Input/OutputRoot as **Optional** and the Submit button enabled.
 
-A real-provider direct run was submitted with only `{ "runId": "studio-ui-verify-001" }`; all other request fields came from the local defaults. It completed **23/23 tasks with 4 final QA and no errors** (recorded in the section 3 table). The default `studio-try-001` request remains available for an empty-form Submit.
+A real-provider direct run was submitted with only `{ "runId": "studio-ui-verify-001" }`; all other request fields came from the local defaults. It completed **23/23 tasks with 4 final QA and no errors** (recorded in the section 3 table). After the graph refactor, the default local request uses `studio-try-002` for an empty-form Submit.
 
 ## 5. Web browser smoke
 
@@ -141,5 +147,6 @@ No page-level JavaScript errors were recorded.
 - Browser automation requires a local Chrome/Chromium and the devDependency `playwright-core`; it is intentionally separate from `npm test`.
 - The standalone copy test uses a mock model endpoint. A real-provider standalone copy run would additionally require the user's API key in its environment.
 - Studio's `test:studio` uses a mock model; the `studio-real-002` API run is the separate real-provider verification.
+- The Studio task-node graph now has 17 substantive nodes; the previous 7-node worker-group graph is retained in historical run records. A thread paused on a worker-group checkpoint cannot resume on the task-node graph; start a new `runId`.
 - Studio Desktop / Docker and LangSmith full traces were not verified in this environment for the reasons recorded above.
 - The temporary Cloudflare tunnel is public and account-less; it is a debugging workaround, not a production deployment mechanism.

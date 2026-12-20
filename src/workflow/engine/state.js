@@ -64,7 +64,17 @@ const workflowFields = {
   invocation: z.any().optional(),
   runtimeKey: z.string().optional(),
   lastTask: new ReducedValue(z.any().optional(), { reducer: (current, next) => next }),
-  pendingSends: z.array(z.object({ worker: z.string(), taskId: z.string() })).optional(),
+  pendingSends: z
+    .array(
+      z.object({
+        // New task-node graph uses `node` (a task type). `worker` remains
+        // accepted only so old checkpoints do not fail schema parsing.
+        node: z.string().optional(),
+        worker: z.string().optional(),
+        taskId: z.string(),
+      })
+    )
+    .optional(),
   finalizeNext: z.boolean().optional(),
 };
 

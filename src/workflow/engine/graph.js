@@ -4,7 +4,13 @@ const { StateGraph, START, END, MemorySaver, Send } = require("@langchain/langgr
 const { HANDLERS } = require("./handlers");
 const { WorkflowState } = require("./state");
 
-const WORKER_NAMES = ["prepWorker", "knowledgeWorker", "questionWorker", "crossWorker", "qaWorker"];
+const { TASK_TYPES } = require("./task-types");
+
+// Plan 2: every task type is a top-level LangGraph node. Task instances
+// (per book/chunk/question) are still dispatched dynamically through Send.
+const TASK_NODE_NAMES = Object.keys(TASK_TYPES);
+// Kept as metadata for callers that still group tasks by execution worker.
+const WORKER_NAMES = [...new Set(Object.values(TASK_TYPES).map((info) => info.worker))];
 
 /**
  * Build the real scheduler graph for a single prepared CLI/Web run. The graph
@@ -79,7 +85,7 @@ function buildSchedulerGraphFromRuntime(getRuntime, options = {}) {
       }
 
       const pendingSends = ready.map((task) => ({
-        worker: task.worker || "qaWorker",
+        node: task.type,
         taskId: task.id,
       }));
 
@@ -118,19 +124,24 @@ function buildSchedulerGraphFromRuntime(getRuntime, options = {}) {
 
   function routeFromCoordinator(state) {
     if (state.finalizeNext) return "finalize";
-    const sends = (state.pendingSends || []).map(
-      (item) =>
-        new Send(item.worker, {
+    const sends = (state.pendingSends || []).map((item) => {
+      const node = item.node || item.worker;
+      if (!TASK_NODE_NAMES.includes(node)) {
+        throw new Error(
+          `Unsupported pendingSends target "${node || "(missing)"}". Restart this run after upgrading the scheduler graph.`
+        );
+      }
+      return new Send(node, {
           taskId: item.taskId,
           runtimeKey: state.runtimeKey,
           runId: state.runId,
           outputRoot: state.outputRoot,
-        })
-    );
+        });
+    });
     return sends.length ? sends : "finalize";
   }
 
-  async function workerNode(payload, config) {
+  async function taskNode(payload, config) {
     const runtime = await getRuntime(
       {
         runId: payload && payload.runId,
@@ -265,11 +276,11 @@ function buildSchedulerGraphFromRuntime(getRuntime, options = {}) {
     ? new StateGraph({ state: stateSchema, input: inputSchema })
     : new StateGraph(stateSchema);
   builder.addNode("coordinator", coordinatorNode);
-  for (const name of WORKER_NAMES) builder.addNode(name, workerNode);
+  for (const name of TASK_NODE_NAMES) builder.addNode(name, taskNode);
   builder.addNode("finalize", finalizeNode);
   builder.addEdge(START, "coordinator");
-  builder.addConditionalEdges("coordinator", routeFromCoordinator, [...WORKER_NAMES, "finalize"]);
-  for (const name of WORKER_NAMES) builder.addEdge(name, "coordinator");
+  builder.addConditionalEdges("coordinator", routeFromCoordinator, [...TASK_NODE_NAMES, "finalize"]);
+  for (const name of TASK_NODE_NAMES) builder.addEdge(name, "coordinator");
   builder.addEdge("finalize", END);
 
   const compileOptions = {};
@@ -281,4 +292,10 @@ function buildSchedulerGraphFromRuntime(getRuntime, options = {}) {
   return builder.compile(compileOptions);
 }
 
-module.exports = { buildSchedulerGraph, buildSchedulerGraphFromRuntime, WorkflowState, WORKER_NAMES };
+module.exports = {
+  buildSchedulerGraph,
+  buildSchedulerGraphFromRuntime,
+  WorkflowState,
+  TASK_NODE_NAMES,
+  WORKER_NAMES,
+};

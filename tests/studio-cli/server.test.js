@@ -9,6 +9,7 @@ const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const { Client } = require("@langchain/langgraph-sdk");
 const { startMockLlmServer } = require("../workflow/helpers/mock-llm-server");
+const { TASK_TYPES } = require("../../src/workflow/engine/task-types");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const PIPELINE_CLI = path.join(ROOT, "src", "cli.js");
@@ -161,18 +162,12 @@ test("official LangGraph CLI loads Studio and preserves run, task-mode rerun, re
   assert.ok(assistant, `scheduler assistant not found. Server log:\n${logs}`);
   const graph = await client.assistants.getGraph(assistant.assistant_id);
   const nodeIds = graph.nodes.map((node) => node.id);
-  for (const node of [
-    "coordinator",
-    "prepWorker",
-    "knowledgeWorker",
-    "questionWorker",
-    "crossWorker",
-    "qaWorker",
-    "finalize",
-  ]) {
+  const taskNodes = Object.keys(TASK_TYPES);
+  for (const node of ["coordinator", ...taskNodes, "finalize"]) {
     assert.ok(nodeIds.includes(node), `Studio graph missing node ${node}`);
   }
-  for (const target of ["prepWorker", "knowledgeWorker", "questionWorker", "crossWorker", "qaWorker", "finalize"]) {
+  assert.equal(nodeIds.includes("prepWorker"), false, "worker-group nodes should not remain as graph nodes");
+  for (const target of [...taskNodes, "finalize"]) {
     assert.ok(
       graph.edges.some((edge) => edge.source === "coordinator" && edge.target === target && edge.conditional),
       `Studio graph missing conditional route coordinator -> ${target}`
