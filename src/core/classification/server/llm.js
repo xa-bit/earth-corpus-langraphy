@@ -1,5 +1,18 @@
 "use strict";
 
+// OpenCode Go's OpenAI-compatible gateway requires a routing session header.
+const OPENCODE_SESSION_ID = (() => {
+  try { return require("node:crypto").randomUUID(); } catch { return `ecl-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+})();
+function applyProviderHeaders(headers, cfg) {
+  if (cfg && cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  if (cfg && /opencode\.ai/i.test(String(cfg.endpoint || ""))) {
+    headers["x-opencode-session"] = cfg.opencodeSession || OPENCODE_SESSION_ID;
+  }
+  return headers;
+}
+
+
 /**
  * 最小 OpenAI 兼容聊天客户端（直连，不经过任何中间服务）。
  * 与家族 q-a-factual/server/llm.js 同款约定：endpoint 归一化、/v1 自动补试、
@@ -48,7 +61,7 @@ async function listModels(cfg) {
   const base = String((cfg && cfg.endpoint) || "").trim();
   if (!base) return { ok: false, models: [], detail: "未填写接口地址" };
   const headers = {};
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
   let lastErr = null;
   for (const url of modelsUrls(base)) {
     try {
@@ -118,7 +131,7 @@ async function chat(cfg, messages, { temperature = 0, maxTokens = 2048, timeoutM
     return { ok: false, content: "", finishReason: null, usage: null, error: "模型未配置（接口地址 / 模型 ID 缺失）" };
   }
   const headers = { "content-type": "application/json" };
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
   const body = {
     model: cfg.modelId,
     messages,

@@ -1,5 +1,18 @@
 "use strict";
 
+// OpenCode Go's OpenAI-compatible gateway requires a routing session header.
+const OPENCODE_SESSION_ID = (() => {
+  try { return require("node:crypto").randomUUID(); } catch { return `ecl-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+})();
+function applyProviderHeaders(headers, cfg) {
+  if (cfg && cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  if (cfg && /opencode\.ai/i.test(String(cfg.endpoint || ""))) {
+    headers["x-opencode-session"] = cfg.opencodeSession || OPENCODE_SESSION_ID;
+  }
+  return headers;
+}
+
+
 /**
  * 最小 OpenAI 兼容聊天客户端（零依赖，直连；移植自 q-a-factual / qa-r）。
  *
@@ -126,7 +139,7 @@ async function listModels(cfg) {
   const endpoint = String((cfg && cfg.endpoint) || "").trim();
   if (!endpoint) return { ok: false, models: [], detail: "Endpoint is not configured" };
   const headers = {};
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
   let lastErr = null;
   for (const url of modelsUrls(endpoint)) {
     try {
@@ -221,7 +234,7 @@ async function scanReasoningLevels(cfg) {
   if (!endpoint) return { ok: false, model, levels: [], detail: "Endpoint is not configured" };
   if (!model) return { ok: false, model, levels: [], detail: "Select or enter a model ID first" };
   const headers = { "content-type": "application/json" };
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
 
   const probeOnce = async (extra) => {
     for (const url of chatUrls(endpoint)) {
@@ -294,7 +307,7 @@ async function chatCompletion(cfg, opts = {}) {
   if (opts.system && String(opts.system).trim()) messages.push({ role: "system", content: String(opts.system) });
   messages.push({ role: "user", content: String(opts.user || opts.prompt || "") });
   const headers = { "content-type": "application/json" };
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
   let lastErr = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {

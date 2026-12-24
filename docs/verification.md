@@ -381,3 +381,39 @@ Tests after final changes: `npm test` **37/37**, browser **1/1**, integration **
 - Regenerated the existing chunk47 preview in `intro-gfd-resources`; the reported card shows one MathML expression and no raw `q_x` underscore. Current stored question text remains source-faithful; the renderer handles it at display time.
 - Tests added `tests/workflow/math-render.test.js`: reported Unicode equation compiles, raw ASCII math compiles, prose/currency/code/snake_case remain literal, explicit dollar math still works, all five prompts contain the delimiter rule.
 - Verification: `npm test` **40/40**, browser **1/1**, integration **6/6**, standalone smoke passed (40 copied tests: 37 pass / 3 skipped).
+
+## 23. Three-model registry, OpenCode session routing, chunk47 answers/thinking and whole-book pipeline
+
+### 23.1 Model registry (3 unique models)
+
+`config/models.json` + `data/models.local.json` now contain exactly three registered models; duplicate per-role aliases and `deepseek-v4-pro` were removed. All roles formerly bound to role-specific DeepSeek aliases now use the canonical official model, except simple format/classification checks which use local Qwen4:
+
+| Model key | Provider / endpoint | Model | Context | Max output |
+|---|---|---|---:|---:|
+| `deepseek-flash` (default) | DeepSeek official `https://api.deepseek.com/v1` | `deepseek-flash` | 1,048,576 | 393,216 |
+| `deepseek-v4.1-flash` | OpenCode Go `https://opencode.ai/inference/go/openai/v1` | `deepseek-v4.1-flash` | 1,000,000 | 384,000 |
+| `qwen4` | local tunnel `http://127.0.0.1:18000/v1` (SSH `tethys-llm`) | `Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16` | 266,240 | 266,240 |
+
+- Official and OpenCode limits were read from each provider's `/models` metadata (`context_window`/`max_output_tokens` and `limit.context`/`limit.output`). Qwen4 limits were read from vLLM `/v1/models` `max_model_len` and its launch command (`--max-model-len 266240`); a max_tokens=266240 chat probe succeeded.
+- `config/model-assignments.json`: `knowledgeFormatJudge`, `questionFormatJudge`, `crossQuestionFormatJudge`, `crossKnowledgeFormatJudge`, `disciplineClassification` → `qwen4`; all other roles → official `deepseek-flash`. OpenCode Go is registered as fallback (not default for main generation).
+- All three models passed project `testModel` after adding OpenCode Go's required `x-opencode-session` header to every embedded OpenAI-compatible client (`answers`, `chunking`, `questions`, `thinking`, `classification`, `markdown`). Without that header OpenCode Go returns HTTP 400 `MissingSessionID`.
+- Added `scripts/watch-model-health.cjs`: polls Qwen4 `/health` and OpenCode Go `/models`; if Qwen4 is down, it moves the five simple roles to OpenCode Go, and if OpenCode is also down, to official `deepseek-flash`; if OpenCode fails while any role still points to it, that role is moved to official DeepSeek Flash. Logs to `data/logs/model-watch.log`; PID to `data/logs/model-watch.pid`.
+- Added `scripts/run-intro-gfd-pipeline.cjs` and `config/knowledge-tolerant.json` (`knowledge.strictCoverage=false`) to resume the long run. The tolerant setting is needed for TOC/front-matter chunks (c1–c22) whose windows legitimately yield zero knowledge points; their knowledge tasks now succeed with 0 accepted instead of blocking all downstream question tasks.
+
+### 23.2 Chunk47 answer + thinking execution (`intro-gfd-resources`)
+
+- 87 accepted chunk47 questions were given downstream tasks: 55 Single + 32 Basic. Stale downstream tasks from superseded questions (34 pairs) were removed.
+- Answers: **87/87 accepted** (55 Single + 32 Basic), model recorded as `deepseek-flash` (official); answer length 363–4388 chars.
+- Thinking: **87/87 accepted**, thinking length 643–3681 chars.
+- Every accepted chunk47 question has both an accepted answer and accepted thinking artifact.
+
+### 23.3 Whole-book question pipeline (background, in progress at documentation time)
+
+Orchestrator PID in `data/logs/intro-gfd-pipeline.pid`, log `data/logs/intro-gfd-pipeline.log`. Sequence:
+1. chunk47 answer/thinking (completed)
+2. whole-book `knowledgeChunk` for remaining 157 chunks using `knowledge-tolerant` (running; TOC chunks c1–c22 complete with 0 points; c23 3 accepted points; c47 already 15 points)
+3. whole-book `questionChunk` for remaining 157 chunks with `config/questions-all-knowledge.json`
+4. `basicDedupBook`
+5. `classifyQuestion` for all accepted questions (classification + basic stats; discipline classification/format judges on Qwen4)
+
+Status at 2026-12-24 19:02 local: knowledge 24/158 succeeded, 1 running, 133 pending, 0 failed in the tolerant rerun; watcher reports qwen=ok opencode=ok qwenRoles=5. The question/statistics phases are queued in the same resumable orchestrator and will run after knowledge reaches the whole book.

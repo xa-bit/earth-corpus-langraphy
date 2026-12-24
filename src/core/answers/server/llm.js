@@ -1,5 +1,18 @@
 "use strict";
 
+// OpenCode Go's OpenAI-compatible gateway requires a routing session header.
+const OPENCODE_SESSION_ID = (() => {
+  try { return require("node:crypto").randomUUID(); } catch { return `ecl-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+})();
+function applyProviderHeaders(headers, cfg) {
+  if (cfg && cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  if (cfg && /opencode\.ai/i.test(String(cfg.endpoint || ""))) {
+    headers["x-opencode-session"] = cfg.opencodeSession || OPENCODE_SESSION_ID;
+  }
+  return headers;
+}
+
+
 /**
  * 最小 OpenAI 兼容聊天客户端（直连，不经过任何中间服务）。
  * 移植自 md-qa/server/llm.js（ESM → CommonJS）。
@@ -57,7 +70,7 @@ async function listModels(cfg) {
   const base = String((cfg && cfg.endpoint) || "").trim();
   if (!base) return { ok: false, models: [], detail: "未填写接口地址" };
   const headers = {};
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
   let lastErr = null;
   for (const url of modelsUrls(base)) {
     try {
@@ -135,7 +148,7 @@ async function chatCompletion(cfg, prompt, { timeoutMs = 600000, retries = 1, sy
     for (const url of urls) {
       try {
         const headers = { "content-type": "application/json" };
-        if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+        applyProviderHeaders(headers, cfg);
         const body = {
           model: cfg.modelId || cfg.modelName,
           messages: system
@@ -238,7 +251,7 @@ async function scanReasoningLevels(cfg) {
   if (!base) return { ok: false, model, levels: [], detail: "未填写接口地址" };
   if (!model) return { ok: false, model, levels: [], detail: "未填写模型 ID（先扫描/选择模型）" };
   const headers = { "content-type": "application/json" };
-  if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
+  applyProviderHeaders(headers, cfg);
 
   /** 向端点发一次极小补全，返回 {responded, ok, detail}；responded=false 表示无 HTTP 响应（连接失败） */
   const probeOnce = async (extraBody) => {
