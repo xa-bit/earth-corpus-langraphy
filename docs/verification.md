@@ -325,3 +325,49 @@ Chunk47 regression with `config/questions-all-knowledge.json` (Basic + base Sing
 - Preview regenerated only for chunk47: **17 knowledge rows + 3 uncovered source-only rows**, 17 math-target cards, 95 question cards and 111 MathML nodes. Row for `w1::a2::k2` contains source p3–p7, formulas `q = c1 u - c2 u = -u Δc` and `q = -(u Δx) Δc/Δx`, six local questions Q1–Q6, and does **not** contain the Figure 5-5 caption text; `Figure 5-5` remains only as an inline reference.
 
 Automated tests after changes: `npm test` **35/35** (3 resource-store tests + source-bridging test added), browser **1/1**, integration **6/6**, standalone smoke passed (standalone copied repo 35 tests: 32 pass / 3 skipped).
+
+## 21. Dynamic semantic windows inside chunks; chunk47 second regression (2026-12-24)
+
+### 21.1 Root cause
+
+`buildWindows` previously cut a chunk as soon as a fixed character interval (default `knowledgePointInterval=2000`) was crossed, at whatever paragraph boundary came next. In chunk47, window w1 reached the target immediately after p7, whose text ends with the unfinished lead-in “… we may approximate the previous equation to”; the next window began with p8 `$$ q = -D dc/dx, tag{5.11} $$`. The window boundary, not the cleaned source, was splitting the lead-in from its display formula. `sourceParagraphsFor` also expanded only the first-to-last matched quote span, so trailing formulas/continuations belonging to the cited sentence could be omitted even inside one window.
+
+### 21.2 Implemented semantic-inside-chunk partition
+
+- Added `analyzeParagraphBoundary`, `segmentSemanticAtoms`, `expandSpanToSemanticAtoms` and rewrote `buildWindows` in `src/workflow/stages/knowledge.js`.
+- Before packing windows, paragraphs are grouped into indivisible **semantic atoms**:
+  - next display formula (`$$`, `\[`, equation environments) attaches to the preceding lead-in;
+  - after a display formula, a lowercase/connector continuation (`where`, `with`, `and`, `on`, `to`, etc.), another formula, or a footnote stays attached;
+  - a prose paragraph ending in `:`, comma, unfinished suffix (`to`, `we have`, `following equation`, etc.) or without sentence punctuation never closes a boundary;
+  - heading-only, footnote and continuation paragraphs are attached to the unit they belong to;
+  - a new capitalized sentence or a section heading is a safe boundary after completed prose.
+- Windows are packed only at whole-atom boundaries. The configured interval is a dynamic guide: add atoms until reaching the target; if the next atom crosses the target, stop before it only when the current boundary is closer to the target than the overshoot; never split an atom; `maxWindowChars` remains a hard model-safe cap. Section headings start a fresh window once the current window has at least half the target.
+- Window records now carry `dynamicWindow`, `quota`, `boundaryStartReason`, `boundaryEndReason`, `semanticBoundaryAfter` and `semanticSegmentation` (atoms, target/actual chars, dynamic adjustment, forced cap splits if any); `knowledge-windows.jsonl` and `window-coverage/<chunk>.json` record the strategy and lengths/quotas/boundaries. `extractFromWindow` uses the dynamically computed `window.quota`.
+- `sourceParagraphsFor` and math-target persistence now bridge the first/last cited paragraphs and then expand to complete semantic atoms. A citation inside a lead-in/formula/continuation unit always returns the whole unit, so a QA context cannot end on “to” or begin with an orphan formula.
+
+### 21.3 Chunk47 new semantic partition (configured target 2000; max safe cap much larger)
+
+23 semantic atoms → 7 windows:
+
+| Window | Paragraphs | Chars | Quota | End boundary |
+|---|---|---:|---:|---|
+| w1 | p1–p6 | 1903 | 1 | balanced semantic boundary before target |
+| w2 | p7–p13 | 2236 | 2 | target reached at semantic boundary |
+| w3 | p14–p24 | 2306 | 2 | target reached at semantic boundary |
+| w4 | p25–p35 | 1796 | 1 | balanced semantic boundary before target |
+| w5 | p36–p45 | 1894 | 1 | balanced semantic boundary before target |
+| w6 | p46–p52 | 1790 | 1 | balanced semantic boundary before target |
+| w7 | p53–p62 | 2744 | 2 | chunk end |
+
+Critical atoms include p3–p6 (lead-in + formula p4 + “where” + formula p6), p7–p10 (lead-in p7 + formula q=−D dc/dx p8 + “where D…” p9 + p10) and all later equation/continuation groups. w1 now ends at the completed p6 formula instead of p7; w2 starts with p7 and contains p8/p9—no boundary between a lead-in and its formula.
+
+### 21.4 Chunk47 final regression (run `intro-gfd-resources`, after code fix)
+
+- Accepted knowledge: **15**; lengths **91–139 chars** (all ≤140), source spans expanded to complete semantic atoms.
+- Active math targets: **18**.
+- Accepted questions: **87** = **32 Basic** + **55 Single**; the 55 Single = **15 base Single** + **40 math-aspect Single**. Every accepted knowledge point has exactly one accepted base Single and 1–4 accepted Basic; rejected 4, invalid 2, generation failures 0.
+- Per-window accepted knowledge: w1 1, w2 2, w3 3, w4 2, w5 1, w6 4, w7 2. Accepted per-knowledge question totals range 3–11 (w4::a2::k1 and w5::a2::k2 each have 7 aspect Singles because they carry multiple linked targets).
+- Example continuity check: `w1::a1::k1` source is **p2–p6** (window w1 p1–p6) and ends at completed formula p6; `w2::a1::k1` source is **p7–p11** (window w2 p7–p13), including the formerly cut lead-in p7 → formula p8 `q=-D dc/dx` → continuation p9 “where D …” → p10 → p11. No knowledge row ends on p7's dangling “to”. The Figure 5-5 caption remains in the sidecar only.
+- Regenerated preview: 15 knowledge rows + 2 uncovered source-only rows, 18 math-target cards, 87 question cards, 121 MathML nodes. Local question numbering now follows render order (base/general first, then aspects beneath each target card).
+
+Tests after final changes: `npm test` **37/37**, browser **1/1**, integration **6/6**, standalone smoke passed (37 tests copied: 34 pass / 3 skipped).

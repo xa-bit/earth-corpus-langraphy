@@ -11,13 +11,12 @@ const { titleFromChunk, loc } = require("../../src/workflow/stages/prep");
 const { validateClassification, countSentences } = require("../../src/workflow/stages/qa");
 
 test("windows never split paragraphs and cover every paragraph", () => {
-  const paragraphs = [
-    { paragraphId: "c1::p1", text: "A".repeat(100), startOffset: 0, endOffset: 100 },
-    { paragraphId: "c1::p2", text: "B".repeat(100), startOffset: 100, endOffset: 200 },
-    { paragraphId: "c1::p3", text: "C".repeat(100), startOffset: 200, endOffset: 300 },
-    { paragraphId: "c1::p4", text: "D".repeat(100), startOffset: 300, endOffset: 400 },
-    { paragraphId: "c1::p5", text: "E".repeat(100), startOffset: 400, endOffset: 500 },
-  ];
+  const paragraphs = ["A", "B", "C", "D", "E"].map((letter, i) => ({
+    paragraphId: `c1::p${i + 1}`,
+    text: `${letter} is a complete scientific sentence about the system. ${"supporting detail ".repeat(4)}It ends here.`,
+    startOffset: i * 120,
+    endOffset: (i + 1) * 120,
+  }));
   const chunk = { chunkId: "c1", bookId: "b1", paragraphs };
   const windows = buildWindows(chunk, 150, 0, 1000);
   assert.ok(windows.length >= 3);
@@ -34,6 +33,44 @@ test("windows never split paragraphs and cover every paragraph", () => {
   assert.equal(covered.size, paragraphs.length);
   const overlapWindows = buildWindows(chunk, 250, 1, 1000);
   assert.ok(overlapWindows.some((w, i) => i > 0 && w.paragraphStartIndex <= overlapWindows[i - 1].paragraphEndIndex));
+});
+
+test("dynamic knowledge windows never cut lead-in + formula + continuation atoms", () => {
+  const texts = [
+    "Opening paragraph explains the system and its boundaries. " + "It gives enough context for a complete unit. ".repeat(3) + "End.",
+    "The net flux is obtained from cell exchange as follows:",
+    "$$\nq = c _ {1} u - c _ {2} u = - u \\Delta c\n$$",
+    "where $\\Delta c$ is the concentration difference and $u$ is the eddy velocity.",
+    "When considering the variation over larger scales, we may approximate the previous equation to",
+    "$$\nq = - D \\frac {d c}{d x}\n$$",
+    "where $h$ is the domain thickness and $D$ is the turbulent diffusivity.",
+  ];
+  const paragraphs = texts.map((text, i) => ({ paragraphId: `c1::p${i + 1}`, text, startOffset: i * 100, endOffset: (i + 1) * 100 }));
+  const windows = buildWindows({ chunkId: "c1", bookId: "b1", paragraphs }, 150, 0, 5000);
+  const idsOf = (w) => w.sourceParagraphs.map((p) => p.paragraphId.split("::").pop());
+  assert.deepEqual(windows.map(idsOf), [
+    ["p1"],
+    ["p2", "p3", "p4"],
+    ["p5", "p6", "p7"],
+  ], "semantic atoms stay together while window sizes dynamically adapt around the target");
+  assert.ok(windows.every((w) => w.dynamicWindow && w.semanticSegmentation && w.semanticSegmentation.atomCount >= 1));
+  for (const w of windows) {
+    const last = w.sourceParagraphs[w.sourceParagraphs.length - 1].text.trim();
+    assert.ok(!/[:：]$/.test(last), `window must not end on a lead-in colon: ${last}`);
+    assert.ok(!/\bto$/.test(last), `window must not end on a dangling lead-in: ${last}`);
+    assert.ok(!/^\s*\$\$/.test(w.sourceParagraphs[0].text), "window must not start with an orphan display formula");
+  }
+  assert.notEqual(windows[1].charLen, 150, "window length is adjusted rather than hard-cut at the configured interval");
+});
+
+test("paragraph boundary analysis keeps unfinished sentences and formula continuations together", () => {
+  const { analyzeParagraphBoundary } = require("../../src/workflow/stages/knowledge");
+  const p = (text) => ({ text });
+  assert.equal(analyzeParagraphBoundary(p("Introduce the result as follows:"), p("$$x = 1$$")).safe, false);
+  assert.equal(analyzeParagraphBoundary(p("$$x = 1$$"), p("where x is the state.")).safe, false);
+  assert.equal(analyzeParagraphBoundary(p("we may approximate the previous equation to"), p("$$y = 2$$")).safe, false);
+  assert.equal(analyzeParagraphBoundary(p("New section heading"), p("### 5.3 Next section")).safe, true);
+  assert.equal(analyzeParagraphBoundary(p("A complete sentence."), p("The next sentence starts here.")).safe, true);
 });
 
 test("chunk titles are derived deterministically from chapter headings", () => {

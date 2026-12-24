@@ -300,10 +300,15 @@ function renderArtifactStack(row, color, context) {
   } else if (row.questions.length && !(row.mathTargets || []).length) {
     cards.push(placeholder("未匹配到 accepted 知识点 — 占位", "compact"));
   }
-  const questionNumbers = new Map((row.questions || []).map((question, index) => [question, index + 1]));
   const targets = row.mathTargets || [];
   const targetIds = new Set(targets.map((target) => target.mathTargetId));
   const baseQuestions = (row.questions || []).filter((question) => !question.mathTargetId || !targetIds.has(question.mathTargetId));
+  const targetQuestionsOrdered = targets.flatMap((target) =>
+    (row.questions || []).filter((question) => question.mathTargetId === target.mathTargetId)
+  );
+  // Number questions in the order they are actually rendered (base/general first,
+  // then each linked math target's aspect questions beneath its card).
+  const questionNumbers = new Map([...baseQuestions, ...targetQuestionsOrdered].map((question, index) => [question, index + 1]));
   for (const question of baseQuestions) {
     const answer = context.answerByQuestion.get(String(question.questionId));
     const thinking = context.thinkingByQuestion.get(String(question.questionId));

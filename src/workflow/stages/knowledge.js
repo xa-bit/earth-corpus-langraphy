@@ -12,55 +12,281 @@ const { validationAttempts } = require("../services/retry-policy");
 
 const MAX_KNOWLEDGE_PROPOSITION_CHARS = 140;
 
+const HEADING_START_RE = /^\s*#{1,6}\s+/;
+const DISPLAY_MATH_START_RE = /^\s*(?:\$\$|\\\[|\\begin\{(?:equation|align|array|gather|cases|multline)\b)/;
+const FOOTNOTE_START_RE = /^\s*(?:<small[\s>]|<span[^>]*(?:page-footnote|page_footnote))/i;
+const CONTINUATION_START_RE = /^[a-z0-9,.;:)\]}]/;
+
+function paragraphText(paragraph) {
+  return String(paragraph && paragraph.text != null ? paragraph.text : "");
+}
+
+function isDisplayMathParagraph(text) {
+  return DISPLAY_MATH_START_RE.test(String(text || "").trim());
+}
+
+function startsWithHeading(text) {
+  return HEADING_START_RE.test(String(text || "").trimStart());
+}
+
+function isHeadingOnly(text) {
+  const lines = String(text || "").split("\n").map((line) => line.trim()).filter(Boolean);
+  return lines.length > 0 && lines.every((line) => HEADING_START_RE.test(line));
+}
+
+function endsSentence(text) {
+  let tail = String(text || "").trim();
+  // A trailing footnote/HTML close tag is not punctuation; inspect its text content.
+  tail = tail.replace(/(?:<\/?[a-z][^>]*>)+\s*$/i, "").trim();
+  // Inline math is often followed by its closing dollar delimiter; punctuation may sit before it.
+  tail = tail.replace(/\$+\s*$/, "").trim();
+  tail = tail.replace(/[*_]+$/, "").trim();
+  return /[.!?。！？](?:["'”’)\]]*)$/.test(tail);
+}
+
+/**
+ * Decide whether the gap between two paragraphs is a safe knowledge-window
+ * boundary. Unsafe gaps become one semantic atom: lead-in + display formula +
+ * "where ..." continuation, enumerations of equations, footnotes, unfinished
+ * sentences, etc. Never cut at a size threshold first.
+ */
+function analyzeParagraphBoundary(previous, next) {
+  const prevText = paragraphText(previous).trim();
+  const nextText = paragraphText(next).trim();
+  if (!prevText || !nextText) return { safe: false, reason: "empty-paragraph" };
+  if (startsWithHeading(nextText)) return { safe: true, reason: "section-heading" };
+  if (FOOTNOTE_START_RE.test(nextText)) return { safe: false, reason: "footnote-attached-to-previous" };
+  if (isDisplayMathParagraph(nextText)) return { safe: false, reason: "display-formula-attached-to-lead-in" };
+  if (isHeadingOnly(prevText)) return { safe: false, reason: "heading-attached-to-content" };
+  if (isDisplayMathParagraph(prevText)) {
+    // After a formula, a capitalized new sentence can start a new unit; a
+    // lowercase connector ("where", "with", "and", "on", ...) belongs to it.
+    if (CONTINUATION_START_RE.test(nextText)) return { safe: false, reason: "formula-continuation" };
+    return { safe: true, reason: "after-complete-formula" };
+  }
+  if (!endsSentence(prevText)) return { safe: false, reason: "unfinished-sentence-or-lead-in" };
+  // Only a clearly new sentence/section may start after completed prose.
+  if (CONTINUATION_START_RE.test(nextText)) return { safe: false, reason: "continuation-start" };
+  return { safe: true, reason: "complete-sentence" };
+}
+
+/** First pass: group paragraphs into indivisible discourse atoms. */
+function segmentSemanticAtoms(paragraphs, maxChars) {
+  const groups = [];
+  let groupStart = 0;
+  for (let i = 1; i < paragraphs.length; i++) {
+    const boundary = analyzeParagraphBoundary(paragraphs[i - 1], paragraphs[i]);
+    if (!boundary.safe) continue;
+    groups.push({ start: groupStart, end: i - 1, boundaryAfter: boundary });
+    groupStart = i;
+  }
+  groups.push({ start: groupStart, end: paragraphs.length - 1, boundaryAfter: null });
+
+  const atoms = [];
+  const pushAtom = (start, end, extra) => {
+    const slice = paragraphs.slice(start, end + 1);
+    const charLen = slice.reduce((sum, p) => sum + paragraphText(p).length, 0);
+    atoms.push({
+      atomIndex: atoms.length,
+      paragraphStartIndex: start,
+      paragraphEndIndex: end,
+      sourceParagraphs: slice,
+      charLen,
+      startsWithHeading: startsWithHeading(paragraphText(slice[0])),
+      oversized: charLen > maxChars,
+      ...extra,
+    });
+  };
+
+  for (const group of groups) {
+    let start = group.start;
+    let chars = 0;
+    for (let i = group.start; i <= group.end; i++) {
+      const len = paragraphText(paragraphs[i]).length;
+      if (i > start && chars + len > maxChars) {
+        // Safety fallback only when a semantic atom itself exceeds the model-safe
+        // window cap. Keep the split visible in metadata instead of hiding it.
+        pushAtom(start, i - 1, {
+          boundaryAfter: { safe: false, reason: "max-window-chars-forced" },
+          forcedSplitAfter: true,
+          nextBoundaryReasonBefore: "max-window-chars",
+        });
+        start = i;
+        chars = 0;
+      }
+      chars += len;
+    }
+    pushAtom(start, group.end, {
+      boundaryAfter: group.boundaryAfter,
+      forcedSplitAfter: false,
+    });
+  }
+  for (const atom of atoms) {
+    let wrapped = 0;
+    for (const p of atom.sourceParagraphs) {
+      const len = paragraphText(p).length;
+      if (len > maxChars) atom.oversized = true;
+      wrapped += len;
+    }
+    if (wrapped !== atom.charLen) atom.charLen = wrapped;
+  }
+  return atoms;
+}
+
+/**
+ * Partition a chunk into coherent knowledge windows. The configured interval
+ * is a target/guide only: whole discourse atoms are packed until they reach
+ * the target (or the max safe cap), so a window may be smaller or larger than
+ * the nominal interval to preserve sentence/formula continuity. Sections start
+ * a fresh window once the current window has enough content.
+ */
 function buildWindows(chunk, interval, overlapParagraphs, maxChars) {
   const paragraphs = Array.isArray(chunk.paragraphs) ? chunk.paragraphs : [];
   if (!paragraphs.length) throw new Error(`Chunk has no paragraphs and cannot be knowledge-extracted: ${chunk.chunkId}`);
-  const effectiveTarget = Math.min(Math.max(200, Number(interval) || 2000), maxChars);
+  const requestedTarget = Math.max(200, Number(interval) || 2000);
+  const safeCap = Math.max(200, Number(maxChars) || requestedTarget);
+  const effectiveTarget = Math.min(requestedTarget, safeCap);
+  const overlapLimit = Math.max(0, Math.floor(Number(overlapParagraphs) || 0));
+  // Fast path for callers/tests with cap smaller than the normal target: still
+  // enforce the model-safe cap while keeping each paragraph intact.
+  const atoms = segmentSemanticAtoms(paragraphs, safeCap);
+  const atomByParagraph = new Array(paragraphs.length).fill(0);
+  for (const atom of atoms) {
+    for (let i = atom.paragraphStartIndex; i <= atom.paragraphEndIndex; i++) atomByParagraph[i] = atom.atomIndex;
+  }
+  const headingCutThreshold = Math.max(200, Math.floor(effectiveTarget * 0.5));
   const windows = [];
-  let start = 0;
+  let startAtom = 0;
   let guard = 0;
-  while (start < paragraphs.length && guard++ < 100000) {
-    let end = start;
+  while (startAtom < atoms.length && guard++ < 100000) {
+    let endAtom = startAtom;
     let chars = 0;
-    while (end < paragraphs.length) {
-      const nextChars = String(paragraphs[end].text || "").length;
-      if (end > start && chars + nextChars > maxChars) break;
-      chars += nextChars;
-      end++;
-      if (chars >= effectiveTarget) break;
+    let endReason = "chunk-end";
+    while (endAtom < atoms.length) {
+      const atom = atoms[endAtom];
+      if (endAtom > startAtom && atom.startsWithHeading && chars >= headingCutThreshold) {
+        endReason = "section-heading";
+        break;
+      }
+      if (endAtom > startAtom && chars + atom.charLen > safeCap) {
+        endReason = "max-window-chars";
+        break;
+      }
+      // The configured interval is a guide, not a hard cut. If adding the next
+      // whole atom would cross the target, stop before it when the current
+      // semantic boundary is already closer to the target than the overshoot.
+      if (endAtom > startAtom && chars < effectiveTarget && chars + atom.charLen >= effectiveTarget) {
+        const stopDistance = effectiveTarget - chars;
+        const overshootDistance = chars + atom.charLen - effectiveTarget;
+        if (chars >= Math.max(1, Math.floor(effectiveTarget * 0.5)) && stopDistance <= overshootDistance) {
+          endReason = "balanced-semantic-boundary-before-target";
+          break;
+        }
+      }
+      chars += atom.charLen;
+      endAtom++;
+      if (chars >= effectiveTarget) {
+        endReason = endAtom >= atoms.length ? "chunk-end" : "target-reached-at-semantic-boundary";
+        break;
+      }
     }
-    if (end === start) end = Math.min(paragraphs.length, start + 1);
-    const slice = paragraphs.slice(start, end);
+    if (endAtom === startAtom) {
+      // Only possible if an indivisible paragraph/atom alone exceeds safeCap.
+      chars = atoms[startAtom].charLen;
+      endAtom = startAtom + 1;
+      endReason = endAtom >= atoms.length ? "chunk-end" : "oversized-atom";
+    }
+    const selectedAtoms = atoms.slice(startAtom, endAtom);
+    const firstAtom = selectedAtoms[0];
+    const lastAtom = selectedAtoms[selectedAtoms.length - 1];
+    const paragraphStartIndex = firstAtom.paragraphStartIndex;
+    const paragraphEndIndex = lastAtom.paragraphEndIndex;
+    const slice = paragraphs.slice(paragraphStartIndex, paragraphEndIndex + 1);
+    const dynamicChars = slice.reduce((sum, p) => sum + paragraphText(p).length, 0);
     const index = windows.length;
+    const quota = Math.max(1, Math.ceil(dynamicChars / requestedTarget));
     windows.push({
       windowId: makeWindowId(chunk.chunkId, index),
       chunkId: chunk.chunkId,
       bookId: chunk.bookId,
       order: index + 1,
-      paragraphStartIndex: start,
-      paragraphEndIndex: end - 1,
+      paragraphStartIndex,
+      paragraphEndIndex,
       sourceParagraphs: slice,
-      text: slice.map((p) => p.text).join("\n\n"),
+      text: slice.map((p) => paragraphText(p)).join("\n\n"),
       startOffset: slice[0].startOffset,
       endOffset: slice[slice.length - 1].endOffset,
-      charLen: slice.reduce((sum, p) => sum + String(p.text || "").length, 0),
+      charLen: dynamicChars,
       paragraphCount: slice.length,
       configuredInterval: Number(interval) || null,
       effectiveTarget,
-      maxChars,
-      oversized: slice.some((p) => String(p.text || "").length > maxChars),
-      overlapParagraphs: Math.max(0, Number(overlapParagraphs) || 0),
+      maxChars: safeCap,
+      oversized: selectedAtoms.some((atom) => atom.oversized),
+      overlapParagraphs: overlapLimit,
+      effectiveOverlapParagraphs: 0,
+      quota,
+      dynamicWindow: true,
+      boundaryStartReason: startAtom === 0 ? "chunk-start" : (firstAtom.startsWithHeading ? "section-heading" : "semantic-atom-boundary"),
+      boundaryEndReason: endReason,
+      semanticBoundaryAfter: endAtom >= atoms.length ? "chunk-end" : (atoms[endAtom - 1].boundaryAfter?.reason || "semantic-atom-boundary"),
+      semanticSegmentation: {
+        strategy: "semantic-atoms-v1",
+        atomStartIndex: firstAtom.atomIndex,
+        atomEndIndex: lastAtom.atomIndex,
+        atomCount: selectedAtoms.length,
+        targetChars: effectiveTarget,
+        selectedChars: dynamicChars,
+        dynamicAdjustmentChars: dynamicChars - effectiveTarget,
+        atoms: selectedAtoms.map((atom) => ({
+          atomIndex: atom.atomIndex,
+          paragraphStartIndex: atom.paragraphStartIndex,
+          paragraphEndIndex: atom.paragraphEndIndex,
+          charLen: atom.charLen,
+          startsWithHeading: atom.startsWithHeading,
+          forcedSplitAfter: Boolean(atom.forcedSplitAfter),
+          boundaryAfter: atom.boundaryAfter || null,
+        })),
+      },
     });
-    if (end >= paragraphs.length) break;
-    const overlap = Math.min(Math.max(0, Number(overlapParagraphs) || 0), end - start - 1);
-    const nextStart = end - overlap;
-    start = nextStart > start ? nextStart : end;
+    if (endAtom >= atoms.length) break;
+    let nextAtom = endAtom;
+    if (overlapLimit > 0) {
+      const wantedStartParagraph = Math.max(paragraphStartIndex + 1, paragraphEndIndex - overlapLimit + 1);
+      const snapped = atomByParagraph[wantedStartParagraph] ?? endAtom;
+      nextAtom = snapped > startAtom && snapped < endAtom ? snapped : endAtom;
+    }
+    // Record exact overlap from the selected next start, not the configured value.
+    windows[windows.length - 1].effectiveOverlapParagraphs = Math.max(
+      0,
+      paragraphEndIndex - atoms[nextAtom].paragraphStartIndex + 1
+    );
+    startAtom = nextAtom;
   }
   return windows;
 }
 
 function normalizeEvidenceText(text) {
   return String(text || "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Expand a matched paragraph span (inclusive indexes) to complete semantic
+ * atoms. This keeps a cited sentence together with its lead-in, display
+ * formula, "where ..." explanation and other attached continuation paragraphs
+ * even when those paragraphs were not themselves quoted as evidence.
+ */
+function expandSpanToSemanticAtoms(paragraphs, firstIndex, lastIndex) {
+  if (!Array.isArray(paragraphs) || !paragraphs.length) return [];
+  const atoms = segmentSemanticAtoms(paragraphs, Number.MAX_SAFE_INTEGER);
+  let first = firstIndex;
+  let last = lastIndex;
+  for (const atom of atoms) {
+    const containsFirst = firstIndex >= atom.paragraphStartIndex && firstIndex <= atom.paragraphEndIndex;
+    const containsLast = lastIndex >= atom.paragraphStartIndex && lastIndex <= atom.paragraphEndIndex;
+    if (containsFirst) first = Math.min(first, atom.paragraphStartIndex);
+    if (containsLast) last = Math.max(last, atom.paragraphEndIndex);
+  }
+  return paragraphs.slice(first, last + 1);
 }
 
 function sourceParagraphsFor(knowledge, window) {
@@ -73,11 +299,12 @@ function sourceParagraphsFor(knowledge, window) {
       })
       .filter((index) => index >= 0);
     if (matched.length) {
-      // Keep the contiguous span between the first and last cited paragraph so
-      // intermediate formulas/explanation are never silently dropped from QA context.
+      // Keep the contiguous span between the first and last cited paragraph and
+      // expand it to complete semantic atoms, so intermediate formulas or
+      // trailing "where ..." explanations are never dropped from QA context.
       const first = Math.min(...matched);
       const last = Math.max(...matched);
-      return window.sourceParagraphs.slice(first, last + 1);
+      return expandSpanToSemanticAtoms(window.sourceParagraphs, first, last);
     }
   }
   return window.sourceParagraphs;
@@ -144,7 +371,7 @@ function valueJudgePayload(points) {
 }
 
 async function extractFromWindow(ctx, window, chunk, attempt, feedback) {
-  const quota = Math.max(1, Math.ceil(window.charLen / (Number(ctx.config.knowledge?.knowledgePointInterval) || 2000)));
+  const quota = Math.max(1, Number(window.quota) || Math.ceil(window.charLen / (Number(ctx.config.knowledge?.knowledgePointInterval) || 2000)));
   let prompt = ctx.prompts.knowledgeExtraction({ text: window.text, quota });
   if (feedback) {
     prompt += `\n\n## Previous attempt feedback\n${feedback}\nRegenerate a complete inventory for this window, correcting those issues while preserving complete source evidence.\n`;
@@ -447,7 +674,11 @@ async function knowledgeChunk(task, ctx) {
           })
           .filter((index) => index >= 0);
         const targetParagraphs = targetParagraphIndexes.length
-          ? window.sourceParagraphs.slice(Math.min(...targetParagraphIndexes), Math.max(...targetParagraphIndexes) + 1)
+          ? expandSpanToSemanticAtoms(
+              window.sourceParagraphs,
+              Math.min(...targetParagraphIndexes),
+              Math.max(...targetParagraphIndexes)
+            )
           : window.sourceParagraphs.filter((p) => {
               const text = normalizeEvidenceText(p.text);
               return anchors.some((anchor) => text.includes(anchor));
@@ -511,7 +742,16 @@ async function knowledgeChunk(task, ctx) {
       effectiveTarget: window.effectiveTarget,
       maxChars,
       overlapParagraphs: overlap,
+      effectiveOverlapParagraphs: window.effectiveOverlapParagraphs,
       oversized: window.oversized,
+      dynamicWindow: window.dynamicWindow,
+      quota: window.quota,
+      boundaryStartReason: window.boundaryStartReason,
+      boundaryEndReason: window.boundaryEndReason,
+      semanticBoundaryAfter: window.semanticBoundaryAfter,
+      segmentationStrategy: window.semanticSegmentation.strategy,
+      semanticAtomCount: window.semanticSegmentation.atomCount,
+      dynamicAdjustmentChars: window.semanticSegmentation.dynamicAdjustmentChars,
       attempts: attemptsRun,
       acceptedKnowledgeIds: accepted.map((r) => r.knowledgeId),
       acceptedCount: accepted.length,
@@ -536,6 +776,15 @@ async function knowledgeChunk(task, ctx) {
     rejected: knowledgeRows.filter((r) => r.status === "rejected").length,
     invalid: knowledgeRows.filter((r) => r.status === "invalid").length,
     allCovered,
+    partitioning: {
+      strategy: "semantic-atoms-v1",
+      configuredInterval: interval,
+      effectiveTargetChars: windows[0]?.effectiveTarget || null,
+      windowCharLengths: windows.map((w) => w.charLen),
+      windowQuotas: windows.map((w) => w.quota),
+      dynamicAdjustedWindows: windows.filter((w) => w.charLen !== w.effectiveTarget).length,
+      windowBoundaryReasons: windows.map((w) => ({ windowId: w.windowId, start: w.boundaryStartReason, end: w.boundaryEndReason, after: w.semanticBoundaryAfter })),
+    },
     windowsFile: path.join(stepFile(book, "knowledgeQuestions", ctx.runId, "knowledge-windows.jsonl")),
   });
 
@@ -558,4 +807,4 @@ async function knowledgeChunk(task, ctx) {
   };
 }
 
-module.exports = { knowledgeChunk, buildWindows, MAX_KNOWLEDGE_PROPOSITION_CHARS, sourceParagraphsFor };
+module.exports = { knowledgeChunk, buildWindows, segmentSemanticAtoms, analyzeParagraphBoundary, expandSpanToSemanticAtoms, MAX_KNOWLEDGE_PROPOSITION_CHARS, sourceParagraphsFor };

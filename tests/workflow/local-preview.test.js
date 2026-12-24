@@ -359,7 +359,7 @@ test("source context bridges intermediate formula paragraphs between cited evide
   const knowledge = { sourceEvidence: ["The net flux is the flux from 1 to 2", "where Delta c is the concentration difference"] };
   assert.deepEqual(
     sourceParagraphsFor(knowledge, { sourceParagraphs: paragraphs }).map((p) => p.paragraphId.split("::").pop()),
-    ["p1", "p2", "p3"],
-    "intervening formula p2 must be preserved, but later p4/p5 are not cited"
+    ["p1", "p2", "p3", "p4"],
+    "the lead-in, formula p2, continuation p3 and its attached display formula p4 stay in one semantic atom; the unrelated p5 is excluded"
   );
 });
