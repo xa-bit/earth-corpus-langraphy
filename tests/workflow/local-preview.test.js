@@ -9,6 +9,7 @@ const { startMockLlmServer } = require("./helpers/mock-llm-server");
 const { createWorkspace, mockConfig, BOOK_A, BOOK_B } = require("./helpers/workspace");
 const { runWorkflow } = require("../../src/workflow/engine/engine");
 const { getLocalPreview } = require("../../src/workflow/services/local-preview");
+const { loadManifest, getArtifactRows } = require("../../src/workflow/services/run-artifacts");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -44,6 +45,20 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.ok(preview.chunk.questions.length > 0);
   assert.ok(preview.chunk.answers.length > 0);
   assert.ok(preview.chunk.thinking.length > 0);
+
+  // Artifacts chunks use summary rows first, then one full detail on demand.
+  const manifest = loadManifest(ws.outputRoot, "preview-run");
+  const chunkSummary = getArtifactRows(manifest, "preview-run", "chunks", { view: "summary", limit: 500 });
+  assert.ok(chunkSummary.rows.length > 1);
+  assert.equal(Object.hasOwn(chunkSummary.rows[0], "content"), false);
+  assert.ok(chunkSummary.rows[0].contentPreview);
+  const chunkDetail = getArtifactRows(manifest, "preview-run", "chunks", {
+    chunkId: preview.chunk.chunkId,
+    limit: 1,
+  });
+  assert.equal(chunkDetail.rows.length, 1);
+  assert.equal(chunkDetail.rows[0].chunkId, preview.chunk.chunkId);
+  assert.ok(chunkDetail.rows[0].content);
 
   const tasksFile = path.join(ws.outputRoot, "earth corpus graphy", "runs", "preview-run", "tasks.json");
   const taskRows = () => JSON.parse(fs.readFileSync(tasksFile, "utf8")).tasks;

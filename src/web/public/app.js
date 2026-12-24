@@ -8,7 +8,8 @@
     route: "/dashboard",
     runs: [],
     graph: null,
-    graphMode: "type",
+    graphMode: "",
+    graphModeChosen: false,
     graphInstance: null,
     graphRunId: null,
     graphSelected: "knowledgeChunk",
@@ -27,6 +28,7 @@
     artifactRunId: null,
     artifactType: "knowledge",
     artifactRows: [],
+    artifactChunkId: null,
     artifactRuns: [],
     artifactQuery: "",
     localPreviewBook: "",
@@ -149,7 +151,6 @@
       items: [
         { href: "#/workflow/preview", label: "Run Plan Preview" },
         { href: "#/workflow/graph", label: "Workflow Graph" },
-        { href: "#/workflow/graphy", label: "Workflow Graphy" },
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
       ],
     },
@@ -175,7 +176,7 @@
       ],
     },
     {
-      label: "Artifacts",
+      label: "Run Artifacts",
       items: [
         { href: "#/artifacts/chunks", label: "Chunks" },
         { href: "#/artifacts/knowledge", label: "Knowledge Points" },
@@ -241,6 +242,7 @@
         route === target ||
         (target === "/config/input" && route === "/dashboard" && false) ||
         (route.startsWith("/runs/") && target === "/runs/history") ||
+        (target === "/workflow/graph" && route.startsWith("/workflow/graph")) ||
         (route.startsWith("/artifacts/overview") && target === "/artifacts/overview");
       a.classList.toggle("active", active);
     });
@@ -1327,26 +1329,23 @@
 
   async function pageGraph(content) {
     setTitle("Workflow Graph");
-    const graph = await api("/api/workflow/graph");
-    state.graph = graph;
-    const isInstance = state.graphMode === "instance";
     let runs = [];
     try {
       runs = await refreshRuns();
     } catch {
       runs = [];
     }
-    if (!state.graphRunId && runs.length) state.graphRunId = runs[0].runId;
-    let tasks = [];
-    if (state.graphRunId) {
-      try {
-        const data = await api(`/api/runs/${encodeURIComponent(state.graphRunId)}/tasks?${qs({ outputRoot: getOutputRoot() })}`);
-        tasks = data.tasks || [];
-      } catch {
-        tasks = [];
-      }
+    const knownRunIds = new Set(runs.map((r) => r.runId));
+    if (!state.graphRunId || !knownRunIds.has(state.graphRunId)) {
+      state.graphRunId = runs[0]?.runId || null;
     }
-    state.graphTasks = tasks;
+    if (!state.graphModeChosen || !["type", "instance"].includes(state.graphMode)) {
+      state.graphMode = runs.length ? "instance" : "type";
+    }
+    if (!runs.length) state.graphMode = "type";
+    const isInstance = state.graphMode === "instance";
+    let graph = state.graph || null;
+    let tasks = [];
     let instance = null;
     let instanceError = null;
     if (isInstance) {
@@ -1368,8 +1367,19 @@
       } else {
         instance = { nodes: [], edges: [], summary: {}, facets: { spaces: [], books: [], steps: [], types: [], statuses: [] } };
       }
+    } else {
+      const taskPromise = state.graphRunId
+        ? api(`/api/runs/${encodeURIComponent(state.graphRunId)}/tasks?${qs({ outputRoot: getOutputRoot() })}`)
+            .then((data) => data.tasks || [])
+            .catch(() => [])
+        : Promise.resolve([]);
+      const [graphData, taskList] = await Promise.all([api("/api/workflow/graph"), taskPromise]);
+      graph = graphData;
+      state.graph = graph;
+      tasks = taskList;
     }
-    const typeSelected = graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0];
+    state.graphTasks = tasks;
+    const typeSelected = graph ? graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0] : null;
     const instanceSelected = instance
       ? instance.nodes.find((n) => n.id === state.graphInstanceSelected) || instance.nodes[0]
       : null;
@@ -1436,8 +1446,8 @@
     }
     content.innerHTML = `
       ${pageHead("Workflow Graph", isInstance
-        ? "Runtime task-instance DAG built from each task's deps in tasks.json. Edges are real prerequisites, not coordinator dispatches; the type-level graph is available with the mode buttons."
-        : "Generated from the backend task-type metadata and dependency edges. Node colors reflect the selected run's real task states.", `<select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
+        ? "Runtime task-instance DAG from the selected run's tasks.json. This is the graph backed by an existing run; the separate Structure Audit is a static source-level view."
+        : "Task-type metadata and dependency edges, colored by the selected run's real task states. This is the runtime graph; for handler internals use Structure Audit.", `<a class="btn" href="#/workflow/graphy">Structure Audit</a><select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
       <div class="row" style="margin-bottom:10px">
         <button class="btn sm ${!isInstance ? "primary" : ""}" id="graphModeType">Type-level logical graph</button>
         <button class="btn sm ${isInstance ? "primary" : ""}" id="graphModeInstance">Run instance DAG</button>
@@ -1451,10 +1461,12 @@
       </div>`;
     $("#graphModeType").addEventListener("click", () => {
       state.graphMode = "type";
+      state.graphModeChosen = true;
       renderRoute();
     });
     $("#graphModeInstance").addEventListener("click", () => {
       state.graphMode = "instance";
+      state.graphModeChosen = true;
       renderRoute();
     });
     $("#graphRun").addEventListener("change", (e) => {
@@ -1491,13 +1503,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Workflow Graphy — static snapshot imported from the local graphy project
+  // Workflow Structure Audit — static snapshot imported from the local graphy project
   // ---------------------------------------------------------------------------
   async function pageGraphy(content) {
-    setTitle("Workflow Graphy");
-    content.innerHTML = `${pageHead("Workflow Graphy", "Local static import of the graphy project's structure audit. It is copied into this app, so the runtime does not call the graph project.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/graph">Runtime Graph</a>`)}
+    setTitle("Workflow Structure Audit");
+    content.innerHTML = `${pageHead("Workflow Structure Audit", "Static, source-level substructure audit from the local graphy project (handler internals and code evidence; no task status). This is distinct from Workflow Graph's run-backed runtime DAG. The snapshot is copied into this app; no sibling project is called.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/graph">Runtime Graph</a>`)}
       <div class="card" style="padding:0;overflow:hidden">
-        <iframe title="Workflow Graphy structure audit" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
+        <iframe title="Workflow structure audit" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
       </div>`;
   }
 
@@ -1514,6 +1526,13 @@
     let data;
     try {
       data = await api(`/api/local-preview?${qs({ outputRoot: root, book: state.localPreviewBook, chunk: state.localPreviewChunk })}`);
+      // A remembered book can become invalid after switching output roots.
+      // Retry once with the server's default book instead of rendering an empty page.
+      if (!data.book && data.books && data.books.length && state.localPreviewBook) {
+        state.localPreviewBook = "";
+        state.localPreviewChunk = "";
+        data = await api(`/api/local-preview?${qs({ outputRoot: root })}`);
+      }
     } catch (err) {
       content.innerHTML = `${pageHead("Local Stage Preview", "Unable to read local outputs.")}<div class="notice error">${esc(err.message)}</div>`;
       return;
@@ -1525,8 +1544,11 @@
     if (!state.localPreviewBook || !data.books.some((b) => b.bookId === state.localPreviewBook)) {
       state.localPreviewBook = data.book ? data.book.bookId : data.books[0].bookId;
     }
-    if (data.book && state.localPreviewBook !== data.book.bookId) state.localPreviewBook = data.book.bookId;
-    if (data.chunk) state.localPreviewChunk = data.chunk.chunkId;
+    if (data.book && state.localPreviewBook !== data.book.bookId) {
+      state.localPreviewBook = data.book.bookId;
+      state.localPreviewChunk = "";
+    }
+    state.localPreviewChunk = data.chunk ? data.chunk.chunkId : "";
     state.localPreview = data;
 
     const stepLabels = {
@@ -1993,6 +2015,123 @@
   // ---------------------------------------------------------------------------
   // Artifacts
   // ---------------------------------------------------------------------------
+  async function renderChunkArtifactBrowser(content, runId, chunks) {
+    const body = content.querySelector("#artifactBody");
+    if (!body) return;
+    const rows = [...chunks].sort(
+      (a, b) =>
+        String(a.bookId || "").localeCompare(String(b.bookId || "")) ||
+        Number(a.order || 0) - Number(b.order || 0)
+    );
+    if (!rows.length) {
+      body.innerHTML = `<div class="empty">No chunks in this run yet.</div>`;
+      return;
+    }
+    if (!state.artifactChunkId || !rows.some((row) => row.chunkId === state.artifactChunkId)) {
+      state.artifactChunkId = rows[0].chunkId;
+    }
+    body.innerHTML = `
+      <div class="row" style="margin-bottom:10px;align-items:center"><input id="artifactSearch" placeholder="Filter chunks by title, chapter or id…" style="min-width:360px"><span class="small muted">${rows.length} chunk(s) · summary loaded, detail on demand</span></div>
+      <div id="artifactChunkList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;max-height:380px;overflow:auto;padding:2px"></div>
+      <div id="artifactChunkDetail" style="margin-top:12px"><div class="empty">Select a chunk to load its content.</div></div>`;
+    let artifactSearch = "";
+
+    function renderChunkList() {
+      const needle = artifactSearch.toLowerCase();
+      const list = rows.filter((row) => {
+        if (!needle) return true;
+        return [
+          row.chunkId,
+          row.bookId,
+          row.title,
+          ...(row.titlePath || []),
+          ...(row.chapterPath || []),
+          ...(row.headings || []),
+          row.contentPreview,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(needle);
+      });
+      const listEl = $("#artifactChunkList");
+      if (!listEl) return;
+      if (!list.length) {
+        listEl.innerHTML = `<div class="empty" style="grid-column:1/-1">No chunks match this filter.</div>`;
+        return;
+      }
+      listEl.innerHTML = list
+        .map((row) => {
+          const selected = String(row.chunkId) === String(state.artifactChunkId);
+          return `<button type="button" data-artifact-chunk="${esc(row.chunkId)}" class="btn ${selected ? "primary" : ""}" style="display:block;width:100%;text-align:left;padding:10px 12px;white-space:normal">
+            <div class="row" style="justify-content:space-between;gap:8px"><strong>#${esc(row.order)}</strong><span class="small">${fmtNum(row.charLen)} chars</span></div>
+            <div class="small" style="margin-top:3px;font-weight:600">${esc(row.title || "(untitled)")}</div>
+            <div class="artifact-meta" style="margin-top:3px">${esc(row.chunkId)}</div>
+          </button>`;
+        })
+        .join("");
+    }
+
+    function markSelected() {
+      $$("#artifactChunkList [data-artifact-chunk]").forEach((el) => {
+        el.classList.toggle("primary", String(el.dataset.artifactChunk) === String(state.artifactChunkId));
+      });
+    }
+
+    async function showChunk(chunkId) {
+      state.artifactChunkId = chunkId;
+      markSelected();
+      const detail = $("#artifactChunkDetail");
+      if (!detail) return;
+      detail.innerHTML = `<div class="empty">Loading chunk detail…</div>`;
+      try {
+        const data = await api(
+          `/api/runs/${encodeURIComponent(runId)}/artifacts/chunks?${qs({
+            outputRoot: getOutputRoot(),
+            chunkId,
+            limit: 1,
+          })}`
+        );
+        const row = (data.rows || [])[0];
+        if (!row) throw new Error(`Chunk not found: ${chunkId}`);
+        const path = [...(row.chapterPath || []), ...(row.titlePath || [])].filter(Boolean).join(" → ");
+        const range = row.sourceRange
+          ? `lines ${esc(row.sourceRange.startLine ?? "?")}–${esc(row.sourceRange.endLine ?? "?")}`
+          : "";
+        detail.innerHTML = `<div class="card" style="margin:0">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px">
+            <div><div class="small mono">${esc(row.chunkId)}</div><h3 style="margin:4px 0 3px">${esc(row.title || "(untitled)")}</h3></div>
+            <div class="row"><span class="badge gray">${fmtNum(row.charLen)} chars</span><button class="btn sm" id="chunkOpenStagePreview">Local Stage Preview</button></div>
+          </div>
+          <div class="artifact-meta">Chapter: ${esc(path || "—")}</div>
+          <div class="artifact-meta">${range ? `${range} · ` : ""}offset ${esc(row.sourceStartOffset ?? "—")}–${esc(row.sourceEndOffset ?? "—")}${row.role ? ` · role ${esc(row.role)}` : ""}</div>
+          <details open style="margin-top:10px"><summary>Chunk content</summary><pre class="artifact-body" style="max-height:55vh;overflow:auto;white-space:pre-wrap">${esc(row.content || row.text || "")}</pre></details>
+          ${row.premise ? `<details style="margin-top:8px"><summary>Premise context (${(row.premiseRefs || []).length} references)</summary><pre class="artifact-body" style="white-space:pre-wrap">${esc(row.premise)}</pre></details>` : ""}
+          <details style="margin-top:8px"><summary>Structured record</summary><div class="json-box" style="max-height:320px;overflow:auto">${esc(JSON.stringify(row, null, 2))}</div></details>
+        </div>`;
+        $("#chunkOpenStagePreview").addEventListener("click", () => {
+          state.localPreviewBook = row.bookId || "";
+          state.localPreviewChunk = row.chunkId;
+          location.hash = "#/workflow/local-preview";
+        });
+      } catch (err) {
+        detail.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      }
+    }
+
+    renderChunkList();
+    $("#artifactSearch").addEventListener("input", (e) => {
+      artifactSearch = e.target.value;
+      renderChunkList();
+      markSelected();
+    });
+    $("#artifactChunkList").addEventListener("click", (e) => {
+      const button = e.target.closest("[data-artifact-chunk]");
+      if (button) showChunk(button.dataset.artifactChunk);
+    });
+    await showChunk(state.artifactChunkId);
+  }
+
   async function pageArtifacts(content, type) {
     const titles = { chunks: "Chunks", knowledge: "Knowledge Points", questions: "Questions", answers: "Answers", thinking: "Thinking", overview: "Overview" };
     setTitle(titles[type] || "Artifacts");
@@ -2003,7 +2142,9 @@
       content.innerHTML = `${pageHead(titles[type] || "Artifacts", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">${esc(err.message)}</div>`;
       return;
     }
-    if (!state.artifactRunId && runs.length) state.artifactRunId = runs[0].runId;
+    if (!state.artifactRunId || !runs.some((r) => r.runId === state.artifactRunId)) {
+      state.artifactRunId = runs[0]?.runId || null;
+    }
     const runId = state.artifactRunId;
     if (!runId) {
       content.innerHTML = `${pageHead(titles[type] || "Artifacts", "No runs available.", `<a class="btn primary" href="#/workflow/preview">New Run</a>`)}<div class="empty">Start a run to generate artifacts.</div>`;
@@ -2015,7 +2156,11 @@
       await renderOverviewPage(content, runs, runId, actions);
       return;
     }
-    content.innerHTML = `${pageHead(titles[type] || "Artifacts", "Read directly from the run's artifact JSONL files. No separate demo dataset.", actions)}<div id="artifactBody"><div class="empty">Loading artifacts…</div></div>`;
+    const artifactSub =
+      type === "chunks"
+        ? "Raw chunk records — this is the artifact browser, not the all-stage Local Stage Preview. The chunk list loads lightweight summaries first; source content is fetched only for the selected chunk."
+        : "Raw run records — not the all-stage Local Stage Preview. Loaded directly from the run's artifact JSONL files.";
+    content.innerHTML = `${pageHead(titles[type] || "Artifacts", artifactSub, actions)}<div id="artifactBody"><div class="empty">Loading artifacts…</div></div>`;
     $("#artifactRun").addEventListener("change", (e) => {
       state.artifactRunId = e.target.value;
       state.artifactRows = [];
@@ -2024,7 +2169,13 @@
     $("#artifactRefresh").addEventListener("click", () => renderRoute());
     let rows = [];
     try {
-      const data = await api(`/api/runs/${encodeURIComponent(runId)}/artifacts/${type}?${qs({ outputRoot: getOutputRoot(), limit: 500 })}`);
+      const data = await api(
+        `/api/runs/${encodeURIComponent(runId)}/artifacts/${type}?${qs({
+          outputRoot: getOutputRoot(),
+          limit: 500,
+          ...(type === "chunks" ? { view: "summary" } : {}),
+        })}`
+      );
       rows = data.rows || [];
     } catch (err) {
       $("#artifactBody").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
@@ -2032,6 +2183,10 @@
     }
     state.artifactRows = rows;
     state.artifactType = type;
+    if (type === "chunks") {
+      renderChunkArtifactBrowser(content, runId, rows);
+      return;
+    }
     content.querySelector("#artifactBody").innerHTML = `
       <div class="row" style="margin-bottom:10px"><input id="artifactSearch" placeholder="Filter ${esc(titles[type] || type)}…" style="min-width:320px">${type === "questions" ? `<select id="artifactQuestionType"><option value="">All question types</option><option value="basic">Basic</option><option value="single">Single</option><option value="cross">Cross</option></select>` : ""}<span class="small muted">${rows.length} row(s)</span></div>
       <div id="artifactList"></div>`;

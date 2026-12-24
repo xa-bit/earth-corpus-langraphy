@@ -120,6 +120,10 @@ function filterRows(rows, query) {
   let out = rows;
   if (query.bookId) out = out.filter((r) => r.bookId === query.bookId || (Array.isArray(r.bookIds) && r.bookIds.includes(query.bookId)));
   if (query.spaceId) out = out.filter((r) => (r.canonicalSpaceId || r.spaceId || r.bookId) === query.spaceId);
+  if (query.chunkId) {
+    const chunkId = String(query.chunkId);
+    out = out.filter((r) => [r.chunkId, r.chunkAId, r.chunkBId, r.chunkIdA, r.chunkIdB].includes(chunkId));
+  }
   if (query.type) out = out.filter((r) => (r.questionType || r.type) === query.type);
   if (query.status) out = out.filter((r) => r.status === query.status);
   if (query.q) {
@@ -131,6 +135,28 @@ function filterRows(rows, query) {
     );
   }
   return out;
+}
+
+function summaryRow(artifact, row) {
+  if (artifact !== "chunks") return row;
+  return {
+    chunkId: row.chunkId,
+    bookId: row.bookId,
+    canonicalSpaceId: row.canonicalSpaceId,
+    _spaceId: row._spaceId,
+    order: row.order,
+    title: row.title || "",
+    titlePath: row.titlePath || [],
+    chapterPath: row.chapterPath || [],
+    sectionPath: row.sectionPath || [],
+    headings: row.headings || [],
+    titleBasis: row.titleBasis || null,
+    role: row.role || null,
+    sourceRange: row.sourceRange || null,
+    charLen: row.charLen ?? String(row.content || "").length,
+    paragraphCount: Array.isArray(row.paragraphs) ? row.paragraphs.length : null,
+    contentPreview: String(row.content || row.text || "").slice(0, 360),
+  };
 }
 
 function getArtifactRows(manifest, runId, artifact, query = {}, security) {
@@ -186,6 +212,7 @@ function getArtifactRows(manifest, runId, artifact, query = {}, security) {
     }
     rows = enrichQuestions(rows, questions);
   }
+  if (query.view === "summary") rows = rows.map((row) => summaryRow(artifact, row));
   const limit = Math.min(500, Math.max(1, Number(query.limit) || VALUE_LIMIT));
   const offset = Math.max(0, Number(query.offset) || 0);
   return { total: rows.length, limit, offset, rows: rows.slice(offset, offset + limit) };

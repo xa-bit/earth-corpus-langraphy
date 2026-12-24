@@ -250,16 +250,15 @@ Navigation:
 
 - **Dashboard** — latest completed run, active runs, real artifact counts and recent failures.
 - **Workflow / Run Plan Preview** — deterministic preflight: books, estimated chunks, exact pair count, task-type estimates, models, warnings and readiness.
-- **Workflow / Workflow Graph** — type-level logical graph plus the run-instance dependency DAG from `tasks.json`; filters, context nodes and instance status/wait/blocked diagnostics. Type nodes include inputs, outputs, model roles, prompts, toggles, retry policy and task counts; node colors follow the selected run's task states.
-- **Workflow / Workflow Graphy** — the static structure-audit HTML/PNG imported from the local graphy project into `src/web/public/graphy/`; it is a copied snapshot, not a runtime dependency.
-- **Workflow / Local Stage Preview** — all-stage, per-chunk preview from `try/book`; absent stages use blank placeholders.
+- **Workflow / Workflow Graph** — the runtime graph. A fresh load defaults to the latest existing run's task-instance DAG; the selected run/mode stays while the Web page is open, and an invalid selection falls back to the latest run. The type-level logical graph is still one click away. The button **Structure Audit** opens the separate, static source-level audit imported from the local graphy project; that audit has no task status and is not a duplicate of the runtime graph.
+- **Workflow / Local Stage Preview** — all-stage, per-chunk preview from `try/book`; absent stages use blank placeholders. On first entry it selects a chunk that already has node results (for example the debugged GFD `c51`); the selected book/chunk stays while the Web page is open.
 - **Configuration** — Input & Books, Chunk Settings, Knowledge Settings, Question Settings, Cross-chunk Settings.
 - **LLM Models** — registry, connection test, default model.
 - **Model Assignments** — role-to-model mapping with a “use for all roles” action.
 - **Prompts** — view/edit/reset/import/export with content-hash versions; optional batch and save-time LangSmith Prompt Hub sync. Runtime pipeline prompts from q-a/qa-r and Basic dedup are shown read-only.
 - **Taxonomy** — select bundled or imported JSON taxonomy/content-types files.
 - **Runs** — Active Runs, Run History and Run Monitor (pause, resume, stop, retry failed, run selected tasks, task details, logs, live SSE).
-- **Artifacts** — Chunks, Knowledge Points, Questions (Basic/Single/Counterexample Single/Cross), Answers, Thinking and Overview.
+- **Run Artifacts** — raw record browser, not the stage preview: Chunks, Knowledge Points, Questions (Basic/Single/Counterexample Single/Cross), Answers, Thinking and Overview. Chunks now loads lightweight summary rows first and fetches full content only for the selected chunk; one chunk is shown by default instead of rendering every chunk body.
 - **Statistics** — per-book and overall statistics, classification, lengths, charts.
 - **System** — Environment, Logs and About.
 

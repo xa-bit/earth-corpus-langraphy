@@ -263,10 +263,13 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
     questionCount: questionsForChunk(chunk.chunkId).length,
   }));
 
-  let selectedChunkId = chunkId ? String(chunkId) : chunks[0]?.chunkId || "";
+  // On first open, land on a chunk that already has node results instead of
+  // the first (often empty) chunk. A remembered client selection still wins.
+  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount) || chunks[0] || null;
+  let selectedChunkId = chunkId ? String(chunkId) : preferredChunk?.chunkId || "";
   if (/^\d+$/.test(selectedChunkId)) selectedChunkId = `${chosenBook.bookId}::c${selectedChunkId}`;
   const selectedChunkRow = chunksAll.find((c) => String(c.chunkId) === selectedChunkId)
-    || chunksAll.find((c) => String(c.chunkId) === String(chunks[0]?.chunkId))
+    || (preferredChunk ? chunksAll.find((c) => String(c.chunkId) === String(preferredChunk.chunkId)) : null)
     || null;
   const cid = selectedChunkRow ? selectedChunkRow.chunkId : "";
   const knowledge = cid ? knowledgeForChunk(cid) : [];

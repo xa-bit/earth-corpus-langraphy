@@ -131,3 +131,12 @@ Generated Single question:
 > What boundary conditions govern constant-diffusivity vertical diffusion of a horizontally homogeneous tracer in a layer of thickness h with no top or bottom exchange?
 
 The run is `partial` by design: only the prefix and one chunk were executed; the other 165 chunk/question tasks remain pending. The Web **Workflow / Local Stage Preview** was browser-smoke-tested with this run: 10 stage cards render, missing stages use placeholders, and chunk c51 shows 10 knowledge rows and 1 Single question. The stage preview reads accepted task-result IDs, so rerunning a chunk updates that chunk only while unrelated chunk results remain unchanged.
+
+## 8. Graph consolidation and loading strategy (2026-12-24)
+
+- **Workflow Graph** is the run-backed runtime view: type-level task graph or the selected run's task-instance dependency DAG. A fresh page load now selects the latest existing run and defaults to its instance DAG; the type-level view remains one click away. Invalid prior selections fall back to the latest run. No run results are recomputed to render it.
+- **Workflow Structure Audit** (previously the separate "Workflow Graphy" nav item) is the static, source-level graphy snapshot: handler internals and code evidence, with no task status. It is not a duplicate of the runtime graph, and it is now reached from the **Structure Audit** button inside Workflow Graph instead of a second top-level nav item.
+- **Local Stage Preview** now defaults to a chunk that already has node results (GFD `c51`: 10 knowledge, 1 Single) rather than the first empty chunk. Existing selections remain while the Web page is open.
+- **Run Artifacts → Chunks** is the raw artifact browser, not a stage preview. It now fetches `view=summary` rows first (166 chunks: 6,089 KB → 174 KB in the local measurement) and fetches the full 35 KB chunk only when selected. Browser latency for the page dropped from about 205 ms to 89 ms in the same local headless test; the default page now selects and renders one chunk detail rather than all 166 chunk bodies.
+
+Regression checks after this change: `npm test` 27/27 passed; `npm run test:browser` 1/1 passed. The local-preview test also asserts summary rows omit `content`, that exact `chunkId` detail returns content, and that summary mode remains compatible with all-stage preview.
