@@ -224,6 +224,16 @@ Cross-book canonical records and shared project files use the same top-level lay
 
 The Web **Workflow / Local Stage Preview** page reads these per-book artifacts and the original book files from the local `try/book` workspace. The primary view is the embedded wiki-qa-style chunk review: one table where each **knowledge point and all source paragraphs it cites form one row**. The left cell shows the cited original paragraphs together (including paragraphs cited by its linked math targets, such as formula paragraphs); the right cell shows that knowledge point once, each linked math target card with its equations, and all Basic/base Single/math-aspect Single questions generated from them once (Answer/Thinking inside each question). This avoids attaching a multi-paragraph knowledge point to a single short paragraph or repeating its questions across paragraph rows. Matching groups share one of the 8 cycling highlight colors (yellow · green · blue · purple · orange · teal · brown · slate); source paragraphs not cited by any accepted knowledge/math target/QA remain as unhighlighted source-only rows with a placeholder. The whole preview scrolls as one page (no sticky or separately scrolling left/right columns), with **Chunk 内问题** and **跨 chunk 问题** tabs. The full ten-stage node cards are available under collapsed **全阶段节点卡片（调试视图）**. Chunk-scoped reruns replace the selected chunk's view after the node succeeds because preview reads the task result IDs, while unrelated chunks stay unchanged.
 
+### Clean-stage non-prose resources (figures and tables)
+
+At **Step 1 Markdown cleaning**, after the standard cleaner runs, the workflow separates exposition from non-prose resources:
+
+- `<stem>-processed.md` is rewritten as **prose-only**: standalone figure captions, table captions and table bodies (Markdown pipe tables and HTML tables) are removed before chunking, so a caption/table between a sentence and its formula cannot split the logical paragraph inside the source stream.
+- All removed content is preserved verbatim in a sibling JSONL sidecar `<stem>-resources.jsonl` under the cleaned directory. Each row records `resourceId`, `kind` (`figure` / `table`), label, normalized label, caption/captionRaw, table content, full retrieval `text`, nearest heading, source line range and order.
+- `clean.json` records `resourcesPath`, `resourceCount`, `resourceStats` and `proseOnly: true`.
+- Resources are **retrieved on demand**: `src/workflow/services/resource-store.js` exposes `resourcesReferencedByText` and `formatResourceContext`. Question generation scans a knowledge point's source prose for mentions such as `Figure 5-5` / `Table 1.1` and appends only those cited captions/table bodies to the generation context (not to the prose chunk itself). Non-referenced resources stay dormant in the sidecar.
+- Knowledge and math-target source extraction also bridges every intervening paragraph between the first and last cited evidence paragraph, so intermediate equations/explanations stay in the contiguous source span even when only surrounding sentences were quoted.
+
 ## 6. Model configuration
 
 Built-in models are in `config/models.json`. They use environment API keys, for example:

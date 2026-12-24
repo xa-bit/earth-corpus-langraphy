@@ -14,6 +14,7 @@ const artifacts = require("../../src/workflow/stages/artifacts");
 const { getLocalReview } = require("../../src/workflow/services/book-review");
 const { writeChunkPreviews, chunkPreviewFile, buildReviewRows, previewHtml } = require("../../src/workflow/services/chunk-preview");
 const { mathAspectPlansFor } = require("../../src/workflow/stages/questions");
+const { sourceParagraphsFor } = require("../../src/workflow/stages/knowledge");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -344,4 +345,21 @@ test("chunk preview puts linked math target and aspect question in the knowledge
   assert.match(html, /aspect:mathematical_expression/);
   assert.match(html, /data-paragraph-id="Book B::c1::p2"/);
   assert.match(html, /<math/);
+});
+
+
+test("source context bridges intermediate formula paragraphs between cited evidence", () => {
+  const paragraphs = [
+    { paragraphId: "Book C::c47::p1", text: "The net flux is the flux from 1 to 2 minus the flux from 2 to 1:" },
+    { paragraphId: "Book C::c47::p2", text: "$$ q = -\\mathring{u}\\Delta c $$" },
+    { paragraphId: "Book C::c47::p3", text: "where Delta c is the concentration difference. Multiplying and dividing by distance gives:" },
+    { paragraphId: "Book C::c47::p4", text: "$$ q = -D \\frac{dc}{dx} $$" },
+    { paragraphId: "Book C::c47::p5", text: "An unrelated later paragraph." },
+  ];
+  const knowledge = { sourceEvidence: ["The net flux is the flux from 1 to 2", "where Delta c is the concentration difference"] };
+  assert.deepEqual(
+    sourceParagraphsFor(knowledge, { sourceParagraphs: paragraphs }).map((p) => p.paragraphId.split("::").pop()),
+    ["p1", "p2", "p3"],
+    "intervening formula p2 must be preserved, but later p4/p5 are not cited"
+  );
 });

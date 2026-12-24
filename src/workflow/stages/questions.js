@@ -9,8 +9,9 @@ const { validateArtifact } = require("../services/validation");
 const { addQuestionDownstreamTasks, modelConfigFor, refreshQuestionOutputs } = require("./task-helpers");
 const { TASK_IDS } = require("../engine/task-types");
 const { validationAttempts } = require("../services/retry-policy");
+const { formatResourceContext, loadBookResources } = require("../services/resource-store");
 
-function contextTextFor(knowledge, chunk) {
+function contextTextFor(knowledge, chunk, nonProseResources = []) {
   const parts = [];
   parts.push(`# Source context for a knowledge point`);
   parts.push(`Chunk title: ${chunk.title || chunk.chunkId}`);
@@ -18,7 +19,11 @@ function contextTextFor(knowledge, chunk) {
   for (const p of knowledge.sourceParagraphs || []) {
     parts.push(p.text);
   }
-  return parts.join("\n\n");
+  const prose = parts.join("\n\n");
+  // Figures/tables live in a sidecar resource store. Only when the prose cites
+  // such a resource do we retrieve its caption/table body for QA generation.
+  const retrieved = nonProseResources.length ? formatResourceContext(nonProseResources, prose) : "";
+  return retrieved ? `${prose}\n\n${retrieved}` : prose;
 }
 
 function inventoryFor(knowledge) {
@@ -620,6 +625,13 @@ async function questionChunk(task, ctx) {
   const mathTargets = artifacts
     .readMathTargets(book, ctx.runId)
     .filter((mt) => mt.chunkId === chunkIdValue && mt.status === "active");
+  let nonProseResources = [];
+  try {
+    const cleanMeta = readJson(path.join(book.outputDir, "step 01-clean", ctx.runId, "clean.json"), null);
+    if (cleanMeta && cleanMeta.resourcesPath) nonProseResources = loadBookResources(cleanMeta);
+  } catch {
+    nonProseResources = [];
+  }
   const stats = {
     acceptedBasic: 0,
     acceptedSingle: 0,
@@ -637,7 +649,7 @@ async function questionChunk(task, ctx) {
     Number.isFinite(perChunkLimit) && perChunkLimit > 0 && acceptedBasic.length + acceptedSingle.length >= perChunkLimit;
   for (const kp of knowledge) {
     if (reachedLimit()) break;
-    const contextText = contextTextFor(kp, chunk);
+    const contextText = contextTextFor(kp, chunk, nonProseResources);
     const kpMathTargets = mathTargets.filter((mt) => mt.linkedKnowledgeId === kp.knowledgeId);
     const planGroups = [
       ...(ctx.config.question?.basic !== false ? [{ type: "basic", plans: basicPlansFor(kp, ctx) }] : []),

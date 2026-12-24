@@ -66,11 +66,19 @@ function normalizeEvidenceText(text) {
 function sourceParagraphsFor(knowledge, window) {
   const quotes = (knowledge.sourceEvidence || []).map(normalizeEvidenceText).filter(Boolean);
   if (quotes.length) {
-    const matched = window.sourceParagraphs.filter((p) => {
-      const text = normalizeEvidenceText(p.text);
-      return quotes.some((q) => text.includes(q));
-    });
-    if (matched.length) return matched;
+    const matched = window.sourceParagraphs
+      .map((paragraph, index) => {
+        const text = normalizeEvidenceText(paragraph.text);
+        return quotes.some((quote) => text.includes(quote)) ? index : -1;
+      })
+      .filter((index) => index >= 0);
+    if (matched.length) {
+      // Keep the contiguous span between the first and last cited paragraph so
+      // intermediate formulas/explanation are never silently dropped from QA context.
+      const first = Math.min(...matched);
+      const last = Math.max(...matched);
+      return window.sourceParagraphs.slice(first, last + 1);
+    }
   }
   return window.sourceParagraphs;
 }
@@ -432,10 +440,18 @@ async function knowledgeChunk(task, ctx) {
         const anchors = [...(target.sourceEvidence || []), ...(target.equations || [])]
           .map(normalizeEvidenceText)
           .filter(Boolean);
-        const targetParagraphs = window.sourceParagraphs.filter((p) => {
-          const text = normalizeEvidenceText(p.text);
-          return anchors.some((anchor) => text.includes(anchor));
-        });
+        const targetParagraphIndexes = window.sourceParagraphs
+          .map((p, index) => {
+            const text = normalizeEvidenceText(p.text);
+            return anchors.some((anchor) => text.includes(anchor)) ? index : -1;
+          })
+          .filter((index) => index >= 0);
+        const targetParagraphs = targetParagraphIndexes.length
+          ? window.sourceParagraphs.slice(Math.min(...targetParagraphIndexes), Math.max(...targetParagraphIndexes) + 1)
+          : window.sourceParagraphs.filter((p) => {
+              const text = normalizeEvidenceText(p.text);
+              return anchors.some((anchor) => text.includes(anchor));
+            });
         let linkedKnowledgeId = linkedIds[0] || null;
         if (!linkedKnowledgeId) {
           const byParagraph = accepted.find((record) =>
@@ -542,4 +558,4 @@ async function knowledgeChunk(task, ctx) {
   };
 }
 
-module.exports = { knowledgeChunk, buildWindows, MAX_KNOWLEDGE_PROPOSITION_CHARS };
+module.exports = { knowledgeChunk, buildWindows, MAX_KNOWLEDGE_PROPOSITION_CHARS, sourceParagraphsFor };

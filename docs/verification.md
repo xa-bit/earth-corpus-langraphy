@@ -283,3 +283,45 @@ Before: `singleMaxPlans=1` and no math-aspect planner, so exactly one base Singl
 - Preview c50 within tab: 15 rows = 9 knowledge groups + 6 uncovered source-only paragraphs; 9 knowledge cards, 7 math-target cards, 40 question cards (each once); `review.md` c50 = Knowledge (9), Questions (40); whole-book accepted questions = 42 (c50 40 + c51 1 + c52 1).
 
 Tests after changes: 31 unit tests (including math-aspect conditional plan test, math-target preview grouping/shared-color test), browser regression and integration/standalone smoke (see final run). c51/c52 old artifacts remain long/single-only until rerun.
+
+## 20. Clean-stage figure/table separation, on-demand retrieval and chunk47 regression (2026-12-24)
+
+### 20.1 Change implemented
+
+- Added `src/workflow/services/resource-store.js`. It scans cleaned Markdown for standalone figure captions, table captions and complete table bodies (Markdown pipe tables and HTML tables), removes those blocks from the prose stream, and writes them verbatim to a sibling `<stem>-resources.jsonl` under the cleaned directory. Each resource stores `resourceId`, `kind` (`figure`/`table`), `label`, normalized label, caption, raw caption, table content, retrieval text, nearest heading, source line range and order.
+- `cleanBook` now runs the extraction after `md-clean`, overwrites `<stem>-processed.md` with the prose-only Markdown, and records `resourcesPath`, `resourceCount`, `resourceStats` and `proseOnly: true` in `clean.json`. Captions/tables are therefore absent before chunking and can no longer split a logical paragraph; they remain available separately.
+- Added on-demand access in `resource-store.js`: `resourcesReferencedByText` and `formatResourceContext` only fetch resources whose Figure/Table label is actually mentioned by the current text. `questionChunk` reads the Step-1 sidecar through `clean.json` and appends only those mentioned captions/table bodies to the generation context (bounded by max chars); unreferenced resources are not injected.
+- Knowledge/math-target source mapping now bridges every intervening paragraph between the first and last matched evidence paragraph. If the model quotes only sentences around a formula, the intermediate formula paragraph is retained in `sourceParagraphs` instead of producing a broken source span.
+
+### 20.2 Fresh clean/chunk/title run
+
+Run `intro-gfd-resources` on the same GFD book:
+
+- Input: 33,336,591 chars / 21,135 lines; Step-1 mode legacy.
+- Cleaned prose-only size: about 1.55M chars (before resource extraction 1,635,531 chars).
+- Extracted resources: **303** = **282 figure resources** + **21 table resources**; 282 figure captions, 11 table captions, 17 table bodies (some tables are captions only or appendix table blocks without a caption).
+- Example: `fig-5-5` (line 3058, heading 5.2 Turbulent diffusion) contains the full Figure 5-5 caption; `fig-5-6` (line 3108); `tab-1.1` contains both caption and the 258-char table body; `tab-4.1` body present. `processed.md` no longer contains `Exchange between two adjacent cells` or the table rows.
+- Chunker: **158 chunks** after cleanup (coverage 96.1% of cleaned source).
+
+### 20.3 Regression on nearby chunk47 (the relocated Section 5.2/formula passage)
+
+Because chunk boundaries shifted, new chunk 47 is the chunk containing the formerly orphaned Figure 5-5 / formula sequence (new chunk 50 is Section 5.6 and no longer contains it). Chunk 47 has 14,791 chars / 62 paragraphs. Its cleaned paragraphs are now:
+
+- p3: “Consider the two adjacent cells of Figure 5-5 … The net flux q … is:”
+- p4: `$$ q = c1 u - c2 u = -u Δc $$`
+- p5: “where Δc … Multiplying and dividing by distance Δx … we may write:”
+- p6: `$$ q = -(u Δx) Δc/Δx $$`
+- p7: “When considering the variation … we may approximate the previous equation to”
+- p8: `$$ q = -D dc/dx, tag{5.11} $$`
+
+The Figure 5-5 caption is not a paragraph in the chunk; p3–p7 are contiguous in the same paragraph group and formula paragraphs are retained. The prose still mentions `Figure 5-5`, so the caption is available for on-demand retrieval from `fig-5-5`.
+
+Chunk47 regression with `config/questions-all-knowledge.json` (Basic + base Single + conditional math-aspect Single):
+
+- Knowledge: **17 accepted**, proposition lengths **117–136 chars** (concise ≤140 validator).
+- Math targets: **17 active** linked to knowledge, spanning types governing_equation / quantitative_relationship / scaling_relation / other_mathematical / derivation.
+- Specific continuity: knowledge `w1::a2::k2` source paragraphs are **p3–p7** (proposition: adjacent-cell eddy exchange yields net flux proportional to concentration difference, recast with Δc/Δx when eddy size is small); linked math target `w1::M1` source paragraphs are exactly **p3–p7**. Both include the intermediate display formulas p4 and p6 (the old caption/figure split is gone).
+- Questions: **95 accepted** = **35 Basic** + **60 Single**; the 60 Single = **16 base Single** + **44 math-aspect Single** (one knowledge point has no accepted base Single but still has 3 accepted Basic; aspects across 14 knowledge points). Rejected 10, invalid 3, generation failures 0; every accepted knowledge point has at least one accepted question (per-knowledge total 2–8).
+- Preview regenerated only for chunk47: **17 knowledge rows + 3 uncovered source-only rows**, 17 math-target cards, 95 question cards and 111 MathML nodes. Row for `w1::a2::k2` contains source p3–p7, formulas `q = c1 u - c2 u = -u Δc` and `q = -(u Δx) Δc/Δx`, six local questions Q1–Q6, and does **not** contain the Figure 5-5 caption text; `Figure 5-5` remains only as an inline reference.
+
+Automated tests after changes: `npm test` **35/35** (3 resource-store tests + source-bridging test added), browser **1/1**, integration **6/6**, standalone smoke passed (standalone copied repo 35 tests: 32 pass / 3 skipped).

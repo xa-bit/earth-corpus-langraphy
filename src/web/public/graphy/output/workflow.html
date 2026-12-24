@@ -95,7 +95,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
       <h1>工作流子结构</h1>
       <p class="lead">方框是当前顶层 task-type，方框内的结构卡片是内部环节。点击结构图里的任一节点，可跳到下方“结构详解”的对应说明。图中不含项目名称。</p>
     </div>
-    <div class="meta">source snapshot<br><strong>0775b9023427</strong><br>2026-12-24</div>
+    <div class="meta">source snapshot<br><strong>2b107338dfd5</strong><br>2026-12-24</div>
   </div>
   <div class="stats">
     <div class="stat"><b>15</b><span>top task types</span></div>
@@ -364,7 +364,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">cleanBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:151</code> · async function cleanBook</li><li><code>src/workflow/stages/prep.js:10</code> · cleanFile</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:152</code> · async function cleanBook</li><li><code>src/workflow/stages/prep.js:10</code> · cleanFile</li></ul></dd>
 
 
   </dl>
@@ -390,7 +390,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">chunkBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:187</code> · async function chunkBook</li><li><code>src/workflow/stages/prep.js:103</code> · coverageOf</li><li><code>src/core/chunking/server/pipeline.js:34</code> · async function processDocument</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:204</code> · async function chunkBook</li><li><code>src/workflow/stages/prep.js:104</code> · coverageOf</li><li><code>src/core/chunking/server/pipeline.js:34</code> · async function processDocument</li></ul></dd>
 
 
   </dl>
@@ -420,7 +420,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:15</code> · function buildWindows</li><li><code>src/workflow/stages/knowledge.js:138</code> · async function extractFromWindow</li><li><code>src/workflow/stages/knowledge.js:257</code> · async function knowledgeChunk</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:15</code> · function buildWindows</li><li><code>src/workflow/stages/knowledge.js:146</code> · async function extractFromWindow</li><li><code>src/workflow/stages/knowledge.js:265</code> · async function knowledgeChunk</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
@@ -433,7 +433,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:167</code> · async function judgeKnowledgeValues</li><li><code>src/workflow/stages/knowledge.js:115</code> · valueCheck</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:175</code> · async function judgeKnowledgeValues</li><li><code>src/workflow/stages/knowledge.js:123</code> · valueCheck</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
@@ -446,7 +446,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
   <p class="note-line">初稿把“有价值但格式失败”视为回到价值判断；当前实现是重新取窗，再做价值判断和格式检查。</p>
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:218</code> · async function validateKnowledgeFormat</li><li><code>src/workflow/stages/knowledge.js:380</code> · valuableFormatFailures</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:226</code> · async function validateKnowledgeFormat</li><li><code>src/workflow/stages/knowledge.js:388</code> · valuableFormatFailures</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
@@ -472,7 +472,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:593</code> · async function questionChunk</li><li><code>src/workflow/stages/questions.js:38</code> · function basicPlansFor</li><li><code>src/workflow/stages/questions.js:51</code> · function singlePlansFor</li><li><code>src/workflow/stages/questions.js:128</code> · function counterexamplePlansFor</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:598</code> · async function questionChunk</li><li><code>src/workflow/stages/questions.js:43</code> · function basicPlansFor</li><li><code>src/workflow/stages/questions.js:56</code> · function singlePlansFor</li><li><code>src/workflow/stages/questions.js:133</code> · function counterexamplePlansFor</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
@@ -485,7 +485,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:303</code> · async function judgeQuestionValue</li><li><code>src/workflow/stages/questions.js:334</code> · async function judgeCounterexampleQuestion</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:308</code> · async function judgeQuestionValue</li><li><code>src/workflow/stages/questions.js:339</code> · async function judgeCounterexampleQuestion</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
@@ -498,7 +498,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:374</code> · async function validateQuestionFormat</li><li><code>src/workflow/stages/questions.js:463</code> · async function processPlan</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:379</code> · async function validateQuestionFormat</li><li><code>src/workflow/stages/questions.js:468</code> · async function processPlan</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
@@ -524,7 +524,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">basicDedupBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:719</code> · async function basicDedupBook</li><li><code>src/core/questions/server/basic-dedup.js:76</code> · function dedupWithinChunk</li><li><code>src/core/questions/server/basic-dedup.js:121</code> · function dedupWholeBook</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:731</code> · async function basicDedupBook</li><li><code>src/core/questions/server/basic-dedup.js:76</code> · function dedupWithinChunk</li><li><code>src/core/questions/server/basic-dedup.js:121</code> · function dedupWholeBook</li></ul></dd>
     <dt>模型角色</dt><dd class="mono">basicQuestionDedup</dd>
     <dt>Prompt ID</dt><dd class="mono">basic-dedup-within-chunk · basic-dedup-whole-book</dd>
   </dl>
@@ -554,7 +554,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
   <dl class="facts">
     <dt>所属顶层 task</dt><dd class="mono">pairInit</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:345</code> · async function pairInit</li><li><code>src/workflow/stages/prep.js:358</code> · sameBookPairs</li><li><code>src/workflow/stages/prep.js:359</code> · totalAllPairs</li></ul></dd>
+    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:362</code> · async function pairInit</li><li><code>src/workflow/stages/prep.js:375</code> · sameBookPairs</li><li><code>src/workflow/stages/prep.js:376</code> · totalAllPairs</li></ul></dd>
 
 
   </dl>

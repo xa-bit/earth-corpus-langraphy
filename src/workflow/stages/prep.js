@@ -10,6 +10,7 @@ const { TASK_IDS } = require("../engine/task-types");
 const { cleanFile } = require("../../core/markdown/service");
 const mdChunkState = require("../../core/chunking/server/state.js");
 const mdChunkPipeline = require("../../core/chunking/server/pipeline.js");
+const { extractNonProseResources, writeResourcesJsonl } = require("../services/resource-store");
 
 function lineStarts(text) {
   const starts = [0];
@@ -169,6 +170,13 @@ async function cleanBook(task, ctx) {
   if (validation && validation.ok === false) {
     throw new Error(`md-clean fidelity validation failed: ${changesPath}`);
   }
+  // Separate figure captions, table captions and table bodies from prose before
+  // chunking. Captions/tables must not split an otherwise continuous paragraph
+  // (e.g. a formula explanation interrupted by "Figure 5-5 ...").
+  const extracted = extractNonProseResources(fs.readFileSync(cleanedPath, "utf8"));
+  fs.writeFileSync(cleanedPath, extracted.prose, "utf8");
+  const resourcesPath = path.join(cleanedDir, `${inputStem}-resources.jsonl`);
+  writeResourcesJsonl(resourcesPath, extracted.resources);
   const clean = {
     bookId: book.id,
     inputPath: book.inputPath,
@@ -177,11 +185,20 @@ async function cleanBook(task, ctx) {
     cleanedHash: hashFile(cleanedPath),
     cleanerVersion: "md-clean-factual@2.0.0 (standalone migration)",
     validation,
+    resourcesPath,
+    resourceStats: extracted.stats,
+    resourceCount: extracted.resources.length,
+    proseOnly: true,
     createdAt: new Date().toISOString(),
   };
   writeJson(path.join(step, "clean.json"), clean);
-  logger.success(`cleaned ${book.inputPath} → ${cleanedPath}`);
-  return { artifacts: { cleanedMarkdown: cleanedPath }, stats: { chars: fs.statSync(cleanedPath).size, validationOk: validation ? validation.ok : null } };
+  logger.success(
+    `cleaned ${book.inputPath} → ${cleanedPath} (prose only; extracted ${extracted.stats.figures} figure captions, ${extracted.stats.tables} tables → ${path.basename(resourcesPath)})`
+  );
+  return {
+    artifacts: { cleanedMarkdown: cleanedPath, resources: resourcesPath },
+    stats: { chars: fs.statSync(cleanedPath).size, validationOk: validation ? validation.ok : null, resources: extracted.resources.length, ...extracted.stats },
+  };
 }
 
 async function chunkBook(task, ctx) {
