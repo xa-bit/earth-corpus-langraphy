@@ -1,0 +1,9 @@
+{
+  "question": {
+    "basic": false,
+    "single": true,
+    "counterexample": false,
+    "singleMaxPlans": 1,
+    "maxQuestionsPerChunk": 0
+  }
+}
