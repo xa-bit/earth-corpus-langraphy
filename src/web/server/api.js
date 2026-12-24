@@ -2,7 +2,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
 const { json, error, parseQuery } = require("./http");
 const { publicConfig, updatePublicSettings, listTaxonomyFiles, validatePathFields } = require("./config-view");
 const {
@@ -38,7 +37,7 @@ const {
   getOverview,
   loadManifest,
 } = require("./artifacts");
-const { renderOverviewHtml } = require("./markdown");
+const { renderOverviewHtml, renderMarkdownWithMath } = require("./markdown");
 const { attachRunEvents } = require("./sse");
 const { testModel } = require("../../core/answers/server/llm.js");
 const { validateTaxonomy, validateContentTypes } = require("../../core/classification/server/taxonomy.js");
@@ -116,48 +115,63 @@ function scanInputs(paths, outputRoot, security) {
   };
 }
 
-function vscodeUri(file) {
-  return `vscode://file/${encodeURI(String(file).replace(/\\/g, "/"))}`;
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function openInVscode(file) {
-  const candidates = [];
-  if (process.env.ECL_VSCODE_BIN) candidates.push(process.env.ECL_VSCODE_BIN);
-  if (process.platform === "darwin") {
-    candidates.push("/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code");
-  }
-  candidates.push("code");
-  const unique = [...new Set(candidates)];
-  return new Promise((resolve, reject) => {
-    let index = 0;
-    const tryNext = (lastError) => {
-      if (index >= unique.length) {
-        reject(new Error(`VS Code was not found. Tried: ${unique.join(", ")}${lastError ? ` (${lastError.message})` : ""}`));
-        return;
-      }
-      const opener = unique[index++];
-      let child;
-      try {
-        child = spawn(opener, ["--reuse-window", file], { detached: true, stdio: "ignore" });
-      } catch (error) {
-        tryNext(error);
-        return;
-      }
-      let settled = false;
-      child.once("error", (error) => {
-        if (settled) return;
-        settled = true;
-        tryNext(error);
-      });
-      child.once("spawn", () => {
-        if (settled) return;
-        settled = true;
-        child.unref();
-        resolve({ opener });
-      });
-    };
-    tryNext();
+function rewriteMarkdownLinks(html, { book, file, outputRoot, token }) {
+  const base = path.resolve(book.outputDir);
+  const currentDir = path.dirname(path.resolve(file));
+  const viewUrl = (relativeFile) => {
+    const params = new URLSearchParams({ outputRoot, book: book.bookId, file: relativeFile });
+    if (token) params.set("token", token);
+    return `/api/local-review/view?${params.toString()}`;
+  };
+  return html.replace(/href="([^"]+)"/g, (whole, value) => {
+    const decodedHtml = value.replace(/&amp;/g, "&");
+    if (!decodedHtml || decodedHtml.startsWith("#") || decodedHtml.startsWith("/") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(decodedHtml)) return whole;
+    let target;
+    try {
+      target = decodeURIComponent(decodedHtml);
+    } catch {
+      return whole;
+    }
+    const hashIndex = target.indexOf("#");
+    const hash = hashIndex >= 0 ? target.slice(hashIndex) : "";
+    const pathPart = hashIndex >= 0 ? target.slice(0, hashIndex) : target;
+    if (!/\.md$/i.test(pathPart)) return whole;
+    const resolved = path.resolve(currentDir, pathPart);
+    const relativeFile = path.relative(base, resolved);
+    if (!relativeFile || relativeFile.startsWith("..") || path.isAbsolute(relativeFile)) return whole;
+    return `href="${escapeHtml(viewUrl(relativeFile.split(path.sep).join("/")) + hash)}"`;
   });
+}
+
+function markdownViewerPage({ book, file, html }) {
+  const relativeFile = path.relative(book.outputDir, file).split(path.sep).join("/");
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(book.bookId)} — ${escapeHtml(path.basename(file))}</title>
+<style>
+:root { --ink:#132033; --muted:#667085; --line:#dce5ee; --bg:#f4f7fb; --accent:#2563eb; }
+* { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif; }
+header { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--line); }
+.eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; } header h1 { margin:2px 0; font-size:18px; } .meta { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.doc { max-width:1280px; margin:24px auto 48px; padding:28px 40px; background:#fff; border:1px solid var(--line); border-radius:14px; overflow-wrap:anywhere; }
+.doc h1,.doc h2,.doc h3,.doc h4 { line-height:1.3; } .doc h1 { font-size:28px; } .doc h2 { margin-top:30px; padding-bottom:6px; border-bottom:1px solid var(--line); } .doc h3 { margin-top:24px; }
+.doc a { color:var(--accent); } .doc table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:14px 0; } .doc th,.doc td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; } .doc th { background:#f8fafc; }
+.doc pre { overflow:auto; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px; white-space:pre-wrap; } .doc code { background:#f2f4f7; border-radius:4px; padding:1px 4px; } .doc pre code { background:transparent; padding:0; }
+.doc img { max-width:100%; height:auto; } .doc blockquote { margin:12px 0; padding:4px 14px; border-left:3px solid var(--line); color:var(--muted); } math[display="block"] { display:block; overflow-x:auto; overflow-y:hidden; margin:14px 0; } math { font-size:1.03em; }
+.back { display:inline-block; white-space:nowrap; color:var(--accent); text-decoration:none; font-weight:600; } @media(max-width:800px){ .doc { margin:12px; padding:18px; } header { align-items:flex-start; flex-direction:column; } }
+</style></head><body>
+<header><div><div class="eyebrow">Artifact Preview · Markdown</div><h1>${escapeHtml(path.basename(file))}</h1><div class="meta">${escapeHtml(book.bookId)} · ${escapeHtml(relativeFile)} · rendered locally with MathML</div></div><a class="back" href="/#/workflow/artifact-preview">← Back to Artifact Preview</a></header>
+<main class="doc">${html}</main>
+</body></html>`;
 }
 
 function registerApi(router, { service, security, settings }) {
@@ -307,22 +321,30 @@ function registerApi(router, { service, security, settings }) {
       json(res, 200, getLocalReview({ outputRoot, bookId: query.book || query.bookId || "" }));
     })
   );
-  router.post(
-    "/api/local-review/open",
-    asyncRoute(async ({ res, body }) => {
-      const outputRoot = requireOutputRoot(null, body, null);
+  router.get(
+    "/api/local-review/view",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
       security.assertAllowed(outputRoot, "outputRoot");
-      const state = getLocalReview({ outputRoot, bookId: body.book || body.bookId || "" });
+      const state = getLocalReview({ outputRoot, bookId: query.book || query.bookId || "" });
       if (!state.book || !state.book.outputDir) throw new Error("No run is available for this book yet.");
-      const doc = (state.docs || []).find((entry) => entry.id === body.id || entry.file === body.file);
-      if (!doc) throw new Error("Unknown review document.");
-      const file = path.resolve(state.book.outputDir, doc.file);
+      const doc = (state.docs || []).find((entry) => entry.id === query.id || entry.file === query.file);
+      const relativeFile = query.file || (doc && doc.file) || "";
+      if (!relativeFile) throw new Error("Unknown review document.");
       const base = path.resolve(state.book.outputDir);
-      if (file !== base && !file.startsWith(base + path.sep)) throw new Error("Review document is outside the book output directory.");
-      if (!/\.md$/i.test(file)) throw new Error("Only Markdown review documents can be opened.");
+      const file = path.resolve(base, String(relativeFile));
+      if (file === base || !file.startsWith(base + path.sep)) throw new Error("Review document is outside the book output directory.");
+      if (!/\.md$/i.test(file)) throw new Error("Only Markdown review documents can be viewed.");
       security.assertAllowed(file, "review document");
-      const opened = await openInVscode(file);
-      json(res, 200, { ok: true, id: doc.id, name: doc.name, file: doc.file, opener: path.basename(opened.opener), vscodeUri: vscodeUri(file) });
+      const html = renderMarkdownWithMath(fs.readFileSync(file, "utf8"));
+      const linked = rewriteMarkdownLinks(html, {
+        book: state.book,
+        file,
+        outputRoot,
+        token: query.token || "",
+      });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(markdownViewerPage({ book: state.book, file, html: linked }));
     })
   );
 

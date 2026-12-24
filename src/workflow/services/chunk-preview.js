@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const artifacts = require("../stages/artifacts");
 const { safeFilename, readJson } = require("./store");
+const { renderMarkdownWithMath } = require("../../web/server/markdown");
 
 function esc(value) {
   return String(value == null ? "" : value)
@@ -26,8 +27,8 @@ function badge(value) {
 function knowledgeCard(row) {
   return `<article class="knowledge-card">
     <div class="row"><strong>${esc(row.knowledgeType || "knowledge")}</strong>${badge(row.status)}<span class="mono tiny">${esc(row.knowledgeId || "")}</span></div>
-    <div class="proposition">${esc(row.proposition || row.knowledgeText || "")}</div>
-    ${row.scientificSignificance ? `<div class="meta">${esc(row.scientificSignificance)}</div>` : ""}
+    <div class="proposition">${renderMarkdownWithMath(row.proposition || row.knowledgeText || "")}</div>
+    ${row.scientificSignificance ? `<div class="meta">${renderMarkdownWithMath(row.scientificSignificance)}</div>` : ""}
   </article>`;
 }
 
@@ -35,11 +36,11 @@ function questionCard(row, answer, thinking) {
   const qid = row.questionId || row.id || "";
   return `<article class="question-card">
     <div class="row"><strong>${esc(row.questionType || "question")}</strong>${badge(row.status)}<span class="mono tiny">${esc(qid)}</span></div>
-    <div class="question">${esc(row.question || "")}</div>
-    ${row.counterexample ? `<div class="meta">Counterexample · ${esc(row.counterexample.falsePremise || row.counterexample.flawType || "")}</div>` : ""}
+    <div class="question">${renderMarkdownWithMath(row.question || "")}</div>
+    ${row.counterexample ? `<div class="meta">Counterexample · ${renderMarkdownWithMath(row.counterexample.falsePremise || row.counterexample.flawType || "")}</div>` : ""}
     <div class="qa-grid">
-      <section><h4>Answer</h4>${answer ? `<div class="answer">${esc(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位")}</section>
-      <section><h4>Thinking</h4>${thinking ? `<div class="thinking">${esc(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位")}</section>
+      <section><h4>Answer</h4>${answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位")}</section>
+      <section><h4>Thinking</h4>${thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位")}</section>
     </div>
   </article>`;
 }
@@ -48,7 +49,7 @@ function sourcePanel(chunk) {
   return `<section class="source-panel">
     <div class="panel-head"><h2>原文</h2><span class="mono small">${esc(chunk.chunkId)}</span></div>
     <div class="source-meta">${esc([...(chunk.chapterPath || []), ...(chunk.titlePath || [])].filter(Boolean).join(" → "))} · ${esc(chunk.charLen || "")} chars</div>
-    <pre class="source-text">${esc(chunk.content || "")}</pre>
+    <div class="source-text">${renderMarkdownWithMath(chunk.content || "")}</div>
   </section>`;
 }
 
@@ -61,7 +62,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
   const partnerBlocks = [...partnerIds]
     .map((id) => chunksById.get(id))
     .filter(Boolean)
-    .map((partner) => `<details class="partner"><summary>相关 chunk #${esc(partner.order)} — ${esc(partner.title || "(untitled)")}</summary><pre class="source-text">${esc(partner.content || "")}</pre></details>`)
+    .map((partner) => `<details class="partner"><summary>相关 chunk #${esc(partner.order)} — ${esc(partner.title || "(untitled)")}</summary><div class="source-text">${renderMarkdownWithMath(partner.content || "")}</div></details>`)
     .join("\n");
 
   return `<!doctype html>
@@ -76,11 +77,12 @@ h1 { margin:0 0 5px; font-size:22px; } h2 { margin:0 0 8px; font-size:18px; } h3
 .tabs { display:flex; gap:8px; margin-top:14px; } .tabs button { border:1px solid #c9d5e4; background:#fff; border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:600; } .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { display:none; } .panel.active { display:block; }
 .two-col { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:16px; align-items:start; }
+.katex-display, math[display="block"] { display:block; overflow-x:auto; overflow-y:hidden; margin:10px 0; } .katex, math { font-size:1.03em; } .source-text h1 { font-size:22px; } .source-text h2 { font-size:20px; } .source-text h3 { font-size:17px; } .source-text h4 { font-size:15px; } .source-text p { margin:8px 0; } .source-text ul, .source-text ol { margin:8px 0 8px 22px; } .source-text code { white-space:pre-wrap; }
 .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 8px 24px rgba(16,24,40,.04); }
 .source-panel { position:sticky; top:132px; } .panel-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; } .source-meta { color:var(--muted); font-size:12px; margin-bottom:10px; }
-.source-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:calc(100vh - 210px); overflow:auto; background:#f8fafc; border:1px solid #e4e7ec; border-radius:10px; padding:12px; font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:0; }
+.source-text { overflow-wrap:anywhere; max-height:calc(100vh - 210px); overflow:auto; background:#f8fafc; border:1px solid #e4e7ec; border-radius:10px; padding:12px; font-size:14px; line-height:1.58; margin:0; }
 .right-col { display:grid; gap:14px; } .block-title { font-size:17px; margin:0 0 8px; } .knowledge-card,.question-card { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:#fff; }
-.proposition,.question { font-weight:600; margin-top:5px; white-space:pre-wrap; overflow-wrap:anywhere; } .answer,.thinking { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+.proposition,.question { font-weight:600; margin-top:5px; overflow-wrap:anywhere; } .answer,.thinking { overflow-wrap:anywhere; font-size:13px; } .proposition p,.question p,.answer p,.thinking p,.meta p { margin:5px 0; }
 .badge { border-radius:999px; padding:2px 8px; background:#f2f4f7; color:#475467; font-size:11px; } .qa-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .qa-grid section { min-width:0; }
 .placeholder { border:1px dashed #cbd5e1; border-radius:10px; color:#98a2b3; padding:16px; background:#fbfcfe; } .partner { margin-top:8px; } .partner summary { cursor:pointer; color:var(--accent); }
 @media(max-width:1100px){ .two-col { grid-template-columns:1fr; } .source-panel { position:static; } .source-text { max-height:420px; } .qa-grid { grid-template-columns:1fr; } }

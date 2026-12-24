@@ -1840,7 +1840,7 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button>${chunkPreviewUrl ? `<a class="btn primary" id="localPreviewChunkFile" target="_blank" rel="noopener" href="${esc(chunkPreviewUrl)}">Chunk Preview</a>` : ""}<a class="btn" href="#/workflow/graph">Workflow Graph</a><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `左右分栏：左侧是 chunk 原文，右侧是生成的知识点、问题、Answer、Thinking；有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签。下拉选择 book 和 chunk，预览会直接显示在本页；未生成的阶段保留占位符。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
@@ -1848,20 +1848,25 @@
         </div>
         <div class="small muted" style="margin-top:10px">${book.runId ? `Latest run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
       </div>
-      ${chunk ? `<div class="card" style="margin-top:12px"><div class="card-title">Selected chunk</div><div class="small mono">${esc(chunk.chunkId)}</div><div style="margin-top:6px"><strong>${esc(chunk.title || "(无标题)")}</strong></div><div class="small muted">${esc((chunk.titlePath || []).join(" → ") || "—")} · ${fmtNum(chunk.charLen)} chars · order ${esc(chunk.order)}</div><details style="margin-top:8px"><summary>Chunk content</summary><pre class="json-box" style="max-height:380px;overflow:auto;white-space:pre-wrap">${esc(chunk.content || "")}</pre></details></div>` : `<div class="notice warn" style="margin-top:12px">这个阶段还没有 chunks。下方保留所有阶段的空白占位。</div>`}
-      <div class="preview-stage-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:12px">
-        ${stageCard(1, cleanBody)}
-        ${stageCard(2, rawBody)}
-        ${stageCard(3, titlesBody)}
-        ${stageCard(4, `<div class="card-title" style="font-size:14px">Knowledge</div>${knowledgeBody}<div class="card-title" style="font-size:14px;margin-top:14px">Questions</div>${questionBody}`)}
-        ${stageCard(5, crossBody)}
-        ${stageCard(6, classificationBody)}
-        ${stageCard(7, answerBody)}
-        ${stageCard(8, thinkingBody)}
-        ${stageCard(9, validationBody)}
-        ${stageCard(10, finalBody)}
-      </div>
-      <div class="notice" style="margin-top:12px">按 chunk 重新运行节点后，该 chunk 的对应阶段会从现有任务结果重新读取；其他 chunk 的记录不变。页面使用最新一次 run 的 artifacts。</div>`;
+      ${chunkPreviewUrl ? `<div class="row" style="align-items:center;justify-content:space-between;margin-top:14px"><div class="small muted"><strong>${esc(chunk.title || chunk.chunkId)}</strong> · ${esc(chunk.chunkId)} · ${fmtNum(chunk.charLen)} chars</div><a class="btn sm" id="localPreviewChunkFile" target="_blank" rel="noopener" href="${esc(chunkPreviewUrl)}">Open in new tab</a></div>
+      <iframe id="localChunkPreviewFrame" title="Chunk Preview" src="${esc(chunkPreviewUrl)}" style="width:100%;height:80vh;min-height:720px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px"></iframe>` : `<div class="notice warn" style="margin-top:12px">这个阶段还没有 chunks。下方保留所有阶段的空白占位。</div>`}
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;font-weight:600">全阶段节点卡片（调试视图）</summary>
+        ${chunk ? `<div class="small muted" style="margin-top:8px">Selected chunk: <span class="mono">${esc(chunk.chunkId)}</span> · ${esc(chunk.title || "(无标题)")} · ${fmtNum(chunk.charLen)} chars</div>` : ""}
+        <div class="preview-stage-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:12px">
+          ${stageCard(1, cleanBody)}
+          ${stageCard(2, rawBody)}
+          ${stageCard(3, titlesBody)}
+          ${stageCard(4, `<div class="card-title" style="font-size:14px">Knowledge</div>${knowledgeBody}<div class="card-title" style="font-size:14px;margin-top:14px">Questions</div>${questionBody}`)}
+          ${stageCard(5, crossBody)}
+          ${stageCard(6, classificationBody)}
+          ${stageCard(7, answerBody)}
+          ${stageCard(8, thinkingBody)}
+          ${stageCard(9, validationBody)}
+          ${stageCard(10, finalBody)}
+        </div>
+        <div class="notice" style="margin-top:12px">按 chunk 重新运行节点后，该 chunk 的对应阶段会从现有任务结果重新读取；其他 chunk 的记录不变。页面使用最新一次 run 的 artifacts。</div>
+      </details>`;
 
     $("#localPreviewBook").addEventListener("change", (e) => {
       state.localPreviewBook = e.target.value;
@@ -1876,7 +1881,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Artifact Preview — generated review Markdown opened in VS Code
+  // Artifact Preview — generated review Markdown rendered in the Web page
   // ---------------------------------------------------------------------------
   async function pageArtifactPreview(content) {
     setTitle("Artifact Preview");
@@ -1915,18 +1920,19 @@
       ? docs
           .map((doc) => {
             const primary = doc.id === "review";
+            const viewHref = `/api/local-review/view?${qs({ outputRoot: root, book: data.book.bookId, id: doc.id, token: state.token })}`;
             return `<tr>
               <td>${primary ? `<strong>${esc(doc.label)}</strong>` : esc(doc.label)}</td>
               <td class="mono small">${esc(doc.file)}</td>
               <td class="small">${fmtNum(doc.size)}</td>
               <td class="small">${esc(fmtDate(doc.updatedAt))}</td>
-              <td><button class="btn sm ${primary ? "primary" : ""}" data-review-open="${esc(doc.id)}">Open in VS Code</button></td>
+              <td><a class="btn sm ${primary ? "primary" : ""}" data-review-view="${esc(doc.id)}" target="_blank" rel="noopener" href="${esc(viewHref)}">Open in browser</a></td>
             </tr>`;
           })
           .join("")
       : "";
     content.innerHTML = `
-      ${pageHead("Artifact Preview", "Generates a review.md report and opens it through VS Code. The report is not rendered inline; Local Stage Preview remains the in-page stage view.", `<button class="btn" id="reviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      ${pageHead("Artifact Preview", "Generates review.md from the current run and opens any listed Markdown document as a Web page. Formulas are rendered locally with bundled KaTeX → MathML; no VS Code or browser extension is required.", `<button class="btn" id="reviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
           <div class="field" style="min-width:360px"><label for="reviewBook">Book</label><select id="reviewBook">${data.books.map((b) => `<option value="${esc(b.bookId)}" ${b.bookId === state.localPreviewBook ? "selected" : ""}>${esc(b.bookId)}${b.runId ? ` · ${esc(b.runStatus || "run")}` : " · 尚未运行"}</option>`).join("")}</select></div>
@@ -1936,26 +1942,12 @@
       </div>
       ${data.book && data.book.runId ? `<div class="card">
         <div class="card-title">Review documents</div>
-        <div class="card-sub">review.md aggregates the current run's stage counts, accepted knowledge / questions / answers and links to the full reports. Open it with VS Code for manual review.</div>
+        <div class="card-sub">review.md aggregates the current run's stage counts, accepted knowledge / questions / answers and links to the full reports. Open it in the browser for manual review; Markdown links between reports work as Web-view links.</div>
         ${docs.length ? `<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Size</th><th>Updated</th><th></th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty">No review documents are available yet.</div>`}
       </div>` : `<div class="notice warn">This book has no run yet. Run clean / chunk / titles first, then reopen this page to generate review.md.</div>`}
-      <div class="notice" style="margin-top:12px">“Open in VS Code” invokes the local VS Code CLI with the generated Markdown file. This is a local machine action; no file contents are sent to a remote service.</div>`;
+      <div class="notice" style="margin-top:12px">Markdown is rendered locally by the Web server with the bundled KaTeX MathML renderer. No VS Code or Chrome extension is required, and no document is sent to a remote service.</div>`;
     $("#reviewBook").addEventListener("change", (e) => save(e.target.value));
     $("#reviewRefresh").addEventListener("click", () => pageArtifactPreview(content));
-    $$("[data-review-open]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const id = button.getAttribute("data-review-open");
-        try {
-          const result = await api("/api/local-review/open", {
-            method: "POST",
-            body: { outputRoot: root, book: data.book.bookId, id },
-          });
-          toast(`Opened ${result.name || id} in VS Code`, "ok");
-        } catch (err) {
-          toast(err.message || "Unable to open VS Code", "error");
-        }
-      });
-    });
   }
 
   // ---------------------------------------------------------------------------

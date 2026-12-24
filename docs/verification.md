@@ -141,12 +141,12 @@ The run is `partial` by design: only the prefix and one chunk were executed; the
 
 Regression checks after this change: `npm test` 27/27 passed; `npm run test:browser` 1/1 passed. The local-preview test also asserts summary rows omit `content`, that exact `chunkId` detail returns content, and that summary mode remains compatible with all-stage preview.
 
-## 9. Graphy-first graph, sidebar collapse and VS Code review (2026-12-24)
+## 9. Graphy-first graph, sidebar collapse and review (2026-12-24; VS Code part superseded by §13)
 
 - **Workflow Graph is now the graphy view.** `#/workflow/graph` serves the imported graphy snapshot (compact square layout, large labels, three-column branches, handler internals below the chart). It is no longer the old sparse type-level SVG. The previous runtime graph remains available at `#/workflow/runtime-graph` via the **Run Instance DAG** button; it still defaults to the latest run's instance DAG. The old `#/workflow/graphy` route aliases to the graphy main page.
 - **Sidebar collapse** — the « button at the top-left collapses the 250 px sidebar to 58 px and frees the content width; a persisted `eclSidebarCollapsed` state restores it on reload. Navigation items retain tooltips/aria labels when labels are hidden.
-- **Artifact Preview** — new Workflow section. It generates/refreshes per-book `review.md` (stage snapshot, review material by chunk, accepted knowledge/questions/answers/thinking, links to overview/clean/chunk reports) from the latest run's artifacts. Run finalization now refreshes it automatically. Buttons call the local VS Code CLI for the selected Markdown document; the report is intentionally not rendered inline. Other listed docs include `overview.md`, `overview-cross-chunks.md`, the clean processed Markdown and the human-readable chunk report.
-- API additions: `GET /api/local-review`, `POST /api/local-review/open`. The open endpoint validates that the document is one of the current book's review docs before spawning the local VS Code CLI.
+- **Artifact Preview** — new Workflow section. It generates/refreshes per-book `review.md` (stage snapshot, review material by chunk, accepted knowledge/questions/answers/thinking, links to overview/clean/chunk reports) from the latest run's artifacts. Run finalization now refreshes it automatically. At initial implementation this opened documents through the local VS Code CLI; §13 replaces it with in-browser Markdown rendering and MathML. Other listed docs include `overview.md`, `overview-cross-chunks.md`, the clean processed Markdown and the human-readable chunk report.
+- API additions: `GET /api/local-review`, and initially `POST /api/local-review/open` (the latter is removed in §13).
 - Verification: `npm test` 27/27 passed; `npm run test:browser` 1/1 passed (including sidebar collapse, graphy iframe, runtime route and Artifact Preview). Manual local API smoke returned 200 for review listing and VS Code open. The current GFD `review.md` is 21,843 chars and includes the 10 accepted knowledge points + 1 Single question for chunk c51.
 
 ### Graphy zoom controls follow-up
@@ -186,3 +186,15 @@ The accepted Single questions:
 - c52: "How does von Neumann stability analysis determine whether a numerical scheme is stable?"
 
 All 166 chunk preview HTML files were regenerated after the run; c50/c51/c52 have 9/10/22 knowledge cards and 1 Single question each, with placeholder blocks for the not-yet-run answer/thinking and cross-chunk sections. A preview file can be opened from Local Stage Preview or Run Artifacts chunk detail at `GET /api/local-preview/chunk-preview?outputRoot=...&book=...&chunk=...`.
+
+## 13. Inline left/right preview, MathML, and Web-only Markdown (2026-12-24)
+
+The previous implementation had a design bug: Local Stage Preview showed a ten-stage card grid and only linked to a chunk preview in a new tab. The original left/right review layout was absent from the main preview; the saved preview also escaped source/right-column text into `<pre>`, so `$...$` / `$$...$$` stayed raw.
+
+Corrections:
+
+- Local Stage Preview now embeds the chunk preview HTML as the primary view. Left = original chunk, right = knowledge / questions / answers / thinking; tabs = **Chunk 内问题** and **跨 chunk 问题**. The ten-stage cards remain as a collapsed **全阶段节点卡片（调试视图）**.
+- Removed the misleading **Chunk Preview** and **Workflow Graph** header buttons from this page; there is an **Open in new tab** link beside the embedded preview.
+- Chunk preview text now goes through server-side Markdown → MathML with the bundled KaTeX bundle. Curly formulas are compiled in both the left source and right outputs; no CDN/Chrome extension/client JS is required.
+- `POST /api/local-review/open` and the `spawn`/VS Code CLI path are removed. New `GET /api/local-review/view?outputRoot=...&book=...&id=...` renders Markdown to an HTML page with MathML; relative `.md` links are rewritten to the same viewer. Artifact Preview buttons now say **Open in browser**.
+- Browser test: inline iframe uses a CSS grid (`left/right`), the frame contains compiled `<math>`, the review Markdown viewer returns `<math>`, and no VS Code text remains. Unit tests still pass (27/27); browser regression 1/1.

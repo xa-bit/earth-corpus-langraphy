@@ -224,8 +224,11 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok((await page.locator(".artifact-card").count()) > 0);
 
   await page.click('a[href="#/workflow/local-preview"]');
-  await page.waitForSelector(".preview-stage", { timeout: 30000 });
-  await page.waitForSelector("#localPreviewChunkFile");
+  await page.waitForSelector("#localChunkPreviewFrame", { timeout: 30000 });
+  const chunkFrame = page.frameLocator("#localChunkPreviewFrame");
+  await chunkFrame.locator('[data-tab="within"]').waitFor({ timeout: 30000 });
+  assert.equal(await chunkFrame.locator('[data-panel="within"] .two-col').evaluate((el) => getComputedStyle(el).display), "grid");
+  assert.ok((await chunkFrame.locator("math").count()) > 0, "chunk source formulas should be compiled to MathML");
   const previewHref = await page.locator("#localPreviewChunkFile").getAttribute("href");
   assert.match(previewHref, /\/api\/local-preview\/chunk-preview/);
   const previewResponse = await fetch(base + previewHref);
@@ -236,8 +239,14 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
 
   await page.click('a[href="#/workflow/artifact-preview"]');
   await page.waitForSelector("#reviewBook");
-  await page.waitForSelector('[data-review-open="review"]');
+  await page.waitForSelector('[data-review-view="review"]');
   assert.match(await page.locator("#content").innerText(), /Artifact Preview|review\.md/);
+  const overviewHref = await page.locator('[data-review-view="overview"]').getAttribute("href");
+  const overviewView = await fetch(base + overviewHref);
+  assert.equal(overviewView.status, 200);
+  const overviewPage = await overviewView.text();
+  assert.match(overviewPage, /<math/);
+  assert.equal(overviewPage.includes("Open in VS Code"), false);
 
   await page.click('a[href="#/statistics"]');
   await page.waitForSelector(".chart-grid img", { timeout: 30000 });
