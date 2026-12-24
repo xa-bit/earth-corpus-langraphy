@@ -13,9 +13,7 @@ const TASK_NODE_NAMES = Object.keys(TASK_TYPES);
 const WORKER_NAMES = [...new Set(Object.values(TASK_TYPES).map((info) => info.worker))];
 
 /**
- * Build the real scheduler graph for a single prepared CLI/Web run. The graph
- * nodes, conditional routing and Send dispatch are the same implementation used
- * by Studio; only the runtime provider differs.
+ * Build the real scheduler graph for a single prepared CLI/Web run.
  */
 function buildSchedulerGraph(ctx, scope, options = {}) {
   const runtime = createFixedRuntime(ctx, scope, options);
@@ -40,9 +38,7 @@ function createFixedRuntime(ctx, scope, options = {}) {
  * Build the scheduler graph around an arbitrary runtime provider.
  *
  * `getRuntime(state, config, context)` must return `{ctx, scope, runtimeKey}`.
- * CLI/Web uses a pre-prepared runtime. Studio uses a lazy runtime manager that
- * resolves the run from its input on the first node invocation and can
- * rehydrate an interrupted run from the durable run directory.
+ * CLI/Web passes a pre-prepared runtime.
  */
 function buildSchedulerGraphFromRuntime(getRuntime, options = {}) {
   const stateSchema = options.stateSchema || WorkflowState;

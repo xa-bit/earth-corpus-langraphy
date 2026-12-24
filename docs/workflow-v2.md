@@ -1,13 +1,13 @@
 # Workflow architecture and contracts
 
-Date: 2026-12-20. Current implementation: standalone scheduler-v2 plus Web Control Center and LangGraph Studio. The legacy six-stage path is documented separately and is not used by the default CLI, Web or Studio entry point.
+Date: 2026-12-20. Current implementation: standalone scheduler-v2 plus Web Control Center. The legacy six-stage path is documented separately and is not used by the default CLI or Web entry point.
 
 ## 1. Architecture
 
 ```text
-CLI (src/cli.js)    Web (src/web)      Studio (langgraph.json -> src/studio/graphs.js)
-        \                  |                         /
-         \                 |                        /
+CLI (src/cli.js)    Web (src/web)
+        \                  |
+         \                 |
           +--> shared engine session + node bodies (src/workflow/engine)
                          |
                          v
@@ -22,7 +22,7 @@ CLI (src/cli.js)    Web (src/web)      Studio (langgraph.json -> src/studio/grap
   bundled core modules (src/core)
 ```
 
-The Web server never shells out to the CLI for workflow execution. CLI, Web and Studio use the same scheduler node bodies, task handlers and business run state. Studio uses the official LangGraph Studio/Agent Server graph lifecycle; CLI/Web use `WorkflowService`. The Web frontend is plain HTML/CSS/JavaScript and uses REST plus Server-Sent Events.
+The Web server never shells out to the CLI for workflow execution. CLI and Web use the same scheduler node bodies, task handlers and business run state. The Web frontend is plain HTML/CSS/JavaScript and uses REST plus Server-Sent Events.
 
 Standalone sources:
 
@@ -41,8 +41,6 @@ Standalone sources:
 | Migrated overview/math helpers | `src/core/overview/` |
 | Web API/static server | `src/web/server/` |
 | Web frontend | `src/web/public/` |
-| Studio graph entry | `src/studio/graphs.js` |
-| Studio input/config/runtime | `src/studio/studio-input.js`, `studio-config.js`, `studio-runtime.js` |
 | Shared scheduler state schema | `src/workflow/engine/state.js` |
 
 ## 2. Task graph and dependencies
@@ -148,7 +146,7 @@ Run control uses `<runDir>/control.json`:
 
 The coordinator checks the file before dispatching new tasks. In-flight tasks finish; the run then reaches `paused` or `stopped` without marking remaining tasks as blocked. Resume clears the control file and continues pending work. The CLI and Web both use this mechanism.
 
-The session preparation/finalization functions (`createRunSession`, `finishRunSession`, `failRunSession`, `finalizeStudioSession`) are shared by the CLI and Studio. Web executes the same engine through `WorkflowService`.
+The session preparation/finalization functions (`createRunSession`, `finishRunSession`, `failRunSession`) are shared by the CLI and Web. Web executes the same engine through `WorkflowService`.
 
 Each run writes:
 
@@ -191,23 +189,7 @@ API keys are supplied through environment variables or local Web storage and are
 - Taxonomy defaults: `data/taxonomy/taxonomy-mainstream.json` and `content-types.json`.
 - LLM cache: keyed by role, prompt, model, temperature, max tokens and task-attempt salt. Validation calls bypass the cache.
 
-## 7. LangGraph Studio
-
-`langgraph.json` registers the graph `scheduler` at `./src/studio/graphs.js:scheduler`. The Studio graph is built by the same `buildSchedulerGraphFromRuntime` node bodies and handler map used by the CLI, with these Studio-specific integration points:
-
-- The top-level graph now uses one node per task type (`cleanBook` through `finalStatsQuestion`) plus `coordinator` and `finalize`; `Send` still dispatches individual task instances dynamically.
-- `src/workflow/engine/state.js` defines the workflow `StateSchema` and the flat `StudioInput` schema. The input schema exposes input/output paths, selected books, step/task filters, concurrency, role assignments, prompt configuration, taxonomy, chunk/knowledge/retry settings and force flags; it contains no model credentials.
-- `src/studio/studio-runtime.js` lazily creates the shared run session on the first coordinator/task-node invocation. It keys runtimes by Studio thread/run, writes `<runDir>/studio-request.json`, and rehydrates interrupted runs from the checkpoint State and business task store, falling back to that request for task nodes.
-- The compiled graph has no checkpointer. The Studio Agent Server installs its own checkpoint store under `.langgraph_api/`; CLI/Web per-invocation `MemorySaver` and the business files are unchanged.
-- The compiled graph sets `recursionLimit: 100000` because one real run can execute hundreds of coordinator/task-node supersteps.
-- The graph stream/invoke lifecycle wrapper releases the business run lock when a Studio run is cancelled or its stream closes. It records `paused`/`phase: "running"` for an interrupted run so the same thread can resume.
-- The task-node terminal-task guard prevents checkpoint replay and repeated `full`/`resume` invocation from re-executing already-succeeded expensive tasks. An explicit `stage`/`task` invocation resets its selected scope. An in-flight task interrupted mid-run may retry and increment `attempts`.
-- An optional machine-local `data/studio-defaults.local.json` (gitignored) can supply input/outputRoot and other Studio fields. The graph input schema applies these as defaults; `input`/`outputRoot` stop being required only when both defaults are valid. The hosted Studio form does not render schema defaults, so an empty Submit is the intended direct-run path. `ECL_STUDIO_DEFAULTS_FILE=0` disables the loader for isolated tests; credentials are never stored in this file.
-- Studio supports `full`, `resume`, `stage` and `task` modes. `inspect` remains a CLI/Web command; Studio itself exposes graph/State inspection.
-
-The Studio UI is a hosted interface; Chrome may block its direct fetch of `http://localhost` via Private Network Access. The official `--tunnel` mode was used for verification and requires adding the temporary `trycloudflare.com` domain to Studio's allowed domains. See [LangGraph Studio integration](langgraph-studio.md).
-
-## 8. Web Control Center
+## 7. Web Control Center
 
 Default startup:
 
@@ -239,7 +221,7 @@ Security:
 - overview HTML is displayed in a sandboxed iframe;
 - errors/logs are redacted.
 
-## 9. Known gaps
+## 8. Known gaps
 
 - Overview files embed stable chunk/pair markers, but refreshes currently rebuild the Markdown file; true section-level in-place replacement is not implemented.
 - Statistics are correct and avoid cross-book double counting, but they recompute from artifacts rather than updating counters incrementally.
@@ -247,7 +229,4 @@ Security:
 - `stage`/`task` reruns do not perform the full artifact-cleanup pass used by `--override`; regenerated knowledge/question/pair IDs can leave old append-only records. Use a new run or override for those operations.
 - Model objects and API keys are not restored from a redacted manifest. Resuming a run uses the current local model registry/credentials.
 - q-a, qa-r and Basic-dedup internal prompts are shown read-only in the Web UI; editing them requires changing bundled modules.
-- Cross-chunk live LLM generation was verified with mock runs; the post-migration CLI and Studio real-provider smoke runs were single-chunk.
-- LangGraph Studio Desktop / Docker and full LangSmith prompt/trace views were not verified in this environment (no Docker or `LANGSMITH_API_KEY`). The no-Docker `langgraph dev` graph/API/UI path was verified through the official tunnel workaround.
-- The Studio UI in Chrome required the official temporary tunnel because of Private Network Access blocking public-Studio → localhost fetches. The tunnel is public and temporary, not a production deployment path.
-- An interrupted/time-traveled Studio run is rehydrated from its checkpoint State (with `studio-request.json` fallback) without resetting succeeded tasks; a completed run can instead be deliberately rerun for a stage/task range or started with a new `runId`.
+- Cross-chunk live LLM generation was verified with mock runs; the post-migration CLI real-provider smoke runs were single-chunk.

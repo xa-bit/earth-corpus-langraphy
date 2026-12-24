@@ -620,11 +620,6 @@ function finishRunSession(session) {
   };
 }
 
-async function finalizeStudioSession(session) {
-  await session.ctx.finalizeWorkflow();
-  return finishRunSession(session);
-}
-
 function failRunSession(ctx, error) {
   const snapshot = buildStateSnapshot(ctx, "failed");
   const state = persistRunState(ctx, snapshot, {
@@ -678,7 +673,6 @@ module.exports = {
   runWorkflow,
   createRunSession,
   finishRunSession,
-  finalizeStudioSession,
   failRunSession,
   prepareScope,
   normalizeMode,

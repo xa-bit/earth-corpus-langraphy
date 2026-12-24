@@ -146,5 +146,5 @@
 <text x="800" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Models: local registry + per-role assignment + fallbacks; API keys come from env or local write-only storage</text>
 <text x="800" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Config: prompts, taxonomy, chunking, knowledge interval, model roles, book/cross-book paths</text>
 <text x="800" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Checks: llm cache keyed by model/prompt/task attempt; validation calls bypass cache so retries are real</text>
-<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">CLI, Web and LangGraph Studio share the scheduler; npm start opens Web, npm run studio opens Studio, npm run cli runs the CLI.</text>
+<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">CLI and Web share the scheduler; npm start opens the Web Control Center, npm run cli runs the CLI.</text>
 </svg>

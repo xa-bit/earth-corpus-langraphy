@@ -21,7 +21,7 @@ const { startMockLlmServer } = require("../tests/workflow/helpers/mock-llm-serve
 const SOURCE_ROOT = path.resolve(__dirname, "..");
 
 function copyRepo(target) {
-  for (const entry of ["package.json", "package-lock.json", "langgraph.json", "src", "config", "data", "tests"]) {
+  for (const entry of ["package.json", "package-lock.json", "src", "config", "data", "tests"]) {
     const source = path.join(SOURCE_ROOT, entry);
     if (!fs.existsSync(source)) continue;
     fs.cpSync(source, path.join(target, entry), { recursive: true });
@@ -33,7 +33,6 @@ function copyRepo(target) {
     "model-assignments.local.json",
     "settings.local.json",
     "model-status.local.json",
-    "studio-defaults.local.json",
     "prompts",
     "logs",
   ]) {

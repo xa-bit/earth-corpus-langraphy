@@ -15,6 +15,6 @@ data/*
 *.tmp
 *.log
 
-# LangGraph Studio / local Agent Server runtime state
+# Legacy local graph-server runtime state
 .langgraph_api/
 .langgraphjs_api.checkpointer.json

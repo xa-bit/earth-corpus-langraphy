@@ -1,10 +1,10 @@
 # Standalone dependency audit
 
-Date: 2026-12-20. Scope: runtime dependencies of the new ten-stage workflow, the Web Control Center, LangGraph Studio, and the legacy six-stage path.
+Date: 2026-12-20; local-only revision 2026-12-24. Scope: runtime dependencies of the new ten-stage workflow, the Web Control Center, and the legacy six-stage path.
 
 Method:
 
-- inspected `package.json`, `langgraph.json`, `src/cli.js`, `src/start.js`, `src/workflow/**`, `src/core/**`, `src/web/**`, `src/studio/**`, `config/**` and `tests/**`;
+- inspected `package.json`, `src/cli.js`, `src/start.js`, `src/workflow/**`, `src/core/**`, `src/web/**`, `config/**` and `tests/**`;
 - traced `require()` graphs for Markdown cleaning, chunking, knowledge/question prompts, q-a, qa-r, qa-stats taxonomy and wiki-qa overview helpers;
 - searched for sibling paths, `server/state.json`, `OCEAN_WORKSPACE_ROOT`, `resolveProject`, `resolveProjectRoots`, child-process calls and taxonomy/prompt asset reads.
 
@@ -47,7 +47,6 @@ The baseline was measured before the standalone and Web changes:
 | `resolveProject` / `resolveProjectRoots` | Old adapter project discovery | No | Removed from new workflow; legacy adapter files remain optional | Source scan of `src/workflow`, `src/web`, `src/cli.js` |
 | Child-process project CLI calls | Step 1 and old adapters | No | New workflow calls bundled modules directly; no `child_process` in `src/workflow/**` for core work | Source scan; full runs |
 | External prompt files from sibling projects | Knowledge/question/answer prompts | No | Prompt constants, `prompts.md` assets and `config/prompts` are all inside this repository | Prompt registry and manifest prompt hashes |
-| `@langchain/langgraph-cli` | Official JavaScript LangGraph development server/CLI for Studio | No for CLI/Web runtime; dev-only for Studio | Added as a devDependency; the compiled Studio graph itself uses the production `@langchain/langgraph` package | `npm run test:studio`; standalone copy `npm test` does not require the CLI devDependency |
 | `langsmith` | Prompt Hub sync client | Optional; only needed when `LANGSMITH_API_KEY` is configured | Added as a direct dependency for `npm run prompts:sync` and Web save-time sync | Unit test with an injected fake client; real upload of 31 prompts to the supplied workspace |
 
 ## 3. Runtime configuration
@@ -79,22 +78,19 @@ Commands run after the migration:
 
 | Command | Result |
 |---|---|
-| `npm test` | 29 passed (12 legacy + 10 workflow + 3 Studio graph/engine + 4 Web API) |
-| `npm run test:web` | 4 passed |
-| `npm run test:studio` | 1 passed against the official LangGraph CLI |
+| `npm test` | 26 passed (12 legacy + 10 workflow + 4 Web API) |
+| `npm run test:web` | passed |
 | `npm run test:browser` | 1 passed with installed Chrome + `playwright-core` |
-| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 29 tests, 26 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
-| Real LLM smoke runs after migration | `real-studio-refactor-001` CLI: 27/27 tasks, 5 final QA; `studio-real-002` Studio API: 31/31 tasks, 6 final QA |
+| `npm run test:standalone` | passed in a temporary copy with no sibling projects; its own `npm test`: 26 tests, 23 passed, 0 failed, 3 sibling-only legacy real-tools tests skipped |
+| Real LLM smoke runs | CLI `real-standalone-001`: 39/39 tasks, 8 final QA; CLI `ce-real-001`: 39/39 tasks, 8 final QA |
 
 The standalone smoke test (`scripts/standalone-smoke.js`):
 
-1. copies this repository's package/config/source/data, `langgraph.json` and tests into a temp directory;
+1. copies this repository's package/config/source/data and tests into a temp directory;
 2. runs `npm install --omit=dev` in that copy;
 3. runs the copy's own `npm test`;
 4. writes local model/assignment/settings files pointing to a local OpenAI-compatible mock endpoint;
 5. runs the copied CLI with `--mode full`;
 6. starts the copied Web server and verifies `/api/system/status`, `/api/workflow/graph`, `/api/models`, `/api/workflow/preview` and visibility of the CLI-created run.
 
-The temporary parent directory contains no `md-clean-factual`, `md-chunks-factual`, or other sibling project directories. The copy installs production dependencies only; the three Studio graph/engine tests run without the Studio CLI dev dependency, while the separate `npm run test:studio` CLI integration test is intentionally not part of the copy's `npm test`.
-
-The real LLM smoke runs used environment-provided credentials only. No API key was read from a sibling project at runtime, and no key was written to Git, logs, manifest or browser responses. `@langchain/langgraph-cli` is a dev-only dependency for starting Studio and is not used by the CLI/Web runtime.
+The temporary parent directory contains no `md-clean-factual`, `md-chunks-factual`, or other sibling project directories. The copy installs production dependencies only and runs the local CLI/Web smoke there.
