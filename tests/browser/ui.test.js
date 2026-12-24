@@ -170,6 +170,14 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
     return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.innerText.includes("工作流子结构");
   }, null, { timeout: 30000 });
+  await page.click('a[href="#/workflow/nodes"]');
+  await page.waitForSelector("#nodeInfoList [data-node-info]");
+  assert.equal(await page.locator("#nodeInfoList [data-node-info]").count(), 15);
+  await page.click('[data-node-info="knowledgeChunk"]');
+  await page.waitForFunction(() => {
+    const text = document.querySelector("#nodeInfoDetail")?.innerText || "";
+    return text.includes("Windowed knowledge extraction") && text.includes("knowledge-extraction") && text.includes("knowledgeGeneration");
+  });
   await page.click('a[href="#/workflow/runtime-graph"]');
   await page.waitForSelector("#graphCanvas svg");
   assert.ok((await page.locator("g.graph-node").count()) >= 15);

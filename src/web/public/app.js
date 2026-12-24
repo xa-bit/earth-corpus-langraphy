@@ -34,6 +34,7 @@
     artifactQuery: "",
     localPreviewBook: "",
     localPreviewChunk: "",
+    nodeInfoSelected: "",
     statsRunId: null,
     statsBookId: null,
     stats: null,
@@ -165,6 +166,7 @@
       items: [
         { href: "#/workflow/preview", label: "Run Plan Preview" },
         { href: "#/workflow/graph", label: "Workflow Graph" },
+        { href: "#/workflow/nodes", label: "Node Info" },
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
         { href: "#/workflow/artifact-preview", label: "Artifact Preview" },
       ],
@@ -1490,7 +1492,7 @@
     content.innerHTML = `
       ${pageHead("Runtime Task Graph", isInstance
         ? "Runtime task-instance DAG from the selected run's tasks.json. This is the run-backed view; the main Workflow Graph is the project-specific graphy view."
-        : "Task-type metadata and dependency edges, colored by the selected run's real task states. This is the runtime view; the main Workflow Graph is the project-specific graphy view.", `<a class="btn" href="#/workflow/graph">Graphy View</a><select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
+        : "Task-type metadata and dependency edges, colored by the selected run's real task states. This is the runtime view; the main Workflow Graph is the project-specific graphy view.", `<a class="btn" href="#/workflow/graph">Graphy View</a><a class="btn" href="#/workflow/nodes">Node Info</a><select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
       <div class="row" style="margin-bottom:10px">
         <button class="btn sm ${!isInstance ? "primary" : ""}" id="graphModeType">Type-level logical graph</button>
         <button class="btn sm ${isInstance ? "primary" : ""}" id="graphModeInstance">Run instance DAG</button>
@@ -1546,11 +1548,136 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Node Info — task-type definitions and resolved role/prompt information
+  // ---------------------------------------------------------------------------
+  async function pageNodeInfo(content) {
+    setTitle("Node Info");
+    let graph;
+    try {
+      graph = await api("/api/workflow/graph");
+    } catch (err) {
+      if (!isActiveView(content)) return;
+      content.innerHTML = `${pageHead("Node Info", "Unable to read workflow node definitions.")}<div class="notice error">${esc(err.message)}</div>`;
+      return;
+    }
+    if (!isActiveView(content)) return;
+    const nodes = [...(graph.nodes || [])].sort(
+      (a, b) => Number(a.step || 0) - Number(b.step || 0) || String(a.id).localeCompare(String(b.id))
+    );
+    if (!nodes.length) {
+      content.innerHTML = `${pageHead("Node Info", "No workflow nodes are defined.")}<div class="empty">No node metadata returned.</div>`;
+      return;
+    }
+    if (!state.nodeInfoSelected || !nodes.some((node) => node.id === state.nodeInfoSelected)) {
+      state.nodeInfoSelected = nodes[0].id;
+    }
+    const roleNames = new Set(nodes.flatMap((node) => (node.modelRoles || []).map((role) => role.role)));
+    const stepCount = new Set(nodes.map((node) => node.step)).size;
+    content.innerHTML = `
+      ${pageHead("Node Info", "All 15 task-type nodes of this workflow, including their step, worker, inputs, outputs, prompts, model roles and config toggles. This is the searchable reference behind the graph.", `<a class="btn" href="#/workflow/graph">Workflow Graph</a><a class="btn" href="#/workflow/runtime-graph">Runtime Task Graph</a>`)}
+      <div class="grid grid-3">
+        <div class="stat"><div class="stat-label">Task-type nodes</div><div class="stat-value">${fmtNum(nodes.length)}</div><div class="stat-sub">steps ${fmtNum(stepCount)} · edges ${fmtNum((graph.edges || []).length)}</div></div>
+        <div class="stat"><div class="stat-label">Node model roles</div><div class="stat-value">${fmtNum(roleNames.size)}</div><div class="stat-sub">roles referenced by task types</div></div>
+        <div class="stat"><div class="stat-label">Substructure view</div><div class="stat-value">28</div><div class="stat-sub">internal phases are in Workflow Graph (Graphy)</div></div>
+      </div>
+      <div class="notice" style="margin-top:12px">This page describes node <strong>definitions</strong>. For a specific run's task instance, status and dependency edges use <a href="#/workflow/runtime-graph">Runtime Task Graph</a>. For handler internals and code evidence use <a href="#/workflow/graph">Workflow Graph</a> → the guide below the graph.</div>
+      <div class="split" style="margin-top:14px">
+        <div class="card" style="position:sticky;top:86px;max-height:calc(100vh - 110px);overflow:auto">
+          <div class="card-title">Nodes</div>
+          <input id="nodeInfoSearch" placeholder="Filter by step, id, label, input or output…" style="width:100%;margin-bottom:10px">
+          <div id="nodeInfoList"></div>
+        </div>
+        <div class="card" id="nodeInfoDetail" style="min-width:0"></div>
+      </div>`;
+    let search = "";
+
+    function renderNodeList() {
+      const list = $("#nodeInfoList");
+      if (!list) return;
+      const needle = search.trim().toLowerCase();
+      const visible = nodes.filter((node) => {
+        if (!needle) return true;
+        return [
+          node.id,
+          node.label,
+          node.description,
+          node.worker,
+          node.step,
+          ...(node.inputs || []),
+          ...(node.outputs || []),
+          ...(node.promptIds || []),
+          ...(node.modelRoles || []).map((role) => role.role),
+        ]
+          .map((value) => String(value == null ? "" : value))
+          .join(" ")
+          .toLowerCase()
+          .includes(needle);
+      });
+      if (!visible.length) {
+        list.innerHTML = `<div class="empty">No nodes match this filter.</div>`;
+        return;
+      }
+      list.innerHTML = visible
+        .map((node) => {
+          const active = node.id === state.nodeInfoSelected;
+          return `<button type="button" data-node-info="${esc(node.id)}" class="list-item ${active ? "active" : ""}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit">
+            <div class="list-item-title">${esc(node.step)} · ${esc(node.label)}</div>
+            <div class="list-item-sub"><span class="mono">${esc(node.id)}</span> · ${esc(node.worker || "")}</div>
+          </button>`;
+        })
+        .join("");
+    }
+
+    function renderNodeDetail() {
+      const detail = $("#nodeInfoDetail");
+      if (!detail) return;
+      const node = nodes.find((candidate) => candidate.id === state.nodeInfoSelected) || nodes[0];
+      const roles = node.modelRoles || [];
+      const textList = (items, className = "") =>
+        (items && items.length ? `<div class="${className}" style="display:flex;gap:6px;flex-wrap:wrap">${items.map((item) => `<span class="small mono">${esc(item)}</span>`).join(" · ")}</div>` : `<span class="muted small">—</span>`);
+      detail.innerHTML = `
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><div class="small mono">${esc(node.id)}</div><h2 style="margin:4px 0;font-size:22px">${esc(node.label || node.id)}</h2><div class="small muted">${esc(node.description || "")}</div></div>
+          <span class="badge gray">step ${esc(node.step)}</span>
+        </div>
+        <dl class="kv" style="margin-top:14px">
+          <dt>type</dt><dd class="mono">${esc(node.type || node.id)}</dd>
+          <dt>worker</dt><dd class="mono">${esc(node.worker || "—")}</dd>
+          <dt>inputs</dt><dd>${textList(node.inputs || [])}</dd>
+          <dt>outputs</dt><dd>${textList(node.outputs || [])}</dd>
+          <dt>prompts</dt><dd>${textList(node.promptIds || [])}</dd>
+          <dt>config toggles</dt><dd>${textList(node.toggles || [])}</dd>
+          <dt>retry</dt><dd class="mono small">${esc(node.retry ? `${node.retry.taskAttempts} · ${node.retry.validationRetries}` : "—")}</dd>
+        </dl>
+        <div class="card-title" style="margin-top:18px">Model roles</div>
+        ${roles.length ? `<div class="table-wrap"><table><thead><tr><th>Role</th><th>Resolved model</th></tr></thead><tbody>${roles.map((role) => `<tr><td class="mono small">${esc(role.role)}</td><td class="mono small">${esc(role.model || "unresolved")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">This node has no LLM role (deterministic).</div>`}
+      `;
+    }
+
+    function selectNode(id) {
+      state.nodeInfoSelected = id;
+      renderNodeList();
+      renderNodeDetail();
+    }
+
+    renderNodeList();
+    renderNodeDetail();
+    $("#nodeInfoSearch").addEventListener("input", (event) => {
+      search = event.target.value;
+      renderNodeList();
+    });
+    $("#nodeInfoList").addEventListener("click", (event) => {
+      const row = event.target.closest("[data-node-info]");
+      if (row) selectNode(row.dataset.nodeInfo);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Workflow Structure Audit — static snapshot imported from the local graphy project
   // ---------------------------------------------------------------------------
   async function pageGraphy(content) {
     setTitle("Workflow Graph");
-    content.innerHTML = `${pageHead("Workflow Graph", "Project-specific graphy view. It uses the graphy project's compact square layout, large node text, three-column branch layout and the detailed handler-internals guide below the diagram. Run-backed task status lives in the separate Runtime DAG view.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/runtime-graph">Run Instance DAG</a>`)}
+    content.innerHTML = `${pageHead("Workflow Graph", "Project-specific graphy view. It uses the graphy project's compact square layout, large node text, three-column branch layout and the detailed handler-internals guide below the diagram. Run-backed task status lives in the separate Runtime DAG view.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/nodes">Node Info</a><a class="btn" href="#/workflow/runtime-graph">Run Instance DAG</a>`)}
       <div class="card" style="padding:0;overflow:hidden">
         <iframe title="Workflow Graph (graphy view)" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
       </div>`;
@@ -2580,6 +2707,7 @@
       if (parts[0] === "workflow" && parts[1] === "graph") return await pageGraphy(content);
       if (parts[0] === "workflow" && parts[1] === "graphy") return await pageGraphy(content);
       if (parts[0] === "workflow" && parts[1] === "runtime-graph") return await pageGraph(content);
+      if (parts[0] === "workflow" && parts[1] === "nodes") return await pageNodeInfo(content);
       if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
       if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
       if (parts[0] === "config") {
