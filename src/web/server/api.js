@@ -296,7 +296,7 @@ function registerApi(router, { service, security, settings }) {
       writeChunkPreviews({ book, runId: preview.book.runId, chunkId: preview.chunk.chunkId });
       const file = chunkPreviewFile(book, preview.chunk.chunkId);
       security.assertAllowed(file, "chunk preview");
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(fs.readFileSync(file));
     })
   );
@@ -308,7 +308,7 @@ function registerApi(router, { service, security, settings }) {
       const file = getCleanPreviewFile({ outputRoot, bookId: query.book || query.bookId || "" });
       if (!file) throw new Error("The local md-clean preview is not available yet for this book.");
       security.assertAllowed(file, "clean preview");
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(fs.readFileSync(file));
     })
   );
@@ -343,7 +343,7 @@ function registerApi(router, { service, security, settings }) {
         outputRoot,
         token: query.token || "",
       });
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(markdownViewerPage({ book: state.book, file, html: linked }));
     })
   );
