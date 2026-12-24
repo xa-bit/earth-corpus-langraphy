@@ -611,7 +611,7 @@
     setTitle("Question Settings");
     const q = settings().question || {};
     content.innerHTML = `
-      ${pageHead("Question Settings", "Basic and Single are independent strategies. Basic questions are the only strategy that waits for Basic-only deduplication. Counterexample Single questions are normal-looking questions with one intentional false premise for answer-time detection.")}
+      ${pageHead("Question Settings", "Basic and Single are independent strategies. Basic questions are the only strategy that waits for Basic-only deduplication. Single plans include the base plan(s) plus conditional math-track aspect plans for linked math targets; Counterexample Single questions are normal-looking questions with one intentional false premise for answer-time detection.")}
       ${sectionNav()}
       <div class="card">
         <div class="form-grid">
@@ -623,8 +623,10 @@
           <div class="field full">${check("qFormat", "Enable format / independence check", q.formatCheck !== false)}</div>
           <div class="field full">${check("qLeakage", "Enable source-leakage check", q.leakageCheck !== false)}</div>
           <div class="field full">${check("qDedup", "Enable Basic-only deduplication", q.basicDedup !== false, "Within-chunk + whole-book prompts from the migrated chunks-q-factual logic.")}</div>
+          <div class="field full">${check("qMathTrack", "Enable math-track aspect plans for Single questions", q.mathTrack !== false, "For each math target linked to a knowledge point, generate conditional Single plans for supported aspects (up to the configured cap).")}</div>
           ${field("Basic plan cap", "qBasicMax", "number", q.basicMaxPlans ?? 0, "0 = use all plans produced by the Basic planner.")}
-          ${field("Single plan count", "qSingleMax", "number", q.singleMaxPlans ?? 1, "Number of Single plans per knowledge point (1-5).")}
+          ${field("Base Single plan count", "qSingleMax", "number", q.singleMaxPlans ?? 1, "Base non-aspect Single plans per knowledge point (1-5); math aspect plans are added conditionally.")}
+          ${field("Max math aspects", "qMathMaxAspects", "number", q.mathMaxAspects ?? 3, "Maximum aspect plans per linked math target (1-3, from the reference chunks-q-factual rule).")}
           ${field("Counterexample count", "qCounterexampleMax", "number", q.counterexampleMaxPlans ?? 1, "Counterexample Single questions per knowledge point (0-3).")}
           ${field("Max validation retries", "qRetries", "number", q.maxValidationRetries ?? "", "Empty uses run.maxValidationRetries.")}
         </div>
@@ -645,6 +647,8 @@
             basicDedup: $("#qDedup").checked,
             basicMaxPlans: numberValue("qBasicMax"),
             singleMaxPlans: numberValue("qSingleMax"),
+            mathTrack: $("#qMathTrack").checked,
+            mathMaxAspects: numberValue("qMathMaxAspects"),
             counterexampleMaxPlans: numberValue("qCounterexampleMax"),
             maxValidationRetries: numberValue("qRetries"),
           },

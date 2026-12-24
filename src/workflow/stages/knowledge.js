@@ -10,6 +10,8 @@ const { windowId: makeWindowId, knowledgeId: makeKnowledgeId, safeId } = require
 const { hashText } = require("../services/store");
 const { validationAttempts } = require("../services/retry-policy");
 
+const MAX_KNOWLEDGE_PROPOSITION_CHARS = 140;
+
 function buildWindows(chunk, interval, overlapParagraphs, maxChars) {
   const paragraphs = Array.isArray(chunk.paragraphs) ? chunk.paragraphs : [];
   if (!paragraphs.length) throw new Error(`Chunk has no paragraphs and cannot be knowledge-extracted: ${chunk.chunkId}`);
@@ -155,7 +157,11 @@ async function extractFromWindow(ctx, window, chunk, attempt, feedback) {
     text: window.text,
     log: (line) => ctx.logger.debug(line),
   });
-  return inventory.points.map((point, i) => knowledgeRecordFromPoint({ point, index: i, attempt, window, chunk }));
+  return {
+    records: inventory.points.map((point, i) => knowledgeRecordFromPoint({ point, index: i, attempt, window, chunk })),
+    pointIds: inventory.points.map((point) => point.id),
+    mathTargets: Array.isArray(inventory.mathTargets) ? inventory.mathTargets : [],
+  };
 }
 
 async function judgeKnowledgeValues(ctx, window, records, attempt) {
@@ -229,11 +235,22 @@ async function validateKnowledgeFormat(ctx, record) {
       llmChecks,
     }
   );
+  const tooLong = String(record.proposition || "").length > MAX_KNOWLEDGE_PROPOSITION_CHARS;
+  const checked = {
+    ...result,
+    passed: result.passed && !tooLong,
+    issues: [
+      ...(result.issues || []),
+      ...(tooLong
+        ? [`proposition too long (${String(record.proposition || "").length} chars > ${MAX_KNOWLEDGE_PROPOSITION_CHARS}); keep only the key claim in one concise sentence`]
+        : []),
+    ],
+  };
   return {
     ...record,
-    formatCheck: result,
-    status: result.passed ? "accepted" : record.valueCheck && record.valueCheck.keep ? "invalid" : "rejected",
-    businessStatus: result.passed ? "accepted" : "invalid",
+    formatCheck: checked,
+    status: checked.passed ? "accepted" : record.valueCheck && record.valueCheck.keep ? "invalid" : "rejected",
+    businessStatus: checked.passed ? "accepted" : "invalid",
   };
 }
 
@@ -244,6 +261,37 @@ async function knowledgeChunk(task, ctx) {
   const chunk = chunks.find((c) => c.chunkId === chunkIdValue);
   if (!chunk) throw new Error(`Chunk not found in Step 3 titles: ${chunkIdValue}`);
   const logger = ctx.logger.withStage("step04-knowledge");
+  // A knowledge rerun replaces this chunk's prior accepted knowledge, derived math targets and questions.
+  const supersededAt = new Date().toISOString();
+  for (const previous of artifacts.readKnowledge(book, ctx.runId)) {
+    if (previous.chunkId !== chunkIdValue || previous.status !== "accepted") continue;
+    artifacts.append(book, ctx.runId, "knowledge", {
+      ...previous,
+      status: "rejected",
+      businessStatus: "superseded-by-rerun",
+      supersededBy: task.id,
+      supersededAt,
+    });
+  }
+  for (const previous of artifacts.readMathTargets(book, ctx.runId)) {
+    if (previous.chunkId !== chunkIdValue || previous.status !== "active") continue;
+    artifacts.append(book, ctx.runId, "mathTarget", {
+      ...previous,
+      status: "superseded",
+      supersededBy: task.id,
+      supersededAt,
+    });
+  }
+  for (const previous of artifacts.readQuestions(book, ctx.runId)) {
+    if (previous.questionType === "cross" || previous.chunkId !== chunkIdValue || previous.status !== "accepted") continue;
+    artifacts.append(book, ctx.runId, "question", {
+      ...previous,
+      status: "rejected",
+      businessStatus: "superseded-by-rerun",
+      supersededBy: task.id,
+      supersededAt,
+    });
+  }
   const interval = Math.max(200, Number(ctx.config.knowledge?.knowledgePointInterval) || 2000);
   const overlap = Math.max(0, Number(ctx.config.knowledge?.windowOverlapParagraphs) || 0);
   const model = ctx.resolver.getRoleModel("knowledgeGeneration");
@@ -263,18 +311,24 @@ async function knowledgeChunk(task, ctx) {
   const windowRows = [];
   let allCovered = true;
 
+  const mathTargetIds = [];
   for (const window of windows) {
     let accepted = [];
-  let allRecords = [];
+    let allRecords = [];
+    const attemptExtractions = [];
     let lastFeedback = "";
     let covered = false;
     let attemptsRun = 0;
-    const acceptedByHash = new Map();
+    let bestAccepted = [];
+    let bestRecords = [];
+    let bestScore = -Infinity;
     for (let attempt = 1; attempt <= attemptsMax; attempt++) {
       attemptsRun = attempt;
       let records;
       try {
-        records = await extractFromWindow(ctx, window, chunk, attempt, lastFeedback);
+        const extraction = await extractFromWindow(ctx, window, chunk, attempt, lastFeedback);
+        records = extraction.records;
+        attemptExtractions.push({ attempt, pointIds: extraction.pointIds, records, mathTargets: extraction.mathTargets });
       } catch (error) {
         lastFeedback = `Extraction failed: ${error.message}`;
         windowRows.push({
@@ -309,37 +363,45 @@ async function knowledgeChunk(task, ctx) {
         if (record.valueCheck?.keep) withFormat.push(await validateKnowledgeFormat(ctx, record));
         else withFormat.push(record);
       }
-      allRecords = allRecords.concat(withFormat);
+      const attemptAccepted = [];
+      const acceptedByHash = new Map();
       const newlyAccepted = withFormat.filter((r) => r.status === "accepted");
-      if (newlyAccepted.length) {
-        for (const r of newlyAccepted) {
-          const h = hashText(r.proposition);
-          if (!acceptedByHash.has(h)) {
-            accepted.push(r);
-            acceptedByHash.set(h, r.knowledgeId);
-          } else if (acceptedByHash.get(h) !== r.knowledgeId) {
-            r.status = "duplicate";
-            r.businessStatus = "duplicate";
-            r.duplicateOf = acceptedByHash.get(h);
-          }
+      for (const r of newlyAccepted) {
+        const h = hashText(r.proposition);
+        if (!acceptedByHash.has(h)) {
+          attemptAccepted.push(r);
+          acceptedByHash.set(h, r.knowledgeId);
+        } else if (acceptedByHash.get(h) !== r.knowledgeId) {
+          r.status = "duplicate";
+          r.businessStatus = "duplicate";
+          r.duplicateOf = acceptedByHash.get(h);
         }
       }
       const valuableFormatFailures = withFormat.filter(
         (r) => r.status === "invalid" || (r.valueCheck?.keep && !r.formatCheck?.passed)
       );
+      // A retry regenerates the whole window inventory. Keep only the best single
+      // attempt instead of unioning accepted points from different attempts (which
+      // would retain near-duplicates from an earlier complete inventory).
+      const score = attemptAccepted.length * 100 - valuableFormatFailures.length * 5 - withFormat.filter((r) => r.status === "invalid").length;
+      if (attemptAccepted.length && score > bestScore) {
+        bestScore = score;
+        bestAccepted = attemptAccepted;
+        bestRecords = withFormat;
+      }
       // Coverage is satisfied when at least one accepted knowledge point exists.
       // Valuable format failures still trigger a retry with their error feedback,
       // up to the configured limit; after the limit they remain invalid/needs_review.
-      if (accepted.length > 0 && valuableFormatFailures.length === 0) {
+      if (attemptAccepted.length > 0 && valuableFormatFailures.length === 0) {
         covered = true;
         break;
       }
-      if (accepted.length > 0 && valuableFormatFailures.length > 0) {
+      if (attemptAccepted.length > 0 && valuableFormatFailures.length > 0) {
         lastFeedback = `Some valuable knowledge points failed format validation: ${valuableFormatFailures
           .flatMap((r) => r.formatCheck?.issues || [])
           .slice(0, 12)
           .join("; ")}`;
-      } else if (accepted.length === 0) {
+      } else if (attemptAccepted.length === 0) {
         lastFeedback = `No retained knowledge point. Rejected/invalid reasons: ${withFormat
           .flatMap((r) => [
             r.valueCheck?.reason,
@@ -351,7 +413,68 @@ async function knowledgeChunk(task, ctx) {
       }
       if (attempt === attemptsMax) break;
     }
+    accepted = bestAccepted;
+    allRecords = bestRecords;
     if (accepted.length > 0) covered = true;
+    // Persist math targets from the accepted extraction attempt(s), linked to accepted knowledge IDs.
+    const acceptedIdSet = new Set(accepted.map((r) => r.knowledgeId));
+    const seenTargets = new Set();
+    for (const extraction of attemptExtractions) {
+      const localToAccepted = new Map();
+      extraction.pointIds.forEach((localId, index) => {
+        const candidate = extraction.records[index];
+        if (candidate && acceptedIdSet.has(candidate.knowledgeId)) localToAccepted.set(localId, candidate.knowledgeId);
+      });
+      for (const target of extraction.mathTargets) {
+        const mathTargetId = `${window.windowId}::${target.id}`;
+        if (seenTargets.has(mathTargetId)) continue;
+        const linkedIds = (target.linkedPoints || []).map((localId) => localToAccepted.get(localId)).filter(Boolean);
+        const anchors = [...(target.sourceEvidence || []), ...(target.equations || [])]
+          .map(normalizeEvidenceText)
+          .filter(Boolean);
+        const targetParagraphs = window.sourceParagraphs.filter((p) => {
+          const text = normalizeEvidenceText(p.text);
+          return anchors.some((anchor) => text.includes(anchor));
+        });
+        let linkedKnowledgeId = linkedIds[0] || null;
+        if (!linkedKnowledgeId) {
+          const byParagraph = accepted.find((record) =>
+            (record.sourceParagraphs || []).some((p) => targetParagraphs.some((tp) => tp.paragraphId === p.paragraphId))
+          );
+          linkedKnowledgeId = byParagraph ? byParagraph.knowledgeId : accepted[0] ? accepted[0].knowledgeId : null;
+        }
+        if (!linkedKnowledgeId) continue;
+        seenTargets.add(mathTargetId);
+        mathTargetIds.push(mathTargetId);
+        artifacts.append(book, ctx.runId, "mathTarget", {
+          mathTargetId,
+          rawId: target.id,
+          bookId: chunk.bookId,
+          chunkId: chunk.chunkId,
+          windowId: window.windowId,
+          chunkTitle: chunk.title || null,
+          order: mathTargetIds.length,
+          type: target.type,
+          statement: target.statement,
+          equations: target.equations || [],
+          variables: target.variables || [],
+          assumptions: target.assumptions || [],
+          derivationSteps: target.derivationSteps || [],
+          applicability: target.applicability || "",
+          sourceEvidence: target.sourceEvidence || [],
+          linkedKnowledgeId,
+          linkedKnowledgeIds: [...new Set([linkedKnowledgeId, ...linkedIds])].filter((id) => acceptedIdSet.has(id)),
+          sourceParagraphs: targetParagraphs.map((p) => ({
+            paragraphId: p.paragraphId,
+            text: p.text,
+            startOffset: p.startOffset,
+            endOffset: p.endOffset,
+          })),
+          status: "active",
+          createdAt: supersededAt,
+        });
+      }
+    }
     const finalRecords = allRecords;
     // For each record we append the latest attempt with its final state. Accepted records from
     // earlier attempts are retained (not overwritten) because their ids carry the attempt.
@@ -413,9 +536,10 @@ async function knowledgeChunk(task, ctx) {
   const accepted = knowledgeRows.filter((r) => r.status === "accepted");
   logger.success(`knowledge coverage complete: ${accepted.length} accepted points across ${windows.length} windows`);
   return {
-    stats: { windows: windows.length, accepted: accepted.length },
+    stats: { windows: windows.length, accepted: accepted.length, mathTargets: mathTargetIds.length },
     acceptedIds: accepted.map((r) => r.knowledgeId),
+    mathTargetIds,
   };
 }
 
-module.exports = { knowledgeChunk, buildWindows };
+module.exports = { knowledgeChunk, buildWindows, MAX_KNOWLEDGE_PROPOSITION_CHARS };

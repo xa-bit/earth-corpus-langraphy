@@ -59,13 +59,30 @@ function knowledgeCard(row, color, number, kindLabel = "知识点") {
 function questionCard(row, answer, thinking, color, number, kindLabel = "问题") {
   const qid = row.questionId || row.id || "";
   return `<article class="question-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="question">
-    <div class="card-head"><span class="kind-label">${esc(kindLabel)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
+    <div class="card-head"><span class="kind-label">${esc(kindLabel)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${row.aspect ? badge(`aspect:${row.aspect}`) : ""}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
     <div class="question">${renderMarkdownWithMath(row.question || "")}</div>
     ${row.counterexample ? `<div class="meta">Counterexample · ${renderMarkdownWithMath(row.counterexample.falsePremise || row.counterexample.flawType || "")}</div>` : ""}
     <div class="qa-grid">
       <section><h4>Answer</h4>${answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位", "compact")}</section>
       <section><h4>Thinking</h4>${thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位", "compact")}</section>
     </div>
+  </article>`;
+}
+
+function mathTargetCard(row, color, number) {
+  const id = row.mathTargetId || row.id || "";
+  const equations = (Array.isArray(row.equations) ? row.equations : [])
+    .map((equation) => `<div class="equation">${renderMarkdownWithMath(equation)}</div>`)
+    .join("\n");
+  const variables = (Array.isArray(row.variables) ? row.variables : [])
+    .filter((variable) => variable && variable.symbol)
+    .map((variable) => `${variable.symbol}: ${variable.meaning || ""}`)
+    .join("; ");
+  return `<article class="math-target-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="math-target">
+    <div class="card-head"><span class="kind-label">数学目标 M${esc(number)}</span>${badge(row.type || "math")}${badge(row.status || "active")}<span class="mono tiny id-text">${esc(id)}</span></div>
+    <div class="proposition">${renderMarkdownWithMath(row.statement || "")}</div>
+    ${equations}
+    ${variables ? `<div class="meta">${esc(variables)}</div>` : ""}
   </article>`;
 }
 
@@ -150,22 +167,39 @@ function crossQuestionBelongsTo(row, knowledge) {
  * beside every source paragraph that knowledge point cites. Paragraphs not cited by
  * any accepted knowledge/question remain visible as source-only rows with placeholders.
  */
-function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode }) {
+function buildReviewRows({ paragraphs, knowledge, questions, mathTargets = [], knowledgeById, mode }) {
   const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.paragraphId, paragraph]));
   const orderedParagraphs = (ids) =>
     [...new Set(ids)]
       .map((id) => paragraphsById.get(id))
       .filter(Boolean)
       .sort((a, b) => a.order - b.order);
-
+  const freeMathTargets = mode === "cross" ? [] : mathTargets.filter((mt) => mt && mt.status !== "superseded");
+  const assignedTargets = new Set();
   const rows = [];
+
   for (let index = 0; index < knowledge.length; index++) {
     const kp = knowledge[index];
-    const ids = [...artifactParagraphIds(kp)].filter((id) => paragraphsById.has(id));
+    const key = String(kp.knowledgeId || kp.crossKnowledgeId || "");
+    const rowMathTargets = freeMathTargets.filter((mt) => {
+      if (assignedTargets.has(mt)) return false;
+      if (mt.linkedKnowledgeId && String(mt.linkedKnowledgeId) === key) return true;
+      return (mt.linkedKnowledgeIds || []).some((id) => String(id) === key);
+    });
+    for (const target of rowMathTargets) assignedTargets.add(target);
+    const targetIds = new Set(rowMathTargets.map((target) => target.mathTargetId));
+    const ids = [
+      ...artifactParagraphIds(kp),
+      ...rowMathTargets.flatMap((target) => [...artifactParagraphIds(target)]),
+    ].filter((id) => paragraphsById.has(id));
     const attached = [];
     for (const question of questions) {
       if (attached.includes(question)) continue;
-      const belongs = mode === "cross" ? crossQuestionBelongsTo(question, kp) : questionKnowledgeId(question) === String(kp.knowledgeId || "");
+      if (question.mathTargetId) {
+        if (targetIds.has(question.mathTargetId)) attached.push(question);
+        continue;
+      }
+      const belongs = mode === "cross" ? crossQuestionBelongsTo(question, kp) : questionKnowledgeId(question) === key;
       if (belongs) attached.push(question);
     }
     const paragraphsForRow = orderedParagraphs(ids);
@@ -173,6 +207,7 @@ function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode
       kind: "knowledge",
       number: index + 1,
       knowledge: kp,
+      mathTargets: rowMathTargets,
       questions: attached,
       paragraphIds: IDsInOrder(paragraphsForRow),
       paragraphs: paragraphsForRow,
@@ -181,6 +216,26 @@ function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode
   }
 
   const attachedSet = new Set(rows.flatMap((row) => row.questions));
+  // Standalone math targets not linked to an accepted knowledge point still get their own row.
+  for (const target of freeMathTargets) {
+    if (assignedTargets.has(target)) continue;
+    assignedTargets.add(target);
+    const targetQuestions = questions.filter((q) => q.mathTargetId === target.mathTargetId && !attachedSet.has(q));
+    for (const q of targetQuestions) attachedSet.add(q);
+    const ids = [...artifactParagraphIds(target)].filter((id) => paragraphsById.has(id));
+    const paragraphsForRow = orderedParagraphs(ids);
+    rows.push({
+      kind: "math",
+      number: 1,
+      knowledge: null,
+      mathTargets: [target],
+      questions: targetQuestions,
+      paragraphIds: IDsInOrder(paragraphsForRow),
+      paragraphs: paragraphsForRow,
+      seq: rows.length,
+    });
+  }
+  // Questions whose knowledge/math target is not available remain visible with their own source group.
   for (const question of questions) {
     if (attachedSet.has(question)) continue;
     const ids = [...questionParagraphIds(question, knowledgeById)].filter((id) => paragraphsById.has(id));
@@ -189,6 +244,7 @@ function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode
       kind: "question",
       number: 1,
       knowledge: null,
+      mathTargets: [],
       questions: [question],
       paragraphIds: IDsInOrder(paragraphsForRow),
       paragraphs: paragraphsForRow,
@@ -203,6 +259,7 @@ function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode
       kind: "source",
       number: null,
       knowledge: null,
+      mathTargets: [],
       questions: [],
       paragraphIds: [paragraph.paragraphId],
       paragraphs: [paragraph],
@@ -211,7 +268,13 @@ function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode
   }
 
   const orderOf = (row) => (row.paragraphs.length ? Math.min(...row.paragraphs.map((paragraph) => paragraph.order)) : Number.MAX_SAFE_INTEGER);
-  return rows.sort((a, b) => orderOf(a) - orderOf(b) || a.seq - b.seq);
+  const orderedRows = rows.sort((a, b) => orderOf(a) - orderOf(b) || a.seq - b.seq);
+  // Display K numbers by source order so reviewers see K1, K2, ... down the page.
+  let displayKnowledge = 0;
+  for (const row of orderedRows) {
+    if (row.kind === "knowledge") row.number = ++displayKnowledge;
+  }
+  return orderedRows;
 }
 
 function IDsInOrder(paragraphs) {
@@ -234,20 +297,36 @@ function renderArtifactStack(row, color, context) {
   const cards = [];
   if (row.knowledge) {
     cards.push(knowledgeCard(row.knowledge, color, row.number, context.knowledgeKind));
-  } else if (row.questions.length) {
+  } else if (row.questions.length && !(row.mathTargets || []).length) {
     cards.push(placeholder("未匹配到 accepted 知识点 — 占位", "compact"));
   }
-  row.questions.forEach((question, index) => {
+  const questionNumbers = new Map((row.questions || []).map((question, index) => [question, index + 1]));
+  const targets = row.mathTargets || [];
+  const targetIds = new Set(targets.map((target) => target.mathTargetId));
+  const baseQuestions = (row.questions || []).filter((question) => !question.mathTargetId || !targetIds.has(question.mathTargetId));
+  for (const question of baseQuestions) {
     const answer = context.answerByQuestion.get(String(question.questionId));
     const thinking = context.thinkingByQuestion.get(String(question.questionId));
-    cards.push(questionCard(question, answer, thinking, color, index + 1, context.questionKind));
+    cards.push(questionCard(question, answer, thinking, color, questionNumbers.get(question), context.questionKind));
+  }
+  if (row.knowledge && !baseQuestions.length && !targets.length) {
+    cards.push(placeholder("该知识点尚无生成的问题 — 占位", "compact"));
+  }
+  targets.forEach((target, targetIndex) => {
+    cards.push(mathTargetCard(target, color, targetIndex + 1));
+    const targetQuestions = (row.questions || []).filter((question) => question.mathTargetId === target.mathTargetId);
+    if (!targetQuestions.length) cards.push(placeholder("该数学目标尚无 aspect 问题 — 占位", "compact"));
+    for (const question of targetQuestions) {
+      const answer = context.answerByQuestion.get(String(question.questionId));
+      const thinking = context.thinkingByQuestion.get(String(question.questionId));
+      cards.push(questionCard(question, answer, thinking, color, questionNumbers.get(question), context.questionKind));
+    }
   });
-  if (row.knowledge && !row.questions.length) cards.push(placeholder("该知识点尚无生成的问题 — 占位", "compact"));
   return `<div class="artifact-stack">${cards.join("\n")}</div>`;
 }
 
-function renderAlignedTable({ chunk, paragraphs, knowledge, questions, answerByQuestion, thinkingByQuestion, knowledgeById, mode }) {
-  const rows = buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode });
+function renderAlignedTable({ chunk, paragraphs, knowledge, questions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, mode }) {
+  const rows = buildReviewRows({ paragraphs, knowledge, questions, mathTargets, knowledgeById, mode });
   const context = {
     answerByQuestion,
     thinkingByQuestion,
@@ -257,12 +336,12 @@ function renderAlignedTable({ chunk, paragraphs, knowledge, questions, answerByQ
   let colorIndex = 0;
   const body = rows
     .map((row) => {
-      const hasArtifacts = Boolean(row.knowledge || row.questions.length);
+      const hasArtifacts = Boolean(row.knowledge || row.questions.length || (row.mathTargets || []).length);
       const color = hasArtifacts ? colorOf(colorIndex++) : null;
-      const right = hasArtifacts ? renderArtifactStack(row, color, context) : placeholder("该段落尚无对应知识点或问题 — 占位", "compact");
+      const right = hasArtifacts ? renderArtifactStack(row, color, context) : placeholder("该段落未被任何知识点或数学目标引用 — 占位", "compact");
       const label = row.knowledge
         ? `${row.knowledge.knowledgeId || row.knowledge.crossKnowledgeId || ""}`
-        : "";
+        : (row.mathTargets || []).length ? `${row.mathTargets[0].mathTargetId || ""}` : "";
       return (
         `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-row-kind="${esc(row.kind)}"${label ? ` data-knowledge-id="${esc(label)}"` : ""} data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
         `<td class="source-cell">${sourceBlock(row, color)}</td>` +
@@ -278,7 +357,7 @@ function renderAlignedTable({ chunk, paragraphs, knowledge, questions, answerByQ
       <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
       <thead><tr>
         <th>${columnLabel} <span class="th-count">${paragraphs.length} 段</span></th>
-        <th>${rightLabel} <span class="th-count">${knowledge.length} 知识点 · ${questions.length} 问题</span></th>
+        <th>${rightLabel} <span class="th-count">${knowledge.length} 知识点 · ${questions.length} 问题${mathTargets.length ? ` · ${mathTargets.length} 数学目标` : ""}</span></th>
       </tr></thead>
       <tbody>
 ${body}
@@ -301,14 +380,14 @@ function partnerSourceBlocks(partnerIds, chunksById) {
     .join("\n");
 }
 
-function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, answerByQuestion, thinkingByQuestion, knowledgeById }) {
+function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById }) {
   const paragraphs = sourceParagraphs(chunk);
   const partnerIds = new Set();
   for (const row of [...crossKnowledge, ...crossQuestions]) {
     for (const id of [row.chunkAId, row.chunkBId]) if (id && id !== chunk.chunkId) partnerIds.add(id);
   }
   const partners = partnerSourceBlocks(partnerIds, chunksById);
-  const legend = `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落组成一组：左侧显示这些原文段落，右侧显示该知识点以及由它生成的全部问题（Basic + Single）。每个知识点只出现一次，不再在每个段落行重复；同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
+  const legend = `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一组：左侧显示这些原文段落，右侧显示该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）。每个知识点只出现一次，同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chunk Preview — ${esc(book.bookId)} #${esc(chunk.order)}</title>
@@ -337,12 +416,13 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .source-piece ul, .source-piece ol { margin:8px 0 8px 22px; }
 .source-piece code { white-space:pre-wrap; }
 .artifact-stack { display:grid; gap:10px; }
-.knowledge-card, .question-card { padding:9px 10px; margin:0; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.10); border-radius:6px; min-width:0; }
-.knowledge-card > :first-child, .question-card > :first-child { margin-top:0; }
+.knowledge-card, .question-card, .math-target-card { padding:9px 10px; margin:0; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.10); border-radius:6px; min-width:0; }
+.knowledge-card > :first-child, .question-card > :first-child, .math-target-card > :first-child { margin-top:0; }
 .card-head { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
 .kind-label { font-size:11px; color:#667085; font-weight:700; }
 .id-text { color:#667085; overflow-wrap:anywhere; }
 .proposition, .question { font-weight:650; margin-top:4px; overflow-wrap:anywhere; }
+.equation { margin:6px 0; overflow-x:auto; overflow-wrap:anywhere; }
 .answer, .thinking { overflow-wrap:anywhere; font-size:13px; }
 .proposition p, .question p, .answer p, .thinking p, .meta p { margin:5px 0; }
 .badge { border-radius:999px; padding:2px 8px; background:rgba(255,255,255,.55); color:#475467; font-size:11px; }
@@ -360,7 +440,7 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 <main>
 ${legend}
 <section class="panel active" data-panel="within">
-${renderAlignedTable({ chunk, paragraphs, knowledge: withinKnowledge, questions: withinQuestions, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "within" })}
+${renderAlignedTable({ chunk, paragraphs, knowledge: withinKnowledge, questions: withinQuestions, mathTargets, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "within" })}
 </section>
 <section class="panel" data-panel="cross">
 ${renderAlignedTable({ chunk, paragraphs, knowledge: crossKnowledge, questions: crossQuestions, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "cross" })}
@@ -388,6 +468,7 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   const answers = artifacts.readAnswers(book, runId);
   const thinking = artifacts.readThinking(book, runId);
   const crossKnowledge = artifacts.readCrossKnowledge(book, runId);
+  const mathTargets = artifacts.readMathTargets(book, runId);
   const crossQuestions = questions.filter((row) => row.questionType === "cross");
   const knowledgeById = new Map(knowledge.map((row) => [String(row.knowledgeId), row]));
   const answerByQuestion = new Map(answers.map((row) => [String(row.questionId), row]));
@@ -435,6 +516,7 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
       crossKnowledge: chunkCrossKnowledge,
       withinQuestions,
       crossQuestions: chunkCrossQuestions,
+      mathTargets: mathTargets.filter((target) => target.chunkId === cid && target.status === "active"),
       answerByQuestion,
       thinkingByQuestion,
       knowledgeById,

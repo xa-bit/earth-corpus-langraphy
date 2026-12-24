@@ -229,7 +229,7 @@ Each proposition should be a complete and scientifically accurate statement: foc
 
 Write each proposition the way a lecturer's course outline would record the idea: the core scientific claim at the level the textbook itself treats as the takeaway. The inventory should show what the chunk teaches without the reader re-reading it; it must not become a compressed restatement of the chunk's own sentences. If a proposition largely reuses the source's wording and item lists, it is too close to the text — abstract it.
 
-As a practical guideline, most propositions should be expressible in ONE concise sentence. A second sentence is acceptable when necessary to preserve an essential relationship or qualification. Do not force a fixed word limit.
+As a practical guideline, most propositions should be expressible in ONE concise sentence. A second sentence is acceptable only when absolutely necessary to preserve an essential relationship or qualification. Keep propositions short: target about 18 English words / 35 Chinese characters, and NEVER exceed 140 characters in either language. State only the key claim plus the essential condition, direction, or quantity; omit explanatory chains, repeated qualifications, enumerations, examples, and procedural details.
 
 Avoid: long lists of variables when only a few define the focus; full derivations; repeated numerical values; multiple examples in the same proposition; excessive subordinate clauses that reproduce the original paragraph; detailed procedural explanations when the main focus is the broader scientific method. Do not simplify so aggressively that the physical meaning changes or an essential condition is lost.
 
@@ -471,7 +471,7 @@ Return valid JSON only, without Markdown fences. Use exactly this structure:
 
 /** 提示词架构版本：提示词字段语义/结构变化时递增（与内容哈希一起构成缓存与审计标识）
  * v6：证据要求改为集合性覆盖（spans collectively 支撑命题，个体 span 可只支撑某一成分；去掉 1-2 条短引文限制） */
-const KNOWLEDGE_PROMPT_VERSION = "knowledge-analysis-v6";
+const KNOWLEDGE_PROMPT_VERSION = "knowledge-analysis-v7";
 
 /** 数学知识目标类型（math_targets.type 白名单） */
 const MATH_TARGET_TYPES = new Set([

@@ -62,6 +62,69 @@ function singlePlansFor(knowledge, ctx) {
     }));
 }
 
+const MATH_ASPECT_DIRECTIVES = {
+  mathematical_expression: "Ask the learner to state or write the mathematical expression/formula itself and what relationship it asserts. The expected answer must contain the actual equation or its precise verbal equivalent, not only a conceptual description.",
+  term_meaning: "Ask about the physical meaning of individual terms or symbols in the equation.",
+  derivation: "Ask how this equation or result is derived — the key logical or mathematical steps leading to it.",
+  assumptions: "Ask which assumptions or approximations the derivation or the relationship relies on.",
+  applicability: "Ask under which conditions the relationship or model applies, and where it fails or must not be used.",
+  variable_effects: "Ask how the variables quantitatively influence the predicted result (direction and scaling of the dependence).",
+  limiting_case: "Ask about the simplified form or limiting case of the relationship and what it implies physically.",
+};
+
+const MATH_ASPECTS_BY_TYPE = {
+  governing_equation: ["mathematical_expression", "term_meaning", "applicability"],
+  quantitative_relationship: ["mathematical_expression", "variable_effects"],
+  derivation: ["derivation"],
+  assumption_set: ["assumptions"],
+  applicability: ["applicability"],
+  limiting_case: ["limiting_case"],
+  empirical_relation: ["mathematical_expression", "applicability"],
+  scaling_relation: ["mathematical_expression", "variable_effects"],
+  other_mathematical: ["mathematical_expression"],
+};
+
+const MATH_ASPECT_PRIORITY = ["mathematical_expression", "derivation", "applicability", "assumptions", "term_meaning", "variable_effects", "limiting_case"];
+
+/**
+ * Math-track Single plans (ported from chunks-q-factual): each math target linked to a
+ * knowledge point produces aspect plans only for aspects supported by that target.
+ * This is additive to the normal Single plan(s); it is not a fixed 1-question quota.
+ */
+function mathAspectPlansFor(knowledge, mathTargets, ctx) {
+  if (ctx.config.question?.mathTrack === false) return [];
+  const rawMax = Number(ctx.config.question?.mathMaxAspects);
+  const maxAspects = Number.isFinite(rawMax) && rawMax > 0 ? Math.max(1, Math.min(3, Math.floor(rawMax))) : 3;
+  const plans = [];
+  for (const mt of mathTargets || []) {
+    const equations = Array.isArray(mt.equations) ? mt.equations : [];
+    const variables = Array.isArray(mt.variables) ? mt.variables : [];
+    const assumptions = Array.isArray(mt.assumptions) ? mt.assumptions : [];
+    const derivationSteps = Array.isArray(mt.derivationSteps) ? mt.derivationSteps : [];
+    let aspects = [...(MATH_ASPECTS_BY_TYPE[mt.type] || MATH_ASPECTS_BY_TYPE.other_mathematical)];
+    if (derivationSteps.length && !aspects.includes("derivation")) aspects.push("derivation");
+    if (!derivationSteps.length) aspects = aspects.filter((a) => a !== "derivation");
+    if (!assumptions.length) aspects = aspects.filter((a) => a !== "assumptions");
+    if (!equations.length) aspects = aspects.filter((a) => a !== "term_meaning");
+    if (variables.length < 2) aspects = aspects.filter((a) => a !== "variable_effects");
+    if (!mt.applicability) aspects = aspects.filter((a) => a !== "applicability");
+    aspects = [...new Set(aspects)].sort((a, b) => MATH_ASPECT_PRIORITY.indexOf(a) - MATH_ASPECT_PRIORITY.indexOf(b)).slice(0, maxAspects);
+    for (const aspect of aspects) {
+      plans.push({
+        plan_id: `mt::${mt.mathTargetId}#${aspect}`,
+        node_id: knowledge.knowledgeId,
+        disposition: knowledge.valueCheck?.disposition || "eligible",
+        proposition: knowledge.proposition,
+        aspect,
+        mathTargetId: mt.mathTargetId,
+        sourceParagraphs: Array.isArray(mt.sourceParagraphs) ? mt.sourceParagraphs : [],
+        focusDirective: `${MATH_ASPECT_DIRECTIVES[aspect]} Mathematical target [${mt.rawId || mt.mathTargetId} · ${mt.type}]: ${mt.statement}${equations.length ? " Equations: " + equations.join(" ; ") : ""}${assumptions.length ? " Assumptions: " + assumptions.join(" ; ") : ""}${derivationSteps.length ? " Derivation steps: " + derivationSteps.join(" -> ") : ""}${mt.applicability ? " Applicability: " + mt.applicability : ""}`,
+      });
+    }
+  }
+  return plans;
+}
+
 function counterexamplePlansFor(knowledge, ctx) {
   if (ctx.config.question?.counterexample === false) return [];
   const raw = Number(ctx.config.question?.counterexampleMaxPlans);
@@ -124,6 +187,7 @@ function planPromptLine(plan, questionType) {
     node_id: plan.node_id,
     disposition: plan.disposition || "eligible",
     proposition: plan.proposition,
+    ...(plan.aspect ? { aspect: plan.aspect, focus: plan.focusDirective || "" } : {}),
     ...(plan.counterexample ? { counterexample: true } : {}),
   };
 }
@@ -178,6 +242,9 @@ async function generateQuestion(ctx, knowledge, plan, questionType, contextText,
 }
 
 function questionRecord({ knowledge, chunk, plan, questionType, question, evidenceQuotes, counterexample, attempt, basePlanId, book }) {
+  const sourceParagraphs = (plan.mathTargetId && Array.isArray(plan.sourceParagraphs) && plan.sourceParagraphs.length
+    ? plan.sourceParagraphs
+    : knowledge.sourceParagraphs || []);
   const record = {
     questionId: `${basePlanId}::a${attempt}`,
     id: `${basePlanId}::a${attempt}`,
@@ -199,7 +266,7 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
     chunkTitle: chunk.title || null,
     knowledgeId: knowledge.knowledgeId,
     knowledgeTargets: [{ knowledgeId: knowledge.knowledgeId, proposition: knowledge.proposition }],
-    sourceParagraphs: (knowledge.sourceParagraphs || []).map((p) => ({
+    sourceParagraphs: sourceParagraphs.map((p) => ({
       paragraphId: p.paragraphId,
       text: p.text,
       startOffset: p.startOffset,
@@ -211,9 +278,12 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
         bookId: book.id,
         chunkTitle: chunk.title || null,
         knowledgeId: knowledge.knowledgeId,
-        paragraphIds: (knowledge.sourceParagraphs || []).map((p) => p.paragraphId),
+        paragraphIds: sourceParagraphs.map((p) => p.paragraphId),
       },
     ],
+    track: plan.aspect ? "math" : "non-math",
+    aspect: plan.aspect || null,
+    mathTargetId: plan.mathTargetId || null,
     concept: plan.concept || null,
     basicConcept: plan.concept || null,
     counterexample: counterexample || null,
@@ -547,10 +617,14 @@ async function questionChunk(task, ctx) {
   if (!knowledge.length) {
     logger.warn(`no accepted knowledge for ${chunkIdValue}; producing no questions`);
   }
+  const mathTargets = artifacts
+    .readMathTargets(book, ctx.runId)
+    .filter((mt) => mt.chunkId === chunkIdValue && mt.status === "active");
   const stats = {
     acceptedBasic: 0,
     acceptedSingle: 0,
     acceptedCounterexample: 0,
+    acceptedMath: 0,
     rejected: 0,
     invalid: 0,
     generationFailures: 0,
@@ -564,12 +638,17 @@ async function questionChunk(task, ctx) {
   for (const kp of knowledge) {
     if (reachedLimit()) break;
     const contextText = contextTextFor(kp, chunk);
+    const kpMathTargets = mathTargets.filter((mt) => mt.linkedKnowledgeId === kp.knowledgeId);
     const planGroups = [
       ...(ctx.config.question?.basic !== false ? [{ type: "basic", plans: basicPlansFor(kp, ctx) }] : []),
       ...(ctx.config.question?.single !== false
         ? [{
             type: "single",
-            plans: [...singlePlansFor(kp, ctx), ...counterexamplePlansFor(kp, ctx)],
+            plans: [
+              ...singlePlansFor(kp, ctx),
+              ...mathAspectPlansFor(kp, kpMathTargets, ctx),
+              ...counterexamplePlansFor(kp, ctx),
+            ],
           }]
         : []),
     ];
@@ -595,6 +674,7 @@ async function questionChunk(task, ctx) {
             acceptedSingle.push(result.accepted);
             stats.acceptedSingle++;
             if (result.accepted.counterexample) stats.acceptedCounterexample++;
+            if (result.accepted.aspect) stats.acceptedMath++;
           }
         }
         stats.rejected += result.stats.rejected || 0;
@@ -626,7 +706,7 @@ async function questionChunk(task, ctx) {
   ctx.outputs?.stats?.refreshSpace(book.id);
   ctx.outputs?.stats?.refreshOverall();
   logger.success(
-    `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle} (counterexample ${stats.acceptedCounterexample}), rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
+    `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle} (counterexample ${stats.acceptedCounterexample}, math aspects ${stats.acceptedMath}), rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
   );
   return {
     stats,
@@ -772,4 +852,4 @@ async function basicDedupBook(task, ctx) {
   return { stats: { total: rows.length, kept: kept.length, dropped: rows.length - kept.length } };
 }
 
-module.exports = { questionChunk, basicDedupBook };
+module.exports = { questionChunk, basicDedupBook, mathAspectPlansFor };

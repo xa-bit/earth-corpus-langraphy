@@ -40,6 +40,8 @@
     "basicDedup": true,
     "basicMaxPlans": 0,
     "singleMaxPlans": 1,
+    "mathTrack": true,
+    "mathMaxAspects": 3,
     "maxValidationRetries": null,
     "maxQuestionsPerChunk": 0
   },

@@ -13,6 +13,7 @@ const { loadManifest, getArtifactRows } = require("../../src/workflow/services/r
 const artifacts = require("../../src/workflow/stages/artifacts");
 const { getLocalReview } = require("../../src/workflow/services/book-review");
 const { writeChunkPreviews, chunkPreviewFile, buildReviewRows, previewHtml } = require("../../src/workflow/services/chunk-preview");
+const { mathAspectPlansFor } = require("../../src/workflow/stages/questions");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -68,7 +69,7 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="within">/);
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="cross">/);
   assert.match(previewHtml, /vertical-align:top/);
-  assert.match(previewHtml, /每个知识点只出现一次，不再在每个段落行重复/);
+  assert.match(previewHtml, /每个知识点只出现一次/);
   assert.equal(previewHtml.includes("class=\"two-col\""), false, "preview must use one aligned table, not separate scrolling columns");
   assert.equal(
     fs.readdirSync(path.dirname(autoPreview)).filter((name) => name.endsWith(".html")).length,
@@ -247,5 +248,100 @@ test("chunk preview renders grouped source/artifact rows with shared colors, loc
   assert.match(rows[1], /该知识点尚无生成的问题 — 占位/);
   assert.match(rows[2], /data-row-kind="source"/);
   assert.equal(rows[2].includes("data-color="), false);
-  assert.match(rows[2], /该段落尚无对应知识点或问题 — 占位/);
+  assert.match(rows[2], /该段落未被任何知识点或数学目标引用 — 占位/);
+});
+
+
+test("math-track Single plans are conditional on supported aspects and additive to the base Single plan", () => {
+  const knowledge = { knowledgeId: "Book A::c1::w1::a1::k1", proposition: "A short key claim.", valueCheck: { disposition: "eligible" } };
+  const targets = [
+    {
+      mathTargetId: "Book A::c1::w1::M1",
+      rawId: "M1",
+      type: "governing_equation",
+      statement: "The governing flux relationship.",
+      equations: ["$$q = -D \\frac{dc}{dx}$$"],
+      variables: [{ symbol: "q", meaning: "flux" }, { symbol: "D", meaning: "diffusivity" }],
+      assumptions: ["Constant diffusivity"],
+      derivationSteps: ["Balance the fluxes"],
+      applicability: "Resolved gradients only",
+      sourceParagraphs: [{ paragraphId: "Book A::c1::p1", text: "$$q = -D \\frac{dc}{dx}$$" }],
+    },
+    {
+      mathTargetId: "Book A::c1::w1::M2",
+      rawId: "M2",
+      type: "governing_equation",
+      statement: "A statement without equations or applicability.",
+      equations: [],
+      variables: [],
+      assumptions: [],
+      derivationSteps: [],
+      applicability: "",
+      sourceParagraphs: [],
+    },
+  ];
+  const ctx = { config: { question: { mathTrack: true, mathMaxAspects: 3 } } };
+  const plans = mathAspectPlansFor(knowledge, targets, ctx);
+  assert.deepEqual(plans.map((p) => `${p.mathTargetId.split("::").pop()}:${p.aspect}`), [
+    "M1:mathematical_expression",
+    "M1:derivation",
+    "M1:applicability",
+    "M2:mathematical_expression",
+  ]);
+  assert.ok(plans.every((p) => p.node_id === knowledge.knowledgeId && p.mathTargetId && p.focusDirective.includes("Mathematical target")));
+  assert.ok(plans[0].focusDirective.includes("Equations:") && plans[0].sourceParagraphs.length === 1);
+  assert.equal(mathAspectPlansFor(knowledge, targets, { config: { question: { mathTrack: false } } }).length, 0);
+  assert.equal(mathAspectPlansFor(knowledge, targets, { config: { question: { mathTrack: true, mathMaxAspects: 1 } } }).length, 2);
+});
+
+test("chunk preview puts linked math target and aspect question in the knowledge row with formula source", () => {
+  const paragraphs = [
+    { paragraphId: "Book B::c1::p1", order: 1, text: "Flux relation: $$q = -D \\frac{dc}{dx}$$." },
+    { paragraphId: "Book B::c1::p2", order: 2, text: "A supporting explanatory paragraph." },
+  ];
+  const knowledge = [
+    { knowledgeId: "Book B::c1::w1::a1::k1", knowledgeType: "model", status: "accepted", proposition: "The flux is down-gradient.", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }] },
+  ];
+  const mathTargets = [
+    {
+      mathTargetId: "Book B::c1::w1::M1",
+      rawId: "M1",
+      type: "governing_equation",
+      status: "active",
+      statement: "Flux is proportional to the negative concentration gradient.",
+      equations: ["$$q = -D \\frac{dc}{dx}$$"],
+      variables: [{ symbol: "q", meaning: "flux" }],
+      linkedKnowledgeId: "Book B::c1::w1::a1::k1",
+      sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }, { paragraphId: "Book B::c1::p2" }],
+    },
+  ];
+  const questions = [
+    { questionId: "m1-aspect", questionType: "single", status: "accepted", question: "What does the equation state?", mathTargetId: "Book B::c1::w1::M1", aspect: "mathematical_expression", knowledgeId: "Book B::c1::w1::a1::k1" },
+    { questionId: "base-q", questionType: "single", status: "accepted", question: "Why is the flux down-gradient?", knowledgeId: "Book B::c1::w1::a1::k1" },
+  ];
+  const rows = buildReviewRows({ paragraphs, knowledge, questions, mathTargets, knowledgeById: new Map([[knowledge[0].knowledgeId, knowledge[0]]]), mode: "within" });
+  assert.equal(rows.filter((r) => r.kind === "knowledge").length, 1);
+  assert.equal(rows.filter((r) => r.kind === "math").length, 0, "linked math target stays in its knowledge row");
+  assert.deepEqual(rows[0].paragraphIds, ["Book B::c1::p1", "Book B::c1::p2"], "formula paragraph cited only by the math target joins the source group");
+  assert.equal(rows[0].mathTargets.length, 1);
+  assert.deepEqual(rows[0].questions.map((q) => q.questionId), ["m1-aspect", "base-q"]);
+  const html = previewHtml({
+    book: { bookId: "Book B" },
+    runId: "run1",
+    chunk: { chunkId: "Book B::c1", bookId: "Book B", order: 1, title: "Chapter 1", charLen: 100, paragraphs },
+    chunksById: new Map(),
+    withinKnowledge: knowledge,
+    crossKnowledge: [],
+    withinQuestions: questions,
+    crossQuestions: [],
+    mathTargets,
+    answerByQuestion: new Map(),
+    thinkingByQuestion: new Map(),
+    knowledgeById: new Map([[knowledge[0].knowledgeId, knowledge[0]]]),
+  });
+  assert.match(html, /class="math-target-card highlighted"/);
+  assert.match(html, /数学目标 M1/);
+  assert.match(html, /aspect:mathematical_expression/);
+  assert.match(html, /data-paragraph-id="Book B::c1::p2"/);
+  assert.match(html, /<math/);
 });

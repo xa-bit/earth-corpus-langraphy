@@ -245,3 +245,41 @@ Fix: `buildReviewRows()` now groups by **knowledge point**. Each knowledge row's
 c50 after the fix: within tab = **9 knowledge rows + 6 uncovered source rows = 15 rows**; **9 knowledge cards and 31 question cards each appear exactly once**. The K1 row now shows original paragraphs p1 + p2 on the left, K1 once on the right followed by Q1..Q4 (3 Basic + 1 Single). It does **not** show 9 questions: 9 is c50's number of accepted knowledge points (and was the earlier single-only accepted question count), while 31 is c50's total question count across all 9 knowledge points. All 166 preview files were regenerated; unit tests (3 local-preview cases including grouping/shared-color/local-number checks) and browser regression pass.
 
 Follow-up: the generated preview/review/clean-preview HTML routes now send `cache-control: no-store`, preventing an iframe or new tab from showing an older cached preview after regeneration. `/api/local-preview/chunk-preview` returned 200 with `cache-control: no-store` in the smoke check; 29 unit and 1 browser tests pass.
+
+## 19. Math-track continuation, conditional Single plans, orphan formula rows and concise knowledge (2026-12-24)
+
+### 19.1 Uncolored formula rows are coverage, not a rendering bug
+
+The standalone formula in c50 was `p7` (`q = -(ů Δx) Δc/Δx.`); its MathML was rendered correctly but the paragraph was in a **source-only row** because no accepted knowledge point listed `p7` in `sourceParagraphs`. The same applies to c51 `p33` (`∂c/∂t = κ ∂²c/∂z² ... Δc/T ... κΔc/h²`) and several other formula/figure paragraphs. The preview now labels these rows `该段落未被任何知识点或数学目标引用 — 占位`.
+
+After the c50 knowledge rerun below, c50 `p7` and `p14` are cited by persisted math targets and appear inside colored knowledge groups. c51/c52 were not rerun in this change; their older artifacts therefore still show their formula-only rows as unhighlighted until the same knowledge + question rerun is done for those chunks.
+
+### 19.2 Math-track wiring (previous gap found)
+
+The bundled core `src/core/chunking/server/knowledge.js` already had `math_targets` prompt/normalization and audit helpers, but the live workflow discarded `inventory.mathTargets` in `extractFromWindow`, and `questionChunk` had no math-aspect planner. Consequently no math targets were saved and no aspect questions were generated.
+
+Now implemented:
+- `extractFromWindow` returns `inventory.mathTargets`; `knowledgeChunk` persists active linked targets to `math-targets.jsonl` via artifact kind `mathTarget` (`artifacts.readMathTargets`). Each target stores `mathTargetId = <windowId>::<rawId>`, type, statement, equations, variables, assumptions, derivation steps, applicability, evidence, source paragraphs and the linked accepted knowledge ID. Targets are linked by `linked_points` when present, else by shared source paragraphs, else the window's first accepted knowledge.
+- Knowledge reruns tombstone prior accepted knowledge, prior math targets and prior accepted questions for the chunk (same `superseded-by-rerun` contract as question reruns).
+- `questionChunk` reads active math targets; `mathAspectPlansFor` ports `chunks-q-factual`'s aspect directives/type table (governing equation, quantitative relationship, derivation, assumption set, applicability, limiting case, empirical/scaling relation). Each aspect plan is conditional on the target type plus available equations, >=2 variables, assumptions, derivation steps and applicability; at most `question.mathMaxAspects` (default 3) per target. Settings: `question.mathTrack` (default true), `question.mathMaxAspects` (1–3), exposed in Question Settings UI and `workflow-defaults.json`. Question records now carry `track`, `aspect`, `mathTargetId`; `sourceParagraphs` uses the math target's source paragraphs for aspect questions.
+- `chunk-preview.js` renders a `math-target-card` (statement, equations as MathML, variables) in the linked knowledge row, includes the target's source paragraphs in the left source group, and shows only questions for matching `mathTargetId` beneath it. Unlinked targets get standalone rows. Legend updated; question cards show `aspect:<name>` badges.
+
+### 19.3 Single count was forced, now conditional as in reference
+
+Before: `singleMaxPlans=1` and no math-aspect planner, so exactly one base Single per knowledge point. `chunks-q-factual` generates one base individual plan per knowledge plus up to 3 aspect plans per linked math target (conditional), in addition to Basic concept-slot plans (1–3) and optional math aspects. This port now does the same; `question.maxQuestionsPerChunk=0` has no cap.
+
+`config/questions-all-knowledge.json` was replaced with `basic:true, single:true, counterexample:false, basicMaxPlans:0, singleMaxPlans:1, mathTrack:true, mathMaxAspects:3, maxQuestionsPerChunk:0` and used for c50.
+
+### 19.4 Concise knowledge points and retry selection
+
+- `KNOWLEDGE_PROMPT_VERSION` is now `knowledge-analysis-v7`; prompt requires one concise core-claim sentence (target ~18 English words / 35 Chinese chars, never >140 chars). Workflow `validateKnowledgeFormat` hard-rejects propositions over `MAX_KNOWLEDGE_PROPOSITION_CHARS = 140` and feeds the issue into retry.
+- Retry logic now keeps only the **best single complete attempt** per window instead of unioning accepted points from different attempts (which had produced near-duplicates when a format failure forced a full-window retry). For the current c50 artifacts the best complete attempt per window was retained (9 points).
+
+### 19.5 c50 final result (after rerunning knowledgeChunk + questionChunk with the new settings)
+
+- Accepted knowledge: **9**, proposition lengths **115–139 chars** (average **128.3**), down from old lengths **279–451** (average 342): about **62.5% shorter**, every new point below half of even the shortest old point (139.5).
+- Math targets: **7 active** (types governing_equation, quantitative_relationship, scaling_relation, derivation), covering c50 formula/source paragraphs including `p7` and `p14`; example targets: w1/M1 → w1::a2::k2 (p3,p5,p6); w2/M1 → w2::a1::k1 (p7,p8,p9,p10,p13); w3/M1 → w3::a3::k1 (p14,p15); w3/M2 → w3::a3::k2 (p17–p20); w3/M3 → w3::a3::k4 (p21); w4/M1 → w4::a2::k1 (p24–p28); w4/M2 → w4::a2::k2 (p29–p31).
+- Accepted questions: **40 total** = **15 Basic** + **25 Single**, where the 25 Single = **9 base Single** (one per knowledge) + **16 math-aspect Single**. Aspect distribution across the 7 targets: mathematical_expression 5, derivation 5, applicability 2, variable_effects 2, term_meaning 2 (some K have 2–3 aspects, some 0 where no linked math target). Task stats: rejected 1, invalid 1, failures 0; every knowledge point has at least one accepted Basic and its base Single.
+- Preview c50 within tab: 15 rows = 9 knowledge groups + 6 uncovered source-only paragraphs; 9 knowledge cards, 7 math-target cards, 40 question cards (each once); `review.md` c50 = Knowledge (9), Questions (40); whole-book accepted questions = 42 (c50 40 + c51 1 + c52 1).
+
+Tests after changes: 31 unit tests (including math-aspect conditional plan test, math-target preview grouping/shared-color test), browser regression and integration/standalone smoke (see final run). c51/c52 old artifacts remain long/single-only until rerun.

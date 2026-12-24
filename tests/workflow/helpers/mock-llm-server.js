@@ -179,7 +179,7 @@ function respond(prompt, system) {
       knowledge_inventory: [
         {
           id: "K1",
-          proposition: `Mock scientific knowledge derived from the supplied source: ${norm.slice(0, 120)}`,
+          proposition: `Mock scientific knowledge derived from the supplied source: ${norm.slice(0, 60)}`,
           knowledge_type: "fact",
           scientific_significance: "medium",
           generalizability: "general",

@@ -9,6 +9,7 @@ const FILES = {
   chunksRaw: { step: "chunking", file: "chunks-raw.jsonl" },
   knowledge: { step: "knowledgeQuestions", file: "knowledge.jsonl" },
   knowledgeWindows: { step: "knowledgeQuestions", file: "knowledge-windows.jsonl" },
+  mathTarget: { step: "knowledgeQuestions", file: "math-targets.jsonl" },
   question: { step: "knowledgeQuestions", file: "questions.jsonl" },
   answer: { step: "answer", file: "answers.jsonl" },
   thinking: { step: "thinking", file: "thinking.jsonl" },
@@ -66,6 +67,11 @@ function readQuestions(space, runId, options = {}) {
   ];
   const merged = latestBy(rows, (r) => r.questionId);
   return options.type ? merged.filter((r) => r.questionType === options.type) : merged;
+}
+
+function readMathTargets(space, runId, options = {}) {
+  const rows = readLatest(space, runId, "mathTarget", "mathTargetId");
+  return options.includeInactive ? rows : rows.filter((row) => row.status !== "superseded");
 }
 
 function readAnswers(space, runId) {
@@ -137,6 +143,7 @@ module.exports = {
   rewriteMerged,
   readChunks,
   readKnowledge,
+  readMathTargets,
   readQuestions,
   readAnswers,
   readThinking,
