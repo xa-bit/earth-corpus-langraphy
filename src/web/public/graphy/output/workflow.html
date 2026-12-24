@@ -25,7 +25,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 .toolbar button:hover, .toolbar a.btn:hover { background:#EEF5FC; }
 .toolbar .hint { color:#7B8798; font-size:12px; margin-left:8px; }
 .canvas-card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px; box-shadow:0 12px 34px rgba(23,48,79,.10); overflow:auto; }
-.canvas-card svg { display:block; height:auto; width:100%; min-width:1200px; }
+.canvas-card svg { display:block; height:auto; width:100%; min-width:0; }
 .wf-node { cursor:pointer; }
 .wf-node:focus { outline:none; }
 .wf-node:focus .focus-ring, .wf-node.is-active .focus-ring { visibility:visible; }
@@ -95,7 +95,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
       <h1>工作流子结构</h1>
       <p class="lead">方框是当前顶层 task-type，方框内的结构卡片是内部环节。点击结构图里的任一节点，可跳到下方“结构详解”的对应说明。图中不含项目名称。</p>
     </div>
-    <div class="meta">source snapshot<br><strong>4838bd7cf1bc</strong><br>2026-12-24</div>
+    <div class="meta">source snapshot<br><strong>9d9a8d973e08</strong><br>2026-12-24</div>
   </div>
   <div class="stats">
     <div class="stat"><b>15</b><span>top task types</span></div>
@@ -109,6 +109,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     <button type="button" id="zoom-out" aria-label="缩小">−</button>
     <button type="button" id="zoom-reset">适合宽度</button>
     <button type="button" id="zoom-in" aria-label="放大">+</button>
+    <span class="hint" id="zoom-level" aria-live="polite">100%</span>
     <button type="button" onclick="window.print()">打印 / 导出 PDF</button>
     <a class="btn" href="#details">结构详解 ↓</a>
     <span class="hint">点击结构图中的节点，可定位到下方说明。</span>
@@ -980,7 +981,9 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
   function applyZoom() {
     if (!svg) return;
     svg.style.width = (zoom * 100) + '%';
-    svg.style.minWidth = zoom <= 1 ? '1200px' : '0';
+    svg.style.minWidth = '0';
+    const level = document.getElementById('zoom-level');
+    if (level) level.textContent = Math.round(zoom * 100) + '%';
   }
   document.getElementById('zoom-in').addEventListener('click', () => { zoom = Math.min(2.4, zoom + 0.15); applyZoom(); });
   document.getElementById('zoom-out').addEventListener('click', () => { zoom = Math.max(0.55, zoom - 0.15); applyZoom(); });
