@@ -12,7 +12,7 @@ const { getLocalPreview } = require("../../src/workflow/services/local-preview")
 const { loadManifest, getArtifactRows } = require("../../src/workflow/services/run-artifacts");
 const artifacts = require("../../src/workflow/stages/artifacts");
 const { getLocalReview } = require("../../src/workflow/services/book-review");
-const { writeChunkPreviews, chunkPreviewFile, alignArtifactsToParagraphs, previewHtml } = require("../../src/workflow/services/chunk-preview");
+const { writeChunkPreviews, chunkPreviewFile, buildReviewRows, previewHtml } = require("../../src/workflow/services/chunk-preview");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -68,7 +68,7 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="within">/);
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="cross">/);
   assert.match(previewHtml, /vertical-align:top/);
-  assert.match(previewHtml, /同一段落与右侧生成的/);
+  assert.match(previewHtml, /每个知识点只出现一次，不再在每个段落行重复/);
   assert.equal(previewHtml.includes("class=\"two-col\""), false, "preview must use one aligned table, not separate scrolling columns");
   assert.equal(
     fs.readdirSync(path.dirname(autoPreview)).filter((name) => name.endsWith(".html")).length,
@@ -156,33 +156,36 @@ test("local stage preview shows placeholders, all-stage data and is independent 
 });
 
 
-test("chunk preview aligns every source paragraph row with the knowledge/QAs that cite it", () => {
+test("chunk preview groups a knowledge point with all cited source paragraphs and its questions once", () => {
   const paragraphs = [
-    { paragraphId: "B::c1::p1", text: "Paragraph one." },
-    { paragraphId: "B::c1::p2", text: "Paragraph two." },
-    { paragraphId: "B::c1::p3", text: "Paragraph three without records." },
+    { paragraphId: "B::c1::p1", order: 1, text: "Paragraph one." },
+    { paragraphId: "B::c1::p2", order: 2, text: "Paragraph two." },
+    { paragraphId: "B::c1::p3", order: 3, text: "Paragraph three without records." },
   ];
   const knowledge = [
     { knowledgeId: "k1", sourceParagraphs: [{ paragraphId: "B::c1::p1" }, { paragraphId: "B::c1::p2" }] },
     { knowledgeId: "k2", sourceParagraphs: [{ paragraphId: "B::c1::p2" }] },
   ];
   const questions = [
-    { questionId: "q1", sourceParagraphs: [{ paragraphId: "B::c1::p1" }] },
-    // Legacy QA without sourceParagraphs inherits its knowledge target's source paragraphs.
+    { questionId: "q1", knowledgeId: "k1" },
+    // Legacy QA without direct knowledgeId inherits it from knowledgeTargets.
     { questionId: "q2", knowledgeTargets: [{ knowledgeId: "k2" }] },
+    { questionId: "q3", knowledgeId: "k1", sourceParagraphs: [{ paragraphId: "B::c1::p1" }, { paragraphId: "B::c1::p2" }] },
   ];
-  const alignment = alignArtifactsToParagraphs(paragraphs, knowledge, questions, new Map(knowledge.map((k) => [k.knowledgeId, k])));
-  assert.deepEqual(alignment.byParagraph.get("B::c1::p1").knowledge.map((k) => k.knowledgeId), ["k1"]);
-  assert.deepEqual(alignment.byParagraph.get("B::c1::p1").questions.map((q) => q.questionId), ["q1"]);
-  assert.deepEqual(alignment.byParagraph.get("B::c1::p2").knowledge.map((k) => k.knowledgeId), ["k1", "k2"]);
-  assert.deepEqual(alignment.byParagraph.get("B::c1::p2").questions.map((q) => q.questionId), ["q2"]);
-  assert.equal(alignment.byParagraph.get("B::c1::p3").knowledge.length, 0);
-  assert.equal(alignment.byParagraph.get("B::c1::p3").questions.length, 0);
-  assert.equal(alignment.unmapped.knowledge.length + alignment.unmapped.questions.length, 0);
+  const rows = buildReviewRows({ paragraphs, knowledge, questions, knowledgeById: new Map(knowledge.map((k) => [k.knowledgeId, k])), mode: "within" });
+  assert.deepEqual(rows.map((row) => row.kind), ["knowledge", "knowledge", "source"]);
+  assert.deepEqual(rows[0].paragraphIds, ["B::c1::p1", "B::c1::p2"], "k1 owns one source group with both cited paragraphs");
+  assert.deepEqual(rows[0].questions.map((q) => q.questionId), ["q1", "q3"], "all k1 questions appear once in the k1 row");
+  assert.deepEqual(rows[1].paragraphIds, ["B::c1::p2"]);
+  assert.deepEqual(rows[1].questions.map((q) => q.questionId), ["q2"]);
+  assert.deepEqual(rows[2].paragraphIds, ["B::c1::p3"]);
+  assert.equal(rows[2].questions.length, 0);
+  // k1 is not duplicated as a separate row for p2; p2 is simply shared by both source groups.
+  assert.equal(rows.filter((row) => row.knowledge && row.knowledge.knowledgeId === "k1").length, 1);
+  assert.equal(rows.filter((row) => row.knowledge && row.knowledge.knowledgeId === "k2").length, 1);
 });
 
-
-test("chunk preview renders same-color top-aligned table rows with alternating colors and placeholders", () => {
+test("chunk preview renders grouped source/artifact rows with shared colors, local question numbers, and placeholders", () => {
   const chunk = {
     chunkId: "Book B::c1",
     bookId: "Book B",
@@ -190,17 +193,18 @@ test("chunk preview renders same-color top-aligned table rows with alternating c
     title: "Chapter 1",
     charLen: 120,
     paragraphs: [
-      { paragraphId: "Book B::c1::p1", text: "First source paragraph." },
-      { paragraphId: "Book B::c1::p2", text: "Second source paragraph." },
-      { paragraphId: "Book B::c1::p3", text: "Third source paragraph without generated records." },
+      { paragraphId: "Book B::c1::p1", order: 1, text: "First source paragraph." },
+      { paragraphId: "Book B::c1::p2", order: 2, text: "Second source paragraph." },
+      { paragraphId: "Book B::c1::p3", order: 3, text: "Third source paragraph without generated records." },
     ],
   };
   const knowledge = [
-    { knowledgeId: "k1", knowledgeType: "model", status: "accepted", proposition: "Point from paragraph one.", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }] },
-    { knowledgeId: "k2", knowledgeType: "model", status: "accepted", proposition: "Point from paragraph two.", sourceParagraphs: [{ paragraphId: "Book B::c1::p2" }] },
+    { knowledgeId: "k1", knowledgeType: "model", status: "accepted", proposition: "Point from the first two paragraphs.", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }, { paragraphId: "Book B::c1::p2" }] },
+    { knowledgeId: "k2", knowledgeType: "model", status: "accepted", proposition: "Point from paragraph two only.", sourceParagraphs: [{ paragraphId: "Book B::c1::p2" }] },
   ];
   const questions = [
-    { questionId: "q1", questionType: "single", status: "accepted", question: "Question from paragraph one?", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }] },
+    { questionId: "q1", knowledgeId: "k1", questionType: "single", status: "accepted", question: "Advanced question from k1?", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }, { paragraphId: "Book B::c1::p2" }] },
+    { questionId: "q2", knowledgeId: "k1", questionType: "basic", status: "accepted", question: "Simple question from k1?", sourceParagraphs: [{ paragraphId: "Book B::c1::p1" }, { paragraphId: "Book B::c1::p2" }] },
   ];
   const html = previewHtml({
     book: { bookId: "Book B" },
@@ -220,18 +224,28 @@ test("chunk preview renders same-color top-aligned table rows with alternating c
   const withinStart = html.indexOf('<section class="panel active" data-panel="within">');
   const crossStart = html.indexOf('<section class="panel" data-panel="cross">');
   const withinHtml = html.slice(withinStart, crossStart);
-  const rows = [...withinHtml.matchAll(/<tr class="aligned-row[^"]*"[^>]*data-paragraph-id="([^"]+)"[^>]*>[\s\S]*?<\/tr>/g)].map((match) => ({ id: match[1], html: match[0] }));
-  assert.equal(rows.length, 3);
-  assert.equal(rows[0].id, "Book B::c1::p1");
-  assert.equal(rows[1].id, "Book B::c1::p2");
-  assert.equal(rows[2].id, "Book B::c1::p3");
-  assert.match(rows[0].html, /data-color="#FFF3B0"/);
-  assert.match(rows[1].html, /data-color="#D9F2D9"/);
-  assert.match(rows[0].html, /background-color:#FFF3B0/);
-  assert.equal((rows[0].html.match(/background-color:#FFF3B0/g) || []).length >= 3, true, "left paragraph, knowledge, and question all share the row color");
-  assert.match(rows[0].html, /尚无回答 — 占位/);
-  assert.match(rows[0].html, /尚无思考 — 占位/);
-  assert.match(rows[1].html, /尚无对应问题 \/ QA — 占位/);
-  assert.equal(rows[2].html.includes("data-color="), false);
-  assert.match(rows[2].html, /该段落尚无对应知识点或问题 — 占位/);
+  const rows = [...withinHtml.matchAll(/<tr class="aligned-row[^"]*"[^>]*>[\s\S]*?<\/tr>/g)].map((match) => match[0]);
+  assert.equal(rows.length, 3, "two knowledge rows and one uncovered source row");
+  assert.match(rows[0], /data-row-kind="knowledge"/);
+  assert.match(rows[0], /data-knowledge-id="k1"/);
+  assert.match(rows[0], /data-color="#FFF3B0"/);
+  assert.match(rows[0], /data-source-paragraph-ids="Book B::c1::p1 Book B::c1::p2"/);
+  assert.match(rows[0], /data-paragraph-id="Book B::c1::p1"/);
+  assert.match(rows[0], /data-paragraph-id="Book B::c1::p2"/);
+  assert.equal((rows[0].match(/class="knowledge-card/g) || []).length, 1, "k1 knowledge card appears once");
+  assert.equal((rows[0].match(/class="question-card/g) || []).length, 2, "both k1 questions appear once in the k1 row");
+  assert.match(rows[0], /知识点 K1/);
+  assert.match(rows[0], /问题 Q1/);
+  assert.match(rows[0], /问题 Q2/);
+  assert.equal((rows[0].match(/background-color:#FFF3B0/g) || []).length, 4, "source group, knowledge card, and two question cards share the row color");
+  assert.match(rows[0], /尚无回答 — 占位/);
+  assert.match(rows[0], /尚无思考 — 占位/);
+  assert.match(rows[1], /data-knowledge-id="k2"/);
+  assert.match(rows[1], /data-color="#D9F2D9"/);
+  assert.equal((rows[1].match(/class="knowledge-card/g) || []).length, 1);
+  assert.equal((rows[1].match(/class="question-card/g) || []).length, 0);
+  assert.match(rows[1], /该知识点尚无生成的问题 — 占位/);
+  assert.match(rows[2], /data-row-kind="source"/);
+  assert.equal(rows[2].includes("data-color="), false);
+  assert.match(rows[2], /该段落尚无对应知识点或问题 — 占位/);
 });

@@ -69,7 +69,7 @@ function questionCard(row, answer, thinking, color, number, kindLabel = "问题"
   </article>`;
 }
 
-/** Paragraph metadata used for row alignment, falling back to content blocks if needed. */
+/** Paragraph metadata used for source groups, falling back to content blocks if needed. */
 function sourceParagraphs(chunk) {
   if (Array.isArray(chunk.paragraphs) && chunk.paragraphs.length) {
     return chunk.paragraphs.map((paragraph, index) => ({
@@ -120,121 +120,159 @@ function artifactParagraphIds(row) {
   return ids;
 }
 
+function questionKnowledgeId(row) {
+  if (row.knowledgeId) return String(row.knowledgeId);
+  if (Array.isArray(row.knowledgeTargets)) {
+    const hit = row.knowledgeTargets.find((target) => target && target.knowledgeId);
+    if (hit) return String(hit.knowledgeId);
+  }
+  return "";
+}
+
 function questionParagraphIds(row, knowledgeById) {
   const ids = artifactParagraphIds(row);
   if (ids.size) return ids;
-  // Older QA records may only point at the knowledge target; inherit its source paragraphs.
-  const knowledgeIds = [];
-  if (row.knowledgeId) knowledgeIds.push(row.knowledgeId);
-  if (Array.isArray(row.knowledgeTargets)) {
-    for (const target of row.knowledgeTargets) {
-      if (target && target.knowledgeId) knowledgeIds.push(target.knowledgeId);
-    }
-  }
-  for (const knowledgeId of knowledgeIds) {
-    const knowledge = knowledgeById.get(knowledgeId);
-    if (knowledge) collectParagraphIds(artifactParagraphIds(knowledge), ids);
-  }
-  return ids;
+  const knowledge = knowledgeById.get(questionKnowledgeId(row));
+  return knowledge ? artifactParagraphIds(knowledge) : ids;
 }
 
-/** Map generated records to the source paragraph row(s) they cite. */
-function alignArtifactsToParagraphs(paragraphs, knowledge, questions, knowledgeById) {
-  const byParagraph = new Map(paragraphs.map((paragraph) => [paragraph.paragraphId, { knowledge: [], questions: [] }]));
-  const unmapped = { knowledge: [], questions: [] };
-  for (const row of knowledge) {
-    const matched = [...artifactParagraphIds(row)].filter((id) => byParagraph.has(id));
-    if (!matched.length) {
-      unmapped.knowledge.push(row);
-      continue;
-    }
-    for (const paragraphId of new Set(matched)) byParagraph.get(paragraphId).knowledge.push(row);
-  }
-  for (const row of questions) {
-    const matched = [...questionParagraphIds(row, knowledgeById)].filter((id) => byParagraph.has(id));
-    if (!matched.length) {
-      unmapped.questions.push(row);
-      continue;
-    }
-    for (const paragraphId of new Set(matched)) byParagraph.get(paragraphId).questions.push(row);
-  }
-  return { byParagraph, unmapped };
+function crossQuestionBelongsTo(row, knowledge) {
+  const key = knowledge.crossKnowledgeId || knowledge.knowledgeId || knowledge.id || "";
+  if (!key) return false;
+  if (row.crossKnowledgeId && String(row.crossKnowledgeId) === String(key)) return true;
+  if (row.knowledgeId && String(row.knowledgeId) === String(key)) return true;
+  return Array.isArray(row.knowledgeTargets) && row.knowledgeTargets.some((target) => target && String(target.knowledgeId) === String(key));
 }
 
-function renderArtifactStack(bucket, color, context) {
+/**
+ * A chunk review row is a source group, not a single paragraph repurposed for every
+ * artifact. One knowledge point (and all questions generated from it) appears once,
+ * beside every source paragraph that knowledge point cites. Paragraphs not cited by
+ * any accepted knowledge/question remain visible as source-only rows with placeholders.
+ */
+function buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode }) {
+  const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.paragraphId, paragraph]));
+  const orderedParagraphs = (ids) =>
+    [...new Set(ids)]
+      .map((id) => paragraphsById.get(id))
+      .filter(Boolean)
+      .sort((a, b) => a.order - b.order);
+
+  const rows = [];
+  for (let index = 0; index < knowledge.length; index++) {
+    const kp = knowledge[index];
+    const ids = [...artifactParagraphIds(kp)].filter((id) => paragraphsById.has(id));
+    const attached = [];
+    for (const question of questions) {
+      if (attached.includes(question)) continue;
+      const belongs = mode === "cross" ? crossQuestionBelongsTo(question, kp) : questionKnowledgeId(question) === String(kp.knowledgeId || "");
+      if (belongs) attached.push(question);
+    }
+    const paragraphsForRow = orderedParagraphs(ids);
+    rows.push({
+      kind: "knowledge",
+      number: index + 1,
+      knowledge: kp,
+      questions: attached,
+      paragraphIds: IDsInOrder(paragraphsForRow),
+      paragraphs: paragraphsForRow,
+      seq: rows.length,
+    });
+  }
+
+  const attachedSet = new Set(rows.flatMap((row) => row.questions));
+  for (const question of questions) {
+    if (attachedSet.has(question)) continue;
+    const ids = [...questionParagraphIds(question, knowledgeById)].filter((id) => paragraphsById.has(id));
+    const paragraphsForRow = orderedParagraphs(ids);
+    rows.push({
+      kind: "question",
+      number: 1,
+      knowledge: null,
+      questions: [question],
+      paragraphIds: IDsInOrder(paragraphsForRow),
+      paragraphs: paragraphsForRow,
+      seq: rows.length,
+    });
+  }
+
+  const covered = new Set(rows.flatMap((row) => row.paragraphIds));
+  for (const paragraph of paragraphs) {
+    if (covered.has(paragraph.paragraphId)) continue;
+    rows.push({
+      kind: "source",
+      number: null,
+      knowledge: null,
+      questions: [],
+      paragraphIds: [paragraph.paragraphId],
+      paragraphs: [paragraph],
+      seq: rows.length,
+    });
+  }
+
+  const orderOf = (row) => (row.paragraphs.length ? Math.min(...row.paragraphs.map((paragraph) => paragraph.order)) : Number.MAX_SAFE_INTEGER);
+  return rows.sort((a, b) => orderOf(a) - orderOf(b) || a.seq - b.seq);
+}
+
+function IDsInOrder(paragraphs) {
+  return paragraphs.map((paragraph) => paragraph.paragraphId);
+}
+
+function sourceBlock(row, color) {
+  const pieces = row.paragraphs
+    .map(
+      (paragraph) =>
+        `<div class="source-paragraph" data-paragraph-id="${esc(paragraph.paragraphId)}">${renderMarkdownWithMath(paragraph.text)}</div>`
+    )
+    .join("\n");
+  const body = pieces || `<em>未定位到当前 chunk 的原文段落 — 占位</em>`;
+  const style = color ? sourceHighlightStyle(color) : "";
+  return `<div class="source-piece${color ? " highlighted" : ""}"${style ? ` style="${style}"` : ""} data-paragraph-ids="${esc(row.paragraphIds.join(" "))}">${body}</div>`;
+}
+
+function renderArtifactStack(row, color, context) {
   const cards = [];
-  if (bucket.knowledge.length) {
-    for (const row of bucket.knowledge) {
-      cards.push(knowledgeCard(row, color, context.knowledgeNumbers.get(row), context.knowledgeKind));
-    }
-  } else if (bucket.questions.length) {
-    cards.push(placeholder("该段落暂无对应知识点 — 占位", "compact"));
+  if (row.knowledge) {
+    cards.push(knowledgeCard(row.knowledge, color, row.number, context.knowledgeKind));
+  } else if (row.questions.length) {
+    cards.push(placeholder("未匹配到 accepted 知识点 — 占位", "compact"));
   }
-  if (bucket.questions.length) {
-    for (const row of bucket.questions) {
-      cards.push(
-        questionCard(
-          row,
-          context.answerByQuestion.get(String(row.questionId)),
-          context.thinkingByQuestion.get(String(row.questionId)),
-          color,
-          context.questionNumbers.get(row),
-          context.questionKind
-        )
-      );
-    }
-  } else {
-    cards.push(placeholder("该段落尚无对应问题 / QA — 占位", "compact"));
-  }
+  row.questions.forEach((question, index) => {
+    const answer = context.answerByQuestion.get(String(question.questionId));
+    const thinking = context.thinkingByQuestion.get(String(question.questionId));
+    cards.push(questionCard(question, answer, thinking, color, index + 1, context.questionKind));
+  });
+  if (row.knowledge && !row.questions.length) cards.push(placeholder("该知识点尚无生成的问题 — 占位", "compact"));
   return `<div class="artifact-stack">${cards.join("\n")}</div>`;
 }
 
 function renderAlignedTable({ chunk, paragraphs, knowledge, questions, answerByQuestion, thinkingByQuestion, knowledgeById, mode }) {
-  const alignment = alignArtifactsToParagraphs(paragraphs, knowledge, questions, knowledgeById);
-  const knowledgeNumbers = new Map(knowledge.map((row, index) => [row, index + 1]));
-  const questionNumbers = new Map(questions.map((row, index) => [row, index + 1]));
-  const colors = new Map();
-  let colorIndex = 0;
-  for (const paragraph of paragraphs) {
-    const bucket = alignment.byParagraph.get(paragraph.paragraphId);
-    if (bucket.knowledge.length || bucket.questions.length) colors.set(paragraph.paragraphId, colorOf(colorIndex++));
-  }
+  const rows = buildReviewRows({ paragraphs, knowledge, questions, knowledgeById, mode });
   const context = {
     answerByQuestion,
     thinkingByQuestion,
-    knowledgeNumbers,
-    questionNumbers,
     knowledgeKind: mode === "cross" ? "跨 chunk 知识点" : "知识点",
     questionKind: mode === "cross" ? "跨 chunk 问题" : "问题",
   };
-  const rows = [];
-  for (const paragraph of paragraphs) {
-    const bucket = alignment.byParagraph.get(paragraph.paragraphId);
-    const color = colors.get(paragraph.paragraphId) || null;
-    const hasArtifacts = Boolean(bucket.knowledge.length || bucket.questions.length);
-    const source = `<div class="source-piece${color ? " highlighted" : ""}"${color ? ` style="${sourceHighlightStyle(color)}"` : ""}>${renderMarkdownWithMath(paragraph.text)}</div>`;
-    const right = hasArtifacts
-      ? renderArtifactStack(bucket, color, context)
-      : placeholder("该段落尚无对应知识点或问题 — 占位", "compact");
-    rows.push(
-      `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-paragraph-id="${esc(paragraph.paragraphId)}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
-        `<td class="source-cell">${source}</td>` +
+  let colorIndex = 0;
+  const body = rows
+    .map((row) => {
+      const hasArtifacts = Boolean(row.knowledge || row.questions.length);
+      const color = hasArtifacts ? colorOf(colorIndex++) : null;
+      const right = hasArtifacts ? renderArtifactStack(row, color, context) : placeholder("该段落尚无对应知识点或问题 — 占位", "compact");
+      const label = row.knowledge
+        ? `${row.knowledge.knowledgeId || row.knowledge.crossKnowledgeId || ""}`
+        : "";
+      return (
+        `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-row-kind="${esc(row.kind)}"${label ? ` data-knowledge-id="${esc(label)}"` : ""} data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
+        `<td class="source-cell">${sourceBlock(row, color)}</td>` +
         `<td class="artifact-cell">${right}</td>` +
-      `</tr>`
-    );
-  }
-  if (alignment.unmapped.knowledge.length || alignment.unmapped.questions.length) {
-    const color = colorOf(colorIndex++);
-    const right = renderArtifactStack(alignment.unmapped, color, context);
-    rows.push(
-      `<tr class="aligned-row has-artifacts highlighted-row unmapped-row" data-unmapped="true" data-color="${esc(color.bg)}">` +
-        `<td class="source-cell"><div class="source-piece highlighted" style="${sourceHighlightStyle(color)}"><em>未定位到具体段落 — 占位</em></div></td>` +
-        `<td class="artifact-cell">${right}</td>` +
-      `</tr>`
-    );
-  }
-  const columnLabel = mode === "cross" ? "原文段落（当前 chunk）" : "原文段落";
-  const rightLabel = mode === "cross" ? "跨 chunk 知识点 / 问题 · Answer / Thinking" : "知识点 / Chunk 内问题 · Answer / Thinking";
+        `</tr>`
+      );
+    })
+    .join("\n");
+  const columnLabel = mode === "cross" ? "原文段落（当前 chunk）" : "原文段落（知识点的引用原文）";
+  const rightLabel = mode === "cross" ? "跨 chunk 知识点 / 问题 · Answer / Thinking" : "知识点 / 问题 · Answer / Thinking";
   return `<div class="alignment-card">
     <table class="alignment-table" data-align-table="${esc(mode)}">
       <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
@@ -243,7 +281,7 @@ function renderAlignedTable({ chunk, paragraphs, knowledge, questions, answerByQ
         <th>${rightLabel} <span class="th-count">${knowledge.length} 知识点 · ${questions.length} 问题</span></th>
       </tr></thead>
       <tbody>
-${rows.join("\n")}
+${body}
       </tbody>
     </table>
   </div>`;
@@ -254,10 +292,11 @@ function partnerSourceBlocks(partnerIds, chunksById) {
     .map((id) => chunksById.get(id))
     .filter(Boolean)
     .map((partner) => {
-      const paragraphs = sourceParagraphs(partner)
+      const paragraphRows = sourceParagraphs(partner);
+      const paragraphs = paragraphRows
         .map((paragraph) => `<div class="partner-paragraph">${renderMarkdownWithMath(paragraph.text)}</div>`)
         .join("\n");
-      return `<details class="partner"><summary>相关 chunk #${esc(partner.order)} — ${esc(partner.title || "(untitled)")}（${sourceParagraphs(partner).length} 段）</summary><div class="partner-source">${paragraphs}</div></details>`;
+      return `<details class="partner"><summary>相关 chunk #${esc(partner.order)} — ${esc(partner.title || "(untitled)")}（${paragraphRows.length} 段）</summary><div class="partner-source">${paragraphs}</div></details>`;
     })
     .join("\n");
 }
@@ -269,7 +308,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
     for (const id of [row.chunkAId, row.chunkBId]) if (id && id !== chunk.chunkId) partnerIds.add(id);
   }
   const partners = partnerSourceBlocks(partnerIds, chunksById);
-  const legend = `<p class="legend">🎨 同一段落与右侧生成的<strong>知识点 / 问题 / Answer / Thinking</strong>使用同一交替高亮色；颜色按出现顺序循环 8 色（黄 · 绿 · 蓝 · 紫 · 橙 · 青 · 棕 · 灰蓝）。左右同在一张表中、顶部对齐，整个预览在同一页面滚动；未生成的项保留占位符。</p>`;
+  const legend = `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落组成一组：左侧显示这些原文段落，右侧显示该知识点以及由它生成的全部问题（Basic + Single）。每个知识点只出现一次，不再在每个段落行重复；同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chunk Preview — ${esc(book.bookId)} #${esc(chunk.order)}</title>
@@ -292,7 +331,8 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .alignment-table tbody tr:last-child td { padding-bottom:20px; }
 .source-piece { line-height:1.65; overflow-wrap:anywhere; }
 .source-piece.highlighted { padding:9px 11px; }
-.source-piece > :first-child { margin-top:0; } .source-piece > :last-child { margin-bottom:0; }
+.source-paragraph > :first-child { margin-top:0; } .source-paragraph > :last-child { margin-bottom:0; }
+.source-paragraph + .source-paragraph { border-top:1px dashed rgba(19,32,51,.16); margin-top:9px; padding-top:9px; }
 .source-piece p { margin:7px 0; } .source-piece h1 { font-size:22px; } .source-piece h2 { font-size:20px; } .source-piece h3 { font-size:17px; } .source-piece h4 { font-size:15px; }
 .source-piece ul, .source-piece ol { margin:8px 0 8px 22px; }
 .source-piece code { white-space:pre-wrap; }
@@ -410,4 +450,4 @@ function chunkPreviewFile(book, chunkId) {
   return path.join(book.outputDir, "previews", "chunks", `${safeFilename(chunkId)}.html`);
 }
 
-module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, PALETTE, alignArtifactsToParagraphs };
+module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, PALETTE, buildReviewRows };

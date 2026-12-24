@@ -1840,7 +1840,7 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `按段落对齐的左右对照：每个源段落一行，右侧是引用该段落的知识点、问题、Answer、Thinking；同一段落左右使用相同的交替高亮色，整页统一滚动。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签；未生成的阶段保留占位符。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `按知识点分组的左右对照：每个知识点与其引用的全部原文段落组成一行，左侧是这些原文段落，右侧是该知识点和由它生成的 Basic / Single 问题、Answer、Thinking；同一组左右使用相同的交替高亮色，整页统一滚动。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签；未生成的阶段保留占位符。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>

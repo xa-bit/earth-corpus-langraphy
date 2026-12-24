@@ -233,7 +233,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.equal(await alignedTable.evaluate((el) => getComputedStyle(el).tableLayout), "fixed");
   const highlightedRows = chunkFrame.locator('[data-align-table="within"] tbody tr.highlighted-row');
   const highlightedCount = await highlightedRows.count();
-  assert.ok(highlightedCount > 0, "paragraph rows with generated knowledge/QA should be highlighted");
+  assert.ok(highlightedCount > 0, "knowledge/QA rows with generated content should be highlighted");
   const firstAligned = await highlightedRows.first().evaluate((tr) => {
     const cells = [...tr.querySelectorAll("td")];
     const left = tr.querySelector(".source-piece");
@@ -243,7 +243,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
     const leftStyle = getComputedStyle(left);
     const rightStyle = getComputedStyle(right);
     return {
-      paragraphId: tr.dataset.paragraphId,
+      paragraphId: tr.dataset.knowledgeId || tr.dataset.sourceParagraphIds,
       topDelta: Math.abs(leftRect.top - rightRect.top),
       leftBg: leftStyle.backgroundColor,
       rightBg: rightStyle.backgroundColor,
@@ -256,7 +256,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
       rightWidth: rightRect.width,
     };
   });
-  assert.ok(firstAligned.paragraphId, "highlighted row is a source paragraph row");
+  assert.ok(firstAligned.paragraphId, "highlighted row is a knowledge/source group row");
   assert.ok(firstAligned.topDelta <= 2, `paragraph and generated cards must align at the top (delta ${firstAligned.topDelta})`);
   assert.equal(firstAligned.leftBg, firstAligned.rightBg, "same paragraph and knowledge/QA share one highlight color");
   assert.match(firstAligned.leftShadow, /2px/, "source paragraph carries the highlight shadow");
