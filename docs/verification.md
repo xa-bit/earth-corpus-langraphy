@@ -204,3 +204,14 @@ Corrections:
 The chunk preview page was correct, but a CSS media query collapsed `.two-col` to one column at viewport widths up to 1100 px. The embedded iframe is narrower than the browser window: at a 1366 px browser the inner width was 1062 px and the preview stacked vertically, so the left/right design appeared missing.
 
 Fix: lower the single-column breakpoint from 1100 px to 640 px in the generated chunk preview CSS. At browser widths 1280/1366 the embedded view remains two columns (verified); only very narrow/mobile widths stack. All 166 chunk preview files were regenerated. Browser regression sets the viewport to 1280 px and asserts `gridTemplateColumns` has exactly 2 tracks.
+
+## 15. wiki-qa-style aligned paragraph rows and alternating highlights (2026-12-24)
+
+The separate left/right card stacks from §13 were replaced after comparing with `wiki-qa/server/overview.js` and its generated `overview*.md`: wiki-qa uses one table with a source paragraph per row, top-aligned generated QA cards in the second cell, and the same cyclic highlight color on both sides. The chunk preview now follows that model:
+
+- One `table.alignment-table` per tab, always two fixed columns (no separate scrolling columns; source cells are not sticky and have no max-height/overflow scroll). Whole preview scrolls as one page.
+- Left: each `chunk.paragraphs[]` paragraph as its own row. Right: generated knowledge points, questions, answers, thinking whose source paragraph IDs cite that paragraph. A knowledge/QA citing several source paragraphs appears in each corresponding paragraph row (same K/Q number), so alignment is faithful to window-level citations.
+- Rows with artifacts share one of the 8 wiki-qa palette colors (background + 2px shadow) across source and cards; colors alternate in paragraph order and wrap. Paragraphs without artifacts have no highlight and a placeholder in the right cell; missing Answer/Thinking and question artifacts keep compact placeholders.
+- Cross-chunk tab uses the same aligned table: cross knowledge/questions attach to current-chunk paragraph rows via `sourceParagraphsA/B` and `sourceContexts`; partner source chunks remain available below as `<details>`.
+- Artifacts with no paragraph IDs matching the current chunk render in a highlighted "未定位到具体段落 — 占位" row instead of being dropped. Questions without own paragraph IDs inherit from their `knowledgeTargets` knowledge record.
+- `PALETTE`, alignment helper and synthetic alignment/render tests added. Current GFD c50/c51/c52 previews have 32/35/43 paragraph rows with 26/24/38 highlighted rows; formulas still compile to MathML. All 166 preview files regenerated; `npm test` and browser tests pass.

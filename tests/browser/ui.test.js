@@ -227,11 +227,51 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector("#localChunkPreviewFrame", { timeout: 30000 });
   const chunkFrame = page.frameLocator("#localChunkPreviewFrame");
   await chunkFrame.locator('[data-tab="within"]').waitFor({ timeout: 30000 });
-  assert.equal(await chunkFrame.locator('[data-panel="within"] .two-col').evaluate((el) => getComputedStyle(el).display), "grid");
+  const alignedTable = chunkFrame.locator('[data-align-table="within"]');
+  await alignedTable.waitFor({ timeout: 30000 });
+  assert.equal(await alignedTable.evaluate((el) => el.tagName), "TABLE");
+  assert.equal(await alignedTable.evaluate((el) => getComputedStyle(el).tableLayout), "fixed");
+  const highlightedRows = chunkFrame.locator('[data-align-table="within"] tbody tr.highlighted-row');
+  const highlightedCount = await highlightedRows.count();
+  assert.ok(highlightedCount > 0, "paragraph rows with generated knowledge/QA should be highlighted");
+  const firstAligned = await highlightedRows.first().evaluate((tr) => {
+    const cells = [...tr.querySelectorAll("td")];
+    const left = tr.querySelector(".source-piece");
+    const right = tr.querySelector(".knowledge-card, .question-card");
+    const leftRect = left.getBoundingClientRect();
+    const rightRect = right.getBoundingClientRect();
+    const leftStyle = getComputedStyle(left);
+    const rightStyle = getComputedStyle(right);
+    return {
+      paragraphId: tr.dataset.paragraphId,
+      topDelta: Math.abs(leftRect.top - rightRect.top),
+      leftBg: leftStyle.backgroundColor,
+      rightBg: rightStyle.backgroundColor,
+      leftShadow: leftStyle.boxShadow,
+      rightShadow: rightStyle.boxShadow,
+      leftOverflowY: getComputedStyle(cells[0]).overflowY,
+      rightOverflowY: getComputedStyle(cells[1]).overflowY,
+      leftPosition: leftStyle.position,
+      leftWidth: leftRect.width,
+      rightWidth: rightRect.width,
+    };
+  });
+  assert.ok(firstAligned.paragraphId, "highlighted row is a source paragraph row");
+  assert.ok(firstAligned.topDelta <= 2, `paragraph and generated cards must align at the top (delta ${firstAligned.topDelta})`);
+  assert.equal(firstAligned.leftBg, firstAligned.rightBg, "same paragraph and knowledge/QA share one highlight color");
+  assert.match(firstAligned.leftShadow, /2px/, "source paragraph carries the highlight shadow");
+  assert.match(firstAligned.rightShadow, /2px/, "generated card carries the highlight shadow");
+  assert.equal(firstAligned.leftOverflowY, "visible", "source column must not scroll independently");
+  assert.equal(firstAligned.rightOverflowY, "visible", "artifact column must not scroll independently");
+  assert.equal(firstAligned.leftPosition, "static");
+  assert.ok(firstAligned.leftWidth > 200 && firstAligned.rightWidth > 200, "table keeps two side-by-side columns");
+  const rowColors = await highlightedRows.evaluateAll((trs) => trs.slice(0, 3).map((tr) => tr.dataset.color));
+  assert.ok(rowColors.length >= 1);
+  if (rowColors.length >= 2) assert.notEqual(rowColors[0], rowColors[1], "adjacent highlighted paragraphs alternate colors");
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.waitForTimeout(150);
-  const columnsAt1280 = await chunkFrame.locator('[data-panel="within"] .two-col').evaluate((el) => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
-  assert.equal(columnsAt1280, 2, "left/right preview must stay side-by-side at desktop widths");
+  const widthsAt1280 = await highlightedRows.first().evaluate((tr) => [...tr.querySelectorAll("td")].map((td) => td.getBoundingClientRect().width));
+  assert.ok(widthsAt1280[0] > 200 && widthsAt1280[1] > 200, "table stays left/right at 1280px browser width");
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.waitForTimeout(150);
   assert.ok((await chunkFrame.locator("math").count()) > 0, "chunk source formulas should be compiled to MathML");
