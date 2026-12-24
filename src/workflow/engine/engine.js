@@ -510,7 +510,11 @@ async function createRunSession({
         ctx.outputs.stats.refreshAll();
         try {
           const { writeBookReview } = require("../services/book-review");
-          for (const book of ctx.books) writeBookReview({ book, runId: ctx.runId });
+          const { writeChunkPreviews } = require("../services/chunk-preview");
+          for (const book of ctx.books) {
+            writeBookReview({ book, runId: ctx.runId });
+            writeChunkPreviews({ book, runId: ctx.runId });
+          }
         } catch (error) {
           ctx.logger?.warn?.(`review.md could not be refreshed: ${error.message}`);
         }

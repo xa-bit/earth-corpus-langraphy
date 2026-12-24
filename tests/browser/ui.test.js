@@ -223,6 +223,17 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector(".artifact-card", { timeout: 30000 });
   assert.ok((await page.locator(".artifact-card").count()) > 0);
 
+  await page.click('a[href="#/workflow/local-preview"]');
+  await page.waitForSelector(".preview-stage", { timeout: 30000 });
+  await page.waitForSelector("#localPreviewChunkFile");
+  const previewHref = await page.locator("#localPreviewChunkFile").getAttribute("href");
+  assert.match(previewHref, /\/api\/local-preview\/chunk-preview/);
+  const previewResponse = await fetch(base + previewHref);
+  assert.equal(previewResponse.status, 200);
+  const previewHtml = await previewResponse.text();
+  assert.match(previewHtml, /Chunk 内问题/);
+  assert.match(previewHtml, /跨 chunk 问题/);
+
   await page.click('a[href="#/workflow/artifact-preview"]');
   await page.waitForSelector("#reviewBook");
   await page.waitForSelector('[data-review-open="review"]');

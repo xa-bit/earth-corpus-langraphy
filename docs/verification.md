@@ -160,3 +160,29 @@ The intermittent `Cannot set properties of null (setting 'innerHTML')` was a rou
 ## 10. Node Info UI (2026-12-24)
 
 The workflow is made of 15 top-level task-type nodes and 28 handler substructures (27 visible in the graphy chart; title assignment is hidden in that chart but still implemented). Previously node definitions were only embedded in the graph/graphy and Runtime Task Graph detail panels; there was no searchable node-definition page. Added **Workflow → Node Info** (`#/workflow/nodes`) backed by the existing `/api/workflow/graph` endpoint. It lists all 15 task types sorted by step, supports filtering, and shows step, worker, description, inputs, outputs, prompt ids, config toggles, retry policy and resolved model roles. Browser test asserts 15 nodes and that selecting `knowledgeChunk` shows "Windowed knowledge extraction", prompt id `knowledge-extraction` and role `knowledgeGeneration`.
+
+## 11. Per-chunk HTML preview (2026-12-24)
+
+- Every chunk now gets `<book>/earth corpus graphy/previews/chunks/<safe-chunk-id>.html`; the current GFD run generated 166 files at run finalization.
+- The file has two tabs: **Chunk 内问题** and **跨 chunk 问题**. Both use a two-column layout with the chunk's original text on the left and knowledge / questions / answers / thinking on the right. Missing knowledge, questions, answers, thinking or cross-chunk data render as explicit placeholders.
+- `Chunk Preview` opens the selected chunk's file in a new browser tab from **Local Stage Preview** (and from the Run Artifacts chunk detail). The endpoint is `GET /api/local-preview/chunk-preview?outputRoot=...&book=...&chunk=...` and regenerates the file from current artifacts.
+- Preview data follows task results: after a rerun of `knowledgeChunk` / `questionChunk` for one chunk, only that chunk's accepted knowledge/questions are displayed; unrelated chunks remain unchanged.
+- Current GFD c51 preview: 10 accepted knowledge cards, 1 Single question card; answer/thinking and cross-chunk sections show placeholders because those stages have not run. Browser smoke verified both tabs switch and the left source text is 8,858 chars.
+
+## 12. Three-chunk GFD debug run (2026-12-24)
+
+Run `intro-gfd-local` was advanced to knowledge + one accepted Single question per selected chunk. Completed successfully: clean/chunk/title + three knowledgeChunk tasks + three questionChunk tasks (9 succeeded tasks, partial by design).
+
+| Chunk | Title | accepted knowledge | accepted Single |
+|---|---|---:|---:|
+| `Introduction to Geophysical Fluid Dynamics::c50` | 5.2 Turbulent diffusion | 9 | 1 |
+| `Introduction to Geophysical Fluid Dynamics::c51` | 5.3 One-dimensional numerical scheme | 10 | 1 |
+| `Introduction to Geophysical Fluid Dynamics::c52` | 5.4 Numerical stability analysis | 22 | 1 |
+
+The accepted Single questions:
+
+- c50: "Why is heuristic parameterization required for unresolved turbulent dispersion in numerical models?"
+- c51: "What boundary conditions govern constant-diffusivity vertical diffusion of a horizontally homogeneous tracer in a layer of thickness h with no top or bottom exchange?"
+- c52: "How does von Neumann stability analysis determine whether a numerical scheme is stable?"
+
+All 166 chunk preview HTML files were regenerated after the run; c50/c51/c52 have 9/10/22 knowledge cards and 1 Single question each, with placeholder blocks for the not-yet-run answer/thinking and cross-chunk sections. A preview file can be opened from Local Stage Preview or Run Artifacts chunk detail at `GET /api/local-preview/chunk-preview?outputRoot=...&book=...&chunk=...`.

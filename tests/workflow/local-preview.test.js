@@ -11,6 +11,7 @@ const { runWorkflow } = require("../../src/workflow/engine/engine");
 const { getLocalPreview } = require("../../src/workflow/services/local-preview");
 const { loadManifest, getArtifactRows } = require("../../src/workflow/services/run-artifacts");
 const { getLocalReview } = require("../../src/workflow/services/book-review");
+const { writeChunkPreviews, chunkPreviewFile } = require("../../src/workflow/services/chunk-preview");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -54,6 +55,19 @@ test("local stage preview shows placeholders, all-stage data and is independent 
 
   // Artifacts chunks use summary rows first, then one full detail on demand.
   const manifest = loadManifest(ws.outputRoot, "preview-run");
+  const bookSpace = manifest.books.find((b) => b.bookId === "Book A");
+  const autoPreview = chunkPreviewFile(bookSpace, preview.chunk.chunkId);
+  assert.ok(fs.existsSync(autoPreview), "run finalization should write per-chunk preview files");
+  const previewHtml = fs.readFileSync(autoPreview, "utf8");
+  assert.match(previewHtml, /Chunk 内问题/);
+  assert.match(previewHtml, /跨 chunk 问题/);
+  assert.match(previewHtml, /原文/);
+  assert.match(previewHtml, /Answer/);
+  assert.match(previewHtml, /Thinking/);
+  assert.equal(
+    fs.readdirSync(path.dirname(autoPreview)).filter((name) => name.endsWith(".html")).length,
+    preview.book.chunks.length
+  );
   const chunkSummary = getArtifactRows(manifest, "preview-run", "chunks", { view: "summary", limit: 500 });
   assert.ok(chunkSummary.rows.length > 1);
   assert.equal(Object.hasOwn(chunkSummary.rows[0], "content"), false);

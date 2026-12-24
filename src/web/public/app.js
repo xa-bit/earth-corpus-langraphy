@@ -1836,8 +1836,11 @@
       "Final Statistics 尚未运行 — 空白占位"
     );
 
+    const chunkPreviewUrl = chunk && book && chunk.chunkId
+      ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, chunk: chunk.chunkId, token: state.token })}`
+      : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/graph">Workflow Graph</a><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button>${chunkPreviewUrl ? `<a class="btn primary" id="localPreviewChunkFile" target="_blank" rel="noopener" href="${esc(chunkPreviewUrl)}">Chunk Preview</a>` : ""}<a class="btn" href="#/workflow/graph">Workflow Graph</a><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
@@ -2362,7 +2365,7 @@
         detail.innerHTML = `<div class="card" style="margin:0">
           <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px">
             <div><div class="small mono">${esc(row.chunkId)}</div><h3 style="margin:4px 0 3px">${esc(row.title || "(untitled)")}</h3></div>
-            <div class="row"><span class="badge gray">${fmtNum(row.charLen)} chars</span><button class="btn sm" id="chunkOpenStagePreview">Local Stage Preview</button></div>
+            <div class="row"><span class="badge gray">${fmtNum(row.charLen)} chars</span><button class="btn sm" id="chunkOpenStagePreview">Local Stage Preview</button><a class="btn sm" target="_blank" rel="noopener" href="/api/local-preview/chunk-preview?${qs({ outputRoot: getOutputRoot(), book: row.bookId, chunk: row.chunkId, token: state.token })}">Chunk Preview</a></div>
           </div>
           <div class="artifact-meta">Chapter: ${esc(path || "—")}</div>
           <div class="artifact-meta">${range ? `${range} · ` : ""}offset ${esc(row.sourceStartOffset ?? "—")}–${esc(row.sourceEndOffset ?? "—")}${row.role ? ` · role ${esc(row.role)}` : ""}</div>

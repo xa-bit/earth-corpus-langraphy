@@ -46,6 +46,7 @@ const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
 const { bookOutputDir } = require("../../workflow/workspace");
 const { getLocalPreview, getCleanPreviewFile } = require("../../workflow/services/local-preview");
 const { getLocalReview } = require("../../workflow/services/book-review");
+const { writeChunkPreviews, chunkPreviewFile } = require("../../workflow/services/chunk-preview");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -262,6 +263,27 @@ function registerApi(router, { service, security, settings }) {
         bookId: query.book || query.bookId || "",
         chunkId: query.chunk || query.chunkId || "",
       }));
+    })
+  );
+  router.get(
+    "/api/local-preview/chunk-preview",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const preview = getLocalPreview({
+        outputRoot,
+        bookId: query.book || query.bookId || "",
+        chunkId: query.chunk || query.chunkId || "",
+      });
+      if (!preview.book || !preview.chunk || !preview.book.runId) throw new Error("No run/chunk is available for a preview yet.");
+      const manifest = loadManifest(outputRoot, preview.book.runId);
+      const book = (manifest.books || []).find((item) => String(item.bookId) === String(preview.book.bookId));
+      if (!book) throw new Error(`Book not found in run manifest: ${preview.book.bookId}`);
+      writeChunkPreviews({ book, runId: preview.book.runId, chunkId: preview.chunk.chunkId });
+      const file = chunkPreviewFile(book, preview.chunk.chunkId);
+      security.assertAllowed(file, "chunk preview");
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(fs.readFileSync(file));
     })
   );
   router.get(

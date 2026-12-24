@@ -182,6 +182,7 @@ Book output lives under the book's canonical local folder:
   step 09-thinking-validation/<runId>/
   step 10-final-statistics/<runId>/
   review.md
+  previews/chunks/<safe-chunk-id>.html
   overview.md
   overview-cross-chunks.md
   statistics/statistics.json
@@ -253,7 +254,7 @@ Navigation:
 - **Workflow / Run Plan Preview** — deterministic preflight: books, estimated chunks, exact pair count, task-type estimates, models, warnings and readiness.
 - **Workflow / Workflow Graph** — the project-specific graphy view now used as the main workflow graph: compact square diagram, large node text, three-column branch layout and the detailed handler-internals guide below the diagram. It is the static graphy snapshot imported from the local graphy project. The separate **Run Instance DAG** page remains reachable from its header and defaults to the latest existing run; the old type-level runtime graph is still available there. (Old `#/workflow/graphy` links alias to the main graph.)
 - **Workflow / Node Info** — dedicated node-definition browser (route `#/workflow/nodes`). Lists all 15 task-type nodes with step, worker, inputs, outputs, prompts, config toggles, retry policy and resolved model role assignments; the graphy page documents the 28 handler substructures.
-- **Workflow / Local Stage Preview** — all-stage, per-chunk preview from `try/book`; absent stages use blank placeholders. On first entry it selects a chunk that already has node results (for example the debugged GFD `c51`); the selected book/chunk stays while the Web page is open.
+- **Workflow / Local Stage Preview** — all-stage, per-chunk preview from `try/book`; absent stages use blank placeholders. On first entry it selects a chunk that already has node results (for example the debugged GFD `c51`); the selected book/chunk stays while the Web page is open. The **Chunk Preview** button opens that chunk's generated `previews/chunks/<safe-chunk-id>.html` in a new browser tab; the same link is available from the Artifacts chunk detail. The file has two tabs: **Chunk 内问题** and **跨 chunk 问题**, both with original text on the left and knowledge / questions / answers / thinking on the right, retaining placeholders where data is empty.
 - **Workflow / Artifact Preview** — generates each book's `review.md` from the latest run and lists `review.md`, overviews, the clean report and the human-readable chunk report. Pressing **Open in VS Code** calls the local VS Code CLI for that Markdown file; the report is not rendered inline.
 - The sidebar has a collapse/expand toggle (the « / » button at the top) and remembers its state locally; collapsing frees the full width for the graph and preview pages.
 - **Configuration** — Input & Books, Chunk Settings, Knowledge Settings, Question Settings, Cross-chunk Settings.
