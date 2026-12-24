@@ -10,10 +10,10 @@ This record covers the local CLI and Web Control Center only. The local Web serv
 npm test
 ```
 
-Result: **26 tests passed, 0 failed**:
+Result: **27 tests passed, 0 failed**:
 
 - 12 legacy six-stage/adapters tests;
-- 10 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries, runtime dependency graph projection, LangSmith prompt sync);
+- 11 scheduler-v2 tests (unit, two-book mock end-to-end, stage/task/resume/override, validation retries, runtime dependency graph projection, LangSmith prompt sync, local stage preview and chunk-scoped rerun);
 - 4 Web API integration tests (config/model/prompt/preview/run/artifacts/statistics, pause/resume/SSE, secret redaction and token authentication).
 
 The counterexample feature is covered by the two-book mock end-to-end test (generation, internal annotation, no meta language in the question, final QA detection evaluation, overview/statistics counters, and proof that answer-generation prompts do not contain counterexample metadata) and by the validation-retry test.
@@ -29,7 +29,7 @@ Additional suites:
 | `npm run test:web` | passed |
 | `npm run test:browser` | 1 passed via Playwright Core + installed Chrome |
 | `npm run test:integration` | 6 passed |
-| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 26 tests: 23 passed, 3 skipped; CLI `finalQA: 3` |
+| `npm run test:standalone` | passed in a copied repository with no sibling projects; copied `npm test` 27 tests: 24 passed, 3 skipped; CLI `finalQA: 3` |
 
 ## 2. Standalone smoke test
 
@@ -49,7 +49,7 @@ Result:
   "ok": true,
   "siblingProjectsPresent": false,
   "npmInstall": "ok",
-  "npmTest": { "tests": 26, "pass": 23, "fail": 0, "skipped": 3 },
+  "npmTest": { "tests": 27, "pass": 24, "fail": 0, "skipped": 3 },
   "cli": { "status": "completed", "finalQA": 3 },
   "web": {
     "graphNodes": 15,
@@ -112,3 +112,22 @@ Verification:
 - Browser automation requires a local Chrome/Chromium and the devDependency `playwright-core`; it is intentionally separate from `npm test`.
 - The standalone copy test uses a mock model endpoint. A real-provider standalone copy run would additionally require the user's API key in its environment.
 - The LangSmith key used for Prompt Hub sync is stored only in the gitignored `.env` and should be rotated because it was shared in the conversation.
+
+
+## 7. Current local try/book run
+
+Date: 2026-12-24. Workspace root: `/Users/xsc/d/try/book`.
+
+- Input: raw `Introduction to Geophysical Fluid Dynamics/Introduction to Geophysical Fluid Dynamics.md`.
+- Run: `intro-gfd-local`, using local profile settings (`clean.mode=legacy`, chunk min/max 6211/15371, local DeepSeek/OpenCode credentials, local per-role models).
+- Completed stages: `cleanBook`, `chunkBook`, `titleBook` → **166 chunks** (all titled).
+- Chosen debug chunk: `Introduction to Geophysical Fluid Dynamics::c51` (order 51, "5. Diffusive Processes — Section 5.3 One-dimensional numerical scheme").
+- Knowledge: **10 accepted knowledge points** across 4 windows.
+- Question: **1 accepted Single** (Basic 0, counterexample 0). The Single run used `config/single-question-debug.json` with `maxQuestionsPerChunk=1`.
+- Output: `/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy/`; shared run state: `/Users/xsc/d/try/book/earth corpus graphy/runs/intro-gfd-local/`.
+
+Generated Single question:
+
+> What boundary conditions govern constant-diffusivity vertical diffusion of a horizontally homogeneous tracer in a layer of thickness h with no top or bottom exchange?
+
+The run is `partial` by design: only the prefix and one chunk were executed; the other 165 chunk/question tasks remain pending. The Web **Workflow / Local Stage Preview** was browser-smoke-tested with this run: 10 stage cards render, missing stages use placeholders, and chunk c51 shows 10 knowledge rows and 1 Single question. The stage preview reads accepted task-result IDs, so rerunning a chunk updates that chunk only while unrelated chunk results remain unchanged.
