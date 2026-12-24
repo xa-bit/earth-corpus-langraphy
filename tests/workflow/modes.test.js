@@ -43,7 +43,7 @@ test("stage, task, resume and artifact-override modes operate on an existing run
   assert.equal(full.exitCode, 0, JSON.stringify(full.summary.errors || [], null, 2));
   assert.equal(full.status, "completed");
 
-  const runDir = path.join(ws.outputRoot, ".langgraphy", "runs", "modes-run");
+  const runDir = path.join(ws.outputRoot, "earth corpus graphy", "runs", "modes-run");
   const tasksFile = path.join(runDir, "tasks.json");
   const taskSnapshot = () => readJson(tasksFile).tasks;
   const taskById = (id) => taskSnapshot().find((task) => task.id === id);
@@ -109,7 +109,7 @@ test("stage, task, resume and artifact-override modes operate on an existing run
   assert.equal(resumeAgain.status, "completed");
 
   // Artifact override: edit one accepted knowledge point, let only related downstream tasks rerun.
-  const bookAOut = path.join(ws.outputRoot, "Book A", "langgraphy output");
+  const bookAOut = path.join(ws.outputRoot, "Book A", "earth corpus graphy");
   const knowledgeFile = path.join(bookAOut, "step 04-knowledge-questions", "modes-run", "knowledge.jsonl");
   const knowledge = latestBy(readJsonl(knowledgeFile), "knowledgeId").filter((k) => k.status === "accepted");
   assert.ok(knowledge.length > 0);

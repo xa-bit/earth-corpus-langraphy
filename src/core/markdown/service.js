@@ -14,7 +14,7 @@ const clean = require("./server/clean");
 const preview = require("./server/preview");
 const { renderChangeReport, changesToJson } = require("./server/changes");
 
-function cleanFile({ inputPath, outDir, mode = "conservative", log = () => {} }) {
+function cleanFile({ inputPath, outDir, mode = "conservative", options = {}, log = () => {} }) {
   const input = path.resolve(String(inputPath || ""));
   if (!input || !fs.existsSync(input)) throw new Error(`Input Markdown not found: ${inputPath}`);
   const stem = path
@@ -26,7 +26,7 @@ function cleanFile({ inputPath, outDir, mode = "conservative", log = () => {} })
   fs.mkdirSync(dir, { recursive: true });
   const md = fs.readFileSync(input, "utf8");
   const started = Date.now();
-  const result = clean.cleanMarkdown(md, { mode });
+  const result = clean.cleanMarkdown(md, { ...(options || {}), mode });
   const processedPath = path.join(dir, `${stem}-processed.md`);
   fs.writeFileSync(processedPath, result.text, "utf8");
   let changesPath = null;

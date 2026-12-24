@@ -40,7 +40,8 @@
     "basicDedup": true,
     "basicMaxPlans": 0,
     "singleMaxPlans": 1,
-    "maxValidationRetries": null
+    "maxValidationRetries": null,
+    "maxQuestionsPerChunk": 0
   },
   "cross": {
     "enabled": true,

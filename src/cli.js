@@ -33,6 +33,7 @@ Usage:
   node src/cli.js --mode stage --run-id <id> --input <markdown|folder> --output-root <dir> --from-step <n> [--to-step <n>]
   node src/cli.js --mode resume --run-id <id> --input <markdown|folder> --output-root <dir>
   node src/cli.js --mode task --run-id <id> --input <markdown|folder> --output-root <dir> --node <taskType> [--task-id <id>]
+  node src/cli.js --mode task --run-id <id> --input <markdown|folder> --output-root <dir> --node <taskType> --book-id <book> --chunk-id <order|chunkId>
   node src/cli.js --mode inspect --run-id <id> --input <markdown|folder> --output-root <dir>
   node src/cli.js --list-models [--config <file>]
 
@@ -52,6 +53,8 @@ Common options:
   --stage <n|a-b>               Shorthand for --from-step/--to-step.
   --node <taskType>             Task type for task mode.
   --task-id <id>                Repeatable; restrict task mode to specific task ids.
+  --book-id <id>                Restrict task mode to one book.
+  --chunk-id <order|fullId>     Restrict task mode to one chunk (with --book-id, an order like 1 means <book>::c1).
   --override <kind>=<file>      Replace intermediate artifact records (chunks, knowledge, questions, answers).
   --model <role>=<model-key>    Model-role assignment (repeatable).
   --taxonomy <file>             Taxonomy JSON path.
@@ -80,6 +83,7 @@ Examples:
   node src/cli.js --mode resume --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try"
   node src/cli.js --mode stage --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try" --from-step 7 --to-step 9
   node src/cli.js --mode task --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try" --node answerQuestion --task-id "answer:Book_A::c1::w1::k1::q:single::a1"
+  node src/cli.js --mode task --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try" --node knowledgeChunk --book-id Book_A --chunk-id 1
   node src/cli.js --mode task --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try" --node thinkingQuestion --task-id "thinking:..."
   node src/cli.js --mode resume --run-id run-001 --input "/data/Book_A.md" --output-root "/d/try" --override knowledge=edited-knowledge.jsonl
 `);

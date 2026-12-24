@@ -159,7 +159,8 @@ async function cleanBook(task, ctx) {
   const cleanResult = cleanFile({
     inputPath: book.inputPath,
     outDir: step,
-    mode: "conservative",
+    mode: ctx.config.clean?.mode || "conservative",
+    options: ctx.config.clean?.options || {},
     log: (line) => logger.info(String(line)),
   });
   if (!fs.existsSync(cleanedPath)) throw new Error(`md-clean did not produce cleaned Markdown: ${cleanedPath}`);
@@ -191,7 +192,9 @@ async function chunkBook(task, ctx) {
   const clean = readJson(cleanPath, null);
   if (!clean) throw new Error(`Missing clean.json for ${book.id}; run Step 1 first.`);
   const legacyOut = ensureDir(path.join(step, "legacy-md-chunks"));
-  const settings = mdChunkState.sanitizeSettings(mdChunkState.DEFAULT_SETTINGS);
+  const settings = mdChunkState.sanitizeSettings(
+    ctx.config.chunk?.taskConfig ? { taskConfig: ctx.config.chunk.taskConfig } : mdChunkState.DEFAULT_SETTINGS
+  );
   const min = Number(ctx.config.chunk?.minChunkSize) || Number(settings.taskConfig.textSplitMinLength) || 1500;
   const max = Math.max(min, Number(ctx.config.chunk?.maxChunkSize) || Number(settings.taskConfig.textSplitMaxLength) || 4500);
   settings.taskConfig.textSplitMinLength = min;

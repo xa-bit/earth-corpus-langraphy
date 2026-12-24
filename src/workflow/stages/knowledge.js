@@ -412,7 +412,10 @@ async function knowledgeChunk(task, ctx) {
   }
   const accepted = knowledgeRows.filter((r) => r.status === "accepted");
   logger.success(`knowledge coverage complete: ${accepted.length} accepted points across ${windows.length} windows`);
-  return { stats: { windows: windows.length, accepted: accepted.length } };
+  return {
+    stats: { windows: windows.length, accepted: accepted.length },
+    acceptedIds: accepted.map((r) => r.knowledgeId),
+  };
 }
 
 module.exports = { knowledgeChunk, buildWindows };

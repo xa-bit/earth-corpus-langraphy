@@ -19,8 +19,9 @@
       "modelName": "deepseek-flash",
       "apiKeyEnv": "DEEPSEEK_API_KEY",
       "contextWindow": 128000,
-      "maxOutputTokens": 8192,
-      "temperature": 0.7
+      "maxOutputTokens": 81920,
+      "temperature": 0.7,
+      "reasoningId": "effort:high"
     },
     "deepseek-v4-pro": {
       "name": "DeepSeek V4 Pro",
@@ -43,6 +44,87 @@
       "contextWindow": 128000,
       "maxOutputTokens": 8192,
       "temperature": 0.3
+    },
+    "deepseek-flash-knowledge": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (knowledge extraction · local md-chunks)",
+      "temperature": 0.3,
+      "maxOutputTokens": 65536,
+      "reasoningId": "effort:high"
+    },
+    "deepseek-flash-question": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (question generation · local chunks-q)",
+      "temperature": 0.7,
+      "maxOutputTokens": 40480
+    },
+    "deepseek-flash-judge": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (question/value/format judge · local chunks-q)",
+      "temperature": 0.3,
+      "maxOutputTokens": 4096
+    },
+    "deepseek-flash-groups": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (cross groups · local chunks-knowledge-groups)",
+      "temperature": 0.3,
+      "maxOutputTokens": 20480
+    },
+    "deepseek-flash-answer-judge": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (answer check · local q-a)",
+      "temperature": 0.3,
+      "maxOutputTokens": 4096,
+      "reasoningId": "effort:high"
+    },
+    "deepseek-flash-thinking": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (thinking · local qa-r)",
+      "temperature": 0.7,
+      "maxOutputTokens": 40960,
+      "reasoningId": "effort:high"
+    },
+    "deepseek-flash-thinking-judge": {
+      "provider": "deepseek",
+      "endpoint": "https://api.deepseek.com/v1",
+      "modelId": "deepseek-flash",
+      "modelName": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "contextWindow": 128000,
+      "name": "DeepSeek Flash (thinking judge · local qa-r)",
+      "temperature": 0.2,
+      "maxOutputTokens": 81920,
+      "reasoningId": "effort:high"
     }
   },
   "default": "deepseek-flash",

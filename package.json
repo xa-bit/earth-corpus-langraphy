@@ -12,6 +12,8 @@
     "cli": "node src/cli.js",
     "workflow": "node src/cli.js",
     "models": "node src/cli.js --list-models",
+    "local:import": "node scripts/import-local-profile.js",
+    "graphy:import": "node scripts/import-local-graphy.js",
     "test": "node --test tests/adapters/*.test.js tests/graphs/*.test.js tests/workflow/*.test.js tests/web/*.test.js",
     "test:workflow": "node --test tests/workflow/*.test.js",
     "test:legacy": "node --test tests/adapters/*.test.js tests/graphs/*.test.js",

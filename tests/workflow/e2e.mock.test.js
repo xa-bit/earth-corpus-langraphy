@@ -53,7 +53,7 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   assert.equal(result.status, "completed");
   assert.equal(result.invocation.status, "completed");
 
-  const runDir = path.join(ws.outputRoot, ".langgraphy", "runs", "e2e-run");
+  const runDir = path.join(ws.outputRoot, "earth corpus graphy", "runs", "e2e-run");
   const tasks = readJson(path.join(runDir, "tasks.json")).tasks;
   const byType = {};
   for (const task of tasks) byType[task.type] = (byType[task.type] || 0) + 1;
@@ -95,9 +95,9 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   const pairInit = tasks.find((task) => task.type === "pairInit");
   assert.equal(pairInit.depPolicy, "all_terminal");
 
-  const bookAOut = path.join(ws.outputRoot, "Book A", "langgraphy output");
-  const bookBOut = path.join(ws.outputRoot, "Book B", "langgraphy output");
-  const crossOut = path.join(ws.outputRoot, "cross-book", "langgraphy output");
+  const bookAOut = path.join(ws.outputRoot, "Book A", "earth corpus graphy");
+  const bookBOut = path.join(ws.outputRoot, "Book B", "earth corpus graphy");
+  const crossOut = path.join(ws.outputRoot, "earth corpus graphy", "cross-book");
   const finalA = latestById(readJsonl(path.join(bookAOut, "step 10-final-statistics", "e2e-run", "final-qa.jsonl")), "questionId");
   const finalB = latestById(readJsonl(path.join(bookBOut, "step 10-final-statistics", "e2e-run", "final-qa.jsonl")), "questionId");
   const finalCross = latestById(readJsonl(path.join(crossOut, "step 10-final-statistics", "e2e-run", "final-qa.jsonl")), "questionId");
@@ -201,7 +201,7 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
   const statsA = readJson(path.join(bookAOut, "statistics", "statistics.json"));
   const statsB = readJson(path.join(bookBOut, "statistics", "statistics.json"));
   const statsCross = readJson(path.join(crossOut, "statistics", "statistics.json"));
-  const overall = readJson(path.join(ws.outputRoot, "overall-statistics.json"));
+  const overall = readJson(path.join(ws.outputRoot, "earth corpus graphy", "overall-statistics.json"));
   assert.equal(statsA.dataGeneration.finalQA, finalA.length);
   assert.equal(statsB.dataGeneration.finalQA, finalB.length);
   assert.equal(statsCross.dataGeneration.finalQA, finalCross.length);
@@ -225,8 +225,8 @@ test("mock end-to-end two-book workflow exercises all branches, sources, overvie
       assert.ok(fs.existsSync(path.join(dir, "statistics", file)), `missing chart ${file} under ${dir}`);
     }
   }
-  assert.ok(fs.existsSync(path.join(ws.outputRoot, "overall-statistics.svg")));
-  const overallMd = fs.readFileSync(path.join(ws.outputRoot, "overall-statistics.md"), "utf8");
+  assert.ok(fs.existsSync(path.join(ws.outputRoot, "earth corpus graphy", "overall-statistics.svg")));
+  const overallMd = fs.readFileSync(path.join(ws.outputRoot, "earth corpus graphy", "overall-statistics.md"), "utf8");
   assert.match(overallMd, /Total final QA/);
   assert.match(overallMd, /Book A Statistics/);
   assert.match(overallMd, /Book B Statistics/);

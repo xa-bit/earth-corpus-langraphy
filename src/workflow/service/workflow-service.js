@@ -20,6 +20,7 @@ const { readJson, readJsonl, writeJson, ensureDir } = require("../services/store
 const { createEventSink } = require("../services/events");
 const { projectRuntimeDependencyGraph } = require("../services/dependency-graph");
 const runArtifacts = require("../services/run-artifacts");
+const { runDir: workspaceRunDir, runsDir: workspaceRunsDir } = require("../workspace");
 
 const REQUIRED_ROLES = [
   "knowledgeGeneration",
@@ -82,7 +83,7 @@ function redact(value) {
 }
 
 function runPaths(outputRoot, runId) {
-  const runDir = path.join(path.resolve(outputRoot), ".langgraphy", "runs", String(runId));
+  const runDir = workspaceRunDir(outputRoot, runId);
   return {
     runDir,
     runStateFile: path.join(runDir, "run-state.json"),
@@ -389,7 +390,14 @@ function createWorkflowService({ dataDir } = {}) {
       } else {
         if (!runId) throw new Error(`${mode} mode requires a runId.`);
         if (!outputRoot) throw new Error(`${mode} mode requires an output root.`);
-        checkRunExists(outputRoot, runId);
+        // A fresh stage run from step 1 is useful for local chunk-by-chunk
+        // debugging (e.g. clean/chunk/title only). Other stage/resume/task
+        // invocations still require an existing manifest.
+        const freshStage =
+          mode === "stage" &&
+          Number(cliOptions.fromStep || userConfig.fromStep || 1) === 1 &&
+          (cliOptions.input !== undefined || userConfig.input !== undefined);
+        if (!freshStage) checkRunExists(outputRoot, runId);
       }
       if (activeRuns.has(runId)) throw new Error(`Run ${runId} is already active in this server.`);
       const paths = runPaths(outputRoot, runId);
@@ -544,7 +552,7 @@ function createWorkflowService({ dataDir } = {}) {
 
   function listRuns({ outputRoot } = {}) {
     const root = path.resolve(outputRoot || getDataDir());
-    const runsDir = path.join(root, ".langgraphy", "runs");
+    const runsDir = workspaceRunsDir(root);
     if (!fs.existsSync(runsDir)) return [];
     const out = [];
     for (const entry of fs.readdirSync(runsDir, { withFileTypes: true })) {

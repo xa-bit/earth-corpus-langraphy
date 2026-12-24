@@ -544,7 +544,11 @@ async function questionChunk(task, ctx) {
   const acceptedBasic = [];
   const acceptedSingle = [];
   const model = ctx.prompts;
+  const perChunkLimit = Number(ctx.config.question?.maxQuestionsPerChunk);
+  const reachedLimit = () =>
+    Number.isFinite(perChunkLimit) && perChunkLimit > 0 && acceptedBasic.length + acceptedSingle.length >= perChunkLimit;
   for (const kp of knowledge) {
+    if (reachedLimit()) break;
     const contextText = contextTextFor(kp, chunk);
     const planGroups = [
       ...(ctx.config.question?.basic !== false ? [{ type: "basic", plans: basicPlansFor(kp, ctx) }] : []),
@@ -556,7 +560,9 @@ async function questionChunk(task, ctx) {
         : []),
     ];
     for (const group of planGroups) {
+      if (reachedLimit()) break;
       for (const plan of group.plans) {
+        if (reachedLimit()) break;
         const basePlanId = plan.plan_id;
         const result = await processPlan(ctx, {
           book,
@@ -608,7 +614,12 @@ async function questionChunk(task, ctx) {
   logger.success(
     `questions for ${chunkIdValue}: basic accepted ${stats.acceptedBasic}, single accepted ${stats.acceptedSingle} (counterexample ${stats.acceptedCounterexample}), rejected ${stats.rejected}, invalid ${stats.invalid}, failures ${stats.generationFailures}`
   );
-  return { stats, acceptedBasicIds: [...acceptedBasicIds], acceptedSingleIds: [...acceptedSingleIds] };
+  return {
+    stats,
+    acceptedIds: [...new Set([...acceptedBasicIds, ...acceptedSingleIds])],
+    acceptedBasicIds: [...acceptedBasicIds],
+    acceptedSingleIds: [...acceptedSingleIds],
+  };
 }
 
 async function basicDedupBook(task, ctx) {

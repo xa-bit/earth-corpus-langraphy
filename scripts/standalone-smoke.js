@@ -196,7 +196,7 @@ async function main() {
     const finalFile = path.join(
       outputRoot,
       "Book One",
-      "langgraphy output",
+      "earth corpus graphy",
       "step 10-final-statistics",
       "standalone-run",
       "final-qa.jsonl"

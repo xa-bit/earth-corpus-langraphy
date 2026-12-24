@@ -131,6 +131,16 @@ npm run cli -- --mode full \
   --output-root "/data/output" \
   --run-id run-001
 
+# clean → chunk → titles only (a fresh stage run can start from step 1)
+npm run cli -- --mode stage --run-id run-001 \
+  --input "/data/Book A.md" --output-root "/data/output" --from-step 1 --to-step 3
+
+# rebuild knowledge for one chunk, then one Single question for that chunk
+npm run cli -- --mode task --run-id run-001 --input "/data/Book A.md" --output-root "/data/output" \
+  --node knowledgeChunk --book-id "Book A" --chunk-id 1
+npm run cli -- --mode task --run-id run-001 --input "/data/Book A.md" --output-root "/data/output" \
+  --node questionChunk --book-id "Book A" --chunk-id 1 --config config/single-question-debug.json
+
 # resume or inspect
 npm run cli -- --mode resume --run-id run-001 --output-root "/data/output"
 npm run cli -- --mode inspect --run-id run-001 --output-root "/data/output"
@@ -143,8 +153,8 @@ Modes:
 | Mode | Meaning |
 |---|---|
 | `full` | Start a run, or continue an existing run by resetting failed/blocked tasks |
-| `stage` | Run a step range, e.g. `--from-step 7 --to-step 9` or `--stage 4-5` |
-| `task` | Run a task type or selected task IDs (`--node`, `--task-id`) |
+| `stage` | Run a step range, e.g. `--from-step 7 --to-step 9` or `--stage 4-5`; with `--input`, `--from-step 1` can bootstrap a fresh run. |
+| `task` | Run a task type or selected task IDs (`--node`, `--task-id`). Use `--book-id` + `--chunk-id <order|chunkId>` for a chunk-debug run. |
 | `resume` | Continue an existing run, resetting failed/blocked tasks |
 | `inspect` | Read status and failures without acquiring the run lock |
 
@@ -156,12 +166,12 @@ An input Markdown file's stem is the book ID:
 /data/input/Book A.md  ->  /data/output/Book A/
 ```
 
-The directory `/data/output/Book A/` must exist unless `run.createMissingBookDirs` is enabled. A folder input is scanned recursively for `.md` files; duplicate book stems are rejected.
+The directory `/data/output/Book A/` must exist unless `run.createMissingBookDirs` is enabled. For a folder input, this project discovers the raw book Markdown directly under each book directory (for example `/try/book/<Book>/<Book>.md`); old sibling outputs and `earth corpus graphy` folders are never treated as new input. Duplicate book stems are rejected.
 
-Book output:
+Book output lives under the book's canonical local folder:
 
 ```text
-<outputRoot>/<BookId>/langgraphy output/
+<outputRoot>/<BookId>/earth corpus graphy/
   step 01-clean/<runId>/
   step 02-chunking/<runId>/
   step 03-titles/<runId>/
@@ -179,26 +189,25 @@ Book output:
 
 Step 6 classification updates question records in the step 04 question artifacts; it does not create a separate step 06 directory.
 
-Cross-book canonical records:
+Cross-book canonical records and shared project files use the same top-level layout:
 
 ```text
-<outputRoot>/cross-book/langgraphy output/
+<outputRoot>/earth corpus graphy/
+  cross-book/<runId>/...
+  runs/<runId>/
+    manifest.json
+    run-state.json
+    tasks.json
+    events.jsonl
+    control.json        (pause/stop request)
+    run.lock
+    cache/
+    logs/
+    tmp/
+  overall-statistics.md / .json / .svg
 ```
 
-Run state and task state:
-
-```text
-<outputRoot>/.langgraphy/runs/<runId>/
-  manifest.json
-  run-state.json
-  tasks.json
-  events.jsonl
-  control.json        (pause/stop request)
-  run.lock
-  cache/
-  logs/
-  tmp/
-```
+The Web **Workflow / Local Stage Preview** page reads these per-book artifacts and the original book files from the local `try/book` workspace. It shows all ten stages for a selected chunk; stages with no records are blank placeholders. Chunk-scoped reruns replace the selected chunk's view after the node succeeds because preview reads the task result IDs, while unrelated chunks stay unchanged.
 
 ## 6. Model configuration
 
@@ -227,6 +236,12 @@ npm run cli -- --mode full ... --model answerGeneration=deepseek-flash-answer
 
 The default registry includes DeepSeek Flash, DeepSeek Flash with answer temperature, DeepSeek V4 Pro, and a local OpenCode-gateway DeepSeek V4.1 Flash entry. Add or replace models as needed.
 
+### Reusing local sibling settings
+
+`node scripts/import-local-profile.js` is a one-time importer for local machine settings. It reads the sibling project `server/state.json` files, copies only non-secret processing settings into ignored `data/settings.local.json`, and copies API keys into ignored local config (`.env` / `data/models.local.json`). At runtime this project reads only its own data files. The imported profile sets `input`/`outputRoot` to `/Users/xsc/d/try/book`, carries over md-clean options and chunk sizing, and keeps the local DeepSeek/OpenCode credentials available. `config/models.json` and `config/model-assignments.json` contain the local-usage model variants (knowledge extraction, question generation, judging, answers, thinking, cross groups) with their per-role temperatures and output limits.
+
+`node scripts/import-local-graphy.js` copies the graphy project's static `workflow.html` / `workflow.png` snapshot into the Web public folder. Runtime serves only that copy.
+
 ## 7. Web Control Center pages
 
 The Web Control Center is a local single-page application served by the Node.js backend. It uses the same `WorkflowService` as the CLI; it does not run the CLI as a child process.
@@ -236,6 +251,8 @@ Navigation:
 - **Dashboard** — latest completed run, active runs, real artifact counts and recent failures.
 - **Workflow / Run Plan Preview** — deterministic preflight: books, estimated chunks, exact pair count, task-type estimates, models, warnings and readiness.
 - **Workflow / Workflow Graph** — type-level logical graph plus the run-instance dependency DAG from `tasks.json`; filters, context nodes and instance status/wait/blocked diagnostics. Type nodes include inputs, outputs, model roles, prompts, toggles, retry policy and task counts; node colors follow the selected run's task states.
+- **Workflow / Workflow Graphy** — the static structure-audit HTML/PNG imported from the local graphy project into `src/web/public/graphy/`; it is a copied snapshot, not a runtime dependency.
+- **Workflow / Local Stage Preview** — all-stage, per-chunk preview from `try/book`; absent stages use blank placeholders.
 - **Configuration** — Input & Books, Chunk Settings, Knowledge Settings, Question Settings, Cross-chunk Settings.
 - **LLM Models** — registry, connection test, default model.
 - **Model Assignments** — role-to-model mapping with a “use for all roles” action.
@@ -255,6 +272,8 @@ The Web API only reads/writes paths inside the configured allowed roots. By defa
 ```bash
 ECL_ALLOWED_ROOTS="/data/books:/data/output" npm run web
 ```
+
+The local profile importer adds this workspace's `../../try/book` root to `config/web.json` so the local preview can read it. This is a local path allowance only; the server still binds to loopback by default.
 
 Other safeguards:
 
@@ -339,6 +358,7 @@ See [docs/verification.md](docs/verification.md) for details and honest scope li
 - [Verification record](docs/verification.md)
 - [Workflow architecture / contracts](docs/workflow-v2.md)
 - [Workflow diagram SVG](docs/workflow.svg)
+- [Imported workflow graphy snapshot](src/web/public/graphy/README.md)
 - [Legacy six-stage diagram](docs/workflow-v1.png)
 - [Historical project integration audit](docs/project-integration-audit.md)
 - [Historical project interfaces](docs/project-interfaces.md)

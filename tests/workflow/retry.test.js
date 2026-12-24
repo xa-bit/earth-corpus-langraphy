@@ -99,7 +99,7 @@ test("validation retries and value rejection are recovered within a run", async 
   const bookAQuestions = path.join(
     ws.outputRoot,
     "Book A",
-    "langgraphy output",
+    "earth corpus graphy",
     "step 04-knowledge-questions",
     "retry-run",
     "questions.jsonl"
@@ -119,7 +119,7 @@ test("validation retries and value rejection are recovered within a run", async 
   assert.ok(retriedCounterexamples.length >= 1, "counterexample construction rejection must lead to a second accepted attempt");
   const rejectedIds = new Set(rejected.map((row) => row.questionId));
   const finalRows = readJsonl(
-    path.join(ws.outputRoot, "Book A", "langgraphy output", "step 10-final-statistics", "retry-run", "final-qa.jsonl")
+    path.join(ws.outputRoot, "Book A", "earth corpus graphy", "step 10-final-statistics", "retry-run", "final-qa.jsonl")
   );
   assert.ok(finalRows.every((row) => !rejectedIds.has(row.questionId)), "rejected questions must not get downstream QA");
 });

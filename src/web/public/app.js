@@ -29,6 +29,8 @@
     artifactRows: [],
     artifactRuns: [],
     artifactQuery: "",
+    localPreviewBook: "",
+    localPreviewChunk: "",
     statsRunId: null,
     statsBookId: null,
     stats: null,
@@ -46,7 +48,7 @@
   const fmtNum = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString());
   const statusClass = (status) => {
     const s = String(status || "").toLowerCase();
-    if (["completed", "succeeded", "available", "ok"].includes(s)) return "green";
+    if (["completed", "succeeded", "available", "ok", "ready", "valid"].includes(s)) return "green";
     if (["failed", "blocked", "error", "unavailable"].includes(s)) return "red";
     if (["running", "active"].includes(s)) return "blue";
     if (["paused", "partial", "pending", "retrying"].includes(s)) return "amber";
@@ -147,6 +149,8 @@
       items: [
         { href: "#/workflow/preview", label: "Run Plan Preview" },
         { href: "#/workflow/graph", label: "Workflow Graph" },
+        { href: "#/workflow/graphy", label: "Workflow Graphy" },
+        { href: "#/workflow/local-preview", label: "Local Stage Preview" },
       ],
     },
     {
@@ -1487,6 +1491,195 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Workflow Graphy — static snapshot imported from the local graphy project
+  // ---------------------------------------------------------------------------
+  async function pageGraphy(content) {
+    setTitle("Workflow Graphy");
+    content.innerHTML = `${pageHead("Workflow Graphy", "Local static import of the graphy project's structure audit. It is copied into this app, so the runtime does not call the graph project.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/graph">Runtime Graph</a>`)}
+      <div class="card" style="padding:0;overflow:hidden">
+        <iframe title="Workflow Graphy structure audit" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
+      </div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Local all-stage preview (reads earth corpus graphy artifacts)
+  // ---------------------------------------------------------------------------
+  async function pageLocalPreview(content) {
+    setTitle("Local Stage Preview");
+    const root = getOutputRoot();
+    if (!root) {
+      content.innerHTML = `${pageHead("Local Stage Preview", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">Output root is required.</div>`;
+      return;
+    }
+    let data;
+    try {
+      data = await api(`/api/local-preview?${qs({ outputRoot: root, book: state.localPreviewBook, chunk: state.localPreviewChunk })}`);
+    } catch (err) {
+      content.innerHTML = `${pageHead("Local Stage Preview", "Unable to read local outputs.")}<div class="notice error">${esc(err.message)}</div>`;
+      return;
+    }
+    if (!data.books || !data.books.length) {
+      content.innerHTML = `${pageHead("Local Stage Preview", `No raw Markdown books found under <span class="mono">${esc(root)}</span>.`)}<div class="empty">The preview reads <code>try/book/&lt;book&gt;/earth corpus graphy</code> and the original book Markdown files.</div>`;
+      return;
+    }
+    if (!state.localPreviewBook || !data.books.some((b) => b.bookId === state.localPreviewBook)) {
+      state.localPreviewBook = data.book ? data.book.bookId : data.books[0].bookId;
+    }
+    if (data.book && state.localPreviewBook !== data.book.bookId) state.localPreviewBook = data.book.bookId;
+    if (data.chunk) state.localPreviewChunk = data.chunk.chunkId;
+    state.localPreview = data;
+
+    const stepLabels = {
+      1: "01 Clean",
+      2: "02 Chunking",
+      3: "03 Titles",
+      4: "04 Knowledge & Questions",
+      5: "05 Cross-chunk",
+      6: "06 Question Statistics",
+      7: "07 Answers",
+      8: "08 Thinking",
+      9: "09 Thinking Validation",
+      10: "10 Final Statistics",
+    };
+    const book = data.book;
+    const chunk = data.chunk;
+    const clip = (value, limit = 1000) => {
+      const text = String(value || "");
+      return text.length > limit ? `${text.slice(0, limit)}…` : text;
+    };
+    const placeholder = (label = "尚未运行 — 空白占位") =>
+      `<div class="empty stage-placeholder" style="padding:18px 8px">${esc(label)}</div>`;
+    const rowsBlock = (rows, renderOne, emptyLabel) => {
+      if (!rows || !rows.length) return placeholder(emptyLabel);
+      return `<div style="display:grid;gap:8px">${rows.slice(0, 30).map(renderOne).join("")}</div>` +
+        (rows.length > 30 ? `<div class="small muted" style="margin-top:8px">仅显示前 30 / ${rows.length} 条，完整数据在节点 JSONL 中。</div>` : "");
+    };
+    const stageByStep = new Map((data.stages || []).map((s) => [Number(s.step), s]));
+    const bookOption = (b) =>
+      `<option value="${esc(b.bookId)}" ${b.bookId === state.localPreviewBook ? "selected" : ""}>${esc(b.bookId)}${b.runId ? ` · ${esc(b.runStatus || "run")}` : " · 尚未运行"}</option>`;
+    const chunkOption = (c) =>
+      `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`;
+    const cleanLink = book.clean && book.clean.available && book.clean.previewFile
+      ? `<a class="btn sm" target="_blank" rel="noopener" href="/api/local-preview/clean-preview?${qs({ outputRoot: root, book: book.bookId, token: state.token })}">打开 md-clean 本地预览</a>`
+      : "";
+    const stageCard = (step, body) => {
+      const info = stageByStep.get(step) || { status: "pending", count: 0 };
+      const status = info.status === "ready" ? "ready" : "pending";
+      return `<section class="card preview-stage" data-step="${step}" style="min-width:0;margin:0">
+        <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:10px">
+          <h3 style="margin:0;font-size:15px">${esc(stepLabels[step] || String(step))}</h3>
+          <span>${badge(status)}${info.count ? ` <span class="small muted">${fmtNum(info.count)}</span>` : ""}</span>
+        </div>
+        ${body}
+      </section>`;
+    };
+
+    const cleanBody = book.clean && book.clean.available
+      ? `<div class="row" style="gap:8px;margin-bottom:8px"><span>${fmtNum(book.clean.chars)} chars</span>${book.clean.validationOk === true ? badge("validated") : badge("unchecked")}${cleanLink}</div>
+         <details><summary>清洗结果摘要</summary><pre class="json-box" style="max-height:260px;overflow:auto;white-space:pre-wrap">${esc(clip(book.clean.excerpt, 12000))}</pre></details>`
+      : placeholder("Clean 尚未运行 — 空白占位");
+
+    const rawBody = book.rawChunkCount
+      ? `<div><strong>${fmtNum(book.rawChunkCount)}</strong> 个原始 chunks 已生成；标题阶段前即可在此查看。</div>`
+      : placeholder("Chunking 尚未运行 — 空白占位");
+    const titlesBody = book.chunks && book.chunks.length
+      ? `<div><strong>${fmtNum(book.chunks.length)}</strong> 个带标题 chunks。</div>` +
+        (chunk ? `<div class="artifact-meta" style="margin-top:8px">当前：<strong>${esc(chunk.title || "(无标题)")}</strong> · ${esc((chunk.titlePath || []).join(" → ") || "—")}</div>` : "")
+      : placeholder("Titles 尚未运行 — 空白占位");
+
+    const krows = chunk ? chunk.knowledge || [] : [];
+    const qrows = chunk ? chunk.questions || [] : [];
+    const knowledgeBody = rowsBlock(
+      krows,
+      (k) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><strong class="small mono">${esc(k.knowledgeId || k.id || "")}</strong>${badge(k.status || "record")}</div>
+        <div class="artifact-body">${esc(k.proposition || k.knowledgeText || "")}</div>
+        <div class="artifact-meta">${esc(k.knowledgeType || "")}${k.scientificSignificance ? ` · ${esc(clip(k.scientificSignificance, 260))}` : ""}</div></div>`,
+      "Knowledge 尚未运行 — 空白占位"
+    );
+    const questionBody = rowsBlock(
+      qrows,
+      (q) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><strong class="small mono">${esc(q.questionId || q.id || "")}</strong>${badge(q.questionType || q.status || "question")}</div>
+        <div class="artifact-body">${esc(q.question || "")}</div>
+        <div class="artifact-meta">${esc(q.questionType || "")}${q.classification && q.classification.subjects ? ` · ${esc((q.classification.subjects || []).map((s) => s.label || s.name || s).join(" / "))}` : ""}</div></div>`,
+      "Questions 尚未运行 — 空白占位"
+    );
+
+    const cross = chunk ? chunk.cross || {} : {};
+    const crossCount = Object.values(cross).reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0);
+    const crossBody = crossCount
+      ? `<div class="small muted" style="margin-bottom:8px">与本 chunk 相关的跨块记录：${Object.entries(cross).map(([k, rows]) => `${esc(k)} ${Array.isArray(rows) ? rows.length : 0}`).join(" · ")}</div>
+         <pre class="json-box" style="max-height:220px;overflow:auto;white-space:pre-wrap">${esc(clip(JSON.stringify(cross, null, 2), 6000))}</pre>`
+      : placeholder("Cross-chunk 尚未运行（或本 chunk 尚无跨块记录）— 空白占位");
+
+    const classifications = chunk ? chunk.classifications || [] : [];
+    const classificationBody = rowsBlock(
+      classifications,
+      (q) => `<div class="artifact-card"><div class="small mono">${esc(q.questionId || "")}</div><div class="artifact-body">${esc(clip(q.question || "", 500))}</div><div class="artifact-meta">${esc(JSON.stringify(q.classification || q.questionStats || {}, null, 1).slice(0, 800))}</div></div>`,
+      "Question Statistics 尚未运行 — 空白占位"
+    );
+
+    const answerRows = chunk ? chunk.answers || [] : [];
+    const answerBody = rowsBlock(
+      answerRows,
+      (a) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><span class="small mono">${esc(a.questionId || "")}</span>${badge(a.status || "answer")}</div><div class="artifact-body">${esc(clip(a.answer || "", 4000))}</div></div>`,
+      "Answers 尚未运行 — 空白占位"
+    );
+    const thinkingRows = chunk ? chunk.thinking || [] : [];
+    const thinkingBody = rowsBlock(
+      thinkingRows,
+      (t) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><span class="small mono">${esc(t.questionId || "")}</span>${badge(t.status || "thinking")}</div><div class="artifact-body">${esc(clip(t.thinking || "", 4000))}</div></div>`,
+      "Thinking 尚未运行 — 空白占位"
+    );
+    const validationRows = chunk ? chunk.validations || [] : [];
+    const validationBody = rowsBlock(
+      validationRows,
+      (v) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><span class="small mono">${esc(v.questionId || "")}</span>${badge(v.status || v.valid === true ? "valid" : "record")}</div><pre class="json-box" style="max-height:180px;overflow:auto;white-space:pre-wrap">${esc(clip(JSON.stringify(v.thinkingValidation || v.validation || v, null, 1), 2000))}</pre></div>`,
+      "Thinking Validation 尚未运行 — 空白占位"
+    );
+    const finalRows = chunk ? chunk.finalQA || [] : [];
+    const finalBody = rowsBlock(
+      finalRows,
+      (f) => `<div class="artifact-card"><div class="small mono">${esc(f.questionId || "")}</div><pre class="json-box" style="max-height:220px;overflow:auto;white-space:pre-wrap">${esc(clip(JSON.stringify(f, null, 1), 3000))}</pre></div>`,
+      "Final Statistics 尚未运行 — 空白占位"
+    );
+
+    content.innerHTML = `
+      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/graph">Workflow Graph</a>`)}
+      <div class="card">
+        <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
+          <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
+          <div class="field" style="min-width:420px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map(chunkOption).join("") || `<option value="">尚无 chunks</option>`}</select></div>
+        </div>
+        <div class="small muted" style="margin-top:10px">${book.runId ? `Latest run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
+      </div>
+      ${chunk ? `<div class="card" style="margin-top:12px"><div class="card-title">Selected chunk</div><div class="small mono">${esc(chunk.chunkId)}</div><div style="margin-top:6px"><strong>${esc(chunk.title || "(无标题)")}</strong></div><div class="small muted">${esc((chunk.titlePath || []).join(" → ") || "—")} · ${fmtNum(chunk.charLen)} chars · order ${esc(chunk.order)}</div><details style="margin-top:8px"><summary>Chunk content</summary><pre class="json-box" style="max-height:380px;overflow:auto;white-space:pre-wrap">${esc(chunk.content || "")}</pre></details></div>` : `<div class="notice warn" style="margin-top:12px">这个阶段还没有 chunks。下方保留所有阶段的空白占位。</div>`}
+      <div class="preview-stage-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;margin-top:12px">
+        ${stageCard(1, cleanBody)}
+        ${stageCard(2, rawBody)}
+        ${stageCard(3, titlesBody)}
+        ${stageCard(4, `<div class="card-title" style="font-size:14px">Knowledge</div>${knowledgeBody}<div class="card-title" style="font-size:14px;margin-top:14px">Questions</div>${questionBody}`)}
+        ${stageCard(5, crossBody)}
+        ${stageCard(6, classificationBody)}
+        ${stageCard(7, answerBody)}
+        ${stageCard(8, thinkingBody)}
+        ${stageCard(9, validationBody)}
+        ${stageCard(10, finalBody)}
+      </div>
+      <div class="notice" style="margin-top:12px">按 chunk 重新运行节点后，该 chunk 的对应阶段会从现有任务结果重新读取；其他 chunk 的记录不变。页面使用最新一次 run 的 artifacts。</div>`;
+
+    $("#localPreviewBook").addEventListener("change", (e) => {
+      state.localPreviewBook = e.target.value;
+      state.localPreviewChunk = "";
+      pageLocalPreview(content);
+    });
+    $("#localPreviewChunk").addEventListener("change", (e) => {
+      state.localPreviewChunk = e.target.value;
+      pageLocalPreview(content);
+    });
+    $("#localPreviewRefresh").addEventListener("click", () => pageLocalPreview(content));
+  }
+
+  // ---------------------------------------------------------------------------
   // Run plan preview / start
   // ---------------------------------------------------------------------------
   async function pagePreview(content) {
@@ -2079,6 +2272,8 @@
       if (parts[0] === "dashboard" || !parts.length) return await pageDashboard(content);
       if (parts[0] === "workflow" && parts[1] === "preview") return await pagePreview(content);
       if (parts[0] === "workflow" && parts[1] === "graph") return await pageGraph(content);
+      if (parts[0] === "workflow" && parts[1] === "graphy") return await pageGraphy(content);
+      if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
       if (parts[0] === "config") {
         const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };
         if (map[parts[1]]) return await map[parts[1]](content);

@@ -4,6 +4,12 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { createBookSpace, createCrossBookSpace, ensureDir } = require("./paths");
+const {
+  bookOutputDir,
+  runsDir,
+  crossBookOutputDir,
+  overallStatisticsPath,
+} = require("./workspace");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..");
 
@@ -71,6 +77,26 @@ function expandInputSpec(spec, opts = {}) {
       continue;
     }
     if (!stat.isDirectory()) throw new Error(`Input path is not a file or directory: ${absolute}`);
+
+    // Book-local input mode: the raw Markdown lives directly in each book
+    // folder. Prefer <folder>/<folder>.md so sibling outputs and old previews
+    // under the same tree can never become workflow inputs.
+    const namedBookMd = path.join(absolute, `${path.basename(absolute)}.md`);
+    if (fs.existsSync(namedBookMd) && fs.statSync(namedBookMd).isFile()) {
+      files.push(namedBookMd);
+      continue;
+    }
+    const rawChildren = [];
+    for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      const childDir = path.join(absolute, entry.name);
+      const childRaw = path.join(childDir, `${entry.name}.md`);
+      if (fs.existsSync(childRaw) && fs.statSync(childRaw).isFile()) rawChildren.push(childRaw);
+    }
+    if (rawChildren.length) {
+      files.push(...rawChildren);
+      continue;
+    }
     const stack = [absolute];
     while (stack.length) {
       const dir = stack.pop();
@@ -85,7 +111,7 @@ function expandInputSpec(spec, opts = {}) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           if (entry.name.startsWith(".")) continue;
-          if (/^langgraphy output$/i.test(entry.name)) continue;
+          if (/^(?:earth corpus graphy|langgraphy output)$/i.test(entry.name)) continue;
           if (entry.name === "node_modules") continue;
           stack.push(full);
         } else if (entry.isFile() && /\.md$/i.test(entry.name)) {
@@ -138,7 +164,7 @@ function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDir
       throw new Error(`Duplicate book name "${stem}" from inputs:\n  - ${seen.get(stem)}\n  - ${file}`);
     }
     const bookDir = path.join(outputRoot, stem);
-    const expected = path.join(bookDir, "langgraphy output");
+    const expected = bookOutputDir(bookDir);
     if (!fs.existsSync(bookDir)) {
       if (!createMissingBookDirs) {
         const candidates = fs.existsSync(outputRoot)
@@ -164,8 +190,7 @@ function resolveBookSpaces({ inputFiles, outputRoot, runId, createMissingBookDir
     spaces.push(space);
     seen.set(stem, file);
   }
-  const crossBookDir = path.join(outputRoot, "cross-book");
-  const crossOutput = path.join(crossBookDir, "langgraphy output");
+  const crossOutput = crossBookOutputDir(outputRoot);
   if (!dryRun) ensureDir(crossOutput);
   const crossSpace = createCrossBookSpace({ outputDir: crossOutput });
   crossSpace.runId = runId;
@@ -316,9 +341,7 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {}, dryRun = fals
     dryRun,
   });
 
-  const runDir = dryRun
-    ? path.join(outputRoot, ".langgraphy", "runs", runId)
-    : ensureDir(path.join(outputRoot, ".langgraphy", "runs", runId));
+  const runDir = dryRun ? path.join(runsDir(outputRoot), runId) : ensureDir(path.join(runsDir(outputRoot), runId));
   const selectedBooks = spaces.map((s) => s.id);
 
   return {
@@ -354,9 +377,9 @@ function resolveWorkflowConfig({ cliOptions = {}, userConfig = {}, dryRun = fals
       manifestFile: path.join(runDir, "manifest.json"),
       runStateFile: path.join(runDir, "run-state.json"),
       lockFile: path.join(runDir, "run.lock"),
-      overallStatistics: path.join(outputRoot, "overall-statistics.md"),
-      overallStatisticsJson: path.join(outputRoot, "overall-statistics.json"),
-      overallStatisticsSvg: path.join(outputRoot, "overall-statistics.svg"),
+      overallStatistics: overallStatisticsPath(outputRoot, "md"),
+      overallStatisticsJson: overallStatisticsPath(outputRoot, "json"),
+      overallStatisticsSvg: overallStatisticsPath(outputRoot, "svg"),
     },
   };
 }

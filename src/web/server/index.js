@@ -131,6 +131,24 @@ function createWebServer({
         serveFile(res, path.join(PUBLIC_DIR, name));
         return;
       }
+      if (url.pathname.startsWith("/graphy/")) {
+        // Static snapshot imported from the local graphy project. This is a
+        // copied artifact under PUBLIC_DIR, not a live sibling-project route.
+        const graphyRoot = path.join(PUBLIC_DIR, "graphy");
+        const rel = decodeURIComponent(url.pathname.slice("/graphy/".length));
+        const file = path.resolve(graphyRoot, rel);
+        if (file !== graphyRoot && !file.startsWith(graphyRoot + path.sep)) {
+          error(res, 400, "Invalid graphy asset path.");
+          return;
+        }
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+          res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+          res.end("Not found");
+          return;
+        }
+        serveFile(res, file);
+        return;
+      }
       res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
       res.end("Not found");
     } catch (err) {

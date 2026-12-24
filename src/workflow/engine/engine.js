@@ -11,6 +11,7 @@ const { stepFile } = require("../paths");
 const artifacts = require("../stages/artifacts");
 const { writeJson, ensureDir, hashText, shortHash, safeFilename } = require("../services/store");
 const { stepDir } = require("../paths");
+const { runDir: workspaceRunDir } = require("../workspace");
 
 function acquireRunLock(runDir, options = {}) {
   ensureDir(runDir);
@@ -273,6 +274,24 @@ function normalizeMode(mode) {
   return mode || "full";
 }
 
+function taskMatchesChunkScope(task, options) {
+  const bookId = options.bookId ? String(options.bookId) : null;
+  let chunkId = options.chunkId ? String(options.chunkId) : null;
+  if (chunkId && !chunkId.includes("::") && bookId) chunkId = `${bookId}::c${chunkId}`;
+  if (bookId) {
+    const taskBookIds = [task.bookId, task.spaceId, ...(Array.isArray(task.bookIds) ? task.bookIds : [])]
+      .filter(Boolean)
+      .map(String);
+    if (!taskBookIds.includes(bookId) && task.spaceId !== "cross-book") return false;
+  }
+  if (chunkId) {
+    const payload = task.payload || {};
+    const chunkIds = [payload.chunkId, payload.chunkAId, payload.chunkBId].filter(Boolean).map(String);
+    if (!chunkIds.includes(chunkId)) return false;
+  }
+  return true;
+}
+
 function prepareScope(ctx, options, taskStoreWasEmpty, rehydrate = false) {
   const mode = ctx.mode;
   if (mode === "full") {
@@ -290,7 +309,7 @@ function prepareScope(ctx, options, taskStoreWasEmpty, rehydrate = false) {
     return { mode, isActiveTask: () => true, describe: "pending/failed/blocked tasks" };
   }
   if (mode === "stage") {
-    if (taskStoreWasEmpty) throw new Error("stage mode requires an existing run. Run full mode first or use resume.");
+    if (taskStoreWasEmpty) createInitialTasks(ctx);
     const fromStep = Number(options.fromStep);
     const toStep = Number(options.toStep || 10);
     if (!Number.isFinite(fromStep) || fromStep < 1 || fromStep > 10) {
@@ -340,6 +359,7 @@ function prepareScope(ctx, options, taskStoreWasEmpty, rehydrate = false) {
         ? selected.filter((t) => wantedIds.has(t.id))
         : taskIds.map((id) => ctx.tasks.get(id)).filter(Boolean);
     }
+    selected = selected.filter((task) => taskMatchesChunkScope(task, options));
     if (!selected.length) throw new Error("task mode requires --node <taskType> and/or --task-id <id> matching existing tasks.");
     const ids = selected.map((t) => t.id);
     if (!rehydrate) ctx.tasks.resetTasks(ids, { includeDescendants: true });
@@ -395,13 +415,7 @@ async function createRunSession({
   const runIdHint = cliOptions.runId || userConfig.runId || (userConfig.run && userConfig.run.runId);
   const outputRootHint = cliOptions.outputRoot || userConfig.outputRoot;
   if ((modeHint !== "full" || rehydrate) && runIdHint && outputRootHint) {
-    const manifestPath = path.join(
-      path.resolve(outputRootHint),
-      ".langgraphy",
-      "runs",
-      String(runIdHint),
-      "manifest.json"
-    );
+    const manifestPath = path.join(workspaceRunDir(outputRootHint, runIdHint), "manifest.json");
     const previousManifest = readJsonIfExists(manifestPath);
     if (previousManifest) {
       const baseConfig = previousManifest.config || {};

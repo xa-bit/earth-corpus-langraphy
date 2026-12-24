@@ -21,10 +21,13 @@ async function estimateChunksForInputs(inputFiles, config) {
       const cleaned = cleanFile({
         inputPath: inputFile,
         outDir: root,
-        mode: "conservative",
+        mode: config.clean?.mode || "conservative",
+        options: config.clean?.options || {},
         log: () => {},
       });
-      const settings = mdChunkState.sanitizeSettings(mdChunkState.DEFAULT_SETTINGS);
+      const settings = mdChunkState.sanitizeSettings(
+        config.chunk?.taskConfig ? { taskConfig: config.chunk.taskConfig } : mdChunkState.DEFAULT_SETTINGS
+      );
       const min = Number(config.chunk?.minChunkSize) || Number(settings.taskConfig.textSplitMinLength) || 1500;
       const max = Math.max(min, Number(config.chunk?.maxChunkSize) || Number(settings.taskConfig.textSplitMaxLength) || 4500);
       settings.taskConfig.textSplitMinLength = min;

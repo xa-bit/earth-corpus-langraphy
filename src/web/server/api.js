@@ -42,6 +42,8 @@ const { attachRunEvents } = require("./sse");
 const { testModel } = require("../../core/answers/server/llm.js");
 const { validateTaxonomy, validateContentTypes } = require("../../core/classification/server/taxonomy.js");
 const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
+const { bookOutputDir } = require("../../workflow/workspace");
+const { getLocalPreview, getCleanPreviewFile } = require("../../workflow/services/local-preview");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -97,7 +99,7 @@ function scanInputs(paths, outputRoot, security) {
       inputPath: file,
       fileName: path.basename(file),
       size: stat ? stat.size : null,
-      outputDir: path.join(bookDir, "langgraphy output"),
+      outputDir: bookOutputDir(bookDir),
       bookDir,
       bookDirExists: fs.existsSync(bookDir),
     });
@@ -198,6 +200,34 @@ function registerApi(router, { service, security, settings }) {
         .slice(-Math.max(1, Math.min(2000, Number(query.tail) || 200)))
         .map(redactText);
       json(res, 200, { lines });
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Local all-stage preview (reads try/book without a sibling runtime)
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/local-preview",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, getLocalPreview({
+        outputRoot,
+        bookId: query.book || query.bookId || "",
+        chunkId: query.chunk || query.chunkId || "",
+      }));
+    })
+  );
+  router.get(
+    "/api/local-preview/clean-preview",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const file = getCleanPreviewFile({ outputRoot, bookId: query.book || query.bookId || "" });
+      if (!file) throw new Error("The local md-clean preview is not available yet for this book.");
+      security.assertAllowed(file, "clean preview");
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(fs.readFileSync(file));
     })
   );
 

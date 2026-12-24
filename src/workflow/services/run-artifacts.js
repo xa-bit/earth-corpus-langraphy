@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { readJson, readJsonl, latestBy } = require("../../workflow/services/store");
 const { stepFile } = require("../../workflow/paths");
+const { runDir: workspaceRunDir, overallStatisticsPath } = require("../workspace");
 
 const VALUE_LIMIT = 100;
 
@@ -16,7 +17,7 @@ function safeJson(file, fallback = null) {
 }
 
 function loadManifest(outputRoot, runId) {
-  const runDir = path.join(path.resolve(outputRoot), ".langgraphy", "runs", String(runId));
+  const runDir = workspaceRunDir(outputRoot, runId);
   const file = path.join(runDir, "manifest.json");
   const manifest = safeJson(file);
   if (!manifest) throw new Error(`Run manifest not found: ${file}`);
@@ -218,7 +219,7 @@ function getStatistics(manifest, runId, security) {
     if (space.kind === "cross") cross = stats;
     else books[space.id] = stats;
   }
-  const overallFile = path.join(path.resolve(manifest.outputRoot || ""), "overall-statistics.json");
+  const overallFile = overallStatisticsPath(manifest.outputRoot || "", "json");
   let overall = null;
   if (manifest.outputRoot) {
     if (security) security.assertAllowed(overallFile, "overall statistics path");

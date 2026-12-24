@@ -10,6 +10,8 @@ const VALUE_FLAGS = {
   "--stage": "stage",
   "--node": "node",
   "--task-id": "taskId",
+  "--book-id": "bookId",
+  "--chunk-id": "chunkId",
   "--taxonomy": "taxonomy",
   "--prompts-dir": "promptsDir",
   "--chunk-size": "targetChunkSize",

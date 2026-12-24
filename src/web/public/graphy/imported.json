@@ -1,0 +1,11 @@
+{
+  "source": "local graphy project (static import)",
+  "sourceCommit": "5d20128",
+  "importedAt": "2026-12-24T03:08:05.315Z",
+  "files": [
+    "output/workflow.html",
+    "output/workflow.png",
+    "README.md"
+  ],
+  "runtimeDependency": false
+}
