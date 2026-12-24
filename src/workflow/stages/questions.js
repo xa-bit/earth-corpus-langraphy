@@ -527,6 +527,20 @@ async function questionChunk(task, ctx) {
   const chunks = artifacts.readChunks(book, ctx.runId);
   const chunk = chunks.find((c) => c.chunkId === chunkIdValue);
   if (!chunk) throw new Error(`Chunk not found for question generation: ${chunkIdValue}`);
+  // A chunk-scoped rerun replaces the previous accepted questions for this chunk.
+  // Append explicit tombstones so older accepted attempts (which may have a different
+  // attempt-numbered questionId) cannot leak into reviews, overviews or statistics.
+  const supersededAt = new Date().toISOString();
+  for (const previous of artifacts.readQuestions(book, ctx.runId)) {
+    if (previous.questionType === "cross" || previous.chunkId !== chunkIdValue || previous.status !== "accepted") continue;
+    artifacts.append(book, ctx.runId, "question", {
+      ...previous,
+      status: "rejected",
+      businessStatus: "superseded-by-rerun",
+      supersededBy: task.id,
+      supersededAt,
+    });
+  }
   const knowledge = artifacts
     .readKnowledge(book, ctx.runId)
     .filter((k) => k.chunkId === chunkIdValue && k.status === "accepted");

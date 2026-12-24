@@ -141,9 +141,9 @@ npm run cli -- --mode task --run-id run-001 --input "/data/Book A.md" --output-r
 npm run cli -- --mode task --run-id run-001 --input "/data/Book A.md" --output-root "/data/output" \
   --node questionChunk --book-id "Book A" --chunk-id 1 --config config/single-question-debug.json
 
-# one Single question for every accepted knowledge point in that chunk (no per-chunk cap)
+# every accepted knowledge point: all Basic concept-slot plans + the general Single plan (no per-chunk cap)
 npm run cli -- --mode task --run-id run-001 --input "/data/Book A.md" --output-root "/data/output" \
-  --node questionChunk --book-id "Book A" --chunk-id 1 --config config/single-question-all-knowledge.json
+  --node questionChunk --book-id "Book A" --chunk-id 1 --config config/questions-all-knowledge.json
 
 # resume or inspect
 npm run cli -- --mode resume --run-id run-001 --output-root "/data/output"

@@ -10,6 +10,7 @@ const { createWorkspace, mockConfig, BOOK_A, BOOK_B } = require("./helpers/works
 const { runWorkflow } = require("../../src/workflow/engine/engine");
 const { getLocalPreview } = require("../../src/workflow/services/local-preview");
 const { loadManifest, getArtifactRows } = require("../../src/workflow/services/run-artifacts");
+const artifacts = require("../../src/workflow/stages/artifacts");
 const { getLocalReview } = require("../../src/workflow/services/book-review");
 const { writeChunkPreviews, chunkPreviewFile, alignArtifactsToParagraphs, previewHtml } = require("../../src/workflow/services/chunk-preview");
 
@@ -116,6 +117,19 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.equal(after.chunk.chunkId, "Book A::c1");
   assert.equal(after.chunk.knowledge.length, afterTask.result.acceptedIds.length);
 
+  const beforeSingleManifest = loadManifest(ws.outputRoot, "preview-run");
+  const staleBook = beforeSingleManifest.books.find((b) => b.bookId === "Book A");
+  const staleQuestionId = `${after.chunk.chunkId}::stale::plan:single::a1`;
+  artifacts.append(staleBook, "preview-run", "question", {
+    questionId: staleQuestionId,
+    id: staleQuestionId,
+    questionType: "single",
+    status: "accepted",
+    bookId: "Book A",
+    chunkId: after.chunk.chunkId,
+    question: "Stale accepted question from an older rerun?",
+  });
+
   const singleOnly = await runWorkflow({
     cliOptions: {
       mode: "task",
@@ -136,6 +150,9 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   const afterSingle = getLocalPreview({ outputRoot: ws.outputRoot, bookId: "Book A", chunkId: "1" });
   assert.equal(afterSingle.chunk.questions.length, 1);
   assert.equal(afterSingle.chunk.questions[0].questionType, "single");
+  const staleLatest = artifacts.readQuestions(staleBook, "preview-run").find((q) => q.questionId === staleQuestionId);
+  assert.equal(staleLatest.status, "rejected");
+  assert.equal(staleLatest.businessStatus, "superseded-by-rerun");
 });
 
 
