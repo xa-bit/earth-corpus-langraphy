@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { spawn } = require("child_process");
 const { json, error, parseQuery } = require("./http");
 const { publicConfig, updatePublicSettings, listTaxonomyFiles, validatePathFields } = require("./config-view");
 const {
@@ -44,6 +45,7 @@ const { validateTaxonomy, validateContentTypes } = require("../../core/classific
 const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
 const { bookOutputDir } = require("../../workflow/workspace");
 const { getLocalPreview, getCleanPreviewFile } = require("../../workflow/services/local-preview");
+const { getLocalReview } = require("../../workflow/services/book-review");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -111,6 +113,50 @@ function scanInputs(paths, outputRoot, security) {
     outputRoot: output,
     missingBookDirs: books.filter((b) => !b.bookDirExists).map((b) => b.bookDir),
   };
+}
+
+function vscodeUri(file) {
+  return `vscode://file/${encodeURI(String(file).replace(/\\/g, "/"))}`;
+}
+
+function openInVscode(file) {
+  const candidates = [];
+  if (process.env.ECL_VSCODE_BIN) candidates.push(process.env.ECL_VSCODE_BIN);
+  if (process.platform === "darwin") {
+    candidates.push("/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code");
+  }
+  candidates.push("code");
+  const unique = [...new Set(candidates)];
+  return new Promise((resolve, reject) => {
+    let index = 0;
+    const tryNext = (lastError) => {
+      if (index >= unique.length) {
+        reject(new Error(`VS Code was not found. Tried: ${unique.join(", ")}${lastError ? ` (${lastError.message})` : ""}`));
+        return;
+      }
+      const opener = unique[index++];
+      let child;
+      try {
+        child = spawn(opener, ["--reuse-window", file], { detached: true, stdio: "ignore" });
+      } catch (error) {
+        tryNext(error);
+        return;
+      }
+      let settled = false;
+      child.once("error", (error) => {
+        if (settled) return;
+        settled = true;
+        tryNext(error);
+      });
+      child.once("spawn", () => {
+        if (settled) return;
+        settled = true;
+        child.unref();
+        resolve({ opener });
+      });
+    };
+    tryNext();
+  });
 }
 
 function registerApi(router, { service, security, settings }) {
@@ -228,6 +274,33 @@ function registerApi(router, { service, security, settings }) {
       security.assertAllowed(file, "clean preview");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(fs.readFileSync(file));
+    })
+  );
+
+  router.get(
+    "/api/local-review",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, getLocalReview({ outputRoot, bookId: query.book || query.bookId || "" }));
+    })
+  );
+  router.post(
+    "/api/local-review/open",
+    asyncRoute(async ({ res, body }) => {
+      const outputRoot = requireOutputRoot(null, body, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const state = getLocalReview({ outputRoot, bookId: body.book || body.bookId || "" });
+      if (!state.book || !state.book.outputDir) throw new Error("No run is available for this book yet.");
+      const doc = (state.docs || []).find((entry) => entry.id === body.id || entry.file === body.file);
+      if (!doc) throw new Error("Unknown review document.");
+      const file = path.resolve(state.book.outputDir, doc.file);
+      const base = path.resolve(state.book.outputDir);
+      if (file !== base && !file.startsWith(base + path.sep)) throw new Error("Review document is outside the book output directory.");
+      if (!/\.md$/i.test(file)) throw new Error("Only Markdown review documents can be opened.");
+      security.assertAllowed(file, "review document");
+      const opened = await openInVscode(file);
+      json(res, 200, { ok: true, id: doc.id, name: doc.name, file: doc.file, opener: path.basename(opened.opener), vscodeUri: vscodeUri(file) });
     })
   );
 

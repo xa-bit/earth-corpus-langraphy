@@ -10,6 +10,7 @@ const { createWorkspace, mockConfig, BOOK_A, BOOK_B } = require("./helpers/works
 const { runWorkflow } = require("../../src/workflow/engine/engine");
 const { getLocalPreview } = require("../../src/workflow/services/local-preview");
 const { loadManifest, getArtifactRows } = require("../../src/workflow/services/run-artifacts");
+const { getLocalReview } = require("../../src/workflow/services/book-review");
 
 test("local stage preview shows placeholders, all-stage data and is independent per chunk", async (t) => {
   const mock = await startMockLlmServer();
@@ -36,6 +37,11 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   });
   const full = await runWorkflow({ cliOptions: {}, userConfig: config, quiet: true });
   assert.equal(full.exitCode, 0, JSON.stringify(full.summary.errors || [], null, 2));
+  const reviewFile = path.join(ws.outputRoot, "Book A", "earth corpus graphy", "review.md");
+  assert.ok(fs.existsSync(reviewFile), "run finalization should write review.md");
+  assert.match(fs.readFileSync(reviewFile, "utf8"), /Artifact Review/);
+  const reviewState = getLocalReview({ outputRoot: ws.outputRoot, bookId: "Book A" });
+  assert.ok(reviewState.review && reviewState.docs.some((doc) => doc.id === "review"));
 
   const preview = getLocalPreview({ outputRoot: ws.outputRoot, bookId: "Book A" });
   assert.equal(preview.book.runId, "preview-run");

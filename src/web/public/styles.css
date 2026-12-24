@@ -45,10 +45,25 @@ button { cursor: pointer; }
   position: sticky;
   top: 0;
 }
-.brand { padding: 4px 10px 18px; }
+.brand { padding: 4px 42px 18px 10px; position: relative; }
 .brand-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #94a3b8; }
 .brand-title { font-size: 17px; font-weight: 700; margin-top: 4px; color: #fff; }
 .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+.sidebar-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 9px;
+  background: rgba(255,255,255,.06);
+  color: #cbd5e1;
+  font-size: 17px;
+  line-height: 1;
+}
+.sidebar-toggle:hover { background: rgba(255,255,255,.14); color: #fff; }
 .nav-group { margin-top: 14px; }
 .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: #64748b; padding: 5px 10px; }
 .nav a {
@@ -66,6 +81,23 @@ button { cursor: pointer; }
 .nav a .dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; flex: 0 0 auto; }
 .nav a.active .dot { background: #fff; }
 .sidebar-footer { margin-top: 20px; padding: 12px 10px; border-top: 1px solid rgba(255,255,255,.1); color: #94a3b8; font-size: 11px; }
+
+.shell.sidebar-collapsed { grid-template-columns: 58px minmax(0, 1fr); }
+.sidebar-collapsed .sidebar { padding: 16px 8px 24px; }
+.sidebar-collapsed .brand { display: flex; justify-content: center; padding: 0 0 14px; }
+.sidebar-collapsed .brand-copy,
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .nav-text,
+.sidebar-collapsed .sidebar-footer { display: none; }
+.sidebar-collapsed .sidebar-toggle { position: static; }
+.sidebar-collapsed .nav a { justify-content: center; padding: 10px 0; }
+.sidebar-collapsed .nav-group { margin-top: 8px; }
+.sidebar-collapsed .nav-group + .nav-group {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.sidebar-collapsed .content { max-width: none; }
 
 .main-wrap { min-width: 0; }
 .topbar {

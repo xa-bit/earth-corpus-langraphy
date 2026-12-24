@@ -10,6 +10,7 @@
     graph: null,
     graphMode: "",
     graphModeChosen: false,
+    sidebarCollapsed: false,
     graphInstance: null,
     graphRunId: null,
     graphSelected: "knowledgeChunk",
@@ -37,6 +38,12 @@
     statsBookId: null,
     stats: null,
   };
+
+  try {
+    state.sidebarCollapsed = localStorage.getItem("eclSidebarCollapsed") === "1";
+  } catch {
+    /* storage unavailable: collapse still works for this page session */
+  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -152,6 +159,7 @@
         { href: "#/workflow/preview", label: "Run Plan Preview" },
         { href: "#/workflow/graph", label: "Workflow Graph" },
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
+        { href: "#/workflow/artifact-preview", label: "Artifact Preview" },
       ],
     },
     {
@@ -201,22 +209,26 @@
   ];
 
   function renderShell() {
+    const collapsed = state.sidebarCollapsed === true;
     const nav = NAV.map(
       (group) => `
       <div class="nav-group">
         <div class="nav-label">${esc(group.label)}</div>
         <div class="nav">
-          ${group.items.map((item) => `<a href="${item.href}" data-href="${item.href.slice(1)}"><span class="dot"></span>${esc(item.label)}</a>`).join("")}
+          ${group.items.map((item) => `<a href="${item.href}" data-href="${item.href.slice(1)}" title="${esc(item.label)}" aria-label="${esc(item.label)}"><span class="dot"></span><span class="nav-text">${esc(item.label)}</span></a>`).join("")}
         </div>
       </div>`
     ).join("");
     $("#app").innerHTML = `
-      <div class="shell">
+      <div class="shell${collapsed ? " sidebar-collapsed" : ""}">
         <aside class="sidebar">
           <div class="brand">
-            <div class="brand-kicker">Earth Corpus LangGraphy</div>
-            <div class="brand-title">Workflow Control Center</div>
-            <div class="brand-sub">Standalone scientific corpus pipeline</div>
+            <button type="button" class="sidebar-toggle" id="sidebarToggle" title="${collapsed ? "Expand sidebar" : "Collapse sidebar"}" aria-label="${collapsed ? "Expand sidebar" : "Collapse sidebar"}" aria-expanded="${collapsed ? "false" : "true"}">${collapsed ? "»" : "«"}</button>
+            <div class="brand-copy">
+              <div class="brand-kicker">Earth Corpus LangGraphy</div>
+              <div class="brand-title">Workflow Control Center</div>
+              <div class="brand-sub">Standalone scientific corpus pipeline</div>
+            </div>
           </div>
           ${nav}
           <div class="sidebar-footer">
@@ -232,6 +244,22 @@
           <main class="content" id="content"><div class="empty">Loading…</div></main>
         </div>
       </div>`;
+    $("#sidebarToggle").addEventListener("click", () => {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      try {
+        localStorage.setItem("eclSidebarCollapsed", state.sidebarCollapsed ? "1" : "0");
+      } catch {
+        /* storage unavailable: still toggle this session */
+      }
+      $(".shell").classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+      const button = $("#sidebarToggle");
+      button.textContent = state.sidebarCollapsed ? "»" : "«";
+      const label = state.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-expanded", state.sidebarCollapsed ? "false" : "true");
+      window.dispatchEvent(new Event("resize"));
+    });
     window.addEventListener("hashchange", renderRoute);
   }
 
@@ -242,7 +270,7 @@
         route === target ||
         (target === "/config/input" && route === "/dashboard" && false) ||
         (route.startsWith("/runs/") && target === "/runs/history") ||
-        (target === "/workflow/graph" && route.startsWith("/workflow/graph")) ||
+        (target === "/workflow/graph" && (route.startsWith("/workflow/graph") || route.startsWith("/workflow/runtime-graph"))) ||
         (route.startsWith("/artifacts/overview") && target === "/artifacts/overview");
       a.classList.toggle("active", active);
     });
@@ -1328,7 +1356,7 @@
   }
 
   async function pageGraph(content) {
-    setTitle("Workflow Graph");
+    setTitle("Runtime Task Graph");
     let runs = [];
     try {
       runs = await refreshRuns();
@@ -1445,9 +1473,9 @@
       detailHtml = graphNodeDetail(typeSelected, graph, tasks);
     }
     content.innerHTML = `
-      ${pageHead("Workflow Graph", isInstance
-        ? "Runtime task-instance DAG from the selected run's tasks.json. This is the graph backed by an existing run; the separate Structure Audit is a static source-level view."
-        : "Task-type metadata and dependency edges, colored by the selected run's real task states. This is the runtime graph; for handler internals use Structure Audit.", `<a class="btn" href="#/workflow/graphy">Structure Audit</a><select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
+      ${pageHead("Runtime Task Graph", isInstance
+        ? "Runtime task-instance DAG from the selected run's tasks.json. This is the run-backed view; the main Workflow Graph is the project-specific graphy view."
+        : "Task-type metadata and dependency edges, colored by the selected run's real task states. This is the runtime view; the main Workflow Graph is the project-specific graphy view.", `<a class="btn" href="#/workflow/graph">Graphy View</a><select id="graphRun" style="min-width:250px"><option value="">No run selected (neutral)</option>${runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === state.graphRunId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("")}</select>`)}
       <div class="row" style="margin-bottom:10px">
         <button class="btn sm ${!isInstance ? "primary" : ""}" id="graphModeType">Type-level logical graph</button>
         <button class="btn sm ${isInstance ? "primary" : ""}" id="graphModeInstance">Run instance DAG</button>
@@ -1506,10 +1534,10 @@
   // Workflow Structure Audit — static snapshot imported from the local graphy project
   // ---------------------------------------------------------------------------
   async function pageGraphy(content) {
-    setTitle("Workflow Structure Audit");
-    content.innerHTML = `${pageHead("Workflow Structure Audit", "Static, source-level substructure audit from the local graphy project (handler internals and code evidence; no task status). This is distinct from Workflow Graph's run-backed runtime DAG. The snapshot is copied into this app; no sibling project is called.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/graph">Runtime Graph</a>`)}
+    setTitle("Workflow Graph");
+    content.innerHTML = `${pageHead("Workflow Graph", "Project-specific graphy view. It uses the graphy project's compact square layout, large node text, three-column branch layout and the detailed handler-internals guide below the diagram. Run-backed task status lives in the separate Runtime DAG view.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open full page</a><a class="btn" href="#/workflow/runtime-graph">Run Instance DAG</a>`)}
       <div class="card" style="padding:0;overflow:hidden">
-        <iframe title="Workflow structure audit" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
+        <iframe title="Workflow Graph (graphy view)" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
       </div>`;
   }
 
@@ -1666,7 +1694,7 @@
     );
 
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/graph">Workflow Graph</a>`)}
+      ${pageHead("Local Stage Preview", `Reads raw books and node outputs directly from <span class="mono">${esc(root)}</span>. Missing stages stay as empty placeholders; no sibling service is called.`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/graph">Workflow Graph</a><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
@@ -1699,6 +1727,88 @@
       pageLocalPreview(content);
     });
     $("#localPreviewRefresh").addEventListener("click", () => pageLocalPreview(content));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Artifact Preview — generated review Markdown opened in VS Code
+  // ---------------------------------------------------------------------------
+  async function pageArtifactPreview(content) {
+    setTitle("Artifact Preview");
+    const root = getOutputRoot();
+    if (!root) {
+      content.innerHTML = `${pageHead("Artifact Preview", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">Output root is required.</div>`;
+      return;
+    }
+    let data;
+    try {
+      data = await api(`/api/local-review?${qs({ outputRoot: root, book: state.localPreviewBook })}`);
+      if (!data.book && data.books && data.books.length) {
+        state.localPreviewBook = "";
+        data = await api(`/api/local-review?${qs({ outputRoot: root })}`);
+      }
+    } catch (err) {
+      content.innerHTML = `${pageHead("Artifact Preview", "Unable to prepare the local review.")}<div class="notice error">${esc(err.message)}</div>`;
+      return;
+    }
+    if (!data.books || !data.books.length) {
+      content.innerHTML = `${pageHead("Artifact Preview", `No local books found under <span class="mono">${esc(root)}</span>.`)}<div class="empty">The review files are generated from the local run artifacts.</div>`;
+      return;
+    }
+    if (!state.localPreviewBook || !data.books.some((b) => b.bookId === state.localPreviewBook)) {
+      state.localPreviewBook = data.book ? data.book.bookId : data.books[0].bookId;
+    }
+    if (data.book) state.localPreviewBook = data.book.bookId;
+    const save = (bookId) => {
+      state.localPreviewBook = bookId;
+      pageArtifactPreview(content);
+    };
+    const docs = data.docs || [];
+    const markdown = (value) => esc(value || "");
+    const docRows = docs.length
+      ? docs
+          .map((doc) => {
+            const primary = doc.id === "review";
+            return `<tr>
+              <td>${primary ? `<strong>${esc(doc.label)}</strong>` : esc(doc.label)}</td>
+              <td class="mono small">${esc(doc.file)}</td>
+              <td class="small">${fmtNum(doc.size)}</td>
+              <td class="small">${esc(fmtDate(doc.updatedAt))}</td>
+              <td><button class="btn sm ${primary ? "primary" : ""}" data-review-open="${esc(doc.id)}">Open in VS Code</button></td>
+            </tr>`;
+          })
+          .join("")
+      : "";
+    content.innerHTML = `
+      ${pageHead("Artifact Preview", "Generates a review.md report and opens it through VS Code. The report is not rendered inline; Local Stage Preview remains the in-page stage view.", `<button class="btn" id="reviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      <div class="card">
+        <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+          <div class="field" style="min-width:360px"><label for="reviewBook">Book</label><select id="reviewBook">${data.books.map((b) => `<option value="${esc(b.bookId)}" ${b.bookId === state.localPreviewBook ? "selected" : ""}>${esc(b.bookId)}${b.runId ? ` · ${esc(b.runStatus || "run")}` : " · 尚未运行"}</option>`).join("")}</select></div>
+          <div class="small muted" style="padding-bottom:30px">${data.book && data.book.runId ? `Latest run <span class="mono">${esc(data.book.runId)}</span> · ${badge(data.book.runStatus || "unknown")} · ${esc(fmtDate(data.book.updatedAt))}` : "No run data for this book yet."}</div>
+        </div>
+        ${data.book && data.book.runId ? `<div class="small muted" style="margin-top:8px">Output: <span class="mono">${esc(data.book.outputDir)}</span></div>` : ""}
+      </div>
+      ${data.book && data.book.runId ? `<div class="card">
+        <div class="card-title">Review documents</div>
+        <div class="card-sub">review.md aggregates the current run's stage counts, accepted knowledge / questions / answers and links to the full reports. Open it with VS Code for manual review.</div>
+        ${docs.length ? `<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Size</th><th>Updated</th><th></th></tr></thead><tbody>${docRows}</tbody></table></div>` : `<div class="empty">No review documents are available yet.</div>`}
+      </div>` : `<div class="notice warn">This book has no run yet. Run clean / chunk / titles first, then reopen this page to generate review.md.</div>`}
+      <div class="notice" style="margin-top:12px">“Open in VS Code” invokes the local VS Code CLI with the generated Markdown file. This is a local machine action; no file contents are sent to a remote service.</div>`;
+    $("#reviewBook").addEventListener("change", (e) => save(e.target.value));
+    $("#reviewRefresh").addEventListener("click", () => pageArtifactPreview(content));
+    $$("[data-review-open]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.getAttribute("data-review-open");
+        try {
+          const result = await api("/api/local-review/open", {
+            method: "POST",
+            body: { outputRoot: root, book: data.book.bookId, id },
+          });
+          toast(`Opened ${result.name || id} in VS Code`, "ok");
+        } catch (err) {
+          toast(err.message || "Unable to open VS Code", "error");
+        }
+      });
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -2426,9 +2536,11 @@
     try {
       if (parts[0] === "dashboard" || !parts.length) return await pageDashboard(content);
       if (parts[0] === "workflow" && parts[1] === "preview") return await pagePreview(content);
-      if (parts[0] === "workflow" && parts[1] === "graph") return await pageGraph(content);
+      if (parts[0] === "workflow" && parts[1] === "graph") return await pageGraphy(content);
       if (parts[0] === "workflow" && parts[1] === "graphy") return await pageGraphy(content);
+      if (parts[0] === "workflow" && parts[1] === "runtime-graph") return await pageGraph(content);
       if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
+      if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
       if (parts[0] === "config") {
         const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };
         if (map[parts[1]]) return await map[parts[1]](content);

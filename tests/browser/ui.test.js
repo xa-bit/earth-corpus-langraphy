@@ -132,6 +132,13 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForFunction(() => document.querySelector("#content") && document.querySelector("#content").innerText.includes("Dashboard"));
 
   assert.ok((await page.locator(".nav a").count()) >= 20);
+  const expandedSidebar = await page.locator(".sidebar").boundingBox();
+  await page.click("#sidebarToggle");
+  assert.ok(await page.locator(".shell").evaluate((el) => el.classList.contains("sidebar-collapsed")));
+  const collapsedSidebar = await page.locator(".sidebar").boundingBox();
+  assert.ok(expandedSidebar.width - collapsedSidebar.width > 100);
+  await page.click("#sidebarToggle");
+  assert.ok(!(await page.locator(".shell").evaluate((el) => el.classList.contains("sidebar-collapsed"))));
   await page.click('a[href="#/config/chunk"]');
   await page.waitForSelector("#chunkTarget");
   await page.fill("#chunkTarget", "3100");
@@ -141,6 +148,12 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.equal(saved.settings.chunk.targetChunkSize, 3100);
 
   await page.click('a[href="#/workflow/graph"]');
+  await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.innerText.includes("工作流子结构");
+  }, null, { timeout: 30000 });
+  await page.click('a[href="#/workflow/runtime-graph"]');
   await page.waitForSelector("#graphCanvas svg");
   assert.ok((await page.locator("g.graph-node").count()) >= 15);
   await page.click('[data-node-id="pairRelation"]');
@@ -164,6 +177,8 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.match(await page.locator("#content").innerText(), /Run Monitor|Run /);
 
   await page.click('a[href="#/workflow/graph"]');
+  await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
+  await page.click('a[href="#/workflow/runtime-graph"]');
   await page.waitForSelector("#graphModeInstance");
   await page.click("#graphModeInstance");
   await page.waitForSelector("g.instance-node", { timeout: 30000 });
@@ -182,6 +197,11 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.click('a[href="#/artifacts/questions"]');
   await page.waitForSelector(".artifact-card", { timeout: 30000 });
   assert.ok((await page.locator(".artifact-card").count()) > 0);
+
+  await page.click('a[href="#/workflow/artifact-preview"]');
+  await page.waitForSelector("#reviewBook");
+  await page.waitForSelector('[data-review-open="review"]');
+  assert.match(await page.locator("#content").innerText(), /Artifact Preview|review\.md/);
 
   await page.click('a[href="#/statistics"]');
   await page.waitForSelector(".chart-grid img", { timeout: 30000 });

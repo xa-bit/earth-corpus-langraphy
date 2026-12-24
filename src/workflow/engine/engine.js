@@ -508,6 +508,12 @@ async function createRunSession({
       if (ctx.outputs) {
         ctx.outputs.overview.refreshAll();
         ctx.outputs.stats.refreshAll();
+        try {
+          const { writeBookReview } = require("../services/book-review");
+          for (const book of ctx.books) writeBookReview({ book, runId: ctx.runId });
+        } catch (error) {
+          ctx.logger?.warn?.(`review.md could not be refreshed: ${error.message}`);
+        }
       }
       const controlled = ctx.controlSignal === "pause" ? "paused" : ctx.controlSignal === "stop" ? "stopped" : null;
       const status = controlled || runStatusOf(ctx);
