@@ -152,3 +152,7 @@ Regression checks after this change: `npm test` 27/27 passed; `npm run test:brow
 ### Graphy zoom controls follow-up
 
 The graphy toolbar `− / 适合宽度 / +` controls were inert at wide widths because a hard-coded `min-width:1200px` prevented zooming out when the iframe/container was wider than 1200 px (more visible after sidebar collapse). The snapshot now uses `min-width:0` and shows the current zoom percentage. Browser smoke after collapse: 100% → 115% (+), back to 100% (−), 85% (−), and 100% (适合宽度), with the SVG width changing each time.
+
+### Stale async page writes / null innerHTML
+
+The intermittent `Cannot set properties of null (setting 'innerHTML')` was a route-change race: a slow page request (for example Input scan, preflight or an artifact fetch) resolved after the user had already navigated away, so a lookup such as `#inputScanView` or `#previewResult` returned null. Page renders now carry a route epoch; async continuations check `isActiveView(content)` before touching the DOM, and late `content.innerHTML` writes are ignored. Input scan/validation, preview, overview, artifacts, run monitor and other async page entry points include guards. A browser regression delays `/api/inputs/scan`, navigates to Dashboard while it is pending, and confirms no error toast appears.

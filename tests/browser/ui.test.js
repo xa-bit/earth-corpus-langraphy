@@ -139,6 +139,23 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok(expandedSidebar.width - collapsedSidebar.width > 100);
   await page.click("#sidebarToggle");
   assert.ok(!(await page.locator(".shell").evaluate((el) => el.classList.contains("sidebar-collapsed"))));
+
+  // Navigating away while a slow async page action is pending must not write
+  // into detached DOM or show "Cannot set properties of null" as an error.
+  await page.route("**/api/inputs/scan", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.click('a[href="#/config/input"]');
+  await page.waitForSelector("#scanInputs");
+  const scanRequest = page.waitForRequest((request) => request.url().endsWith("/api/inputs/scan"));
+  await page.click("#scanInputs");
+  await scanRequest;
+  await page.click('a[href="#/dashboard"]');
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator(".toast.error").count(), 0);
+  await page.unroute("**/api/inputs/scan");
+
   await page.click('a[href="#/config/chunk"]');
   await page.waitForSelector("#chunkTarget");
   await page.fill("#chunkTarget", "3100");

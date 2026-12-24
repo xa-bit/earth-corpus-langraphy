@@ -45,8 +45,15 @@
     /* storage unavailable: collapse still works for this page session */
   }
 
+  let activeViewEpoch = 0;
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  function isActiveView(content) {
+    return !!content && content === $("#content") && content.dataset.viewEpoch === String(activeViewEpoch);
+  }
+
   const esc = (v) =>
     String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (v) => {
@@ -349,6 +356,7 @@
     } catch (err) {
       error = err.message;
     }
+    if (!isActiveView(content)) return;
     const totals = (dash && dash.totals) || {};
     const summary = (dash && dash.summary) || null;
     const dataGeneration = (summary && summary.dataGeneration) || {};
@@ -461,7 +469,7 @@
     });
     function renderScan() {
       const view = $("#inputScanView");
-      if (!state.inputScan) return;
+      if (!view || !state.inputScan) return;
       const scanData = state.inputScan;
       view.innerHTML = `<div class="card"><div class="card-title">File mapping</div><div class="card-sub">${scanData.files.length} Markdown file(s), output root <span class="mono">${esc(scanData.outputRoot)}</span></div>
         ${scanData.duplicates.length ? `<div class="notice error">Duplicate book names: ${scanData.duplicates.map((d) => esc(d.bookId)).join(", ")}</div>` : ""}
@@ -472,7 +480,7 @@
     }
     function renderValidation() {
       const view = $("#inputValidationView");
-      if (!state.inputValidation) return;
+      if (!view || !state.inputValidation) return;
       const v = state.inputValidation.validation;
       view.innerHTML = `<div class="card"><div class="card-title">Configuration check</div>${v.ok ? `<div class="notice ok">Configuration is valid.</div>` : warningsBlock(v.warnings, v.errors)}</div>`;
     }
@@ -704,6 +712,7 @@
   async function pageModels(content) {
     setTitle("LLM Models");
     const data = await api("/api/models");
+    if (!isActiveView(content)) return;
     const editing = state.editingModel;
     content.innerHTML = `
       ${pageHead("LLM Models", "Models are stored in this project. API keys are accepted only as write-only secrets and are never returned by GET APIs.", `<button class="btn" id="newModel">New Model</button><button class="btn" id="reloadModels">Refresh</button>`)}
@@ -841,6 +850,7 @@
   async function pageAssignments(content) {
     setTitle("Model Assignments");
     const data = await api("/api/model-assignments");
+    if (!isActiveView(content)) return;
     const models = data.models || [];
     const options = [{ value: "auto", label: "auto (default model / resolver fallback)" }, ...models.map((m) => ({ value: m.key, label: `${m.key}${m.status && m.status !== "untested" ? ` [${m.status}]` : ""}` }))];
     content.innerHTML = `
@@ -899,6 +909,7 @@
     }
     let detail = null;
     if (state.promptId) detail = await api(`/api/prompts/${encodeURIComponent(state.promptId)}`);
+    if (!isActiveView(content)) return;
     state.promptDetail = detail;
     const ls = data.langsmith || {};
     const canSync = Boolean(ls.configured && ls.enabled);
@@ -1001,6 +1012,7 @@
   async function pageTaxonomy(content) {
     setTitle("Taxonomy");
     const data = await api("/api/taxonomies");
+    if (!isActiveView(content)) return;
     const files = data.files || [];
     const taxonomies = files.filter((f) => f.kind === "taxonomy");
     const contentTypes = files.filter((f) => f.kind === "content-types");
@@ -1044,7 +1056,9 @@
     $("#taxValidate").addEventListener("click", async () => {
       try {
         const res = await api("/api/config/validate", { method: "POST", body: {} });
-        $("#taxResult").innerHTML = `${res.ok ? `<div class="notice ok">Taxonomy and configuration are valid.</div>` : warningsBlock(res.warnings, res.errors)}`;
+        if (!isActiveView(content)) return;
+        const result = $("#taxResult");
+        if (result) result.innerHTML = `${res.ok ? `<div class="notice ok">Taxonomy and configuration are valid.</div>` : warningsBlock(res.warnings, res.errors)}`;
       } catch (err) {
         toast(errorMessage(err), "error");
       }
@@ -1406,6 +1420,7 @@
       state.graph = graph;
       tasks = taskList;
     }
+    if (!isActiveView(content)) return;
     state.graphTasks = tasks;
     const typeSelected = graph ? graph.nodes.find((n) => n.id === state.graphSelected) || graph.nodes[0] : null;
     const instanceSelected = instance
@@ -1565,6 +1580,7 @@
       content.innerHTML = `${pageHead("Local Stage Preview", "Unable to read local outputs.")}<div class="notice error">${esc(err.message)}</div>`;
       return;
     }
+    if (!isActiveView(content)) return;
     if (!data.books || !data.books.length) {
       content.innerHTML = `${pageHead("Local Stage Preview", `No raw Markdown books found under <span class="mono">${esc(root)}</span>.`)}<div class="empty">The preview reads <code>try/book/&lt;book&gt;/earth corpus graphy</code> and the original book Markdown files.</div>`;
       return;
@@ -1750,6 +1766,7 @@
       content.innerHTML = `${pageHead("Artifact Preview", "Unable to prepare the local review.")}<div class="notice error">${esc(err.message)}</div>`;
       return;
     }
+    if (!isActiveView(content)) return;
     if (!data.books || !data.books.length) {
       content.innerHTML = `${pageHead("Artifact Preview", `No local books found under <span class="mono">${esc(root)}</span>.`)}<div class="empty">The review files are generated from the local run artifacts.</div>`;
       return;
@@ -1829,12 +1846,13 @@
       <div id="previewResult" style="margin-top:16px"><div class="empty">Run a preflight to estimate chunks, pairs and task counts.</div></div>`;
     async function doPreview() {
       const result = await api("/api/workflow/preview", { method: "POST", body: {} });
+      if (!isActiveView(content)) return;
       state.preview = result;
       renderPreviewResult(result);
     }
     function renderPreviewResult(plan) {
       const el = $("#previewResult");
-      if (!plan) return;
+      if (!el || !plan) return;
       const pairs = plan.pairs || {};
       const taskTypes = plan.taskTypes || {};
       el.innerHTML = `
@@ -1872,7 +1890,9 @@
     try {
       await doPreview();
     } catch (err) {
-      $("#previewResult").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      if (!isActiveView(content)) return;
+      const el = $("#previewResult");
+      if (el) el.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
     }
   }
 
@@ -1888,6 +1908,7 @@
     } catch (e) {
       err = e.message;
     }
+    if (!isActiveView(content)) return;
     const filtered = activeOnly ? runs.filter((r) => ["running", "paused", "starting", "partial"].includes(r.status)) : runs;
     content.innerHTML = `
       ${pageHead(activeOnly ? "Active Runs" : "Run History", activeOnly ? "Runs that are currently running, paused or partially completed." : "All runs under the configured output root. Open a run for the live monitor.", `<button class="btn" id="runsRefresh">Refresh</button><a class="btn primary" href="#/workflow/preview">New Run</a>`)}
@@ -1975,16 +1996,19 @@
     async function refresh() {
       try {
         const loaded = await loadRunMonitor(runId);
+        if (!isActiveView(content)) return;
         runInfo.data = loaded.data;
         runInfo.tasks = loaded.tasks;
         runInfo.logs = loaded.logs;
         state.runMonitor = runInfo;
         renderView();
       } catch (err) {
+        if (!isActiveView(content)) return;
         content.innerHTML = `${pageHead("Run Monitor", esc(err.message))}`;
       }
     }
     function renderView() {
+      if (!isActiveView(content)) return;
       const data = runInfo.data || {};
       const stateData = data.state || {};
       const status = stateData.status || data.status || "unknown";
@@ -2249,9 +2273,11 @@
     try {
       runs = await refreshRuns();
     } catch (err) {
+      if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead(titles[type] || "Artifacts", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">${esc(err.message)}</div>`;
       return;
     }
+    if (!isActiveView(content)) return;
     if (!state.artifactRunId || !runs.some((r) => r.runId === state.artifactRunId)) {
       state.artifactRunId = runs[0]?.runId || null;
     }
@@ -2288,9 +2314,11 @@
       );
       rows = data.rows || [];
     } catch (err) {
+      if (!isActiveView(content)) return;
       $("#artifactBody").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
       return;
     }
+    if (!isActiveView(content)) return;
     state.artifactRows = rows;
     state.artifactType = type;
     if (type === "chunks") {
@@ -2396,6 +2424,7 @@
 
   async function renderOverviewPage(content, runs, runId, actions) {
     let run = await api(`/api/runs/${encodeURIComponent(runId)}?${qs({ outputRoot: getOutputRoot() })}`);
+    if (!isActiveView(content)) return;
     const books = (run.manifest && run.manifest.books || []).map((b) => b.bookId);
     const spaces = [...books, "cross-book"];
     if (!state.statsBookId || !spaces.includes(state.statsBookId)) state.statsBookId = spaces[0];
@@ -2409,7 +2438,9 @@
       try {
         const endpoint = kind === "cross" ? "overview-cross" : "overview";
         const data = await api(`/api/runs/${encodeURIComponent(runId)}/books/${encodeURIComponent(state.statsBookId)}/${endpoint}?${qs({ outputRoot: getOutputRoot() })}`);
+        if (!isActiveView(content)) return;
         const body = $("#overviewBody");
+        if (!body) return;
         body.innerHTML = "";
         const frame = document.createElement("iframe");
         frame.className = "overview-frame";
@@ -2418,7 +2449,9 @@
         frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Inter,"PingFang SC",Arial,sans-serif;color:#101828;padding:16px;line-height:1.55}table{border-collapse:collapse}th,td{vertical-align:top}code{background:#f2f4f7;padding:1px 4px;border-radius:4px}a{color:#2563eb}</style></head><body>${data.html}</body></html>`;
         body.appendChild(frame);
       } catch (err) {
-        $("#overviewBody").innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+        if (!isActiveView(content)) return;
+        const body = $("#overviewBody");
+        if (body) body.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
       }
     }
     $("#overviewBook").addEventListener("change", (e) => {
@@ -2449,15 +2482,18 @@
     try {
       runs = await refreshRuns();
     } catch (err) {
+      if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead("Statistics", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure</a>`)}<div class="notice warn">${esc(err.message)}</div>`;
       return;
     }
+    if (!isActiveView(content)) return;
     if (!state.statsRunId || !runs.some((r) => r.runId === state.statsRunId)) state.statsRunId = runs.length ? runs[0].runId : null;
     if (!state.statsRunId) {
       content.innerHTML = `${pageHead("Statistics", "No runs available.")}<div class="empty">Start a run first.</div>`;
       return;
     }
     const data = await api(`/api/runs/${encodeURIComponent(state.statsRunId)}/statistics?${qs({ outputRoot: getOutputRoot() })}`);
+    if (!isActiveView(content)) return;
     const books = Object.keys(data.books || {});
     if (!state.statsBookId || !books.includes(state.statsBookId)) state.statsBookId = books[0] || null;
     const current = state.statsBookId ? data.books[state.statsBookId] : data.overall;
@@ -2490,11 +2526,13 @@
     if (kind === "environment") {
       const env = await api("/api/system/environment");
       const status = await api("/api/system/status");
+      if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead("Environment", "Runtime information and allowed filesystem roots for the local Web service.")}<div class="grid grid-2"><div class="card"><div class="card-title">Runtime</div><dl class="kv"><dt>Repo root</dt><dd class="mono small">${esc(env.repoRoot)}</dd><dt>Working directory</dt><dd class="mono small">${esc(env.cwd)}</dd><dt>Node</dt><dd>${esc(env.node)}</dd><dt>Platform</dt><dd>${esc(env.platform)}</dd><dt>Data directory</dt><dd class="mono small">${esc(env.dataDir)}</dd><dt>Web host / port</dt><dd>${esc(status.web.host)} / ${esc(status.web.port)}</dd><dt>Auth</dt><dd>${status.web.authRequired ? "bearer token required" : "local loopback only"}</dd></dl></div><div class="card"><div class="card-title">Allowed roots</div><div class="json-box">${esc(JSON.stringify(env.allowedRoots, null, 2))}</div><div class="hint" style="margin-top:8px">API and artifact paths must resolve inside these roots. Set <code>ECL_ALLOWED_ROOTS</code> to add more.</div></div></div><div class="card" style="margin-top:14px"><div class="card-title">Taxonomy files</div><div class="json-box">${esc(JSON.stringify(env.taxonomyFiles, null, 2))}</div></div>`;
       return;
     }
     if (kind === "about") {
       const version = await api("/api/system/version");
+      if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead("About", "Standalone Earth Corpus LangGraphy + Web Control Center.")}<div class="card"><div class="card-title">Earth Corpus LangGraphy</div><div class="card-sub">Version ${esc(version.version)} · Node ${esc(version.node)} · LangGraph ${esc(version.langgraph || "—")}</div><p>The workflow keeps the ten-stage task scheduler: Markdown cleaning, chapter-aware chunking, deterministic titles, single-chunk knowledge/questions, exhaustive cross-chunk pairing and synthesis, classification, per-question answers, thinking, validation and final statistics.</p><p>CLI and Web share one <code>WorkflowService</code>, one task store, one run-state file and one event log. The Web server never shells out to the CLI for workflow execution.</p><p>Runtime is standalone: business modules, prompts and taxonomy are bundled in this repository.</p></div>`;
       return;
     }
@@ -2505,6 +2543,7 @@
     } catch (err) {
       lines = [`Unable to read server logs: ${err.message}`];
     }
+    if (!isActiveView(content)) return;
     content.innerHTML = `${pageHead("Logs", "Web server log. Run logs are available from the Run Monitor and per-run logs API.", `<button class="btn" id="serverLogsRefresh">Refresh</button>`)}<div class="log-view">${esc(lines.slice(-500).join("\n") || "No Web server log lines yet.")}</div>`;
     $("#serverLogsRefresh").addEventListener("click", () => renderRoute());
   }
@@ -2532,6 +2571,8 @@
     markActiveNav(raw);
     const content = $("#content");
     if (!content) return;
+    const viewEpoch = ++activeViewEpoch;
+    content.dataset.viewEpoch = String(viewEpoch);
     content.innerHTML = `<div class="empty">Loading…</div>`;
     try {
       if (parts[0] === "dashboard" || !parts.length) return await pageDashboard(content);
@@ -2556,6 +2597,7 @@
       }
       content.innerHTML = `${pageHead("Not found", `Unknown route: ${esc(raw)}`, `<a class="btn" href="#/dashboard">Dashboard</a>`)}`;
     } catch (err) {
+      if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead("Error", esc(errorMessage(err)), `<button class="btn" onclick="location.reload()">Reload</button>`)}<div class="notice error">${esc(errorMessage(err))}</div>`;
     }
   }
