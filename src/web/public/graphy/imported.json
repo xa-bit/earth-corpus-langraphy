@@ -1,7 +1,7 @@
 {
   "source": "local graphy project (static import)",
-  "sourceCommit": "551e5ac",
-  "importedAt": "2026-12-24T14:28:02.379Z",
+  "sourceCommit": "4621c95",
+  "importedAt": "2026-12-24T16:39:40.372Z",
   "files": [
     "output/workflow.html",
     "output/workflow.png",

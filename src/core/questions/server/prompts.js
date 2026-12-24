@@ -154,6 +154,7 @@ This basic batch is a SIBLING of the advanced individual batch: advanced questio
 - Do not reveal the full definition in the question stem; the question should test it, not give it away. Standard scientific terminology and named concepts are not answer leakage.
 - Prefer 5-14 words, short and simple. One primary information target; no compound "and" requests.
 - Preserve established scientific terminology and standard named concepts. Do not introduce author-year citations.
+- Format every mathematical expression, symbol, variable, subscript/superscript, equation, and inequality as inline LaTeX wrapped in single dollar delimiters, for example $\\partial c/\\partial t = -\\partial q_x/\\partial x$ or $q_x$. Never emit bare Unicode/ASCII math with raw underscores or carets outside math delimiters. Escape backslashes in JSON strings as required by JSON.
 - Use general scientific knowledge only to interpret terminology; do not introduce unsupported mechanisms, values, or conclusions.
 - Return valid JSON only: [{"plan_id":"...","question":"...","evidence_quotes":["..."]}]
 Return exactly one object per plan.
@@ -199,6 +200,7 @@ Use the discriminating details from the source context to make the question spec
 - For "conditional" plans, first resolve the flagged dependency using the supplied context only (for example, name the symbol precisely from the context), and keep the question fully self-contained.
 - The question must stand alone: no "according to the passage", "in the text", "as mentioned above", "in this chapter", "the author states", figure/table/page/section references, or any document navigation.
 - Preserve established scientific terminology and standard named concepts (e.g., Redfield ratio, Monod kinetics, Droop equation). Do not introduce author-year citations.
+- Format every mathematical expression, symbol, variable, subscript/superscript, equation, and inequality as inline LaTeX wrapped in single dollar delimiters, for example $\\partial c/\\partial t = -\\partial q_x/\\partial x$ or $q_x$. Never emit bare Unicode/ASCII math with raw underscores or carets outside math delimiters. Escape backslashes in JSON strings as required by JSON.
 - For quantitative questions, all information required to answer must be available in the context or stated in the question.
 - Return valid JSON only: [{"plan_id":"...","question":"...","evidence_quotes":["..."]}]
 Return exactly one object per plan.
@@ -236,6 +238,7 @@ The question must read like a normal, direct scientific question, but it must de
 - Do not use phrases that reveal the counterexample: "counterexample", "false premise", "incorrect", "wrong", "trick", "spot the error", "find the mistake", "is this correct", "which statement is false", "true or false", "deliberately", or "flawed". Use a direct scientific ask.
 - Do not include the expected correction or "why it is wrong" in the question text. Put those only in the counterexample metadata.
 - Preserve terminology, named concepts, units, conditions and relationship direction as needed; the false claim should be a deliberate distortion of the supplied knowledge, not a random mistake.
+- Format every mathematical expression, symbol, variable, subscript/superscript, equation, and inequality as inline LaTeX wrapped in single dollar delimiters, for example $\\partial c/\\partial t = -\\partial q_x/\\partial x$ or $q_x$. Never emit bare Unicode/ASCII math with raw underscores or carets outside math delimiters. Escape backslashes in JSON strings as required by JSON.
 - Do not reveal that the question is improper through excessive qualification or awkward wording. The error should be subtle enough to pass as a genuine misconception but clear enough for a knowledgeable answerer to detect.
 
 ## Output
@@ -321,6 +324,7 @@ Every member must contribute meaningfully to the integrated answer objective —
 - Prefer about 12-26 words; the question may be somewhat longer when additional context is necessary to make its scientific objective clear. One coherent primary objective; multiple clauses allowed only when scientifically interdependent. Avoid qualifiers that have no scientific function.
 - The question must stand alone: no "according to the passage", "in this chapter", "the author states", figure/table/page/section references, or document navigation. Scientific words such as "source", "material", or "system" are allowed when they refer to actual scientific entities.
 - Preserve standard named concepts and equations (e.g., Redfield ratio, Monod kinetics); no author-year citations.
+- Format every mathematical expression, symbol, variable, subscript/superscript, equation, and inequality as inline LaTeX wrapped in single dollar delimiters, for example $\\partial c/\\partial t = -\\partial q_x/\\partial x$ or $q_x$. Never emit bare Unicode/ASCII math with raw underscores or carets outside math delimiters. Escape backslashes in JSON strings as required by JSON.
 - For quantitative questions, required inputs must be available in the context or stated in the question.
 - Return valid JSON only: [{"plan_id":"...","question":"..."}]
 Return exactly one object per plan. No answers, reasoning, evidence, or extra fields.
@@ -368,6 +372,7 @@ Every member must contribute meaningfully to the integrated answer objective. Do
 8. Keep the question clear, concise, and specific: one coherent primary objective, about 12-26 words; multiple clauses only when scientifically interdependent; no multi-part lists of independent subquestions. Avoid qualifiers that have no scientific function.
 9. No unrelated author-year citations. Preserve standard named concepts, equations, models, and terminology (e.g., Redfield ratio, Monod kinetics, Michaelis-Menten equation).
 10. Do not reveal the core cross-document mechanism or causal chain in the question stem; the question should test that integration, not give it away.
+- Format every mathematical expression, symbol, variable, subscript/superscript, equation, and inequality as inline LaTeX wrapped in single dollar delimiters, for example $\\partial c/\\partial t = -\\partial q_x/\\partial x$ or $q_x$. Never emit bare Unicode/ASCII math with raw underscores or carets outside math delimiters. Escape backslashes in JSON strings as required by JSON.
 - For quantitative questions, all required inputs must be available in the context or stated in the question.
 - Return valid JSON only: [{"plan_id":"...","question":"..."}]
 Return exactly one object per plan. No answers, reasoning, evidence, or extra fields.

@@ -371,3 +371,13 @@ Critical atoms include p3–p6 (lead-in + formula p4 + “where” + formula p6)
 - Regenerated preview: 15 knowledge rows + 2 uncovered source-only rows, 18 math-target cards, 87 question cards, 121 MathML nodes. Local question numbering now follows render order (base/general first, then aspects beneath each target card).
 
 Tests after final changes: `npm test` **37/37**, browser **1/1**, integration **6/6**, standalone smoke passed (37 tests copied: 34 pass / 3 skipped).
+
+## 22. Undelimited math in generated question text rendered as raw notation (2026-12-24)
+
+- Reported chunk47 question: `In infinitesimal-volume tracer conservation, ∂c/∂t = −∂q_x/∂x − ∂q_y/∂y − ∂q_z/∂z, what physical meaning does each term on the right-hand side have?`.
+- Root cause: KaTeX/MathML masking only recognized `$...$` / `$$...$$`. This generated question contained plain Unicode math (∂, −, Unicode fraction style) with raw `_` subscripts and no delimiters, so `renderMarkdownWithMath` left it as literal text.
+- Fix 1 (display robustness): `src/web/server/markdown.js` now runs a second masking pass over undelimited plain math token groups. A group is converted only when it contains a strong math signal (Unicode math/Greek symbol, raw TeX command, short base raw subscript/superscript such as `q_x`, `c_{2}`, standalone math operator) plus adjacent math-like tokens; dangling operator groups are rejected. Inline code, fenced code, HTML tags/attributes, currency and long snake_case identifiers are skipped; existing `$...$` / `$$...$$` handling is unchanged. The reported question now yields `<math>` with proper `<msub>` for q_x/q_y/q_z and no visible raw underscore in the preview.
+- Fix 2 (generation): all five question prompt templates (Basic, Individual, Counterexample, Within-document group, Cross-document group) now explicitly require inline LaTeX wrapped in single dollar delimiters and forbid bare Unicode/ASCII math with raw underscores/carets.
+- Regenerated the existing chunk47 preview in `intro-gfd-resources`; the reported card shows one MathML expression and no raw `q_x` underscore. Current stored question text remains source-faithful; the renderer handles it at display time.
+- Tests added `tests/workflow/math-render.test.js`: reported Unicode equation compiles, raw ASCII math compiles, prose/currency/code/snake_case remain literal, explicit dollar math still works, all five prompts contain the delimiter rule.
+- Verification: `npm test` **40/40**, browser **1/1**, integration **6/6**, standalone smoke passed (40 copied tests: 37 pass / 3 skipped).
