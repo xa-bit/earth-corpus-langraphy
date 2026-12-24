@@ -198,3 +198,9 @@ Corrections:
 - Chunk preview text now goes through server-side Markdown → MathML with the bundled KaTeX bundle. Curly formulas are compiled in both the left source and right outputs; no CDN/Chrome extension/client JS is required.
 - `POST /api/local-review/open` and the `spawn`/VS Code CLI path are removed. New `GET /api/local-review/view?outputRoot=...&book=...&id=...` renders Markdown to an HTML page with MathML; relative `.md` links are rewritten to the same viewer. Artifact Preview buttons now say **Open in browser**.
 - Browser test: inline iframe uses a CSS grid (`left/right`), the frame contains compiled `<math>`, the review Markdown viewer returns `<math>`, and no VS Code text remains. Unit tests still pass (27/27); browser regression 1/1.
+
+## 14. Desktop two-column breakpoint fix (2026-12-24)
+
+The chunk preview page was correct, but a CSS media query collapsed `.two-col` to one column at viewport widths up to 1100 px. The embedded iframe is narrower than the browser window: at a 1366 px browser the inner width was 1062 px and the preview stacked vertically, so the left/right design appeared missing.
+
+Fix: lower the single-column breakpoint from 1100 px to 640 px in the generated chunk preview CSS. At browser widths 1280/1366 the embedded view remains two columns (verified); only very narrow/mobile widths stack. All 166 chunk preview files were regenerated. Browser regression sets the viewport to 1280 px and asserts `gridTemplateColumns` has exactly 2 tracks.

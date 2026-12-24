@@ -85,7 +85,7 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .proposition,.question { font-weight:600; margin-top:5px; overflow-wrap:anywhere; } .answer,.thinking { overflow-wrap:anywhere; font-size:13px; } .proposition p,.question p,.answer p,.thinking p,.meta p { margin:5px 0; }
 .badge { border-radius:999px; padding:2px 8px; background:#f2f4f7; color:#475467; font-size:11px; } .qa-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .qa-grid section { min-width:0; }
 .placeholder { border:1px dashed #cbd5e1; border-radius:10px; color:#98a2b3; padding:16px; background:#fbfcfe; } .partner { margin-top:8px; } .partner summary { cursor:pointer; color:var(--accent); }
-@media(max-width:1100px){ .two-col { grid-template-columns:1fr; } .source-panel { position:static; } .source-text { max-height:420px; } .qa-grid { grid-template-columns:1fr; } }
+@media(max-width:640px){ .two-col { grid-template-columns:1fr; } .source-panel { position:static; } .source-text { max-height:420px; } .qa-grid { grid-template-columns:1fr; } }
 </style></head>
 <body>
 <header><h1>${esc(book.bookId)} — Chunk #${esc(chunk.order)}</h1><div class="meta">${esc(chunk.title || "(untitled)")} · ${esc(chunk.chunkId)} · ${esc(chunk.charLen || "")} chars · run ${esc(runId)}</div>

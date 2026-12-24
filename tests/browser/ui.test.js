@@ -228,6 +228,12 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   const chunkFrame = page.frameLocator("#localChunkPreviewFrame");
   await chunkFrame.locator('[data-tab="within"]').waitFor({ timeout: 30000 });
   assert.equal(await chunkFrame.locator('[data-panel="within"] .two-col').evaluate((el) => getComputedStyle(el).display), "grid");
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.waitForTimeout(150);
+  const columnsAt1280 = await chunkFrame.locator('[data-panel="within"] .two-col').evaluate((el) => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length);
+  assert.equal(columnsAt1280, 2, "left/right preview must stay side-by-side at desktop widths");
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await page.waitForTimeout(150);
   assert.ok((await chunkFrame.locator("math").count()) > 0, "chunk source formulas should be compiled to MathML");
   const previewHref = await page.locator("#localPreviewChunkFile").getAttribute("href");
   assert.match(previewHref, /\/api\/local-preview\/chunk-preview/);
