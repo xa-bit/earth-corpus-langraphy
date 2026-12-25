@@ -11,6 +11,7 @@ const { hashText } = require("../services/store");
 const { validationAttempts } = require("../services/retry-policy");
 
 const MAX_KNOWLEDGE_PROPOSITION_CHARS = 140;
+const MAX_KNOWLEDGE_NOTE_CHARS = 600;
 
 const HEADING_START_RE = /^\s*#{1,6}\s+/;
 const DISPLAY_MATH_START_RE = /^\s*(?:\$\$|\\\[|\\begin\{(?:equation|align|array|gather|cases|multline)\b)/;
@@ -322,6 +323,10 @@ function knowledgeRecordFromPoint({ point, index, attempt, window, chunk, extra 
     order: index + 1,
     proposition: point.proposition,
     knowledgeText: point.proposition,
+    note: point.note || null,
+    passageSummary: point.passageSummary || null,
+    learningObjective: point.learningObjective || null,
+    extractionStyle: point.extractionStyle || "propositions",
     knowledgeType: point.knowledgeType,
     scientificSignificance: point.scientificSignificance,
     generalizability: point.generalizability,
@@ -372,7 +377,7 @@ function valueJudgePayload(points) {
 
 async function extractFromWindow(ctx, window, chunk, attempt, feedback) {
   const quota = Math.max(1, Number(window.quota) || Math.ceil(window.charLen / (Number(ctx.config.knowledge?.knowledgePointInterval) || 2000)));
-  let prompt = ctx.prompts.knowledgeExtraction({ text: window.text, quota });
+  let prompt = ctx.prompts.knowledgeExtraction({ text: window.text, quota, style: ctx.config.knowledge?.extractionStyle || "" });
   if (feedback) {
     prompt += `\n\n## Previous attempt feedback\n${feedback}\nRegenerate a complete inventory for this window, correcting those issues while preserving complete source evidence.\n`;
   }
@@ -401,6 +406,19 @@ async function extractFromWindow(ctx, window, chunk, attempt, feedback) {
 
 async function judgeKnowledgeValues(ctx, window, records, attempt) {
   if (!records.length) return [];
+  if (ctx.config.knowledge?.extractionStyle === "reading_notes") {
+    return records.map((record) => ({
+      ...record,
+      valueCheck: {
+        disposition: "eligible",
+        keep: true,
+        reason: "reading-note experiment: source-grounded learning notes retained without questionability gating",
+        attempt,
+      },
+      status: "pending",
+      businessStatus: "validating",
+    }));
+  }
   if (ctx.config.knowledge?.valueCheck === false) {
     return records.map((record) => ({
       ...record,
@@ -451,8 +469,9 @@ async function judgeKnowledgeValues(ctx, window, records, attempt) {
 }
 
 async function validateKnowledgeFormat(ctx, record) {
+  const isNote = record.extractionStyle === "reading_notes" || /^这段话讲了/.test(String(record.proposition || ""));
   const llmChecks =
-    ctx.config.knowledge?.formatCheck === false
+    isNote || ctx.config.knowledge?.formatCheck === false
       ? []
       : [
           {
@@ -470,14 +489,28 @@ async function validateKnowledgeFormat(ctx, record) {
       llmChecks,
     }
   );
-  const tooLong = String(record.proposition || "").length > MAX_KNOWLEDGE_PROPOSITION_CHARS;
+  const text = String(record.proposition || "");
+  const noteIssues = [];
+  if (isNote) {
+    if (!/^这段话讲了.+。我应该从这段文字中掌握.+知识。$/.test(text)) {
+      noteIssues.push("reading note must follow exactly: 这段话讲了……。我应该从这段文字中掌握……知识。");
+    }
+    if (text.length > MAX_KNOWLEDGE_NOTE_CHARS) {
+      noteIssues.push(`reading note too long (${text.length} chars > ${MAX_KNOWLEDGE_NOTE_CHARS}); keep one coherent study note, not a full section rewrite`);
+    }
+    if (!Array.isArray(record.sourceEvidence) || !record.sourceEvidence.length) {
+      noteIssues.push("reading note requires at least one verbatim source_evidence quotation from the window");
+    }
+  }
+  const tooLong = !isNote && text.length > MAX_KNOWLEDGE_PROPOSITION_CHARS;
   const checked = {
     ...result,
-    passed: result.passed && !tooLong,
+    passed: result.passed && !tooLong && noteIssues.length === 0,
     issues: [
       ...(result.issues || []),
+      ...noteIssues,
       ...(tooLong
-        ? [`proposition too long (${String(record.proposition || "").length} chars > ${MAX_KNOWLEDGE_PROPOSITION_CHARS}); keep only the key claim in one concise sentence`]
+        ? [`proposition too long (${text.length} chars > ${MAX_KNOWLEDGE_PROPOSITION_CHARS}); keep only the key claim in one concise sentence`]
         : []),
     ],
   };
@@ -807,4 +840,4 @@ async function knowledgeChunk(task, ctx) {
   };
 }
 
-module.exports = { knowledgeChunk, buildWindows, segmentSemanticAtoms, analyzeParagraphBoundary, expandSpanToSemanticAtoms, MAX_KNOWLEDGE_PROPOSITION_CHARS, sourceParagraphsFor };
+module.exports = { knowledgeChunk, buildWindows, segmentSemanticAtoms, analyzeParagraphBoundary, expandSpanToSemanticAtoms, MAX_KNOWLEDGE_PROPOSITION_CHARS, MAX_KNOWLEDGE_NOTE_CHARS, sourceParagraphsFor };

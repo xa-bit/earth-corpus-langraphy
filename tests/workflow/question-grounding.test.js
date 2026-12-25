@@ -188,3 +188,39 @@ test("basic answer and thinking concision directives and hard length budgets are
   const singleThinking = await validateArtifact("thinking", { ...longThinking, questionType: "single" }, {}, {});
   assert.equal(singleThinking.passed, true, "length budget applies only to Basic thinking");
 });
+
+test("reading-notes extraction composes the fixed two-part Chinese study-note form", () => {
+  const { normalizeInventory, composeReadingNote, isReadingNoteText } = require("../../src/core/chunking/server/knowledge");
+  const source = "A scheme is stable if none among all elementary functions grows without bound over time.";
+  const parsed = {
+    knowledge_inventory: [
+      {
+        id: "K1",
+        passage_summary: "这段话讲了 von Neumann 稳定性分析：把数值解分解为基本模态，并判断模态是否随时间无界增长。",
+        learning_objective: "掌握 von Neumann 稳定性分析的判据",
+        source_evidence: [source],
+        knowledge_type: "principle",
+        scientific_significance: "high",
+        generalizability: "general",
+        quantitative_status: "qualitative",
+        independent_value: true,
+      },
+    ],
+    knowledge_relations: [],
+    math_targets: [],
+  };
+  const out = normalizeInventory(parsed, { text: source });
+  const p = out.points[0];
+  assert.equal(p.extractionStyle, "reading_notes");
+  assert.equal(isReadingNoteText(p.proposition), true);
+  assert.match(p.proposition, /^这段话讲了.+。我应该从这段文字中掌握.+知识。$/);
+  assert.equal(p.note, p.proposition);
+  assert.ok(p.passageSummary && p.learningObjective);
+  assert.equal(p.sourceEvidence[0], source);
+  assert.equal(composeReadingNote(" 这段话讲了：某内容。", "掌握某知识。"), "这段话讲了某内容。我应该从这段文字中掌握某知识。");
+  assert.equal(composeReadingNote("这段话从物理角度解释稳定性条件。", "理解稳定性条件"), "这段话讲了从物理角度解释稳定性条件。我应该从这段文字中掌握理解稳定性条件知识。");
+  assert.equal(composeReadingNote("这段话主要介绍了某方法。", "理解某方法"), "这段话讲了某方法。我应该从这段文字中掌握理解某方法知识。");
+  const viaBuilder = require("../../src/core/chunking/server/knowledge").buildKnowledgePrompt({ text: "abc", quota: 1, style: "reading_notes" });
+  assert.match(viaBuilder, /这段话讲了\{passage_summary\}。我应该从这段文字中掌握\{learning_objective\}知识。/);
+  assert.match(viaBuilder, /学习笔记/);
+});

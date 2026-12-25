@@ -469,9 +469,103 @@ Return valid JSON only, without Markdown fences. Use exactly this structure:
 {{text}}
 `;
 
+/**
+ * 阅读笔记式提取提示词（experiment: knowledge.extractionStyle = "reading_notes"）。
+ * 与知识点命题模式的区别：每条输出是面向学习者的段落学习笔记，而不是原子科学命题。
+ * 固定中文表达："这段话讲了……我应该从这段文字中掌握……知识。"
+ * JSON 字段保持与 knowledge_inventory 兼容，便于现有产物预览/审计读取；
+ * 下游 provenance 仍要求 source_evidence 为原文（英文）逐字片段。
+ */
+const KNOWLEDGE_READING_NOTES_PROMPT_ZH = `# 角色：教材阅读笔记整理专家
+
+## 任务
+
+阅读下面这个教材窗口（英文原文），把它整理成**学习笔记**，而不是原子化的知识点命题。
+
+每一条笔记是一个连贯的“学习单元”，应同时回答两件事：
+
+1. 这段话讲了什么：用自然、连贯的中文概括这段文字阐述的内容、逻辑或过程；
+2. 我应该从这段文字中掌握什么知识：把这段话最值得学习者掌握的核心概念、关系、方法或条件提炼成明确的学习目标。
+
+## 输出形式（硬性要求）
+
+每条笔记的正文必须严格呈现为：
+
+这段话讲了{passage_summary}。我应该从这段文字中掌握{learning_objective}知识。
+
+其中：
+
+- “这段话讲了”与“我应该从这段文字中掌握”是固定引导语，必须原样出现；
+- passage_summary：中文自然段落，约 50–180 个汉字，讲清楚这段话在说什么，保留关键的机理、条件、因果关系或公式含义，但不要逐句翻译、不要列清单、不要写成几句互不相关的知识点；不要以“这段话”或“这段话讲了”开头（系统已经提供固定引导语）；
+- learning_objective：中文名词性短语，约 15–60 个汉字，具体说明应该掌握什么；不要重复“我应该从这段文字中掌握”前缀，也不要以“知识”结尾（系统会补“知识。”）；
+- 一条笔记最多 ${600} 字符（含固定引导语），建议总长 100–350 字符；
+- **只输出中文笔记**，但 source_evidence 必须保留英文原文逐字引文。
+
+## 粒度：学习笔记而不是知识点
+
+- 按“这段话 / 这个语义段落组”为单位组织，而不是按每个公式、每个变量、每个句子或每个可出的题拆分。
+- 一个窗口通常整理为 1–3 条笔记；如果窗口本身只有一个连贯主题，就只写 1 条。
+- 把同一机理链条、同一模型的定义+公式+解释合并进同一条笔记；只有窗口明显切换到另一主题或另一独立方法时，才另起一条。
+- 不要为了凑数量而拆分，也不要为了合并而丢失关键条件或结论。
+- 不要输出“知识点 1/2/3”式孤立的命题；每条都必须是一段可以单独阅读、能明白“这段话讲了什么 + 我要掌握什么”的学习笔记。
+
+## 内容要求
+
+- 忠实于原文：保留原文成立的条件、方向、量级、模型假设和限制，不要把“有时/对于某格式”改成普遍结论。
+- 数学公式：note 中如果提到公式，使用与原文一致的符号和 LaTeX（放在 $...$ 或 $$...$$ 中）；不要凭空推导原文没有的公式。
+- 每条笔记必须给出 1–4 条 source_evidence：从窗口英文原文中逐字复制的连续片段（不得改写、翻译、拼合），用来锚定这条笔记所依据的原文；引文覆盖笔记的主要依据，每条引文最多 350 字符。
+- key_entities / key_processes / key_variables 如难以确定可以留空数组；knowledge_type 从以下值中选择：principle、mechanism、model、relationship、quantitative_relationship、limitation、application、definition、fact；reading-notes 模式下这些仅是分类标签，不改变笔记形式。
+- 每条笔记给 scientific_significance（high/medium/low）与 independent_value（true/false），用于标注学习价值。
+- 不要生成问题、答案、习题或“本段讲了”以外的元评论。
+
+## 输出 JSON
+
+只返回合法 JSON，不要 Markdown 代码围栏。结构如下：
+
+{
+  "chunk_overview": {
+    "main_purpose": "中文一句话概括本窗口的主要科学主题",
+    "scope": "中文概括范围/条件",
+    "main_topics": ["中文主题1", "中文主题2"]
+  },
+  "knowledge_inventory": [
+    {
+      "id": "K1",
+      "passage_summary": "中文：这段话讲了什么（不含固定前缀，不以句号结尾也可）",
+      "learning_objective": "中文：要掌握的知识点（不含固定前缀，不以“知识”结尾）",
+      "note": "这段话讲了……。我应该从这段文字中掌握……知识。",
+      "knowledge_type": "principle",
+      "scientific_significance": "high",
+      "generalizability": "general",
+      "quantitative_status": "qualitative",
+      "independent_value": true,
+      "source_evidence": ["Exact English quotation copied verbatim from the window."],
+      "key_entities": [],
+      "key_variables": [],
+      "key_processes": []
+    }
+  ],
+  "knowledge_relations": [],
+  "math_targets": []
+}
+
+## 自检
+
+输出前逐条检查：
+
+1. 每条 note 是否以“这段话讲了”开头，并包含“我应该从这段文字中掌握”，以“知识。”结尾？
+2. 每条 note 是否像学习笔记一样连贯，而不是若干原子命题的罗列？
+3. 每条 source_evidence 是否都能在下面的 Text to Analyze 中逐字找到？
+4. 是否只输出 JSON，没有额外解释或 Markdown 围栏？
+
+## Text to Analyze:
+{{text}}
+`;
+
 /** 提示词架构版本：提示词字段语义/结构变化时递增（与内容哈希一起构成缓存与审计标识）
- * v6：证据要求改为集合性覆盖（spans collectively 支撑命题，个体 span 可只支撑某一成分；去掉 1-2 条短引文限制） */
-const KNOWLEDGE_PROMPT_VERSION = "knowledge-analysis-v7";
+ * v6：证据要求改为集合性覆盖（spans collectively 支撑命题，个体 span 可只支撑某一成分；去掉 1-2 条短引文限制）
+ * v8：新增 reading_notes 阅读笔记实验模式（"这段话讲了……我应该从这段文字中掌握……知识。"） */
+const KNOWLEDGE_PROMPT_VERSION = "knowledge-analysis-v8";
 
 /** 数学知识目标类型（math_targets.type 白名单） */
 const MATH_TARGET_TYPES = new Set([
@@ -1124,9 +1218,39 @@ function stageMaxTokens(model, estimateOut) {
 }
 
 /** 提示词实例化（运行时与预览共用同一构造，杜绝双实现漂移） */
-function buildKnowledgePrompt({ text, quota, prompt }) {
-  const tpl = String(prompt || "") || KNOWLEDGE_ANALYSIS_PROMPT_EN;
+function buildKnowledgePrompt({ text, quota, prompt, style }) {
+  const selected = style === "reading_notes" ? KNOWLEDGE_READING_NOTES_PROMPT_ZH : KNOWLEDGE_ANALYSIS_PROMPT_EN;
+  const tpl = String(prompt || "") || selected;
   return fillTemplate(tpl, { number: quota, text: String(text || "") });
+}
+
+/** Compose the fixed reading-note form. The composed note is the single source
+ * of truth stored in proposition/knowledgeText/note for this experiment. */
+function composeReadingNote(passageSummary, learningObjective, rawNote = "") {
+  const cleanSummary = String(passageSummary || "")
+    .trim()
+    // Accept summaries that already start with the note lead-in (the model
+    // sometimes writes "这段话从……" or "这段话讲了……"); strip only the lead
+    // phrase so the composed note never becomes "这段话讲了这段话……".
+    .replace(/^这段话(?:主要)?(?:讲(?:了)?|说的是|讲述了|介绍了|说明了|解释了|阐述了|讨论了|描述了|是)?[：:，,\s]*/, "")
+    .replace(/[。.!！；;\s]+$/g, "")
+    .trim();
+  const cleanObjective = String(learningObjective || "")
+    .trim()
+    .replace(/^我应该从这段文字中掌握[：:，,\s]*/, "")
+    .replace(/^掌握[：:，,\s]*/, "")
+    .replace(/知识[。.!！；;\s]*$/g, "")
+    .replace(/[。.!！；;\s]+$/g, "")
+    .trim();
+  if (cleanSummary && cleanObjective) {
+    return `这段话讲了${cleanSummary}。我应该从这段文字中掌握${cleanObjective}知识。`;
+  }
+  return String(rawNote || "").trim();
+}
+
+function isReadingNoteText(value) {
+  const note = String(value || "").trim();
+  return /^这段话讲了.+。我应该从这段文字中掌握.+知识。$/.test(note);
 }
 
 /** 回顾/书目/习题类节标题（不参与覆盖判定：其内容是复述/引用，强制覆盖会诱发复述点回归） */
@@ -1284,7 +1408,16 @@ function normalizeInventory(parsed, { log = () => {}, text = "" } = {}) {
       continue;
     }
     const id = String(p.id || "").trim();
-    const proposition = String(p.proposition || "").trim();
+    const rawPassageSummary = String(p.passage_summary || p.passageSummary || "").trim();
+    const rawLearningObjective = String(p.learning_objective || p.learningObjective || "").trim();
+    const rawNote = String(p.note || "").trim();
+    const isReadingNote = Boolean(rawPassageSummary || rawLearningObjective || rawNote || /^这段话讲了/.test(String(p.proposition || "")));
+    const passageSummary = String(rawPassageSummary || "").trim();
+    const learningObjective = String(rawLearningObjective || "").trim();
+    const composedNote = isReadingNote
+      ? composeReadingNote(passageSummary, learningObjective, rawNote || p.proposition || "")
+      : String(p.proposition || "").trim();
+    const proposition = composedNote || String(p.proposition || rawNote || "").trim();
     if (!id || !proposition) {
       dropped.push(`inventory: 缺 id/proposition（${id || "无 id"}）`);
       continue;
@@ -1321,6 +1454,10 @@ function normalizeInventory(parsed, { log = () => {}, text = "" } = {}) {
     points.push({
       id,
       proposition,
+      note: isReadingNote ? proposition : null,
+      passageSummary: isReadingNote ? passageSummary : null,
+      learningObjective: isReadingNote ? learningObjective : null,
+      extractionStyle: isReadingNote ? "reading_notes" : "propositions",
       knowledgeType: KNOWLEDGE_TYPES.has(kt) ? kt : "fact",
       scientificSignificance: SIGNIFICANCE_VALUES.has(sig) ? sig : "medium",
       generalizability: GENERALIZABILITY_VALUES.has(gen) ? gen : "typical_empirical",
@@ -1537,6 +1674,9 @@ module.exports = {
   effectiveKnowledgePrompt,
   promptHash,
   buildKnowledgePrompt,
+  KNOWLEDGE_READING_NOTES_PROMPT_ZH,
+  composeReadingNote,
+  isReadingNoteText,
   normalizeAssessments,
   assessKnowledgeForChunk,
   normalizeInventory,

@@ -47,11 +47,11 @@ function createPromptService({ promptOverrides }) {
     qaStatsTaxonomy,
     wikiOverview,
 
-    knowledgeExtraction({ text, quota }) {
+    knowledgeExtraction({ text, quota, style }) {
       const overrideText = Object.prototype.hasOwnProperty.call(overrides, "knowledge-extraction")
         ? overrides["knowledge-extraction"]
         : "";
-      return mdKnowledge.buildKnowledgePrompt({ text, quota, prompt: overrideText });
+      return mdKnowledge.buildKnowledgePrompt({ text, quota, prompt: overrideText, style: style || "" });
     },
     knowledgeValue({ contextText, inventory }) {
       const template = override("knowledge-value", qPrompts.INDIVIDUAL_ASSESSMENT_PROMPT_EN);
