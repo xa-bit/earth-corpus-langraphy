@@ -70,6 +70,7 @@ const knowledgePending = (rows) => rows.filter((t) => t.type === "knowledgeChunk
 const questionPending = (rows) => rows.filter((t) => t.type === "questionChunk" && t.payload?.chunkId !== C47 && t.status !== "succeeded").map((t) => t.id);
 const classifyPending = (rows) => rows.filter((t) => t.type === "classifyQuestion" && t.status !== "succeeded").map((t) => t.id);
 const dedupPending = (rows) => rows.filter((t) => t.type === "basicDedupBook" && t.status !== "succeeded").map((t) => t.id);
+const finalStatsPending = (rows) => rows.filter((t) => t.type === "finalStatsQuestion" && t.status !== "succeeded").map((t) => t.id);
 
 (async () => {
   log(`orchestrator started pid=${process.pid}`);
@@ -79,13 +80,14 @@ const dedupPending = (rows) => rows.filter((t) => t.type === "basicDedupBook" &&
   await sleep(3000);
   const thinkingOk = await runAndRetry("chunk47 thinking", "thinkingQuestion", thinkingPending, { maxRounds: 3 });
   if (!thinkingOk) { log("chunk47 thinking incomplete; continuing full-book generation but flagging chunk47 QA"); }
-  const knowledgeOk = await runAndRetry("whole-book knowledge", "knowledgeChunk", knowledgePending, { maxRounds: 2, config: "config/knowledge-tolerant.json" });
+  const knowledgeOk = await runAndRetry("whole-book knowledge", "knowledgeChunk", knowledgePending, { maxRounds: 3, config: "config/knowledge-tolerant.json" });
   if (!knowledgeOk) { log("whole-book knowledge incomplete; cannot run basic dedup yet; stopping"); return; }
   const questionsOk = await runAndRetry("whole-book questions", "questionChunk", questionPending, { maxRounds: 3, config: "config/questions-all-knowledge.json" });
   if (!questionsOk) { log("whole-book questions incomplete; cannot run basic dedup yet; stopping"); return; }
   const dedupOk = await runAndRetry("basic question dedup", "basicDedupBook", dedupPending, { maxRounds: 2 });
   if (!dedupOk) { log("basic dedup incomplete; continuing to classify available questions"); }
   await sleep(2000);
-  const classifyOk = await runAndRetry("question classification/statistics", "classifyQuestion", classifyPending, { maxRounds: 2 });
-  log(classifyOk ? "ALL PHASES COMPLETE" : "pipeline finished with incomplete classification tasks");
+  const classifyOk = await runAndRetry("question classification/statistics", "classifyQuestion", classifyPending, { maxRounds: 3 });
+  const finalOk = await runAndRetry("chunk47 final QA statistics", "finalStatsQuestion", finalStatsPending, { maxRounds: 2 });
+  log(classifyOk && finalOk ? "ALL PHASES COMPLETE" : "pipeline finished with incomplete classification/final-statistics tasks");
 })().catch((e) => log(`FATAL ${e.stack || e.message}`));
