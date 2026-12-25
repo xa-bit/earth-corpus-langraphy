@@ -9,6 +9,7 @@ const { ensureDir, writeJsonlAtomic, appendJsonl, safeFilename } = require("../s
 const { stepFile } = require("../paths");
 const { TASK_IDS } = require("../engine/task-types");
 const { validationAttempts } = require("../services/retry-policy");
+const { answerTypeDirective, BASIC_ANSWER_MAX_CHARS, BASIC_THINKING_MAX_CHARS } = require("../../core/common/question-budget");
 
 function questionById(ctx, space, questionId) {
   return artifacts.readQuestions(space, ctx.runId).find((q) => q.questionId === questionId);
@@ -271,6 +272,7 @@ async function answerQuestion(task, ctx) {
       tokens,
       log: (line) => logger.info(String(line)),
       stop: { stopped: false },
+      questionType: question.questionType,
     });
   } catch (error) {
     throw new Error(`q-a answer pipeline failed: ${error.message}`);
@@ -324,7 +326,13 @@ async function answerQuestion(task, ctx) {
           parse: (raw) => ctx.prompts.extractJson(raw),
           prompt: () =>
             ctx.prompts.newPrompt("answer-format", {
-              payload: JSON.stringify({ question: question.question, answer, source: sourceText }, null, 1),
+              payload: JSON.stringify({
+                question: question.question,
+                answer,
+                source: sourceText,
+                question_type: question.questionType,
+                max_answer_chars: question.questionType === "basic" ? BASIC_ANSWER_MAX_CHARS : null,
+              }, null, 1),
             }),
         },
       ],
@@ -354,6 +362,7 @@ async function answerQuestion(task, ctx) {
       source: sourceText,
       answer,
       issues: (validation.issues || []).join("\n- "),
+      question_type_directive: answerTypeDirective(question.questionType),
     });
     const repaired = await ctx.llm.call({
       role: "answerGeneration",
@@ -418,13 +427,14 @@ async function answerQuestion(task, ctx) {
   return { stats: { attempts: record.attempt || attemptsMax } };
 }
 
-function qaRSettings(ctx) {
+function qaRSettings(ctx, questionType) {
   const gen = modelConfigForAnswer(ctx, "thinkingGeneration");
   const val = modelConfigForAnswer(ctx, "thinkingValidation");
   return {
     models: { primary: gen, judge: val },
     force: true,
     questionLimit: 0,
+    questionType: questionType || "",
     pipeline: {
       thinkingPrepare: { enabled: true, modelKey: "primary" },
       thinkingGenerate: { enabled: true, modelKey: "primary", concurrency: 1 },
@@ -444,7 +454,7 @@ async function thinkingQuestion(task, ctx) {
   const qaR = ctx.qaR || (ctx.qaR = require("../../core/thinking/server/pipeline.js"));
   const sourceText = sourceTextForQuestion(question);
   const stem = safeFilename(questionId);
-  const settings = qaRSettings(ctx);
+  const settings = qaRSettings(ctx, question.questionType);
   const attemptsMax = validationAttempts(ctx, "thinking");
   let accepted = null;
   for (let attempt = 1; attempt <= attemptsMax; attempt++) {
@@ -520,6 +530,7 @@ async function thinkingQuestion(task, ctx) {
       spaceId,
       bookId: answer.canonicalBookId || answer.bookId,
       question: question.question,
+      questionType: question.questionType,
       answer: answer.answer,
       thinkingPlan: row.thinkingPlan || null,
       thinkingDraft: row.thinkingDraft || "",

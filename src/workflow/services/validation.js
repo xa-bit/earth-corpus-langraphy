@@ -1,5 +1,7 @@
 "use strict";
 
+const { answerLengthIssues, thinkingLengthIssues } = require("../../core/common/question-budget");
+
 function nonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -100,6 +102,7 @@ function validateHard(artifactType, input) {
     case "answer": {
       if (!nonEmptyString(obj.question)) push("question is missing");
       if (!nonEmptyString(obj.answer)) push("answer is missing");
+      for (const issue of answerLengthIssues(obj)) push(issue);
       break;
     }
     case "thinking": {
@@ -107,6 +110,7 @@ function validateHard(artifactType, input) {
       if (!nonEmptyString(obj.answer)) push("answer is missing");
       const issue = hasThinkTag(obj.thinking);
       if (issue) push(issue);
+      for (const lenIssue of thinkingLengthIssues(obj)) push(lenIssue);
       break;
     }
     case "final-qa": {

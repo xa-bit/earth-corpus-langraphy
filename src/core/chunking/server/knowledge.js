@@ -320,7 +320,7 @@ For every knowledge point additionally provide:
 - "key_variables": only variables central to the focus. Do not enumerate every symbol appearing in an equation; a variable that occurs only in a supporting derivation does not need to be included.
 - "key_processes": the principal process or mechanism represented by the focus. Do not reproduce every intermediate step of the process.
 
-All anchors must remain grounded in the source. Do not invent anchors to increase similarity or completeness. Use only anchors explicitly present in or directly denoted by the text.
+All anchors must be verbatim surface phrases copied from THIS chunk (case and whitespace differences are allowed). Do not merge terms from different sentences, normalize them into a synonym, or infer a new technical term. For example, if the chunk says "random turbulent fluctuations" and "a single eddy" but never says "turbulent eddies", then "turbulent eddies" MUST NOT be used as a key entity. If no exact surface phrase exists for an anchor, omit that anchor rather than paraphrasing it.
 
 ## D. Scientific Knowledge Relationships
 
@@ -1263,6 +1263,19 @@ function normalizeInventory(parsed, { log = () => {}, text = "" } = {}) {
   }
   const dropped = [];
   const sourceText = String(text || "").replace(/\s+/g, " ").trim(); // 函数级：math_targets 段复用
+  // Anchors are pointers into the source, never an abstraction layer. Require
+  // each key entity/process/variable to be a complete surface phrase in THIS
+  // window; word-level overlap is not enough (it let "turbulent eddies" be
+  // synthesized from "turbulent fluctuations" + "single eddy").
+  const anchorNorm = (value) =>
+    String(value == null ? "" : value)
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\u2010-\u2015\u2212]/g, "-")
+      .replace(/\s+/g, " ")
+      .trim();
+  const sourceForAnchors = anchorNorm(sourceText);
+  let ungroundedAnchors = 0;
   const seen = new Set();
   const points = [];
   for (const p of rawPoints) {
@@ -1298,7 +1311,12 @@ function normalizeInventory(parsed, { log = () => {}, text = "" } = {}) {
     if (sourceText && Array.isArray(p.source_evidence) && evidence.length !== p.source_evidence.length) {
       dropped.push(`${id}: 部分 source_evidence 未逐字匹配原文（仅保留匹配项，知识点保留）`);
     }
-    const anchors = (arr) => [...new Set((Array.isArray(arr) ? arr : []).map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 12);
+    const anchors = (arr) => {
+      const cleaned = [...new Set((Array.isArray(arr) ? arr : []).map((x) => String(x || "").trim()).filter(Boolean))];
+      const grounded = cleaned.filter((x) => sourceForAnchors && sourceForAnchors.includes(anchorNorm(x)));
+      ungroundedAnchors += cleaned.length - grounded.length;
+      return grounded.slice(0, 12);
+    };
     seen.add(id);
     points.push({
       id,
@@ -1316,6 +1334,7 @@ function normalizeInventory(parsed, { log = () => {}, text = "" } = {}) {
       keyProcesses: anchors(p.key_processes),
     });
   }
+  if (ungroundedAnchors > 0) dropped.push(`anchors: dropped ${ungroundedAnchors} anchor phrase(s) not verbatim in this window`);
   if (!points.length) throw new Error("Stage 1 输出没有可用的知识条目");
 
   const relations = [];

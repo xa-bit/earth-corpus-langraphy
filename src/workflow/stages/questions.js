@@ -10,6 +10,7 @@ const { addQuestionDownstreamTasks, modelConfigFor, refreshQuestionOutputs } = r
 const { TASK_IDS } = require("../engine/task-types");
 const { validationAttempts } = require("../services/retry-policy");
 const { formatResourceContext, loadBookResources } = require("../services/resource-store");
+const { validateBasicQuestionGrounding } = require("../../core/questions/server/grounding");
 
 function contextTextFor(knowledge, chunk, nonProseResources = []) {
   const parts = [];
@@ -297,6 +298,7 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
     status: "pending",
     businessStatus: "generated",
     valueCheck: null,
+    groundingCheck: null,
     formatCheck: null,
     dedup: null,
     classification: null,
@@ -316,6 +318,10 @@ async function judgeQuestionValue(ctx, record, contextText) {
       ga: record.gaPair,
       turn: 1,
       knowledge_targets: [record.knowledgeId],
+      question_type: record.questionType,
+      target_concept: record.basicConcept || null,
+      evidence_quotes: record.evidenceQuotes || [],
+      proposition: (record.knowledgeTargets && record.knowledgeTargets[0] && record.knowledgeTargets[0].proposition) || "",
       context_excerpt: String(contextText || "").slice(0, 6000),
     },
   ];
@@ -426,6 +432,10 @@ async function batchQuestionValueCheck(ctx, records, type) {
       ga: r.gaPair,
       turn: 1,
       knowledge_targets: [r.knowledgeId],
+      question_type: r.questionType,
+      target_concept: r.basicConcept || null,
+      evidence_quotes: r.evidenceQuotes || [],
+      proposition: (r.knowledgeTargets && r.knowledgeTargets[0] && r.knowledgeTargets[0].proposition) || "",
       context_excerpt: (r.sourceParagraphs || []).map((p) => p.text).join("\n\n").slice(0, 4000),
     }));
     let verdicts;
@@ -504,6 +514,35 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
       basePlanId,
       book,
     });
+    // Deterministic source-grounding gate for Basic questions. This runs before
+    // any LLM value/format check so a plausible outside-knowledge definition
+    // cannot smuggle in a term that is absent from the source or proposition.
+    if (record.questionType === "basic" && !record.counterexample) {
+      const grounding = validateBasicQuestionGrounding({
+        question: record.question,
+        concept: record.basicConcept,
+        evidenceQuotes: record.evidenceQuotes,
+        proposition: knowledge.proposition,
+        contextText,
+      });
+      record.groundingCheck = grounding;
+      appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
+        ...record,
+        stage: "grounding",
+        status: grounding.passed ? "passed" : "rejected",
+        at: new Date().toISOString(),
+      });
+      if (!grounding.passed) {
+        feedback = `Question failed source-grounding validation. Issues: ${grounding.issues.join("; ")}. Use only the plan's exact grounded concept "${plan.concept}" in the form "What is/are <concept>?" or "What does <concept> mean?"; add no new technical terms; include one verbatim source quote containing that exact concept.`;
+        if (round === attemptsMax) {
+          record.status = "invalid";
+          record.businessStatus = "grounding-invalid";
+          artifacts.append(book, ctx.runId, "question", record);
+          return { accepted: null, stats: { invalid: 1 } };
+        }
+        continue;
+      }
+    }
     let value;
     try {
       value = record.counterexample

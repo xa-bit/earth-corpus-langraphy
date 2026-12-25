@@ -272,6 +272,8 @@ Question:
 
 The structured source information extraction only.
 
+{{question_type_directive}}
+
 <!-- prompt: answer_enhance | language: en -->
 You are an Earth Scientist performing scientific knowledge enhancement and validation.
 
@@ -782,6 +784,8 @@ Stage 1 source-information extraction:
 # Output
 
 The scientifically enhanced and validated knowledge representation only.
+
+{{question_type_directive}}
 
 <!-- prompt: answer | language: en -->
 You are an Earth Scientist.
@@ -1489,6 +1493,8 @@ Stage 2 scientifically enhanced knowledge:
 
 The final scientific answer text only.
 
+{{question_type_directive}}
+
 <!-- prompt: answer_correct | language: en -->
 You are an Earth Scientist performing a conservative technical correction audit of a generated scientific answer.
 
@@ -1655,3 +1661,5 @@ Generated answer:
 Return only the complete corrected answer text.
 
 Do not include an audit report, score, correction list, or explanation of edits.
+
+{{question_type_directive}}

@@ -123,6 +123,8 @@ Source passage:
 Upstream stage outputs (audit results, corrections, or verification from the factual pipeline; may be empty):
 {{stage_outputs}}
 
+{{question_type_directive}}
+
 <!-- prompt: thinking_generate | language: en -->
 You are an Earth Scientist writing a concise scientific reasoning section for a question-answer pair.
 
@@ -142,6 +144,8 @@ Reference answer:
 
 Reasoning plan (JSON):
 {{reasoning_plan}}
+
+{{question_type_directive}}
 
 ## Core rules
 

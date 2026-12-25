@@ -52,6 +52,7 @@ const { readQJsonl, readJsonl, outputPaths } = require("./scanner");
 const { processInParallel, sleep, nowIso, clip } = require("./util");
 const { writeQaReport, reportPathFor, writeQaList } = require("./report");
 const { writePromptsRecord, promptsRecordPathFor } = require("./prompt-record");
+const { answerTypeDirective } = require("../../common/question-budget");
 
 function md5(s) {
   return crypto.createHash("md5").update(String(s)).digest("hex");
@@ -194,7 +195,9 @@ function validateEnhancement(obj) {
  * 执行单题四阶段（S1→S2→S3→S4，严格顺序）。
  * @returns {{ stages: Object, answer: string, finishReason: string|null, draft: string }}
  */
-async function runAnswerPipeline({ question, text, existing = null, settings, tokens = createTokenTracker(), log = () => {}, stop = { stopped: false } }) {
+async function runAnswerPipeline({ question, text, existing = null, settings, tokens = createTokenTracker(), log = () => {}, stop = { stopped: false }, questionType = null }) {
+  const effectiveQuestionType = questionType || (settings && settings.questionType) || "";
+  const questionTypeDirective = answerTypeDirective(effectiveQuestionType);
   const models = settings.models;
   const tpl = {
     stage_1: getExtractTemplate("en"),
@@ -255,12 +258,12 @@ async function runAnswerPipeline({ question, text, existing = null, settings, to
     // 组装各阶段输入（§11 运行时变量映射；JSON 压缩序列化）
     const vars =
       def.key === "stage_1"
-        ? { text, question }
+        ? { text, question, question_type_directive: questionTypeDirective }
         : def.key === "stage_2"
-          ? { text, question, source_extraction: JSON.stringify(sourceExtraction) }
+          ? { text, question, source_extraction: JSON.stringify(sourceExtraction), question_type_directive: questionTypeDirective }
           : def.key === "stage_3"
-            ? { question, source_extraction: JSON.stringify(sourceExtraction), enhanced_knowledge: JSON.stringify(enhancedKnowledge) }
-            : { answer_draft: draft };
+            ? { question, source_extraction: JSON.stringify(sourceExtraction), enhanced_knowledge: JSON.stringify(enhancedKnowledge), question_type_directive: questionTypeDirective }
+            : { answer_draft: draft, question_type_directive: questionTypeDirective };
     const prompt = fillTemplate(tpl[def.key], vars);
 
     const stage = {
@@ -435,6 +438,7 @@ async function processDocument({ entry, settings, log = () => {}, stop = { stopp
       tokens,
       log,
       stop,
+      questionType: it.questionType || (it.question_row && it.question_row.questionType) || "",
     });
     it.answer_pipeline = r.stages;
     it.answerRaw = r.answer;

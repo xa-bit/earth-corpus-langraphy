@@ -13,8 +13,8 @@ const path = require("path");
 const PROMPTS_MD_PATH = path.join(__dirname, "..", "prompts.md");
 const SECTION_RE = /<!--\s*prompt:\s*([a-zA-Z_-]+)\s*\|\s*language:\s*([a-zA-Z-]+)\s*-->/g;
 
-const THINKING_PREPARE_PLACEHOLDERS = ["{{question}}", "{{reference_answer}}", "{{source_chunk}}", "{{stage_outputs}}"];
-const THINKING_GENERATE_PLACEHOLDERS = ["{{question}}", "{{reference_answer}}", "{{reasoning_plan}}"];
+const THINKING_PREPARE_PLACEHOLDERS = ["{{question}}", "{{reference_answer}}", "{{source_chunk}}", "{{stage_outputs}}", "{{question_type_directive}}"];
+const THINKING_GENERATE_PLACEHOLDERS = ["{{question}}", "{{reference_answer}}", "{{reasoning_plan}}", "{{question_type_directive}}"];
 const THINKING_VALIDATE_PLACEHOLDERS = ["{{thinking}}"];
 
 /** 占位符校验：缺失即抛错（提示词 md 被误改时给出明确报错，而不是生成跑偏） */

@@ -227,11 +227,17 @@ function respond(prompt, system) {
   if (p.includes("Basic Scientific Question Writer")) {
     const plans = jsonAfter(p, "## Approved Basic Question Plans");
     return JSON.stringify(
-      (Array.isArray(plans) ? plans : []).map((plan) => ({
-        plan_id: plan.plan_id,
-        question: `What is the scientific meaning of the basic concept for mock plan ${plan.plan_id}?`,
-        evidence_quotes: [],
-      }))
+      (Array.isArray(plans) ? plans : []).map((plan) => {
+        const concept = String(plan.concept || "").trim();
+        return {
+          plan_id: plan.plan_id,
+          question: concept ? `What is ${concept}?` : "What is the basic concept?",
+          // A grounded Basic question needs at least one verbatim quote that
+          // contains the plan concept; the concept phrase itself is a valid
+          // contiguous substring of the Source Context for grounded plans.
+          evidence_quotes: concept ? [concept] : [],
+        };
+      })
     );
   }
   if (p.includes("Scientific Individual Question Generation Expert")) {

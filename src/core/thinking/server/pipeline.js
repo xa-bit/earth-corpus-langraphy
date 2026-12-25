@@ -32,6 +32,7 @@ const {
 const { readJsonl, findQFile, toWorkRow } = require("./scanner");
 const { processInParallel, sleep, nowIso, clip } = require("./util");
 const { writeThinkingReport, writeEnglishQAReport } = require("./thinking-report");
+const { thinkingTypeDirective } = require("../../common/question-budget");
 
 function md5(s) {
   return crypto.createHash("md5").update(String(s)).digest("hex");
@@ -209,6 +210,7 @@ async function processFile({ entry, settings, log = () => {}, stop = { stopped: 
   const prepareTpl = getThinkingPrepareTemplate();
   const generateTpl = getThinkingGenerateTemplate();
   const validateTpl = getThinkingValidateTemplate();
+  const questionTypeDirective = thinkingTypeDirective(settings.questionType || "");
 
   const { rows, qPath, total } = loadWorkRows({ ...entry, questionLimit: settings.questionLimit > 0 ? settings.questionLimit : entry.questionLimit }, log);
 
@@ -276,6 +278,7 @@ async function processFile({ entry, settings, log = () => {}, stop = { stopped: 
             reference_answer: row.answer,
             source_chunk: clip(row._chunk, 6000),
             stage_outputs: stageOutputs,
+            question_type_directive: questionTypeDirective,
           }), {
             timeoutMs: 600000,
             onUsage: tokens.sink("thinkingPrepare"),
@@ -310,6 +313,7 @@ async function processFile({ entry, settings, log = () => {}, stop = { stopped: 
           question: row.question,
           reference_answer: row.answer,
           reasoning_plan: JSON.stringify(row.thinkingPlan, null, 2),
+          question_type_directive: questionTypeDirective,
         }), {
           timeoutMs: 600000,
           onUsage: tokens.sink("thinkingGenerate"),

@@ -148,8 +148,9 @@ This basic batch is a SIBLING of the advanced individual batch: advanced questio
 ## Rules
 
 - Match each supplied plan_id and node_id exactly; ask about the plan's stated concept, nothing else.
-- One concept per question; the concept must appear in the plan or the knowledge-point proposition — never invent concepts.
-- Test definitional understanding only: "What is X?", "What is X in <domain>?", "What does X mean?", "What are X?". No mechanism tracing, no causal reasoning, no quantitative derivation.
+- One concept per question. The plan's concept is authoritative and is guaranteed to be a verbatim phrase in BOTH the knowledge-point proposition and the Source Context. Use that concept phrase exactly as supplied (allowing normal sentence-initial capitalization); never replace it with a synonym, a more general term, or a new technical term. If the concept is not visible in the Source Context, do not generate a question for that plan.
+- Do not add unsupported entities, qualifiers, or domain labels that are absent from the plan/proposition/Source Context. In particular, do not turn a description into a named concept (e.g. if the source says "random turbulent fluctuations" and "single eddy" but never "turbulent eddies", do not ask about "turbulent eddies").
+- Begin with the concept as the grammatical subject: "What is X?", "What are X?", "What does X mean?", "What is meant by X?", or "Define X." Do not ask about a different subject or add a second target. No mechanism tracing, no causal reasoning, no quantitative derivation.
 - The question must stand alone: no "according to the passage", "in the text", "as mentioned above", "in this chapter", "the author states", figure/table/page/section references, or any document navigation.
 - Do not reveal the full definition in the question stem; the question should test it, not give it away. Standard scientific terminology and named concepts are not answer leakage.
 - Prefer 5-14 words, short and simple. One primary information target; no compound "and" requests.
@@ -158,7 +159,7 @@ This basic batch is a SIBLING of the advanced individual batch: advanced questio
 - Use general scientific knowledge only to interpret terminology; do not introduce unsupported mechanisms, values, or conclusions.
 - Return valid JSON only: [{"plan_id":"...","question":"...","evidence_quotes":["..."]}]
 Return exactly one object per plan.
-For each question, "evidence_quotes" must contain 1-3 short passages copied EXACTLY (verbatim, character-for-character) from the Source Context that most directly support answering the question. Each quote must be one contiguous substring of the Source Context (never paraphrased, merged, or completed), at most 300 characters. Quote from the plan's own source chunk passages; never quote prompt headers, plan metadata, or knowledge-point propositions. If no passage directly supports the question, return an empty array. No answers, reasoning, perspectives, or extra fields.
+For each question, "evidence_quotes" must contain 1-3 short passages copied EXACTLY (verbatim, character-for-character) from the Source Context that most directly support answering the question. Each quote must be one contiguous substring of the Source Context (never paraphrased, merged, or completed), at most 300 characters. For Basic questions, at least one quote MUST contain the plan's concept phrase itself and must define or describe that concept; related wording that merely mentions a component is not sufficient. Quote from the plan's own source chunk passages; never quote prompt headers, plan metadata, or knowledge-point propositions. If no passage directly supports the concept, do NOT ask the question and return an empty array for that plan. No answers, reasoning, perspectives, or extra fields.
 
 ## Approved Basic Question Plans
 {{plans}}
@@ -396,6 +397,14 @@ Return exactly one object per plan. No answers, reasoning, evidence, or extra fi
 const QCHECK_PROMPT = `You are a strict scientific QA quality reviewer for fine-tuning datasets generated from academic papers and scientific knowledge sources.
 
 Your task is to determine whether each question is of sufficient scientific quality to be retained in a high-quality QA dataset.
+
+## Source-grounding hard gate (applies before the criteria below)
+
+- A question is NOT acceptable merely because it is answerable from general or established scientific knowledge. When a context excerpt and knowledge proposition are supplied, every named scientific concept, entity, and technical term in the question must be explicitly grounded in that supplied material.
+- For Basic questions (question_type "basic"), the target_concept must appear verbatim (case/whitespace differences allowed) in BOTH the proposition and the context excerpt. The question must ask directly about that concept.
+- Never accept a newly combined or normalized technical term that does not occur as a phrase in the source. Example: if the source says "random turbulent fluctuations" and "single eddy" but never "turbulent eddies", then a question about "turbulent eddies" asks for an outside definition and MUST receive keep=false, even though fluid-dynamics textbooks define the term.
+- A verbatim evidence quote mentioning related words does not make an invented target concept grounded. For Basic questions, reject when no supplied quote contains the target_concept itself.
+- When rejecting for grounding, state the ungrounded term and the missing source/proposition support in the reason.
 
 Evaluate each question using the following four criteria.
 

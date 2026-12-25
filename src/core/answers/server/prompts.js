@@ -22,10 +22,10 @@ const path = require("path");
 const PROMPTS_MD_PATH = path.join(__dirname, "..", "prompts.md");
 const SECTION_RE = /<!--\s*prompt:\s*([a-zA-Z_-]+)\s*\|\s*language:\s*([a-zA-Z-]+)\s*-->/g;
 
-const EXTRACT_PLACEHOLDERS = ["{{text}}", "{{question}}"];
-const ENHANCE_PLACEHOLDERS = ["{{text}}", "{{question}}", "{{source_extraction}}"];
-const ANSWER_PLACEHOLDERS = ["{{question}}", "{{source_extraction}}", "{{enhanced_knowledge}}"];
-const CORRECT_PLACEHOLDERS = ["{{answer_draft}}"];
+const EXTRACT_PLACEHOLDERS = ["{{text}}", "{{question}}", "{{question_type_directive}}"];
+const ENHANCE_PLACEHOLDERS = ["{{text}}", "{{question}}", "{{source_extraction}}", "{{question_type_directive}}"];
+const ANSWER_PLACEHOLDERS = ["{{question}}", "{{source_extraction}}", "{{enhanced_knowledge}}", "{{question_type_directive}}"];
+const CORRECT_PLACEHOLDERS = ["{{answer_draft}}", "{{question_type_directive}}"];
 
 /** A 检查（answerCheck 阶段）：对单条 QA 打分。占位符：{{question}} {{text}} {{answer}}
  *  factual 版：评事实依据与完整性（不评引用正确性），factual_ok 表示无编造事实。 */
@@ -40,6 +40,7 @@ Generated answer:
 {{answer}}
 
 Evaluate the answer on a 1-5 scale on: factual grounding in the excerpt, completeness, and terminology/units consistency (technical terms, symbol definitions, numbers and units must match the excerpt; no fabricated facts).
+For a BASIC definitional question ("What is/are X?"), completeness means giving a correct, direct definition of X; do not penalize an answer for omitting derivations, examples, or unrelated chunk content, and do not reward unnecessary length.
 Return ONLY JSON: {"score": 4, "reasons": ["short reason", "..."], "factual_ok": true}
 No extra text.`;
 

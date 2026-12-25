@@ -29,8 +29,7 @@ test("validation retries and value rejection are recovered within a run", async 
     if (
       !state.formatFailed &&
       prompt.includes("strict question-independence auditor") &&
-      prompt.includes("plan:basic:1") &&
-      prompt.includes("Book A::")
+      prompt.includes("What is ocean circulation?")
     ) {
       state.formatFailed = true;
       const base = JSON.parse(baseRespond(prompt, system));
