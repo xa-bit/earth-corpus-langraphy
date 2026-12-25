@@ -2,33 +2,35 @@
 
 内部审核/调试版工作流图。结构图的节点是真实处理动作，不是项目名称；顶层方框是当前执行的 task-type，方框内部是 handler 的子结构。
 
-**产物只有两个文件：**
+**产物：一个可切换的线路选择页 + 两张完全独立的 workflow graph（各自 HTML + 2× PNG）：**
 
-1. [output/workflow.html](output/workflow.html) — 结构图 + 下方“结构详解”界面。点击结构图中的节点，会定位到对应的详细卡片。
-2. [output/workflow.png](output/workflow.png) — 同一张结构图的 2× PNG 静态导出。
+1. [output/workflow.html](output/workflow.html) — 线路选择页，标签可切换浏览“线路 A · Chunk 内 Basic / Single 问题”与“线路 B · 跨 Chunk 问题生成”。
+2. [output/workflow-within.html](output/workflow-within.html) / [output/workflow-within.png](output/workflow-within.png) — 线路 A：准备 → chunk 知识点 → Basic / Single → Basic 去重 → 逐题分类、回答、思考、最终统计。
+3. [output/workflow-cross.html](output/workflow-cross.html) / [output/workflow-cross.png](output/workflow-cross.png) — 线路 B：准备 → chunk 知识点（前置）→ pair 初筛/关系 → 跨 chunk 综合 → 跨 chunk 问题 → 逐题 QA。
 
 ```bash
 cd "/Users/xsc/d/git project/graph"
-npm run build   # 分析当前源码 → SVG → workflow.html + workflow.png → 验证
+npm run build   # 分析当前源码 → 两条线路独立 SVG/HTML/2× PNG + 选择页 → 验证
 npm test
-npm run verify  # 源码契约 + 输出必须恰好两个文件
+npm run verify  # 源码契约 + 线路隔离 + 输出文件门禁
 npm run watch   # 当前源码或 spec 改变后自动重建
 ```
 
-构建只需 Node 和本机 Chrome，无 npm 依赖。HTML 内含“打印 / 导出 PDF”按钮；默认不单独生成 PDF。
+构建只需 Node 和本机 Chrome，无 npm 依赖。每张线路 HTML 都内含自己的结构图、结构详解和“打印 / 导出 PDF”按钮；默认不单独生成 PDF。
 
 ## 结构图
 
 - **结构图只保留大字号内容**：顶层 task-type 名称、内部结构名称、阶段分组和输出结构。节点描述、代码证据、统计数字、差异说明全部移出图面。
 - 结构图不再显示编号式章节标号；节点按动作命名（如“窗口化知识点提取”“知识点保留价值判断”）。
 - 节点标题字号明显放大；结构图中的最小字号已由构建验证约束。每个块使用窄卡片、较小左右留白、紧凑行距和更大的箭头（更深颜色、更粗线、更大箭头头部）。
-- 结构图画布是 **1520×1520 的方形**（PNG 为 3040×3040）：单 chunk 分支在左列；跨 chunk 拆成中、右两列；输出面板放在中间列的空位，箭头图例放在右上方，避免右上和其他区域的大片留白。
+- **两条线路完全分开显示**：线路 A 不出现 pair/cross 节点，线路 B 不出现 questionChunk/basicDedupBook 与 4-4~4-7 节点。共享的准备（1–2）、chunk 知识点（4-1~4-3）和逐题 QA（6–10）会作为各自独立上下文出现在两张图中，使每张图都能从头到尾单独阅读。
+- 两张结构图画布都是 **1520×1520 的方形**（PNG 各为 3040×3040）：线路 A 左侧为 chunk 内分支，右侧为输出与图例；线路 B 左列为 chunk 知识点前置与输出/图例，中、右列为跨 chunk 关系、综合和问题生成。
 - **实线** = 正常流转；**蓝色虚线** = 等待/依赖；**琥珀色虚线** = 条件路径；**红色虚线** = 失败重试。
-- 按本次要求，结构图与下方结构详解不显示原来的“确定性标题”块；该 task 仍在当前实现和构建校验中。图示因此有 **14 个顶层方框、27 个内部结构**；当前实现总数为 `15 task types / 28 substructures / 17 scheduler nodes / 21 type-level edges / 23 model roles`，顶栏计数仍按当前实现统计。
+- 按本次要求，两张结构图与各自下方结构详解都不显示原来的“确定性标题”块；该 task 仍在当前实现和构建校验中。线路 A 为 **9 个可见顶层方框 / 17 个内部结构 / 23 条线路边**，线路 B 为 **12 个可见顶层方框 / 23 个内部结构 / 30 条线路边**；两图内部结构并集为当前实现的 **27 个可见结构**（全量 `15 task types / 28 substructures / 17 scheduler nodes / 21 type-level edges / 23 model roles`）。
 
-HTML 的下方有完整的**结构详解**界面：
+每张线路 HTML 下方都有该线路自己的**结构详解**界面：
 
-- 按顶层 task-type 分组列出图示中的全部 27 个内部结构；
+- 按顶层 task-type 分组列出当前线路的全部内部结构（线路 A 17 个，线路 B 23 个），另一条线路的生成节点不会出现在其结构图或详解中；
 - 每个结构包含名称、详细行为说明、所属顶层 task、模型角色、prompt 和精确到行号的代码证据；
 - 标注初稿差异与当前实现缺口；
 - 图线语义、输出结构、顶层节点化取舍和本地来源项目；所有内容都在同一页面内，可检索、可打印。
@@ -83,7 +85,7 @@ HTML 的下方有完整的**结构详解**界面：
 - 对 28 个结构节点的每条 `file › symbol` 证据匹配当前源码并计算行号；找不到即失败；
 - 核对图中所有默认值、当前差异与文档声明；
 - 计算源快照哈希；
-- 核对 output 恰好只有两个文件，且结构 SVG 不含本地项目名称。
+- 核对 output 恰好为选择页 + 每条线路 HTML/PNG，且两张结构 SVG 均不含本地项目名称、不泄漏另一条生成分支。
 
 HTML 不再嵌入旧版长 JSON；所有结构详解内容已渲染在页面下方。
 
@@ -93,8 +95,9 @@ HTML 不再嵌入旧版长 JSON；所有结构详解内容已渲染在页面下�
 graph/
 ├── spec/workflow.mjs             # 28 个结构节点、15 个顶层 task 容器（其中 1 个按请求隐藏）、边、详情
 ├── scripts/workflow-analyze.mjs  # 对照当前源码/配置的实时验证器
-├── scripts/workflow-render.mjs   # 仅结构图的 SVG 布局
-├── scripts/workflow-html.mjs     # HTML 页面 + 下方结构详解界面
+├── scripts/workflow-render.mjs   # 线路感知的结构图 SVG 布局
+├── scripts/workflow-routes.mjs   # within/cross 两条线路的定义与节点/边过滤
+├── scripts/workflow-html.mjs     # 线路 HTML + 详解界面 + 线路选择页
 ├── scripts/workflow-export.mjs   # Chrome 2× PNG
 ├── scripts/workflow-verify.mjs   # 源码契约 + 输出门禁
 ├── scripts/workflow-build.mjs    # 默认构建入口
@@ -102,13 +105,14 @@ graph/
 ├── scripts/svg.mjs
 ├── tests/workflow.test.mjs
 ├── output/
-│   ├── workflow.html
-│   └── workflow.png
+│   ├── workflow.html             # 线路选择页（标签切换）
+│   ├── workflow-within.html/.png # 线路 A
+│   └── workflow-cross.html/.png  # 线路 B
 └── README.md
 ```
 
 ## 范围
 
-- 只生成一个内部审核调试版；不产出 publication/clean 版，不产出按项目拆分的子图。
+- 只生成内部审核调试版的两条线路图；不产出 publication/clean 版，不产出按项目拆分的子图。
 - 结构图不含项目名称，也不显示编号式章节标号。
 - 不修改任何来源项目；本目录只读源码并产图。

@@ -27,18 +27,21 @@ function gitCommit(cwd) {
   }
 }
 
-const html = path.join(SOURCE, "output", "workflow.html");
-const png = path.join(SOURCE, "output", "workflow.png");
+const OUTPUT_FILES = [
+  "workflow.html",
+  "workflow-within.html",
+  "workflow-within.png",
+  "workflow-cross.html",
+  "workflow-cross.png",
+];
 const readme = path.join(SOURCE, "README.md");
-requireFile(html);
-requireFile(png);
+for (const file of OUTPUT_FILES) requireFile(path.join(SOURCE, "output", file));
 requireFile(readme);
 
 fs.mkdirSync(path.join(TARGET, "output"), { recursive: true });
-fs.copyFileSync(html, path.join(TARGET, "output", "workflow.html"));
-fs.copyFileSync(png, path.join(TARGET, "output", "workflow.png"));
+for (const file of OUTPUT_FILES) fs.copyFileSync(path.join(SOURCE, "output", file), path.join(TARGET, "output", file));
 fs.copyFileSync(readme, path.join(TARGET, "README.md"));
-for (const file of ["output/workflow.html", "output/workflow.png", "README.md"]) {
+for (const file of [...OUTPUT_FILES.map((f) => `output/${f}`), "README.md"]) {
   fs.chmodSync(path.join(TARGET, file), 0o644);
 }
 fs.writeFileSync(
@@ -48,7 +51,7 @@ fs.writeFileSync(
       source: "local graphy project (static import)",
       sourceCommit: gitCommit(SOURCE),
       importedAt: new Date().toISOString(),
-      files: ["output/workflow.html", "output/workflow.png", "README.md"],
+      files: [...OUTPUT_FILES.map((f) => `output/${f}`), "README.md"],
       runtimeDependency: false,
     },
     null,

@@ -266,7 +266,7 @@ The default registry includes DeepSeek Flash, DeepSeek Flash with answer tempera
 
 `node scripts/import-local-profile.js` is a one-time importer for local machine settings. It reads the sibling project `server/state.json` files, copies only non-secret processing settings into ignored `data/settings.local.json`, and copies API keys into ignored local config (`.env` / `data/models.local.json`). At runtime this project reads only its own data files. The imported profile sets `input`/`outputRoot` to `/Users/xsc/d/try/book`, carries over md-clean options and chunk sizing, and keeps the local DeepSeek/OpenCode credentials available. `config/models.json` and `config/model-assignments.json` contain the local-usage model variants (knowledge extraction, question generation, judging, answers, thinking, cross groups) with their per-role temperatures and output limits.
 
-`node scripts/import-local-graphy.js` copies the graphy project's static `workflow.html` / `workflow.png` snapshot into the Web public folder. Runtime serves only that copy.
+`node scripts/import-local-graphy.js` copies the graphy project's static selector (`workflow.html`), two standalone route pages/PNGs (`workflow-within.*`, `workflow-cross.*`) and README into the Web public folder. Runtime serves only that copy; the selector tabs let users switch between chunk-local Basic/Single and cross-chunk workflows.
 
 ## 7. Web Control Center pages
 
