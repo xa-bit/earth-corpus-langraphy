@@ -11,7 +11,7 @@ const { hashText } = require("../services/store");
 const { validationAttempts } = require("../services/retry-policy");
 
 const MAX_KNOWLEDGE_PROPOSITION_CHARS = 140;
-const MAX_KNOWLEDGE_NOTE_CHARS = 600;
+const MAX_KNOWLEDGE_NOTE_CHARS = 1200;
 
 const HEADING_START_RE = /^\s*#{1,6}\s+/;
 const DISPLAY_MATH_START_RE = /^\s*(?:\$\$|\\\[|\\begin\{(?:equation|align|array|gather|cases|multline)\b)/;
@@ -324,8 +324,12 @@ function knowledgeRecordFromPoint({ point, index, attempt, window, chunk, extra 
     proposition: point.proposition,
     knowledgeText: point.proposition,
     note: point.note || null,
+    noteTitle: point.noteTitle || null,
     passageSummary: point.passageSummary || null,
+    learnings: Array.isArray(point.learnings) ? point.learnings : null,
     learningObjective: point.learningObjective || null,
+    noteVersion: point.noteVersion || null,
+    keyConcepts: Array.isArray(point.keyConcepts) ? point.keyConcepts : null,
     extractionStyle: point.extractionStyle || "propositions",
     knowledgeType: point.knowledgeType,
     scientificSignificance: point.scientificSignificance,
@@ -470,6 +474,7 @@ async function judgeKnowledgeValues(ctx, window, records, attempt) {
 
 async function validateKnowledgeFormat(ctx, record) {
   const isNote = record.extractionStyle === "reading_notes" || /^这段话讲了/.test(String(record.proposition || ""));
+  const isConceptNote = isNote && (record.noteVersion === "concept-notes-v2" || record.noteTitle || Array.isArray(record.learnings));
   const llmChecks =
     isNote || ctx.config.knowledge?.formatCheck === false
       ? []
@@ -492,14 +497,31 @@ async function validateKnowledgeFormat(ctx, record) {
   const text = String(record.proposition || "");
   const noteIssues = [];
   if (isNote) {
-    if (!/^这段话讲了.+。我应该从这段文字中掌握.+知识。$/.test(text)) {
-      noteIssues.push("reading note must follow exactly: 这段话讲了……。我应该从这段文字中掌握……知识。");
+    const title = String(record.noteTitle || "").trim();
+    const summary = String(record.passageSummary || "").trim();
+    const learnings = Array.isArray(record.learnings) ? record.learnings.map((x) => String(x || "").trim()).filter(Boolean) : [];
+    if (isConceptNote) {
+      if (!title || title.length > 60) noteIssues.push("concept reading note requires a non-empty title (max 60 chars)");
+      if (!summary || summary.length < 20 || summary.length > 300) {
+        noteIssues.push(`concept reading note passage_summary must be a holistic 1-2 sentence summary (20-300 chars); got ${summary.length}`);
+      }
+      if (learnings.length < 2 || learnings.length > 5) noteIssues.push(`concept reading note learnings must contain 2-5 concise points; got ${learnings.length}`);
+      for (const l of learnings) {
+        if (l.length < 5 || l.length > 100) noteIssues.push(`learning point length ${l.length} outside 5-100 chars: ${l.slice(0, 40)}`);
+      }
+      if (!Array.isArray(record.sourceEvidence) || !record.sourceEvidence.length) {
+        noteIssues.push("reading note requires at least one verbatim source_evidence quotation from the window");
+      }
+    } else {
+      if (!/^这段话讲了.+。我应该从这段文字中掌握.+知识。$/.test(text)) {
+        noteIssues.push("reading note must follow exactly: 这段话讲了……。我应该从这段文字中掌握……知识。");
+      }
+      if (!Array.isArray(record.sourceEvidence) || !record.sourceEvidence.length) {
+        noteIssues.push("reading note requires at least one verbatim source_evidence quotation from the window");
+      }
     }
     if (text.length > MAX_KNOWLEDGE_NOTE_CHARS) {
       noteIssues.push(`reading note too long (${text.length} chars > ${MAX_KNOWLEDGE_NOTE_CHARS}); keep one coherent study note, not a full section rewrite`);
-    }
-    if (!Array.isArray(record.sourceEvidence) || !record.sourceEvidence.length) {
-      noteIssues.push("reading note requires at least one verbatim source_evidence quotation from the window");
     }
   }
   const tooLong = !isNote && text.length > MAX_KNOWLEDGE_PROPOSITION_CHARS;

@@ -49,10 +49,16 @@ function cardHighlightStyle(color) {
 
 function knowledgeCard(row, color, number, kindLabel = "知识点") {
   const id = row.knowledgeId || row.crossKnowledgeId || row.id || "";
-  return `<article class="knowledge-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="knowledge">
-    <div class="card-head"><span class="kind-label">${esc(kindLabel)}${number ? ` K${esc(number)}` : ""}</span>${badge(row.knowledgeType || "knowledge")}${badge(row.status)}<span class="mono tiny id-text">${esc(id)}</span></div>
-    <div class="proposition">${renderMarkdownWithMath(row.proposition || row.knowledgeText || "")}</div>
-    ${row.scientificSignificance ? `<div class="meta">${renderMarkdownWithMath(row.scientificSignificance)}</div>` : ""}
+  const isConceptNote = Boolean(row.noteTitle || (Array.isArray(row.learnings) && row.learnings.length));
+  const noteBody = isConceptNote
+    ? `<div class="note-title">${esc(row.noteTitle || "")}</div>
+    <div class="note-section"><div class="note-label">这段话讲了什么：</div><div class="note-summary">${renderMarkdownWithMath(row.passageSummary || "")}</div></div>
+    <div class="note-section"><div class="note-label">可以学到什么：</div><ul class="note-learnings">${(row.learnings || []).map((item) => `<li>${renderMarkdownWithMath(item)}</li>`).join("")}</ul></div>`
+    : `<div class="proposition">${renderMarkdownWithMath(row.proposition || row.knowledgeText || "")}</div>
+    ${row.scientificSignificance ? `<div class="meta">${renderMarkdownWithMath(row.scientificSignificance)}</div>` : ""}`;
+  return `<article class="knowledge-card${color ? " highlighted" : ""}${isConceptNote ? " concept-note" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="knowledge">
+    <div class="card-head"><span class="kind-label">${esc(isConceptNote ? "阅读笔记" : kindLabel)}${number ? ` K${esc(number)}` : ""}</span>${badge(isConceptNote ? (row.noteVersion || "concept-notes-v2") : (row.knowledgeType || "knowledge"))}${badge(row.status)}<span class="mono tiny id-text">${esc(id)}</span></div>
+    ${noteBody}
   </article>`;
 }
 
@@ -422,6 +428,12 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .source-piece code { white-space:pre-wrap; }
 .artifact-stack { display:grid; gap:10px; }
 .knowledge-card, .question-card, .math-target-card { padding:9px 10px; margin:0; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.10); border-radius:6px; min-width:0; }
+.note-title { font-size:17px; font-weight:750; color:#122033; margin:2px 0 8px; letter-spacing:.01em; }
+.note-section { margin-top:7px; }
+.note-label { font-size:12.5px; font-weight:750; color:#17304F; margin-bottom:2px; }
+.note-summary { font-size:13.5px; line-height:1.62; color:#223047; }
+.note-learnings { margin:3px 0 2px 20px; padding:0; }
+.note-learnings li { margin:3px 0; font-size:13px; line-height:1.55; }
 .knowledge-card > :first-child, .question-card > :first-child, .math-target-card > :first-child { margin-top:0; }
 .card-head { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
 .kind-label { font-size:11px; color:#667085; font-weight:700; }

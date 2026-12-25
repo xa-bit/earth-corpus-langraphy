@@ -27,7 +27,29 @@ function contextTextFor(knowledge, chunk, nonProseResources = []) {
   return retrieved ? `${prose}\n\n${retrieved}` : prose;
 }
 
+function isReadingNotesKnowledge(knowledge) {
+  return Boolean(knowledge && (knowledge.extractionStyle === "reading_notes" || knowledge.noteVersion === "concept-notes-v2" || (Array.isArray(knowledge.learnings) && knowledge.learnings.length)));
+}
+
 function inventoryFor(knowledge) {
+  if (isReadingNotesKnowledge(knowledge)) {
+    return JSON.stringify(
+      [
+        {
+          node_id: knowledge.knowledgeId,
+          title: knowledge.noteTitle || "",
+          passage_summary: knowledge.passageSummary || "",
+          learnings: Array.isArray(knowledge.learnings) ? knowledge.learnings : [],
+          key_concepts: Array.isArray(knowledge.keyEntities) ? knowledge.keyEntities : [],
+          note_text: knowledge.proposition,
+          source_evidence: Array.isArray(knowledge.sourceEvidence) ? knowledge.sourceEvidence : [],
+          knowledge_type: knowledge.knowledgeType,
+        },
+      ],
+      null,
+      1
+    );
+  }
   return JSON.stringify(
     [
       {
@@ -55,6 +77,42 @@ function basicPlansFor(knowledge, ctx) {
 }
 
 function singlePlansFor(knowledge, ctx) {
+  if (isReadingNotesKnowledge(knowledge)) {
+    const learnings = (Array.isArray(knowledge.learnings) ? knowledge.learnings : []).map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5);
+    const rawMax = Number(ctx.config.question?.singleMaxPlans);
+    const maxPlans = Number.isFinite(rawMax) && rawMax > 0 ? Math.max(1, Math.min(5, Math.floor(rawMax))) : 1;
+    const noteScope = [knowledge.noteTitle, knowledge.passageSummary].filter(Boolean).join(" — ") || knowledge.proposition;
+    if (maxPlans === 1) {
+      // Default note workflow: one integrated advanced question per conceptual
+      // note, covering its learning objectives as one coherent understanding
+      // target (not one atomized question per bullet). Set singleMaxPlans > 1
+      // to generate one question per learning objective instead.
+      return [{
+        plan_id: `${knowledge.knowledgeId}::plan:learning:integrated`,
+        node_id: knowledge.knowledgeId,
+        disposition: knowledge.valueCheck?.disposition || "eligible",
+        proposition: noteScope,
+        learningObjective: learnings.join("；"),
+        learningObjectives: learnings,
+        integrated: true,
+        learningIndex: null,
+        noteTitle: knowledge.noteTitle || "",
+        noteSummary: knowledge.passageSummary || "",
+        slotIdx: null,
+      }];
+    }
+    return learnings.slice(0, maxPlans).map((learningObjective, index) => ({
+      plan_id: `${knowledge.knowledgeId}::plan:learning:${index + 1}`,
+      node_id: knowledge.knowledgeId,
+      disposition: knowledge.valueCheck?.disposition || "eligible",
+      proposition: noteScope,
+      learningObjective,
+      learningIndex: index + 1,
+      noteTitle: knowledge.noteTitle || "",
+      noteSummary: knowledge.passageSummary || "",
+      slotIdx: index + 1,
+    }));
+  }
   const raw = Number(ctx.config.question?.singleMaxPlans);
   const count = Number.isFinite(raw) && raw > 0 ? Math.min(5, Math.floor(raw)) : 1;
   return Array.from({ length: count }, (_, index) => ({
@@ -186,6 +244,7 @@ function planPromptLine(plan, questionType) {
       node_id: plan.node_id,
       concept: plan.concept,
       proposition: plan.proposition,
+      ...(plan.learningObjective ? { learning_objective: plan.learningObjective, learning_index: plan.learningIndex } : {}),
     };
   }
   return {
@@ -193,6 +252,13 @@ function planPromptLine(plan, questionType) {
     node_id: plan.node_id,
     disposition: plan.disposition || "eligible",
     proposition: plan.proposition,
+    ...(plan.learningObjective ? {
+      learning_objective: plan.learningObjective,
+      ...(Array.isArray(plan.learningObjectives) && plan.learningObjectives.length ? { learning_objectives: plan.learningObjectives, integrated: plan.integrated === true } : {}),
+      learning_index: plan.learningIndex ?? null,
+      note_title: plan.noteTitle || "",
+      note_summary: plan.noteSummary || "",
+    } : {}),
     ...(plan.aspect ? { aspect: plan.aspect, focus: plan.focusDirective || "" } : {}),
     ...(plan.counterexample ? { counterexample: true } : {}),
   };
@@ -213,6 +279,25 @@ async function generateQuestion(ctx, knowledge, plan, questionType, contextText,
     contextText,
     language: ctx.config.text?.language || "English",
   });
+  if (isReadingNotesKnowledge(knowledge)) {
+    const noteContext = [
+      `Note title: ${knowledge.noteTitle || ""}`,
+      `Holistic summary (Chinese note): ${knowledge.passageSummary || ""}`,
+      `Key learnings (Chinese note): ${(knowledge.learnings || []).map((x) => `- ${x}`).join(" ")}`,
+      `Source-grounded key concepts (English terms): ${(knowledge.keyEntities || []).join(", ") || "(none)"}`,
+    ].join("\n");
+    if (questionType === "basic") {
+      prompt += `\n\n## Reading-note basic-question context\n${noteContext}\nThe note is written in Chinese, but the generated question and evidence quotes MUST be in English, matching the Source Context. The plan's concept is one of the note's source-grounded key_concepts. Ask directly what that exact concept is or means (What is/are <concept>?), add no outside term, and include one verbatim English quote from the Source Context that contains the concept itself. Do not treat the Chinese summary as a source quote.`;
+    } else if (plan.learningObjective) {
+      const objectives = Array.isArray(plan.learningObjectives) && plan.learningObjectives.length ? plan.learningObjectives : [plan.learningObjective];
+      const targetText = objectives.length > 1
+        ? `This plan integrates the note's learning objectives: ${objectives.map((x) => `"${x}"`).join("; ")}. Generate ONE coherent integrated English question that requires understanding the relationship among these objectives as a whole — not separate sub-questions, not a list, and not a single-bullet trivial recall.`
+        : `This plan targets ONE learning objective from the reading note: "${objectives[0]}". Generate an English self-contained scientific question that directly assesses this learning objective (understanding/mechanism/why/relationship/condition/application as stated), not trivial recall of the note wording.`;
+      prompt += `\n\n## Reading-note learning-objective context\n${noteContext}\n${targetText} Use the holistic note and Source Context only to delimit scope; the Source Context is the factual authority. Do not invent terminology absent from the Source Context, and do not simply ask what the passage says. Include verbatim English evidence quotes from the Source Context that support the answer.`;
+    } else {
+      prompt += `\n\n## Reading-note context\n${noteContext}\nThe source-grounded mathematical target in the plan drives this question; write it in English and ground equations/variables/conditions in the Source Context. The Chinese note is scope context only, never a quote source.`;
+    }
+  }
   if (promptText) prompt += `\n\n## Retry feedback\n${promptText}\nGenerate a corrected question for the supplied plan only. Do not change other plans.\n`;
   const raw = await ctx.llm.call({
     role,
@@ -271,7 +356,24 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
     chunkIndex: chunk.order,
     chunkTitle: chunk.title || null,
     knowledgeId: knowledge.knowledgeId,
-    knowledgeTargets: [{ knowledgeId: knowledge.knowledgeId, proposition: knowledge.proposition }],
+    knowledgeTargets: [{
+      knowledgeId: knowledge.knowledgeId,
+      proposition: isReadingNotesKnowledge(knowledge)
+        ? [
+            knowledge.noteTitle ? `标题：${knowledge.noteTitle}` : "",
+            knowledge.passageSummary ? `这段话讲了什么：${knowledge.passageSummary}` : "",
+            (knowledge.learnings || []).length ? `可以学到什么：${knowledge.learnings.join("；")}` : "",
+            (knowledge.keyEntities || []).length ? `原文关键概念（英文）：${knowledge.keyEntities.join("、")}` : "",
+          ].filter(Boolean).join("；")
+        : knowledge.proposition,
+    }],
+    ...(isReadingNotesKnowledge(knowledge) ? {
+      noteTitle: knowledge.noteTitle || null,
+      noteSummary: knowledge.passageSummary || null,
+      learnings: Array.isArray(knowledge.learnings) ? knowledge.learnings : [],
+      groundedConcepts: Array.isArray(knowledge.keyEntities) ? knowledge.keyEntities : [],
+      noteLearningObjective: plan.learningObjective || null,
+    } : {}),
     sourceParagraphs: sourceParagraphs.map((p) => ({
       paragraphId: p.paragraphId,
       text: p.text,
@@ -292,6 +394,7 @@ function questionRecord({ knowledge, chunk, plan, questionType, question, eviden
     mathTargetId: plan.mathTargetId || null,
     concept: plan.concept || null,
     basicConcept: plan.concept || null,
+    mathTargetFocus: plan.focusDirective || null,
     counterexample: counterexample || null,
     counterexampleCheck: null,
     attempt,
@@ -322,7 +425,17 @@ async function judgeQuestionValue(ctx, record, contextText) {
       target_concept: record.basicConcept || null,
       evidence_quotes: record.evidenceQuotes || [],
       proposition: (record.knowledgeTargets && record.knowledgeTargets[0] && record.knowledgeTargets[0].proposition) || "",
-      context_excerpt: String(contextText || "").slice(0, 6000),
+      ...(record.noteTitle ? {
+        reading_note: {
+          title: record.noteTitle,
+          summary: record.noteSummary,
+          learnings: record.learnings || [],
+          grounded_key_concepts: record.groundedConcepts || [],
+          learning_objective: record.noteLearningObjective || null,
+        },
+      } : {}),
+      ...(record.mathTargetFocus ? { math_target_focus: record.mathTargetFocus } : {}),
+      context_excerpt: String(contextText || "").slice(0, 12000),
     },
   ];
   const prompt = ctx.prompts.questionValue({ questions: JSON.stringify(payload, null, 1) });
@@ -436,7 +549,17 @@ async function batchQuestionValueCheck(ctx, records, type) {
       target_concept: r.basicConcept || null,
       evidence_quotes: r.evidenceQuotes || [],
       proposition: (r.knowledgeTargets && r.knowledgeTargets[0] && r.knowledgeTargets[0].proposition) || "",
-      context_excerpt: (r.sourceParagraphs || []).map((p) => p.text).join("\n\n").slice(0, 4000),
+      ...(r.noteTitle ? {
+        reading_note: {
+          title: r.noteTitle,
+          summary: r.noteSummary,
+          learnings: r.learnings || [],
+          grounded_key_concepts: r.groundedConcepts || [],
+          learning_objective: r.noteLearningObjective || null,
+        },
+      } : {}),
+      ...(r.mathTargetFocus ? { math_target_focus: r.mathTargetFocus } : {}),
+      context_excerpt: (r.sourceParagraphs || []).map((p) => p.text).join("\n\n").slice(0, 8000),
     }));
     let verdicts;
     try {
@@ -477,6 +600,16 @@ async function batchQuestionValueCheck(ctx, records, type) {
 
 async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, questionType, basePlanId }) {
   const attemptsMax = validationAttempts(ctx, "question");
+  // A math target may draw on paragraphs beyond the source paragraph subset
+  // attached to the parent reading note. Include the target's own verified
+  // source paragraphs so generation and value/format judges see the same
+  // authoritative material for equations, variables and conditions.
+  const extraTargetTexts = plan.mathTargetId && Array.isArray(plan.sourceParagraphs)
+    ? plan.sourceParagraphs.map((p) => String((p && p.text) || "").trim()).filter(Boolean)
+    : [];
+  const planContextText = extraTargetTexts.length
+    ? [contextText, ...extraTargetTexts.filter((t) => !String(contextText || "").includes(t))].join("\n\n")
+    : contextText;
   let feedback = "";
   let attempt = 0;
   let finalRecord = null;
@@ -484,7 +617,7 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
     attempt++;
     let generated;
     try {
-      generated = await generateQuestion(ctx, knowledge, plan, questionType, contextText, feedback);
+      generated = await generateQuestion(ctx, knowledge, plan, questionType, planContextText, feedback);
     } catch (error) {
       appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
         bookId: book.id,
@@ -518,12 +651,15 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
     // any LLM value/format check so a plausible outside-knowledge definition
     // cannot smuggle in a term that is absent from the source or proposition.
     if (record.questionType === "basic" && !record.counterexample) {
+      const noteMode = isReadingNotesKnowledge(knowledge);
       const grounding = validateBasicQuestionGrounding({
         question: record.question,
         concept: record.basicConcept,
         evidenceQuotes: record.evidenceQuotes,
         proposition: knowledge.proposition,
-        contextText,
+        contextText: planContextText,
+        allowedConcepts: noteMode ? knowledge.keyEntities || [] : null,
+        noteMode,
       });
       record.groundingCheck = grounding;
       appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
@@ -546,8 +682,8 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
     let value;
     try {
       value = record.counterexample
-        ? await judgeCounterexampleQuestion(ctx, record, contextText)
-        : await judgeQuestionValue(ctx, record, contextText);
+        ? await judgeCounterexampleQuestion(ctx, record, planContextText)
+        : await judgeQuestionValue(ctx, record, planContextText);
     } catch (error) {
       appendJsonl(stepFile(book, "knowledgeQuestions", ctx.runId, "question-attempts.jsonl"), {
         bookId: book.id,
@@ -599,7 +735,7 @@ async function processPlan(ctx, { book, chunk, knowledge, plan, contextText, que
     if (record.counterexample) record.counterexampleCheck = value;
     let format;
     try {
-      format = await validateQuestionFormat(ctx, record, contextText);
+      format = await validateQuestionFormat(ctx, record, planContextText);
     } catch (error) {
       format = {
         passed: false,
@@ -745,6 +881,10 @@ async function questionChunk(task, ctx) {
   const acceptedSingleIds = new Set(finalSingle.map((r) => r.questionId));
   const acceptedBasicIds = new Set(finalBasic.map((r) => r.questionId));
   stats.acceptedSingle = finalSingle.length;
+  // Recompute after the batch duplicate/value pass so the summary matches the
+  // final accepted artifact set (some per-plan accepted math questions are
+  // removed as near-duplicates here).
+  stats.acceptedMath = finalSingle.filter((q) => q.aspect).length;
   stats.acceptedCounterexample = finalCounterexamples.length;
   stats.acceptedBasic = finalBasic.length;
 
@@ -903,4 +1043,4 @@ async function basicDedupBook(task, ctx) {
   return { stats: { total: rows.length, kept: kept.length, dropped: rows.length - kept.length } };
 }
 
-module.exports = { questionChunk, basicDedupBook, mathAspectPlansFor };
+module.exports = { questionChunk, basicDedupBook, mathAspectPlansFor, isReadingNotesKnowledge };

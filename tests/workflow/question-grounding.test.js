@@ -221,6 +221,101 @@ test("reading-notes extraction composes the fixed two-part Chinese study-note fo
   assert.equal(composeReadingNote("这段话从物理角度解释稳定性条件。", "理解稳定性条件"), "这段话讲了从物理角度解释稳定性条件。我应该从这段文字中掌握理解稳定性条件知识。");
   assert.equal(composeReadingNote("这段话主要介绍了某方法。", "理解某方法"), "这段话讲了某方法。我应该从这段文字中掌握理解某方法知识。");
   const viaBuilder = require("../../src/core/chunking/server/knowledge").buildKnowledgePrompt({ text: "abc", quota: 1, style: "reading_notes" });
-  assert.match(viaBuilder, /这段话讲了\{passage_summary\}。我应该从这段文字中掌握\{learning_objective\}知识。/);
-  assert.match(viaBuilder, /学习笔记/);
+  assert.match(viaBuilder, /阅读笔记整理专家/);
+  assert.match(viaBuilder, /"title"/);
+  assert.match(viaBuilder, /"passage_summary"/);
+  assert.match(viaBuilder, /"learnings"/);
+  assert.match(viaBuilder, /"key_concepts"/);
+  assert.match(viaBuilder, /"math_targets"/);
+  assert.match(viaBuilder, /不要抠细节/);
+  assert.match(viaBuilder, /也不要太宽泛/);
+});
+
+test("conceptual reading notes v2 normalize title/summary/learnings, grounded key concepts and math targets", () => {
+  const { normalizeInventory, isReadingNoteText, composeReadingNote } = require("../../src/core/chunking/server/knowledge");
+  const source = "The amplification factor is complex. A scheme is stable if none of the modes grows. For diffusion, rho = 1 - 4D sin^2(k_z Delta z / 2). The saw-tooth mode is the most dangerous.";
+  const parsed = {
+    chunk_overview: { main_purpose: "放大因子", scope: "稳定性", main_topics: ["稳定性"] },
+    knowledge_inventory: [
+      {
+        id: "K1",
+        title: "放大因子",
+        passage_summary: "介绍用复数放大因子表示离散模态的时间演化，并建立其模和辐角与模态增长率、传播频率之间的联系。",
+        learnings: ["放大因子的模如何决定数值模态的增长或衰减。", "放大因子的辐角如何决定相位变化。", "放大因子与复频率之间的转换关系。"],
+        knowledge_type: "model",
+        scientific_significance: "high",
+        generalizability: "general",
+        quantitative_status: "quantitative",
+        independent_value: true,
+        source_evidence: ["The amplification factor is complex.", "A scheme is stable if none of the modes grows."],
+        key_concepts: ["amplification factor", "invented concept"],
+        key_entities: [],
+        key_processes: [],
+      },
+    ],
+    knowledge_relations: [],
+    math_targets: [
+      {
+        id: "M1",
+        type: "quantitative_relationship",
+        statement: "The amplification factor for diffusion is one minus four D sin squared half-angle.",
+        equations: ["rho = 1 - 4D sin^2(k_z Delta z / 2)"],
+        variables: [{ symbol: "rho", meaning: "amplification factor" }],
+        assumptions: ["constant coefficient diffusion"],
+        derivation_steps: [],
+        applicability: "diffusion",
+        linked_points: ["K1"],
+        source_evidence: ["For diffusion, rho = 1 - 4D sin^2(k_z Delta z / 2)."],
+      },
+    ],
+  };
+  const out = normalizeInventory(parsed, { text: source });
+  const p = out.points[0];
+  assert.equal(p.extractionStyle, "reading_notes");
+  assert.equal(p.noteVersion, "concept-notes-v2");
+  assert.equal(p.noteTitle, "放大因子");
+  assert.equal(p.passageSummary, "介绍用复数放大因子表示离散模态的时间演化，并建立其模和辐角与模态增长率、传播频率之间的联系");
+  assert.equal(p.learnings.length, 3);
+  assert.deepEqual(p.keyEntities, ["amplification factor"], "key_concepts must be verbatim in source and note evidence");
+  assert.equal(p.proposition.includes("**这段话讲了什么：**"), true);
+  assert.equal(p.proposition.includes("**可以学到什么：**"), true);
+  assert.equal(isReadingNoteText(p.proposition), true);
+  assert.equal(composeReadingNote({ title: "放大因子", passageSummary: "介绍某关系。", learnings: ["理解某关系。"] }).includes("- 理解某关系。"), true);
+  assert.equal(out.mathTargets.length, 1, "math scan must remain active alongside notes");
+  assert.deepEqual(out.mathTargets[0].linkedPoints, ["K1"]);
+  assert.equal(out.mathTargets[0].equations[0], "rho = 1 - 4D sin^2(k_z Delta z / 2)");
+});
+
+test("reading-note key concepts seed basic plans while holistic summary does not break grounding", () => {
+  const { buildBasicQuestionPlans } = require("../../src/core/questions/server/basic-plans");
+  const note = {
+    extractionStyle: "reading_notes",
+    noteVersion: "concept-notes-v2",
+    noteTitle: "放大因子",
+    passageSummary: "介绍复数放大因子的含义和稳定性判据。",
+    learnings: ["放大因子的模如何决定衰减。", "放大因子的辐角如何决定相位。"],
+    proposition: "放大因子\n\n**这段话讲了什么：** 介绍复数放大因子的含义和稳定性判据。",
+    keyEntities: ["amplification factor"],
+    keyProcesses: [],
+    sourceParagraphs: [{ paragraphId: "c48::p1", text: "The amplification factor is complex and its modulus describes growth or decay." }],
+  };
+  assert.deepEqual(buildBasicQuestionPlans(note).map((p) => p.concept), ["amplification factor"]);
+  const bad = { ...note, keyEntities: ["turbulent eddies"] };
+  assert.deepEqual(buildBasicQuestionPlans(bad).map((p) => p.concept), [], "note key concepts must remain source-grounded");
+});
+
+test("reading-note basics use listed grounded key concepts instead of Chinese summary wording", () => {
+  const { validateBasicQuestionGrounding } = require("../../src/core/questions/server/grounding");
+  const base = {
+    question: "What is a Fourier series?",
+    concept: "Fourier series",
+    evidenceQuotes: ["The discrete Fourier series represents the function as a sum of harmonics."],
+    proposition: "冯·诺依曼稳定性分析\n\n**这段话讲了什么：** 把离散解分解为傅里叶初等模态。",
+    contextText: "The discrete Fourier series represents the function as a sum of harmonics.",
+    allowedConcepts: ["Fourier series"],
+    noteMode: true,
+  };
+  assert.equal(validateBasicQuestionGrounding(base).passed, true);
+  assert.equal(validateBasicQuestionGrounding({ ...base, concept: "unlisted concept", question: "What is an unlisted concept?", evidenceQuotes: ["unlisted concept occurs"] }).passed, false);
+  assert.equal(validateBasicQuestionGrounding({ ...base, evidenceQuotes: ["A quote without the term."] }).passed, false);
 });

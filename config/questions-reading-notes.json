@@ -1,0 +1,12 @@
+{
+  "question": {
+    "basic": true,
+    "single": true,
+    "counterexample": false,
+    "basicMaxPlans": 0,
+    "singleMaxPlans": 1,
+    "mathTrack": true,
+    "mathMaxAspects": 3,
+    "maxQuestionsPerChunk": 0
+  }
+}
