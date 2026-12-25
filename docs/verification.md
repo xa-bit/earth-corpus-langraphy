@@ -429,3 +429,12 @@ Status at 2026-12-24 19:02 local: knowledge 24/158 succeeded, 1 running, 133 pen
 - Verification: graphy `npm run build` (analyzer + SVG + PNG + route isolation gate) passed; graphy `npm test` **7/7**; main `npm test` **40/40**, `npm run test:browser` **1/1**; Playwright selector smoke verified tab switch loads route titles and 17/23 `.wf-node` groups.
 
 - Follow-up layout optimization verified: Route A SVG `1520×1060`, PNG `3040×2120`; Route B unchanged `1520×1520` / `3040×3040`. Graphy `npm run build` and `npm test` 7/7 passed; main `npm test` 40/40 and `npm run test:browser` 1/1 passed after re-import.
+
+## 25. Chunk Preview: Thinking-before-Answer stack and LaTeX delimiter math (2026-12-25)
+
+- `src/workflow/services/chunk-preview.js`: question cards now render a single-column `.qa-stack` instead of the previous two-column `.qa-grid`; **Thinking is shown first, Answer below it**, separated by a dashed rule. Legacy `.qa-grid` rules removed (including the mobile override).
+- Root cause of uncompiled math: c47 answer/thinking artifacts use standard LaTeX `\(...\)` inline and `\[...\]` display delimiters, while `src/web/server/markdown.js` only masked `$...$` / `$$...$$` and plain-math heuristics; `\\` was consumed by Markdown leaving raw TeX or fragments.
+- `src/web/server/markdown.js`: `maskMathForRender` now scans unescaped `\(...\)` and `\[...\]`, renders the body through the existing vendored KaTeX MathML renderer (display mode for `\[...\]`), and restores tokens after Marked. Currency `$` handling and plain-math fallback are unchanged; malformed/unsupported formulas fall back gracefully.
+- Regenerated all **158** intro-gfd chunk preview HTML files using the new renderer. c47 preview now has 87 stacked question cards; 734 source answer/thinking rows render with zero residual `\(`, `\)`, `\[`, `\]` or raw TeX commands. Browser smoke: 87 cards, `.qa-stack` computed `display:flex/flex-direction:column`, Thinking top < Answer top (e.g. 503px vs 930px), 2860 MathML `<math>` elements (589 display), no raw delimiters, no page errors.
+- Tests added: backslash-delimited inline/display LaTeX compiles to MathML without raw LaTeX; generated chunk preview has `.qa-stack`, no side-by-side grid, and Thinking heading before Answer in each card. `npm test` **41/41**, `npm run test:browser` **1/1** passed.
+- Pipeline remains paused at the user's earlier request; preview regeneration only rewrote static HTML and did not restart workers.

@@ -70,6 +70,13 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="within">/);
   assert.match(previewHtml, /<table class="alignment-table" data-align-table="cross">/);
   assert.match(previewHtml, /vertical-align:top/);
+  assert.match(previewHtml, /class="qa-stack"/, "Thinking and Answer must stack vertically");
+  assert.equal(previewHtml.includes("grid-template-columns:1fr 1fr; gap:10px"), false, "Q&A must not use the old side-by-side grid");
+  const firstThinking = previewHtml.indexOf("<h4>Thinking</h4>");
+  const firstAnswer = previewHtml.indexOf("<h4>Answer</h4>");
+  assert.ok(firstThinking > 0 && firstAnswer > firstThinking, "Thinking must appear before Answer in every question card");
+  const questionStart = previewHtml.indexOf('<article class="question-card');
+  assert.ok(questionStart >= 0 && previewHtml.indexOf("class=\"thinking-section\"", questionStart) < previewHtml.indexOf("class=\"answer-section\"", questionStart));
   assert.match(previewHtml, /每个知识点只出现一次/);
   assert.equal(previewHtml.includes("class=\"two-col\""), false, "preview must use one aligned table, not separate scrolling columns");
   assert.equal(

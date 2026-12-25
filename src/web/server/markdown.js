@@ -6,9 +6,11 @@ const { renderMathToHtml, looksLikeMath } = require("../../core/overview/server/
 const MATH_TOKEN_RE = /\u0002M(\d+)\u0002/g;
 
 /**
- * Replace $...$ / $$...$$ with MathML tokens before Marked runs. The vendored
- * KaTeX bundle renders to native MathML, so Chrome needs no extension, CDN or
- * client-side script. Currency-looking $ amounts are left as text.
+ * Replace LaTeX math delimiters with MathML tokens before Marked runs. Supports
+ * both dollar delimiters ($...$ / $$...$$) and the standard LaTeX forms
+ * \(...\) / \[...\] that LLM-authored answers and thinking often use. The
+ * vendored KaTeX bundle renders to native MathML, so Chrome needs no extension,
+ * CDN or client-side script. Currency-looking $ amounts are left as text.
  */
 function maskMathForRender(text) {
   const src = String(text == null ? "" : text);
@@ -17,6 +19,23 @@ function maskMathForRender(text) {
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
+    // Standard LaTeX inline/display delimiters: \( ... \) and \[ ... \].
+    // Only an unescaped backslash starts a delimiter.
+    if (ch === "\\" && (src[i + 1] === "(" || src[i + 1] === "[") && (i === 0 || src[i - 1] !== "\\")) {
+      const display = src[i + 1] === "[";
+      const close = display ? "\\]" : "\\)";
+      const end = src.indexOf(close, i + 2);
+      if (end >= 0) {
+        const tex = src.slice(i + 2, end).trim();
+        const html = tex ? renderMathToHtml(tex, display) : null;
+        if (html) {
+          store.push(html);
+          out += `\u0002M${store.length - 1}\u0002`;
+          i = end + 2;
+          continue;
+        }
+      }
+    }
     if (
       ch !== "$" ||
       (i > 0 && src[i - 1] === "\\") ||

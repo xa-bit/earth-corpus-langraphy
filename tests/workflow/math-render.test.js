@@ -33,6 +33,28 @@ test("plain math masking handles ASCII raw math without touching prose, currency
   assert.match(explicit, /<math\b/);
 });
 
+test("standard LaTeX backslash delimiters compile inline and display math to MathML", () => {
+  const text = [
+    "Adjacent cells: \\(c_1\\) and \\(c_2\\), with \\(\\Delta x>0\\).",
+    "\\[",
+    "q_x=-K_t\\frac{c_2-c_1}{\\Delta x},",
+    "\\qquad \\mathring{u}\\Delta x",
+    "\\]",
+    "Then \\(\\hat{u}(\\Delta x)\\) and \\(D\\propto\\varepsilon^{1/3}\\Delta x^{4/3}\\).",
+  ].join("\n");
+  const html = renderMarkdownWithMath(text);
+  assert.ok((html.match(/<math\b/g) || []).length >= 5, "all inline and display formulas should produce MathML");
+  const visible = visibleHtml(html);
+  assert.ok(!visible.includes("\\("), "raw \\( delimiter should not remain visible");
+  assert.ok(!visible.includes("\\)"), "raw \\) delimiter should not remain visible");
+  assert.ok(!visible.includes("\\["), "raw \\[ delimiter should not remain visible");
+  assert.ok(!visible.includes("\\]"), "raw \\] delimiter should not remain visible");
+  assert.ok(!visible.includes("\\frac"), "raw LaTeX command should not remain visible");
+  assert.ok(!visible.includes("\\mathring"), "raw mathring command should not remain visible");
+  assert.match(visible, /Adjacent cells:/);
+  assert.match(visible, /Then/);
+});
+
 test("all question generation prompts require inline LaTeX dollar delimiters", () => {
   const names = [
     "INDIVIDUAL_BASIC_GENERATION_PROMPT_EN",

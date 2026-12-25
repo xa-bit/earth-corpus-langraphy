@@ -62,9 +62,9 @@ function questionCard(row, answer, thinking, color, number, kindLabel = "问题"
     <div class="card-head"><span class="kind-label">${esc(kindLabel)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${row.aspect ? badge(`aspect:${row.aspect}`) : ""}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
     <div class="question">${renderMarkdownWithMath(row.question || "")}</div>
     ${row.counterexample ? `<div class="meta">Counterexample · ${renderMarkdownWithMath(row.counterexample.falsePremise || row.counterexample.flawType || "")}</div>` : ""}
-    <div class="qa-grid">
-      <section><h4>Answer</h4>${answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位", "compact")}</section>
-      <section><h4>Thinking</h4>${thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位", "compact")}</section>
+    <div class="qa-stack">
+      <section class="thinking-section"><h4>Thinking</h4>${thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位", "compact")}</section>
+      <section class="answer-section"><h4>Answer</h4>${answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位", "compact")}</section>
     </div>
   </article>`;
 }
@@ -431,13 +431,13 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .answer, .thinking { overflow-wrap:anywhere; font-size:13px; }
 .proposition p, .question p, .answer p, .thinking p, .meta p { margin:5px 0; }
 .badge { border-radius:999px; padding:2px 8px; background:rgba(255,255,255,.55); color:#475467; font-size:11px; }
-.qa-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px; } .qa-grid section { min-width:0; }
+.qa-stack { display:flex; flex-direction:column; gap:10px; margin-top:8px; } .qa-stack section { min-width:0; padding-top:8px; border-top:1px dashed rgba(19,32,51,.14); } .qa-stack section:first-child { padding-top:0; border-top:0; } .qa-stack h4 { margin-top:0; }
 .placeholder { border:1px dashed #cbd5e1; border-radius:8px; color:#7c899b; padding:10px 12px; background:rgba(255,255,255,.55); font-size:13px; }
 .placeholder.compact { padding:6px 9px; font-size:12px; }
 .katex-display, math[display="block"] { display:block; overflow-x:auto; overflow-y:hidden; margin:10px 0; } .katex, math { font-size:1.03em; }
 .partners { margin-top:12px; display:grid; gap:8px; } .partner { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; } .partner summary { cursor:pointer; color:var(--accent); font-weight:600; }
 .partner-source { margin-top:10px; } .partner-paragraph { padding:8px 10px; border-top:1px solid var(--line); } .partner-paragraph > :first-child { margin-top:0; } .partner-paragraph > :last-child { margin-bottom:0; }
-@media(max-width:640px){ header { position:static; padding:14px 16px 10px; } main { padding:12px 12px 32px; } .alignment-table th, .alignment-table td { padding:10px; } .qa-grid { grid-template-columns:1fr; } }
+@media(max-width:640px){ header { position:static; padding:14px 16px 10px; } main { padding:12px 12px 32px; } .alignment-table th, .alignment-table td { padding:10px; } }
 </style></head>
 <body>
 <header><h1>${esc(book.bookId)} — Chunk #${esc(chunk.order)}</h1><div class="meta">${esc(chunk.title || "(untitled)")} · ${esc(chunk.chunkId)} · ${esc(chunk.charLen || "")} chars · run ${esc(runId)}</div>
