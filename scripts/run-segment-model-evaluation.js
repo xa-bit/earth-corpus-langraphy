@@ -16,7 +16,8 @@ const EVAL_ID = arg("eval-id", `${RUN_ID}-three-model-score-v1`);
 const MODELS = arg("models", "deepseek-v4.1-flash,hy4-flash,qwen4").split(",").map((v) => v.trim()).filter(Boolean);
 const JUDGE = arg("judge", "deepseek-v4.1-flash");
 const TEMPERATURE = Number(arg("temperature", "0.2"));
-const REPORT = path.join(ROOT, "docs", `model-evaluation-${RUN_ID}.md`);
+const REPORT = path.resolve(arg("report", path.join(ROOT, "docs", `model-evaluation-${RUN_ID}.md`)));
+const TITLE = arg("title", "Chunk 47 / 48 三模型测评");
 
 async function main() {
   const preflight = [];
@@ -50,7 +51,7 @@ async function main() {
   });
   const full = getEvaluationRun({ outputRoot: OUTPUT_ROOT, bookId: BOOK, evalId: EVAL_ID });
   const lines = [
-    `# Chunk 47 / 48 三模型测评`, "",
+    `# ${TITLE}`, "",
     `- 源 run：\`${RUN_ID}\``, `- 测评 run：\`${EVAL_ID}\``, `- 作答温度：${TEMPERATURE}`,
     `- 作答模式：${result.config.answerMode}`, `- 评判模型：\`${JUDGE}\``, `- 每模型并发：${result.config.concurrency}`, `- 状态：\`${result.config.status}\``, "",
     "## 连接预检", "", "| 模型 | API modelId | 结果 | 说明 |", "|---|---|---|---|",
