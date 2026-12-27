@@ -67,9 +67,12 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   assert.match(previewHtml, /原文/);
   assert.match(previewHtml, /Answer/);
   assert.match(previewHtml, /Thinking/);
-  assert.match(previewHtml, /<table class="alignment-table" data-align-table="within">/);
-  assert.match(previewHtml, /<table class="alignment-table" data-align-table="cross">/);
-  assert.match(previewHtml, /vertical-align:top/);
+  assert.match(previewHtml, /data-preview-layout="stacked" data-preview-mode="within"/);
+  assert.match(previewHtml, /data-preview-layout="stacked" data-preview-mode="cross"/);
+  assert.equal(previewHtml.includes('<table class="alignment-table"'), false, "preview must use stacked sections, not side-by-side table columns");
+  assert.match(previewHtml, /data-toggle-section aria-expanded="false"/);
+  assert.match(previewHtml, /class="section-generated"[^>]*data-generated-panel hidden/);
+  assert.match(previewHtml, /原文优先/);
   assert.match(previewHtml, /class="qa-stack"/, "Thinking and Answer must stack vertically");
   assert.equal(previewHtml.includes("grid-template-columns:1fr 1fr; gap:10px"), false, "Q&A must not use the old side-by-side grid");
   const firstThinking = previewHtml.indexOf("<h4>Thinking</h4>");
@@ -78,7 +81,7 @@ test("local stage preview shows placeholders, all-stage data and is independent 
   const questionStart = previewHtml.indexOf('<article class="question-card');
   assert.ok(questionStart >= 0 && previewHtml.indexOf("class=\"thinking-section\"", questionStart) < previewHtml.indexOf("class=\"answer-section\"", questionStart));
   assert.match(previewHtml, /每个知识点只出现一次/);
-  assert.equal(previewHtml.includes("class=\"two-col\""), false, "preview must use one aligned table, not separate scrolling columns");
+  assert.equal(previewHtml.includes("class=\"two-col\""), false, "preview must use one stacked column of collapsible sections");
   assert.equal(
     fs.readdirSync(path.dirname(autoPreview)).filter((name) => name.endsWith(".html")).length,
     preview.book.chunks.length
@@ -228,13 +231,13 @@ test("chunk preview renders grouped source/artifact rows with shared colors, loc
     thinkingByQuestion: new Map(),
     knowledgeById: new Map(knowledge.map((k) => [k.knowledgeId, k])),
   });
-  assert.match(html, /<table class="alignment-table" data-align-table="within">/);
-  assert.match(html, /vertical-align:top/);
+  assert.match(html, /class="stacked-preview" data-preview-layout="stacked" data-preview-mode="within"/);
+  assert.equal(html.includes('<table class="alignment-table"'), false, "source and generated content are stacked vertically");
   const withinStart = html.indexOf('<section class="panel active" data-panel="within">');
   const crossStart = html.indexOf('<section class="panel" data-panel="cross">');
   const withinHtml = html.slice(withinStart, crossStart);
-  const rows = [...withinHtml.matchAll(/<tr class="aligned-row[^"]*"[^>]*>[\s\S]*?<\/tr>/g)].map((match) => match[0]);
-  assert.equal(rows.length, 3, "two knowledge rows and one uncovered source row");
+  const rows = withinHtml.split(/(?=<section class="preview-section)/).slice(1);
+  assert.equal(rows.length, 3, "two knowledge sections and one uncovered source section");
   assert.match(rows[0], /data-row-kind="knowledge"/);
   assert.match(rows[0], /data-knowledge-id="k1"/);
   assert.match(rows[0], /data-color="#FFF3B0"/);
@@ -254,6 +257,15 @@ test("chunk preview renders grouped source/artifact rows with shared colors, loc
   assert.equal((rows[1].match(/class="knowledge-card/g) || []).length, 1);
   assert.equal((rows[1].match(/class="question-card/g) || []).length, 0);
   assert.match(rows[1], /该知识点尚无生成的问题 — 占位/);
+  for (const [index, row] of rows.entries()) {
+    const sourceAt = row.indexOf('<div class="section-source-wrap">');
+    const controlsAt = row.indexOf('<div class="section-controls">');
+    const generatedAt = row.indexOf('<div class="section-generated"');
+    assert.ok(sourceAt >= 0 && controlsAt > sourceAt && generatedAt > controlsAt, `section ${index + 1} shows source first, then expand controls and generated content below`);
+    assert.match(row, /data-toggle-section aria-expanded="false"/);
+    assert.match(row, /data-generated-panel hidden/);
+    assert.equal(row.slice(sourceAt, controlsAt).includes("knowledge-card"), false, "generated cards stay below the source, not inside the source block");
+  }
   assert.match(rows[2], /data-row-kind="source"/);
   assert.equal(rows[2].includes("data-color="), false);
   assert.match(rows[2], /该段落未被任何知识点或数学目标引用 — 占位/);

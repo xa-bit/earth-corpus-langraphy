@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { localizeHtml } = require("./localize-graphy");
 const { pathToFileURL } = require("url");
 
 const W = 1800;
@@ -97,8 +98,9 @@ const target = path.join(docs, "workflow.svg");
 fs.writeFileSync(target, svg, "utf8");
 fs.writeFileSync(path.join(docs, "logic-first-workflow.svg"), svg, "utf8");
 const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>逻辑链前置的单问题族工作流</title><style>body{margin:0;background:#eef4fa}main{max-width:1800px;margin:auto}svg{width:100%;height:auto;display:block}</style></head><body><main>${svg}</main></body></html>`;
-fs.writeFileSync(path.join(docs, "logic-first-workflow.html"), html, "utf8");
-fs.writeFileSync(path.join(graphyOut, "workflow-logic-first.html"), html, "utf8");
+const localizedHtml = localizeHtml(html, { injectSvgFit: true });
+fs.writeFileSync(path.join(docs, "logic-first-workflow.html"), localizedHtml, "utf8");
+fs.writeFileSync(path.join(graphyOut, "workflow-logic-first.html"), localizedHtml, "utf8");
 console.log(`wrote ${target}`);
 
 if (!process.argv.includes("--svg-only")) {

@@ -168,8 +168,15 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
   await page.waitForFunction(() => {
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
-    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("逻辑链前置的单问题族工作流");
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Logic Chain Prepend and Legacy Routes");
   }, null, { timeout: 30000 });
+  const graphTexts = await page.evaluate(() => {
+    const root = document.querySelector('iframe[title="Workflow Graph (graphy view)"]')?.contentDocument;
+    const logic = root?.querySelector('iframe[title="Logic-chain-first single-question-family workflow"]')?.contentDocument || root?.querySelector('iframe[title*="Logic"]')?.contentDocument;
+    return [root?.body?.innerText || "", logic?.body?.innerText || ""].join("\n");
+  });
+  assert.equal(/[\u4e00-\u9fff]/.test(graphTexts), false, "Workflow Graph graphy selector and default graph display pure English");
+  assert.match(graphTexts, /Logic-chain-first single-question-family workflow/);
   await page.click('a[href="#/workflow/nodes"]');
   await page.waitForSelector("#nodeInfoList [data-node-info]");
   assert.equal(await page.locator("#nodeInfoList [data-node-info]").count(), 21);
@@ -232,51 +239,112 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector("#localChunkPreviewFrame", { timeout: 30000 });
   const chunkFrame = page.frameLocator("#localChunkPreviewFrame");
   await chunkFrame.locator('[data-tab="within"]').waitFor({ timeout: 30000 });
-  const alignedTable = chunkFrame.locator('[data-align-table="within"]');
-  await alignedTable.waitFor({ timeout: 30000 });
-  assert.equal(await alignedTable.evaluate((el) => el.tagName), "TABLE");
-  assert.equal(await alignedTable.evaluate((el) => getComputedStyle(el).tableLayout), "fixed");
-  const highlightedRows = chunkFrame.locator('[data-align-table="within"] tbody tr.highlighted-row');
-  const highlightedCount = await highlightedRows.count();
-  assert.ok(highlightedCount > 0, "knowledge/QA rows with generated content should be highlighted");
-  const firstAligned = await highlightedRows.first().evaluate((tr) => {
-    const cells = [...tr.querySelectorAll("td")];
-    const left = tr.querySelector(".source-piece");
-    const right = tr.querySelector(".knowledge-card, .question-card");
-    const leftRect = left.getBoundingClientRect();
-    const rightRect = right.getBoundingClientRect();
-    const leftStyle = getComputedStyle(left);
-    const rightStyle = getComputedStyle(right);
+  const stacked = chunkFrame.locator('[data-preview-layout="stacked"][data-preview-mode="within"]');
+  await stacked.waitFor({ timeout: 30000 });
+  assert.equal(await chunkFrame.locator('table.alignment-table').count(), 0, "preview uses vertical sections instead of left/right table columns");
+  const sections = stacked.locator(".preview-section");
+  const sectionCount = await sections.count();
+  assert.ok(sectionCount > 0, "preview renders one section per knowledge/question group");
+  const firstSection = sections.first();
+  const firstState = await firstSection.evaluate((section) => {
+    const source = section.querySelector(".source-piece");
+    const panel = section.querySelector("[data-generated-panel]");
+    const button = section.querySelector("[data-toggle-section]");
+    const card = panel.querySelector(".knowledge-card, .question-card, .math-target-card");
+    const sr = source.getBoundingClientRect();
+    const br = button.getBoundingClientRect();
+    const rr = section.getBoundingClientRect();
     return {
-      paragraphId: tr.dataset.knowledgeId || tr.dataset.sourceParagraphIds,
-      topDelta: Math.abs(leftRect.top - rightRect.top),
-      leftBg: leftStyle.backgroundColor,
-      rightBg: rightStyle.backgroundColor,
-      leftShadow: leftStyle.boxShadow,
-      rightShadow: rightStyle.boxShadow,
-      leftOverflowY: getComputedStyle(cells[0]).overflowY,
-      rightOverflowY: getComputedStyle(cells[1]).overflowY,
-      leftPosition: leftStyle.position,
-      leftWidth: leftRect.width,
-      rightWidth: rightRect.width,
+      rowKind: section.dataset.rowKind,
+      sourceWidth: sr.width,
+      sectionWidth: rr.width,
+      sourceTop: sr.top,
+      sourceBottom: sr.bottom,
+      buttonTop: br.top,
+      buttonLeft: br.left,
+      buttonRight: br.right,
+      sectionRight: rr.right,
+      panelHidden: panel.hidden,
+      panelDisplay: getComputedStyle(panel).display,
+      ariaExpanded: button.getAttribute("aria-expanded"),
+      buttonLabel: button.innerText.replace(/\s+/g, " ").trim(),
+      sourceBg: getComputedStyle(source).backgroundColor,
+      cardBg: card ? getComputedStyle(card).backgroundColor : null,
+      sourceOverflowY: getComputedStyle(source.closest(".section-source-wrap")).overflowY,
     };
   });
-  assert.ok(firstAligned.paragraphId, "highlighted row is a knowledge/source group row");
-  assert.ok(firstAligned.topDelta <= 2, `paragraph and generated cards must align at the top (delta ${firstAligned.topDelta})`);
-  assert.equal(firstAligned.leftBg, firstAligned.rightBg, "same paragraph and knowledge/QA share one highlight color");
-  assert.match(firstAligned.leftShadow, /2px/, "source paragraph carries the highlight shadow");
-  assert.match(firstAligned.rightShadow, /2px/, "generated card carries the highlight shadow");
-  assert.equal(firstAligned.leftOverflowY, "visible", "source column must not scroll independently");
-  assert.equal(firstAligned.rightOverflowY, "visible", "artifact column must not scroll independently");
-  assert.equal(firstAligned.leftPosition, "static");
-  assert.ok(firstAligned.leftWidth > 200 && firstAligned.rightWidth > 200, "table keeps two side-by-side columns");
-  const rowColors = await highlightedRows.evaluateAll((trs) => trs.slice(0, 3).map((tr) => tr.dataset.color));
-  assert.ok(rowColors.length >= 1);
-  if (rowColors.length >= 2) assert.notEqual(rowColors[0], rowColors[1], "adjacent highlighted paragraphs alternate colors");
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  assert.ok(firstState.sourceWidth > firstState.sectionWidth * 0.75, "source spans the full section width, stacked above generated content");
+  assert.equal(firstState.sourceOverflowY, "visible", "source does not scroll in its own column");
+  assert.equal(firstState.panelHidden, true, "generated content is collapsed by default");
+  assert.equal(firstState.panelDisplay, "none", "collapsed generated panel is not displayed");
+  assert.equal(firstState.ariaExpanded, "false");
+  assert.match(firstState.buttonLabel, /展开生成内容/);
+  assert.ok(firstState.buttonTop >= firstState.sourceBottom - 2, "expand button sits below the source at the lower right of each section");
+  assert.ok(firstState.buttonLeft > firstState.sectionWidth * 0.5, "expand button is anchored on the right side");
+  const firstBg = firstState.sourceBg;
+  const firstCardBg = firstState.cardBg;
+  assert.match(firstBg, /^rgb\(/, "source keeps the alternating pastel highlight");
+  if (firstCardBg) assert.equal(firstCardBg, firstBg, "source and its generated cards share the same highlight color");
+
+  // Expanding one section reveals only that section's generated content.
+  const toggle = firstSection.locator("[data-toggle-section]");
+  await toggle.click();
+  await chunkFrame.locator('[data-preview-mode="within"] .section-generated:not([hidden])').first().waitFor({ timeout: 5000 });
+  const expandedState = await firstSection.evaluate((section) => {
+    const source = section.querySelector(".source-piece");
+    const panel = section.querySelector("[data-generated-panel]");
+    const button = section.querySelector("[data-toggle-section]");
+    const card = panel.querySelector(".knowledge-card, .question-card, .math-target-card");
+    const sr = source.getBoundingClientRect();
+    const cr = card ? card.getBoundingClientRect() : null;
+    return {
+      open: section.classList.contains("is-open"),
+      panelHidden: panel.hidden,
+      panelDisplay: getComputedStyle(panel).display,
+      ariaExpanded: button.getAttribute("aria-expanded"),
+      buttonLabel: button.innerText.replace(/\s+/g, " ").trim(),
+      cardBelowSource: cr ? cr.top >= sr.bottom - 2 : true,
+      cardLeft: cr ? cr.left : null,
+      sourceLeft: sr.left,
+    };
+  });
+  assert.equal(expandedState.open, true);
+  assert.equal(expandedState.panelHidden, false);
+  assert.notEqual(expandedState.panelDisplay, "none");
+  assert.equal(expandedState.ariaExpanded, "true");
+  assert.match(expandedState.buttonLabel, /收起生成内容/);
+  assert.equal(expandedState.cardBelowSource, true, "expanded generated cards render below the source text");
+  assert.equal(
+    await chunkFrame.locator('[data-preview-mode="within"] .section-generated:not([hidden])').count(),
+    1,
+    "expanding one section leaves the other sections collapsed"
+  );
+  await toggle.click();
+  await page.waitForTimeout(120);
+  assert.equal(await firstSection.locator("[data-generated-panel]").isHidden(), true, "second click collapses the section again");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.match(await toggle.innerText(), /展开生成内容/);
+
+  // Expand-all / collapse-all and alternating highlights.
+  const expandAll = stacked.locator('[data-toggle-all="expand"]');
+  await expandAll.click();
   await page.waitForTimeout(150);
-  const widthsAt1280 = await highlightedRows.first().evaluate((tr) => [...tr.querySelectorAll("td")].map((td) => td.getBoundingClientRect().width));
-  assert.ok(widthsAt1280[0] > 200 && widthsAt1280[1] > 200, "table stays left/right at 1280px browser width");
+  assert.equal(await stacked.locator(".section-generated:not([hidden])").count(), sectionCount, "expand all opens every section");
+  assert.equal(await stacked.locator(".preview-section.is-open").count(), sectionCount);
+  await stacked.locator('[data-toggle-all="collapse"]').click();
+  await page.waitForTimeout(150);
+  assert.equal(await stacked.locator(".section-generated:not([hidden])").count(), 0, "collapse all hides every generated panel");
+  const sectionColors = await sections.evaluateAll((els) => els.slice(0, 3).map((el) => el.dataset.color).filter(Boolean));
+  if (sectionColors.length >= 2) assert.notEqual(sectionColors[0], sectionColors[1], "adjacent highlighted sections alternate colors");
+
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.waitForTimeout(180);
+  const narrowLayout = await sections.first().evaluate((section) => {
+    const source = section.querySelector(".source-piece").getBoundingClientRect();
+    const button = section.querySelector("[data-toggle-section]").getBoundingClientRect();
+    return { sourceWidth: source.width, buttonBottom: button.bottom, sectionWidth: section.getBoundingClientRect().width };
+  });
+  assert.ok(narrowLayout.sourceWidth > narrowLayout.sectionWidth * 0.72, "section stays readable as a single vertical column at 1280px");
   await page.setViewportSize({ width: 1500, height: 1000 });
   await page.waitForTimeout(150);
   assert.ok((await chunkFrame.locator("math").count()) > 0, "chunk source formulas should be compiled to MathML");
@@ -287,6 +355,10 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   const previewHtml = await previewResponse.text();
   assert.match(previewHtml, /Chunk 内问题/);
   assert.match(previewHtml, /跨 chunk 问题/);
+  assert.match(previewHtml, /data-preview-layout="stacked"/);
+  assert.match(previewHtml, /data-toggle-section aria-expanded="false"/);
+  assert.match(previewHtml, /data-generated-panel hidden/);
+  assert.match(previewHtml, /data-toggle-all="expand"/);
 
   await page.click('a[href="#/workflow/artifact-preview"]');
   await page.waitForSelector("#reviewBook");

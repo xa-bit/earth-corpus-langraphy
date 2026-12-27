@@ -368,6 +368,38 @@ function renderArtifactStack(row, color, context) {
   return `<div class="artifact-stack">${cards.join("\n")}</div>`;
 }
 
+function generatedCountOf(html) {
+  return (String(html || "").match(/<article\b/g) || []).length;
+}
+
+function previewControlsHtml() {
+  return `<div class="preview-toolbar" data-preview-toolbar="1">
+    <div class="toolbar-copy"><span class="toolbar-dot"></span><span class="toolbar-title">原文优先 · 生成内容默认收起</span><span class="toolbar-hint">先显示原文，每节下方的生成内容默认隐藏；点击任一节右下角的“展开生成内容”查看，或在此一键展开 / 收起。</span></div>
+    <div class="toolbar-actions"><button type="button" class="toolbar-btn" data-toggle-all="expand">展开全部</button><button type="button" class="toolbar-btn" data-toggle-all="collapse">收起全部</button></div>
+  </div>`;
+}
+
+function previewSectionToggle(panelId, count) {
+  return `<button type="button" class="section-toggle" data-toggle-section aria-expanded="false" aria-controls="${esc(panelId)}"><span class="toggle-label">展开生成内容</span>${count ? `<span class="toggle-count">${count}</span>` : ""}<span class="toggle-icon" aria-hidden="true">▾</span></button>`;
+}
+
+function previewSectionHtml({ index, attrs = "", color = null, sourceHtml = "", generatedHtml = "", meta = "", panelId }) {
+  const count = generatedCountOf(generatedHtml);
+  const accent = color ? color.fg : "#94a3b8";
+  const tint = color ? color.bg : "#f8fafc";
+  return `<section class="preview-section${color ? " highlighted-section" : ""}" data-preview-section="${index + 1}"${attrs ? ` ${attrs}` : ""} style="--section-accent:${accent};--section-tint:${tint}">
+    <div class="section-source-wrap">
+      <div class="section-topline"><span class="section-index">Section ${String(index + 1).padStart(2, "0")}</span><span class="section-meta">${esc(meta)}</span></div>
+      ${sourceHtml}
+    </div>
+    <div class="section-controls">
+      <span class="section-hint">${count ? `${count} 项生成内容已收起` : "暂无生成内容"}</span>
+      ${previewSectionToggle(panelId, count)}
+    </div>
+    <div class="section-generated" id="${esc(panelId)}" data-generated-panel hidden>${generatedHtml}</div>
+  </section>`;
+}
+
 function renderAlignedTable({ chunk, paragraphs, knowledge, questions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, mode }) {
   const rows = buildReviewRows({ paragraphs, knowledge, questions, mathTargets, knowledgeById, mode });
   const context = {
@@ -377,35 +409,36 @@ function renderAlignedTable({ chunk, paragraphs, knowledge, questions, mathTarge
     questionKind: mode === "cross" ? "跨 chunk 问题" : "问题",
   };
   let colorIndex = 0;
-  const body = rows
-    .map((row) => {
-      const hasArtifacts = Boolean(row.knowledge || row.questions.length || (row.mathTargets || []).length);
-      const color = hasArtifacts ? colorOf(colorIndex++) : null;
-      const right = hasArtifacts ? renderArtifactStack(row, color, context) : placeholder("该段落未被任何知识点或数学目标引用 — 占位", "compact");
-      const label = row.knowledge
-        ? `${row.knowledge.knowledgeId || row.knowledge.crossKnowledgeId || ""}`
-        : (row.mathTargets || []).length ? `${row.mathTargets[0].mathTargetId || ""}` : "";
-      return (
-        `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-row-kind="${esc(row.kind)}"${label ? ` data-knowledge-id="${esc(label)}"` : ""} data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
-        `<td class="source-cell">${sourceBlock(row, color)}</td>` +
-        `<td class="artifact-cell">${right}</td>` +
-        `</tr>`
-      );
-    })
-    .join("\n");
-  const columnLabel = mode === "cross" ? "原文段落（当前 chunk）" : "原文段落（知识点的引用原文）";
-  const rightLabel = mode === "cross" ? "跨 chunk 知识点 / 问题 · Answer / Thinking" : "知识点 / 问题 · Answer / Thinking";
-  return `<div class="alignment-card">
-    <table class="alignment-table" data-align-table="${esc(mode)}">
-      <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
-      <thead><tr>
-        <th>${columnLabel} <span class="th-count">${paragraphs.length} 段</span></th>
-        <th>${rightLabel} <span class="th-count">${knowledge.length} 知识点 · ${questions.length} 问题${mathTargets.length ? ` · ${mathTargets.length} 数学目标` : ""}</span></th>
-      </tr></thead>
-      <tbody>
-${body}
-      </tbody>
-    </table>
+  const sections = rows.map((row, index) => {
+    const hasArtifacts = Boolean(row.knowledge || row.questions.length || (row.mathTargets || []).length);
+    const color = hasArtifacts ? colorOf(colorIndex++) : null;
+    const right = hasArtifacts ? renderArtifactStack(row, color, context) : placeholder("该段落未被任何知识点或数学目标引用 — 占位", "compact");
+    const label = row.knowledge
+      ? `${row.knowledge.knowledgeId || row.knowledge.crossKnowledgeId || ""}`
+      : (row.mathTargets || []).length ? `${row.mathTargets[0].mathTargetId || ""}` : "";
+    const meta = row.knowledge
+      ? `${mode === "cross" ? "跨 chunk 知识点分组" : "知识点分组"}${label ? ` · ${label}` : ""}`
+      : (row.mathTargets || []).length ? `数学目标分组${label ? ` · ${label}` : ""}`
+      : row.questions.length ? "问题分组" : "原文段落（未关联生成内容）";
+    const attrs = [
+      `data-row-kind="${esc(row.kind)}"`,
+      label ? `data-knowledge-id="${esc(label)}"` : "",
+      `data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"`,
+      color ? `data-color="${esc(color.bg)}"` : "",
+    ].filter(Boolean).join(" ");
+    return previewSectionHtml({
+      index,
+      attrs,
+      color,
+      sourceHtml: sourceBlock(row, color),
+      generatedHtml: right,
+      meta,
+      panelId: `generated-${mode}-${index + 1}`,
+    });
+  }).join("\n");
+  return `<div class="stacked-preview" data-preview-layout="stacked" data-preview-mode="${esc(mode)}">
+    ${previewControlsHtml()}
+    <div class="stacked-sections">${sections}</div>
   </div>`;
 }
 
@@ -525,10 +558,10 @@ function renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions, an
   const rows = buildNarrativeRows({ paragraphs, narrativeLogic, questions });
   let colorIndex = 0;
   let questionNumber = 0;
-  const body = rows.map((row) => {
+  const sections = rows.map((row, index) => {
     const hasArtifacts = Boolean(row.segment || row.questions.length);
     const color = hasArtifacts ? colorOf(colorIndex++) : null;
-    let right;
+    let generatedHtml = "";
     if (row.segment) {
       const cards = [narrativeSegmentCard(row.segment, color)];
       const chain = chainsBySegment.get(String(row.segment.segmentId));
@@ -541,32 +574,35 @@ function renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions, an
       } else {
         cards.push(placeholder("该起分段尚未生成九项产物（1 问题 · 2 思考 · 3 回答 · 4 反例问题 · 5 反例思考 · 6 反例回答 · 7 判断 · 8 单选 · 9 多选）— 占位", "compact"));
       }
-      right = `<div class="artifact-stack">${cards.join("\n")}</div>`;
+      generatedHtml = `<div class="artifact-stack">${cards.join("\n")}</div>`;
     } else if (row.questions.length) {
       const cards = row.questions.map((question) => questionCard(question, answerByQuestion.get(String(question.questionId)), thinkingByQuestion.get(String(question.questionId)), color, ++questionNumber, ASSESSMENT_KIND_LABELS[question.assessmentKind] || "问题"));
-      right = `<div class="artifact-stack">${cards.join("\n")}</div>`;
+      generatedHtml = `<div class="artifact-stack">${cards.join("\n")}</div>`;
     } else {
-      right = placeholder("该段落不属于任何起分段 — 占位", "compact");
+      generatedHtml = placeholder("该段落不属于任何起分段 — 占位", "compact");
     }
-    return (
-      `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-row-kind="${esc(row.kind)}"${row.segment ? ` data-segment-id="${esc(row.segment.segmentId)}"` : ""} data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
-      `<td class="source-cell">${sourceBlock(row, color)}</td>` +
-      `<td class="artifact-cell">${right}</td>` +
-      `</tr>`
-    );
+    const meta = row.segment
+      ? `起分段 ${row.segment.segmentId} · ${(row.segment.paragraphIds || []).length} 段原文 · 叙事分工 / 逻辑链 / 问题族`
+      : row.questions.length ? "问题分组" : "原文段落（不属于任何起分段）";
+    const attrs = [
+      `data-row-kind="${esc(row.kind)}"`,
+      row.segment ? `data-segment-id="${esc(row.segment.segmentId)}"` : "",
+      `data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"`,
+      color ? `data-color="${esc(color.bg)}"` : "",
+    ].filter(Boolean).join(" ");
+    return previewSectionHtml({
+      index,
+      attrs,
+      color,
+      sourceHtml: sourceBlock(row, color),
+      generatedHtml,
+      meta,
+      panelId: `generated-narrative-${index + 1}`,
+    });
   }).join("\n");
-  const segmentCount = (narrativeLogic.segmentMap || []).length;
-  return `<div class="alignment-card">
-    <table class="alignment-table" data-align-table="within">
-      <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
-      <thead><tr>
-        <th>原文段落（按原知识窗口起分段落分组） <span class="th-count">${segmentCount} 个起分段 · ${paragraphs.length} 段原文</span></th>
-        <th>叙事分工 / 逻辑链 / 1 问题 · 2 思考 · 3 回答 · 4 反例问题 · 5 反例思考 · 6 反例回答 · 7 判断 · 8 单选 · 9 多选 <span class="th-count">${questions.length} 问题</span></th>
-      </tr></thead>
-      <tbody>
-${body}
-      </tbody>
-    </table>
+  return `<div class="stacked-preview" data-preview-layout="stacked" data-preview-mode="narrative">
+    ${previewControlsHtml()}
+    <div class="stacked-sections">${sections}</div>
   </div>`;
 }
 
@@ -585,6 +621,16 @@ function narrativeSummaryBlock(narrativeLogic) {
     ${chain.length ? `<h4 style="margin:10px 0 4px">叙事逻辑链</h4><ol class="narrative-chain">${chain.map((step) => `<li>${renderMarkdownWithMath(step)}</li>`).join("")}</ol>` : ""}
     ${features.length ? `<div class="meta" style="margin-top:6px"><strong>叙事特点：</strong>${features.map((f) => `<span style="margin-right:12px">${renderMarkdownWithMath(f)}</span>`).join("")}</div>` : ""}
   </div>`;
+}
+
+function narrativeOverviewHtml(narrativeLogic) {
+  return `<section class="preview-overview" data-preview-overview="1">
+    <div class="overview-bar">
+      <div class="overview-copy"><span class="overview-kicker">Chunk overview</span><span class="overview-title">Chunk 叙事总览</span><span class="overview-count">叙事逻辑链与主旋律</span></div>
+      <button type="button" class="section-toggle overview-toggle" data-toggle-overview aria-expanded="false" aria-controls="narrative-overview-panel"><span class="toggle-label">展开叙事总览</span><span class="toggle-icon" aria-hidden="true">▾</span></button>
+    </div>
+    <div class="overview-panel" id="narrative-overview-panel" data-overview-panel hidden>${narrativeSummaryBlock(narrativeLogic)}</div>
+  </section>`;
 }
 
 function partnerSourceBlocks(partnerIds, chunksById) {
@@ -610,10 +656,10 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
   }
   const partners = partnerSourceBlocks(partnerIds, chunksById);
   const legend = hasNarrative
-    ? `<p class="legend">🎨 左侧为按原知识窗口切分的<strong>起分段落</strong>原文（含 MathML 公式），右侧依次是本起分段的<strong>叙事分工</strong>、<strong>逻辑链（初级产物）</strong>，以及由该逻辑链繁衍的九项产物：<strong>1 问题 · 2 思考 · 3 回答 · 4 问题反例 · 5 反例思考 · 6 反例回答 · 7 判断题 · 8 单选题 · 9 多选题</strong>（判断/选择题直接给出答案与解析，不生成 Thinking）。同一行左右使用同一交替高亮色、顶部对齐，整页统一滚动；尚未生成的产物保留占位符。顶部汇总块给出 Chunk 主旋律与叙事逻辑链。</p>`
-    : `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一组：左侧显示这些原文段落，右侧显示该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）。每个知识点只出现一次，同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
+    ? `<p class="legend"><strong>原文优先 · 折叠式阅读</strong>　默认只显示按原知识窗口切分的<strong>起分段落</strong>原文（含 MathML 公式），每一节以交替高亮色标识，先读原文。每节右下角的<strong>展开生成内容</strong>按钮可展开该节对应的<strong>叙事分工</strong>、<strong>逻辑链（初级产物）</strong>，以及由该逻辑链繁衍的九项产物：<strong>1 问题 · 2 思考 · 3 回答 · 4 问题反例 · 5 反例思考 · 6 反例回答 · 7 判断题 · 8 单选题 · 9 多选题</strong>（判断/选择题直接给出答案与解析，不生成 Thinking）。再次点击收起；顶部“Chunk 叙事总览”也可单独展开。</p>`
+    : `<p class="legend"><strong>原文优先 · 折叠式阅读</strong>　每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一节：先显示原文段落，生成内容默认收起。点击每节右下角的<strong>展开生成内容</strong>按钮，查看该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）；再次点击收起。每个知识点只出现一次，同一节原文与生成内容使用同一交替高亮色。</p>`;
   const withinContent = hasNarrative
-    ? `${narrativeSummaryBlock(narrativeLogic)}\n${renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions: withinQuestions, answerByQuestion, thinkingByQuestion, chainsBySegment })}`
+    ? `${narrativeOverviewHtml(narrativeLogic)}\n${renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions: withinQuestions, answerByQuestion, thinkingByQuestion, chainsBySegment })}`
     : renderAlignedTable({ chunk, paragraphs, knowledge: withinKnowledge, questions: withinQuestions, mathTargets, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "within" });
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -628,13 +674,42 @@ h1 { margin:0 0 5px; font-size:22px; } h2 { margin:0 0 8px; font-size:18px; } h3
 .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .tabs { display:flex; gap:8px; margin-top:14px; } .tabs button { border:1px solid #c9d5e4; background:#fff; border-radius:10px; padding:8px 14px; cursor:pointer; font-weight:600; } .tabs button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
 main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { display:none; } .panel.active { display:block; }
-.legend { margin:0 0 12px; padding:10px 12px; background:#fff; border:1px solid var(--line); border-radius:10px; color:var(--muted); font-size:12px; }
-.alignment-card { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 8px 24px rgba(16,24,40,.04); }
-.alignment-table { width:100%; border-collapse:collapse; table-layout:fixed; margin:0; }
-.alignment-table th { text-align:left; vertical-align:top; font-size:12px; color:#555; font-weight:650; padding:12px 16px; border-bottom:1px solid #c8c8c8; background:#fff; }
-.alignment-table th:first-child, .alignment-table td:first-child { border-right:1px solid #c8c8c8; }
-.alignment-table td { width:50%; vertical-align:top; padding:12px 16px; overflow-wrap:anywhere; }
-.alignment-table tbody tr:last-child td { padding-bottom:20px; }
+.legend { margin:0 0 12px; padding:11px 14px; background:#fff; border:1px solid var(--line); border-radius:12px; color:var(--muted); font-size:12px; line-height:1.65; }
+.preview-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:9px 12px; background:#fff; border:1px solid var(--line); border-radius:12px; color:var(--muted); font-size:12px; box-shadow:0 3px 10px rgba(16,24,40,.03); }
+.toolbar-copy { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+.toolbar-dot { width:8px; height:8px; border-radius:50%; background:#2563eb; box-shadow:0 0 0 4px rgba(37,99,235,.10); flex:0 0 auto; }
+.toolbar-title { color:#17304F; font-weight:750; }
+.toolbar-hint { color:#7b8aa0; }
+.toolbar-actions { display:flex; gap:6px; flex:0 0 auto; }
+.toolbar-btn { border:1px solid #d5dfec; background:#fff; border-radius:8px; padding:5px 10px; font-size:11.5px; font-weight:650; color:#344054; cursor:pointer; transition:background .15s,border-color .15s,color .15s; }
+.toolbar-btn:hover { border-color:#84adff; color:#1d4ed8; background:#f5f9ff; }
+.stacked-preview { display:flex; flex-direction:column; }
+.stacked-sections { display:flex; flex-direction:column; gap:14px; }
+.preview-section { background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 6px 20px rgba(16,24,40,.045); transition:box-shadow .18s,border-color .18s; position:relative; }
+.preview-section.highlighted-section { border-left:4px solid var(--section-accent,#94a3b8); }
+.preview-section.is-open { box-shadow:0 12px 30px rgba(16,24,40,.085); }
+.section-source-wrap { padding:14px 18px 8px 20px; background:linear-gradient(100deg,var(--section-tint,#f8fafc) -40%,#fff 42%); }
+.section-topline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.section-index { font-size:9.5px; font-weight:780; letter-spacing:.11em; text-transform:uppercase; color:#7f8fa4; }
+.section-meta { font-size:11px; font-weight:600; color:#667085; }
+.section-controls { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:5px 17px 13px 20px; }
+.section-hint { font-size:11px; color:#8a98aa; }
+.section-toggle { display:inline-flex; align-items:center; gap:7px; border:1px solid #c9d9ee; background:linear-gradient(#fff,#f7fbff); color:#1d4ed8; border-radius:999px; padding:6px 12px; font-weight:700; font-size:11.5px; cursor:pointer; transition:background .16s,border-color .16s,box-shadow .16s,transform .12s; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+.section-toggle:hover { border-color:#84adff; background:#eff6ff; box-shadow:0 3px 10px rgba(37,99,235,.10); }
+.section-toggle:active { transform:translateY(1px); }
+.section-toggle .toggle-count { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#eaf3ff; color:#1d4ed8; font-size:10px; font-weight:750; }
+.section-toggle .toggle-icon { font-size:10px; line-height:1; width:10px; text-align:center; }
+.section-generated { padding:15px 18px 18px 20px; border-top:1px dashed #d5e0ec; background:linear-gradient(180deg,#fbfdff,#f6f9fd); animation:sectionReveal .22s ease; }
+.section-generated[hidden], .overview-panel[hidden] { display:none; }
+@keyframes sectionReveal { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.preview-overview { background:#fff; border:1px solid var(--line); border-radius:15px; margin:0 0 14px; overflow:hidden; box-shadow:0 6px 20px rgba(16,24,40,.04); }
+.overview-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 15px; background:linear-gradient(90deg,#f4f9ff,#fff 75%); }
+.overview-copy { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.overview-kicker { font-size:9px; font-weight:780; letter-spacing:.13em; color:#2563eb; text-transform:uppercase; }
+.overview-title { font-size:13.5px; font-weight:750; color:#17304F; }
+.overview-count { font-size:11px; color:#7b8aa0; }
+.overview-panel .narrative-summary { border:0; box-shadow:none; border-top:1px dashed #d5e0ec; border-radius:0; margin:0; padding:13px 16px 15px; animation:sectionReveal .22s ease; }
+.source-piece { line-height:1.65; overflow-wrap:anywhere; }
 .source-piece { line-height:1.65; overflow-wrap:anywhere; }
 .source-piece.highlighted { padding:9px 11px; }
 .source-paragraph > :first-child { margin-top:0; } .source-paragraph > :last-child { margin-bottom:0; }
@@ -680,7 +755,7 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .katex-display, math[display="block"] { display:block; overflow-x:auto; overflow-y:hidden; margin:10px 0; } .katex, math { font-size:1.03em; }
 .partners { margin-top:12px; display:grid; gap:8px; } .partner { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; } .partner summary { cursor:pointer; color:var(--accent); font-weight:600; }
 .partner-source { margin-top:10px; } .partner-paragraph { padding:8px 10px; border-top:1px solid var(--line); } .partner-paragraph > :first-child { margin-top:0; } .partner-paragraph > :last-child { margin-bottom:0; }
-@media(max-width:640px){ header { position:static; padding:14px 16px 10px; } main { padding:12px 12px 32px; } .alignment-table th, .alignment-table td { padding:10px; } }
+@media(max-width:640px){ header { position:static; padding:14px 16px 10px; } main { padding:12px 12px 32px; } .section-source-wrap { padding:12px 12px 6px 14px; } .section-controls { padding:4px 12px 12px 14px; } .section-generated { padding:12px; } .toolbar-hint { display:none; } }
 </style></head>
 <body>
 <header><h1>${esc(book.bookId)} — Chunk #${esc(chunk.order)}</h1><div class="meta">${esc(chunk.title || "(untitled)")} · ${esc(chunk.chunkId)} · ${esc(chunk.charLen || "")} chars · run ${esc(runId)}</div>
@@ -696,7 +771,53 @@ ${partners ? `<div class="partners">${partners}</div>` : ""}
 </section>
 </main>
 <script>
-(function(){document.querySelectorAll('[data-tab]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-tab]').forEach(function(b){b.classList.toggle('active',b===btn)});document.querySelectorAll('[data-panel]').forEach(function(p){p.classList.toggle('active',p.dataset.panel===btn.dataset.tab)});window.scrollTo({top:0,behavior:'smooth'});});});})();
+(function(){
+  function setOpen(button, open) {
+    var section = button.closest('.preview-section');
+    var panel = section && section.querySelector('[data-generated-panel]');
+    if (!section || !panel) return;
+    section.classList.toggle('is-open', open);
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.querySelector('.toggle-label').textContent = open ? '收起生成内容' : '展开生成内容';
+    button.querySelector('.toggle-icon').textContent = open ? '▴' : '▾';
+  }
+  function setOverview(button, open) {
+    var section = button.closest('.preview-overview');
+    var panel = section && section.querySelector('[data-overview-panel]');
+    if (!section || !panel) return;
+    section.classList.toggle('is-open', open);
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.querySelector('.toggle-label').textContent = open ? '收起叙事总览' : '展开叙事总览';
+    button.querySelector('.toggle-icon').textContent = open ? '▴' : '▾';
+  }
+  document.querySelectorAll('[data-toggle-section]').forEach(function(button){
+    button.addEventListener('click', function(){
+      setOpen(button, button.getAttribute('aria-expanded') !== 'true');
+    });
+  });
+  document.querySelectorAll('[data-toggle-overview]').forEach(function(button){
+    button.addEventListener('click', function(){
+      setOverview(button, button.getAttribute('aria-expanded') !== 'true');
+    });
+  });
+  document.querySelectorAll('[data-toggle-all]').forEach(function(button){
+    button.addEventListener('click', function(){
+      var panel = button.closest('[data-panel]') || document;
+      var open = button.dataset.toggleAll === 'expand';
+      panel.querySelectorAll('[data-toggle-section]').forEach(function(toggle){ setOpen(toggle, open); });
+      if (open) panel.querySelectorAll('[data-toggle-overview]').forEach(function(toggle){ setOverview(toggle, true); });
+    });
+  });
+  document.querySelectorAll('[data-tab]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('active', b === btn); });
+      document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('active', p.dataset.panel === btn.dataset.tab); });
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+})();
 </script></body></html>`;
 }
 

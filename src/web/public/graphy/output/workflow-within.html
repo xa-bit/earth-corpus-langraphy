@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>线路 A · Chunk 内 Basic / Single 问题 · 工作流子结构审计</title>
+<title>Route A · Within-Chunk Basic / Single Questions · Workflow Subgraph Audit</title>
 <style>
 :root { --ink:#122033; --muted:#667085; --line:#DCE5EE; --soft:#F4F7FB; --navy:#17304F; --accent:#B45309; }
 * { box-sizing:border-box; }
@@ -92,8 +92,8 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
   <div class="top">
     <div>
       <div class="eyebrow">WORKFLOW GRAPH · ROUTE A · CHUNK-LOCAL BASIC / SINGLE</div>
-      <h1>线路 A · Chunk 内 Basic / Single 问题</h1>
-      <p class="lead">从教材清洗、分块、chunk 知识点到 Basic / Single 问题生成与逐题 QA；本图不显示跨 chunk 问题生成线路。</p>
+      <h1>Route A · Within-Chunk Basic / Single Questions</h1>
+      <p class="lead">From textbook cleaning, chunking, and chunk knowledge points to Basic / Single question generation and per-question QA; this graph does not show the cross-chunk question generation route.</p>
     </div>
     <div class="meta">source snapshot<br><strong>26581b4731ff</strong><br>2026-12-25</div>
   </div>
@@ -104,16 +104,16 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     <div class="stat"><b>23</b><span>route visible edges</span></div>
     <div class="stat"><b>23</b><span>model roles</span></div>
   </div>
-  <div class="note"><strong>本线路说明：</strong>线路 A 只包含 chunk 知识点 → Basic / Single → Basic 去重 → 逐题分类、回答、思考与最终统计。准备阶段和逐题 QA 是两条线路共享的前置/下游能力，因此也作为独立上下文保留在本图中；跨 chunk 配对、综合和跨 chunk 问题不在本图显示。<br>红色虚线是失败重试，蓝色虚线是等待/依赖，琥珀色虚线是可选或条件路径；计数均按当前线路显示。两条线路可随时通过 <a href="workflow.html">线路选择页</a> 切换。</div>
+  <div class="note"><strong>About this route:</strong>Route A includes only chunk knowledge points → Basic / Single → Basic deduplication → per-question classification, Answer, Thinking, and final statistics. The preparation stage and per-question QA are shared upstream/downstream capabilities of both routes, so they are also kept in this graph as independent context; cross-chunk pairing, synthesis, and cross-chunk questions are not shown in this graph.<br>Red dashed lines are failure retries, blue dashed lines are waits/dependencies, and amber dashed lines are optional or conditional paths; counts are shown for the current route. The two routes can be switched at any time via <a href="workflow.html">Route Selection Page</a> Toggle.</div>
   <div class="toolbar">
-    <button type="button" id="zoom-out" aria-label="缩小">−</button>
-    <button type="button" id="zoom-reset">适合宽度</button>
-    <button type="button" id="zoom-in" aria-label="放大">+</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoom-reset">Fit to width</button>
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <span class="hint" id="zoom-level" aria-live="polite">100%</span>
-    <button type="button" onclick="window.print()">打印 / 导出 PDF</button>
-    <a class="btn" href="#details">结构详解 ↓</a>
-    <a class="btn" href="workflow.html">← 线路选择</a>
-    <span class="hint">点击结构图中的节点，可定位到下方说明。</span>
+    <button type="button" onclick="window.print()">Print / Export PDF</button>
+    <a class="btn" href="#details">Structure details ↓</a>
+    <a class="btn" href="workflow.html">← Route selection</a>
+    <span class="hint">Click a node in the structure diagram to jump to its description below.</span>
   </div>
   <div class="canvas-card" id="canvas-card">
     <svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1060" viewBox="0 0 1520 1060" role="img">
@@ -131,20 +131,20 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 <rect x="608" y="8" width="304" height="3" rx="0" fill="#6D28D9" stroke="none" stroke-width="1"/>
 <rect x="912" y="8" width="304" height="3" rx="0" fill="#B45309" stroke="none" stroke-width="1"/>
 <rect x="1216" y="8" width="304" height="3" rx="0" fill="#475569" stroke="none" stroke-width="1"/>
-<text x="60" y="102" font-family="'Iowan Old Style', 'Source Serif 4', Georgia, 'Songti SC', 'Noto Serif CJK SC', serif" font-size="54" font-weight="700" fill="#122033" text-anchor="start" letter-spacing="-0.5">线路 A · Chunk 内 Basic / Single 问题</text>
-<text x="60" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#2563EB" text-anchor="start">准备 · 共享上游</text>
-<text x="60" y="428" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#0F766E" text-anchor="start">Chunk 内问题分支</text>
-<text x="1150" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#667085" text-anchor="start">图例</text>
-<text x="620" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#475569" text-anchor="start">输出</text>
-<text x="60" y="816" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#B45309" text-anchor="start">按问题 · 共享下游</text>
+<text x="60" y="102" font-family="'Iowan Old Style', 'Source Serif 4', Georgia, 'Songti SC', 'Noto Serif CJK SC', serif" font-size="54" font-weight="700" fill="#122033" text-anchor="start" letter-spacing="-0.5">Route A · Within-Chunk Basic / Single Questions</text>
+<text x="60" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#2563EB" text-anchor="start">Preparation · Shared upstream</text>
+<text x="60" y="428" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#0F766E" text-anchor="start">Within-chunk question branch</text>
+<text x="1150" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#667085" text-anchor="start">Legend</text>
+<text x="620" y="150" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#475569" text-anchor="start">Output</text>
+<text x="60" y="816" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="27" font-weight="700" fill="#B45309" text-anchor="start">By question · Shared downstream</text>
 <path d="M 1150 202 L 1192 202" fill="none" stroke="#17304F" stroke-width="3"  stroke-linecap="round" marker-end="url(#arrow-17304F)"/>
-<text x="1206" y="209" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">正常流转</text>
+<text x="1206" y="209" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">Normal flow</text>
 <path d="M 1150 260 L 1192 260" fill="none" stroke="#1E3A8A" stroke-width="2.8" stroke-dasharray="8 5" stroke-linecap="round" marker-end="url(#arrow-1E3A8A)"/>
-<text x="1206" y="267" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">等待 / 依赖</text>
+<text x="1206" y="267" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">Waiting / Dependency</text>
 <path d="M 1150 318 L 1192 318" fill="none" stroke="#92400E" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#arrow-92400E)"/>
-<text x="1206" y="325" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">条件路径</text>
+<text x="1206" y="325" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">Conditional path</text>
 <path d="M 1150 376 L 1192 376" fill="none" stroke="#991B1B" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#arrow-991B1B)"/>
-<text x="1206" y="383" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">失败重试</text>
+<text x="1206" y="383" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#526174" text-anchor="start">Failure retry</text>
 <rect x="60" y="168" width="250" height="110" rx="17" fill="#F4F8FF" stroke="#BFDBFE" stroke-width="1.15" filter="url(#shadow-soft)"/>
 <text x="78" y="198" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#122033" text-anchor="start">cleanBook</text>
 <rect x="330" y="168" width="250" height="110" rx="17" fill="#F4F8FF" stroke="#BFDBFE" stroke-width="1.15" filter="url(#shadow-soft)"/>
@@ -163,77 +163,77 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 <text x="810" y="864" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#122033" text-anchor="start">thinkingQuestion</text>
 <rect x="1108" y="834" width="352" height="110" rx="17" fill="#FFF8EE" stroke="#FDE68A" stroke-width="1.15" filter="url(#shadow-soft)"/>
 <text x="1126" y="864" font-family="'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" font-weight="700" fill="#122033" text-anchor="start">finalStatsQuestion</text>
-<g class="wf-node" data-node-id="1" data-container="cleanBook" tabindex="0" role="button" aria-label="Markdown 清洗"><rect x="76" y="204" width="218" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="1" data-container="cleanBook" tabindex="0" role="button" aria-label="Markdown cleanup"><rect x="76" y="204" width="218" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="220" width="4" height="30" rx="2" fill="#2563EB" stroke="none" stroke-width="1"/>
-<text x="185" y="242.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Markdown 清洗</text>
+<text x="185" y="242.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Markdown cleanup</text>
 <rect class="focus-ring" x="74" y="202" width="222" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="2" data-container="chunkBook" tabindex="0" role="button" aria-label="章节完整分块"><rect x="346" y="204" width="218" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="2" data-container="chunkBook" tabindex="0" role="button" aria-label="Full chapter chunking"><rect x="346" y="204" width="218" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="346" y="220" width="4" height="30" rx="2" fill="#2563EB" stroke="none" stroke-width="1"/>
-<text x="455" y="242.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">章节完整分块</text>
+<text x="455" y="242.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Full chapter chunking</text>
 <rect class="focus-ring" x="344" y="202" width="222" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="8" data-container="thinkingQuestion" tabindex="0" role="button" aria-label="思考计划 → 思考草稿"><rect x="808" y="870" width="268" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="8" data-container="thinkingQuestion" tabindex="0" role="button" aria-label="Thinking plan → Thinking draft"><rect x="808" y="870" width="268" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="808" y="886" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="942" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">思考计划 → 思考草稿</text>
+<text x="942" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Thinking plan → Thinking draft</text>
 <rect class="focus-ring" x="806" y="868" width="272" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="9" data-container="thinkingQuestion" tabindex="0" role="button" aria-label="思考格式验证"><rect x="808" y="940" width="268" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="9" data-container="thinkingQuestion" tabindex="0" role="button" aria-label="Thinking format validation"><rect x="808" y="940" width="268" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="808" y="956" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="942" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">思考格式验证</text>
+<text x="942" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Thinking format validation</text>
 <rect class="focus-ring" x="806" y="938" width="272" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="10" data-container="finalStatsQuestion" tabindex="0" role="button" aria-label="最终长度统计与 final QA"><rect x="1124" y="870" width="320" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="10" data-container="finalStatsQuestion" tabindex="0" role="button" aria-label="Final length statistics and final QA"><rect x="1124" y="870" width="320" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="1124" y="886" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="1284" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">最终长度统计与 final QA</text>
+<text x="1284" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Final length statistics and final QA</text>
 <rect class="focus-ring" x="1122" y="868" width="324" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-1" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="窗口化知识点提取"><rect x="76" y="494" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-1" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="Windowed knowledge point extraction"><rect x="76" y="494" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="510" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="275" y="533.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">窗口化知识点提取</text>
+<text x="275" y="533.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Windowed knowledge point extraction</text>
 <rect class="focus-ring" x="74" y="492" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-2" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="知识点保留价值判断"><rect x="76" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-2" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="Knowledge point retention value check"><rect x="76" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="580" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="275" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">知识点保留价值判断</text>
+<text x="275" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Knowledge point retention value check</text>
 <rect class="focus-ring" x="74" y="562" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-3" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="知识点格式与来源检查"><rect x="76" y="634" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-3" data-container="knowledgeChunk" tabindex="0" role="button" aria-label="Knowledge point format and source check"><rect x="76" y="634" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="650" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="275" y="673.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">知识点格式与来源检查</text>
+<text x="275" y="673.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Knowledge point format and source check</text>
 <rect class="focus-ring" x="74" y="632" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-4" data-container="questionChunk" tabindex="0" role="button" aria-label="生成 Basic / Single 问题"><rect x="561" y="494" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-4" data-container="questionChunk" tabindex="0" role="button" aria-label="Generate Basic / Single questions"><rect x="561" y="494" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="561" y="510" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="760" y="533.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">生成 Basic / Single 问题</text>
+<text x="760" y="533.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Generate Basic / Single questions</text>
 <rect class="focus-ring" x="559" y="492" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-5" data-container="questionChunk" tabindex="0" role="button" aria-label="问题保留价值判断"><rect x="561" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-5" data-container="questionChunk" tabindex="0" role="button" aria-label="Question retention value check"><rect x="561" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="561" y="580" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="760" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">问题保留价值判断</text>
+<text x="760" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Question retention value check</text>
 <rect class="focus-ring" x="559" y="562" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-6" data-container="questionChunk" tabindex="0" role="button" aria-label="问题格式与原文泄漏检查"><rect x="561" y="634" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-6" data-container="questionChunk" tabindex="0" role="button" aria-label="Question format and source text leakage check"><rect x="561" y="634" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="561" y="650" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="760" y="673.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">问题格式与原文泄漏检查</text>
+<text x="760" y="673.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Question format and source text leakage check</text>
 <rect class="focus-ring" x="559" y="632" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="4-7" data-container="basicDedupBook" tabindex="0" role="button" aria-label="仅 Basic 的重合度去重"><rect x="1046" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="4-7" data-container="basicDedupBook" tabindex="0" role="button" aria-label="Basic-only overlap deduplication"><rect x="1046" y="564" width="398" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="1046" y="580" width="4" height="30" rx="2" fill="#0F766E" stroke="none" stroke-width="1"/>
-<text x="1245" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">仅 Basic 的重合度去重</text>
+<text x="1245" y="603.4" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="middle">Basic-only overlap deduplication</text>
 <rect class="focus-ring" x="1044" y="562" width="402" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="6-1" data-container="classifyQuestion" tabindex="0" role="button" aria-label="一级学科分类"><rect x="76" y="870" width="196" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="6-1" data-container="classifyQuestion" tabindex="0" role="button" aria-label="Primary discipline classification"><rect x="76" y="870" width="196" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="886" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="174" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">一级学科分类</text>
+<text x="174" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Primary discipline classification</text>
 <rect class="focus-ring" x="74" y="868" width="200" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="6-2" data-container="classifyQuestion" tabindex="0" role="button" aria-label="二级学科分类"><rect x="76" y="940" width="196" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="6-2" data-container="classifyQuestion" tabindex="0" role="button" aria-label="Secondary discipline classification"><rect x="76" y="940" width="196" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="76" y="956" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="174" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">二级学科分类</text>
+<text x="174" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Secondary discipline classification</text>
 <rect class="focus-ring" x="74" y="938" width="200" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="6-3" data-container="classifyQuestion" tabindex="0" role="button" aria-label="基础统计"><rect x="284" y="870" width="120" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="6-3" data-container="classifyQuestion" tabindex="0" role="button" aria-label="Basic statistics"><rect x="284" y="870" width="120" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="284" y="886" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="344" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">基础统计</text>
+<text x="344" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Basic statistics</text>
 <rect class="focus-ring" x="282" y="868" width="124" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="7-1" data-container="answerQuestion" tabindex="0" role="button" aria-label="答案生成（四阶段）"><rect x="452" y="870" width="308" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="7-1" data-container="answerQuestion" tabindex="0" role="button" aria-label="Answer generation (four stages)"><rect x="452" y="870" width="308" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="452" y="886" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="606" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">答案生成（四阶段）</text>
+<text x="606" y="908.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Answer generation (four stages)</text>
 <rect class="focus-ring" x="450" y="868" width="312" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
-<g class="wf-node" data-node-id="7-2" data-container="answerQuestion" tabindex="0" role="button" aria-label="答案格式 / 原文泄漏检查"><rect x="452" y="940" width="308" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
+<g class="wf-node" data-node-id="7-2" data-container="answerQuestion" tabindex="0" role="button" aria-label="Answer format / source text leakage check"><rect x="452" y="940" width="308" height="62" rx="11" fill="#FFFFFF" stroke="#DDE6EF" stroke-width="1.05" filter="url(#shadow-soft)"/>
 <rect x="452" y="956" width="4" height="30" rx="2" fill="#B45309" stroke="none" stroke-width="1"/>
-<text x="606" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">答案格式 / 原文泄漏检查</text>
+<text x="606" y="978.35" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="700" fill="#122033" text-anchor="middle">Answer format / source text leakage check</text>
 <rect class="focus-ring" x="450" y="938" width="312" height="66" rx="13" fill="none" stroke="#F59E0B" stroke-width="3.2" visibility="hidden"/></g>
 <rect x="60" y="738" width="1400" height="48" rx="12" fill="#F8FAFC" stroke="#C7D3E3" stroke-width="1.2"/>
 <rect x="60" y="750" width="4" height="24" rx="2" fill="#17304F" stroke="none" stroke-width="1"/>
-<text x="78" y="769" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="start">已接受问题流 · QUESTION STREAM</text>
+<text x="78" y="769" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700" fill="#122033" text-anchor="start">Accepted question stream · QUESTION STREAM</text>
 <path d="M 455 278 L 455 440 Q 455 450 445 450 L 277 450 Q 275 450 275 452 L 275 454" fill="none" stroke="#17304F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-17304F)"/>
 <path d="M 310 223 L 327 223" fill="none" stroke="#17304F" stroke-width="3"  stroke-linecap="round" marker-end="url(#arrow-17304F)"/>
 <path d="M 275 557 L 275 562" fill="none" stroke="#17304F" stroke-width="3"  stroke-linecap="round" marker-end="url(#arrow-17304F)"/>
@@ -261,21 +261,21 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 <text x="644" y="216" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="700" fill="#122033" text-anchor="start">review.md + chunk preview + over…</text>
 <rect x="620" y="256" width="430" height="80" rx="15" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.15" filter="url(#shadow-soft)"/>
 <rect x="635" y="269" width="4" height="54" rx="2" fill="#475569" stroke="none" stroke-width="1"/>
-<text x="644" y="304" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="700" fill="#122033" text-anchor="start">每本书 statistics</text>
+<text x="644" y="304" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="700" fill="#122033" text-anchor="start">Per-book statistics</text>
 <rect x="620" y="344" width="430" height="80" rx="15" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.15" filter="url(#shadow-soft)"/>
 <rect x="635" y="357" width="4" height="54" rx="2" fill="#475569" stroke="none" stroke-width="1"/>
-<text x="644" y="392" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="700" fill="#122033" text-anchor="start">全局整体统计</text>
+<text x="644" y="392" font-family="'Helvetica Neue', 'Inter', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="23" font-weight="700" fill="#122033" text-anchor="start">Global overall statistics</text>
 </svg>
   </div>
-  <div class="key"><strong>线条：</strong><span class="line"></span>正常流转<span class="line wait"></span>等待 / 依赖<span class="line conditional"></span>条件路径<span class="line retry"></span>失败重试。方框标题是当前顶层 task-type；内部名称是当前 handler 的子结构。</div>
+  <div class="key"><strong>Lines:</strong><span class="line"></span>Normal flow<span class="line wait"></span>Waiting / Dependency<span class="line conditional"></span>Conditional path<span class="line retry"></span>Failure retry. Box titles are the current top-level task-type; inner names are substructures of the current handler.</div>
   <section class="section-head" id="details">
-    <h2>结构详解</h2>
-    <p class="section-lead">下面逐个解释结构图中的每个节点：它做什么、属于哪个顶层 task、当前代码证据以及它和初稿的差异。</p>
-    <nav class="detail-nav" aria-label="顶层 task 导航"><a href="#task-cleanBook">cleanBook</a><a href="#task-chunkBook">chunkBook</a><a href="#task-knowledgeChunk">knowledgeChunk</a><a href="#task-questionChunk">questionChunk</a><a href="#task-basicDedupBook">basicDedupBook</a><a href="#task-classifyQuestion">classifyQuestion</a><a href="#task-answerQuestion">answerQuestion</a><a href="#task-thinkingQuestion">thinkingQuestion</a><a href="#task-finalStatsQuestion">finalStatsQuestion</a></nav>
+    <h2>Structure details</h2>
+    <p class="section-lead">Below, each node in the structure diagram is explained one by one: what it does, which top-level task it belongs to, current code evidence, and how it differs from the draft.</p>
+    <nav class="detail-nav" aria-label="Top-level task navigation"><a href="#task-cleanBook">cleanBook</a><a href="#task-chunkBook">chunkBook</a><a href="#task-knowledgeChunk">knowledgeChunk</a><a href="#task-questionChunk">questionChunk</a><a href="#task-basicDedupBook">basicDedupBook</a><a href="#task-classifyQuestion">classifyQuestion</a><a href="#task-answerQuestion">answerQuestion</a><a href="#task-thinkingQuestion">thinkingQuestion</a><a href="#task-finalStatsQuestion">finalStatsQuestion</a></nav>
   </section>
 
 <section class="group-block">
-  <h3>准备 · 共享上游</h3>
+  <h3>Preparation · Shared upstream</h3>
 
 <section class="task-block" id="task-cleanBook">
   <header class="task-head">
@@ -290,12 +290,12 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
 <article class="node-detail" data-detail-id="1" id="detail-1">
 
-  <h4>Markdown 清洗</h4>
-  <p class="explain">对教材 Markdown 做保守结构清洗：修复段落、标题层级、断词、空白、公式与表格格式，并执行保真校验。默认只修复排版，不删除科学内容；输出的 processed Markdown、变更记录与 clean.json 为下一阶段输入。</p>
+  <h4>Markdown cleanup</h4>
+  <p class="explain">Perform conservative structural cleaning on textbook Markdown: fix paragraphs, heading levels, word breaks, whitespace, formula and table formatting, and run fidelity checks. By default, only fix layout without deleting scientific content; the output processed Markdown, change log, and clean.json serve as input for the next stage.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">cleanBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:152</code> · async function cleanBook</li><li><code>src/workflow/stages/prep.js:10</code> · cleanFile</li></ul></dd>
+    <dt>Top-level task</dt><dd class="mono">cleanBook</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:152</code> · async function cleanBook</li><li><code>src/workflow/stages/prep.js:10</code> · cleanFile</li></ul></dd>
 
 
   </dl>
@@ -316,12 +316,12 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 
 <article class="node-detail" data-detail-id="2" id="detail-2">
 
-  <h4>章节完整分块</h4>
-  <p class="explain">把清洗后的 Markdown 切成章节完整的 chunks：大章是不可跨越的硬边界，小节在章内原子归组，只有超长小节才继续切分。切分过程不调用 LLM；同时生成 chunks-raw、覆盖率与 chunk manifest，供标题和所有下游任务使用。</p>
+  <h4>Full chapter chunking</h4>
+  <p class="explain">Split cleaned Markdown into chapter-complete chunks: major chapters are hard boundaries that cannot be crossed, subsections are atomically grouped within chapters, and only overly long subsections are split further. The splitting process does not call an LLM; it also generates chunks-raw, coverage, and a chunk manifest for titles and all downstream tasks.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">chunkBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:204</code> · async function chunkBook</li><li><code>src/workflow/stages/prep.js:104</code> · coverageOf</li><li><code>src/core/chunking/server/pipeline.js:34</code> · async function processDocument</li></ul></dd>
+    <dt>Top-level task</dt><dd class="mono">chunkBook</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/prep.js:204</code> · async function chunkBook</li><li><code>src/workflow/stages/prep.js:104</code> · coverageOf</li><li><code>src/core/chunking/server/pipeline.js:34</code> · async function processDocument</li></ul></dd>
 
 
   </dl>
@@ -331,7 +331,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 </section>
 
 <section class="group-block">
-  <h3>Chunk 内问题分支</h3>
+  <h3>Within-chunk question branch</h3>
 
 <section class="task-block" id="task-knowledgeChunk">
   <header class="task-head">
@@ -341,44 +341,44 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</div>
   </header>
-  <ul class="task-notes"><li>一个 chunk 一个 task；按 knowledge window 全量覆盖。</li><li>当前格式失败会重新进入窗口提取，而不是只回到价值判断。</li></ul>
+  <ul class="task-notes"><li>One chunk per task; full coverage by knowledge window.</li><li>A current format failure re-enters window extraction rather than only returning to value check.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="4-1" id="detail-4-1">
   <div class="badges"><span class="tag cool">FULL COVERAGE</span></div>
-  <h4>窗口化知识点提取</h4>
-  <p class="explain">按配置间隔（默认 2000 字符）从 chunk 开头到结尾切出知识窗口，窗口边界落在完整段落上。每个窗口都必须产生至少一个 accepted 知识点；strictCoverage 打开时，没有覆盖的窗口会导致整个 chunk 任务失败并重试。提取时以来源段落/偏移为准，直接带出依赖原文。</p>
+  <h4>Windowed knowledge point extraction</h4>
+  <p class="explain">Slice knowledge windows from the start to the end of the chunk at the configured interval (default 2000 characters), with window boundaries falling on complete paragraphs. Each window must produce at least one accepted knowledge point; when strictCoverage is on, an uncovered window fails the entire chunk task and triggers a retry. Extraction is based on source paragraphs/offsets and directly carries the dependent source text.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:143</code> · function buildWindows</li><li><code>src/workflow/stages/knowledge.js:373</code> · async function extractFromWindow</li><li><code>src/workflow/stages/knowledge.js:492</code> · async function knowledgeChunk</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">knowledgeChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:143</code> · function buildWindows</li><li><code>src/workflow/stages/knowledge.js:373</code> · async function extractFromWindow</li><li><code>src/workflow/stages/knowledge.js:492</code> · async function knowledgeChunk</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="4-2" id="detail-4-2">
 
-  <h4>知识点保留价值判断</h4>
-  <p class="explain">对窗口提取出的每条知识点做保留价值判断（valueCheck.keep），不是所有生成文本都进入问题阶段。价值不足的记录会被拒绝并保留审计字段。</p>
+  <h4>Knowledge point retention value check</h4>
+  <p class="explain">Run a retention value check (valueCheck.keep) on each knowledge point extracted from the window; not all generated text enters the question stage. Records with insufficient value are rejected and their audit fields are retained.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:402</code> · async function judgeKnowledgeValues</li><li><code>src/workflow/stages/knowledge.js:350</code> · valueCheck</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">knowledgeChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:402</code> · async function judgeKnowledgeValues</li><li><code>src/workflow/stages/knowledge.js:350</code> · valueCheck</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="4-3" id="detail-4-3">
   <div class="badges"><span class="tag warm">DRAFT Δ</span></div>
-  <h4>知识点格式与来源检查</h4>
-  <p class="explain">对有价值的知识点做硬性文本/来源检查与 LLM 格式检查：检查格式、来源依据与逐字证据。若失败，当前实现会带反馈重新进入该窗口的提取，再做价值判断与格式检查；不会只重跑价值判断。</p>
-  <p class="note-line">初稿把“有价值但格式失败”视为回到价值判断；当前实现是重新取窗，再做价值判断和格式检查。</p>
+  <h4>Knowledge point format and source check</h4>
+  <p class="explain">Run hard text/source checks and LLM format checks on valuable knowledge points: check format, source basis, and verbatim evidence. On failure, the current implementation re-enters extraction for that window with feedback, then re-runs the value check and format check; it does not re-run only the value check.</p>
+  <p class="note-line">The draft treated "valuable but format-failed" as returning to the value check; the current implementation re-extracts the window, then re-runs the value check and format check.</p>
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">knowledgeChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:453</code> · async function validateKnowledgeFormat</li><li><code>src/workflow/stages/knowledge.js:615</code> · valuableFormatFailures</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">knowledgeChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/knowledge.js:453</code> · async function validateKnowledgeFormat</li><li><code>src/workflow/stages/knowledge.js:615</code> · valuableFormatFailures</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">knowledgeGeneration · knowledgeValueJudge · knowledgeFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">knowledge-extraction · knowledge-value · knowledge-format</dd>
   </dl>
 </article>
@@ -393,44 +393,44 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</div>
   </header>
-  <ul class="task-notes"><li>一个 chunk 一个 task；Basic 与 Single 共用生成入口。</li><li>可选 counterexample Single 走专用构造检查，仍在 questionChunk 内。</li></ul>
+  <ul class="task-notes"><li>One task per chunk; Basic and Single share the generation entry point.</li><li>Optional counterexample Single uses a dedicated construction check, still within questionChunk.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="4-4" id="detail-4-4">
   <div class="badges"><span class="tag violet">OPT · counterexample</span></div>
-  <h4>生成 Basic / Single 问题</h4>
-  <p class="explain">针对每个 accepted 知识点按 plan 生成基础问题（Basic）与单个知识点问题（Single）。可选 counterexample Single 会放入一个隐藏的错误前提，之后用专用的构造检查与答案侧 post-answer judge 处理。</p>
+  <h4>Generate Basic / Single questions</h4>
+  <p class="explain">For each accepted knowledge point, generate basic questions (Basic) and single-knowledge-point questions (Single) per the plan. Optional counterexample Single inserts one hidden false premise, then is handled by a dedicated construction check and an answer-side post-answer judge.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:598</code> · async function questionChunk</li><li><code>src/workflow/stages/questions.js:43</code> · function basicPlansFor</li><li><code>src/workflow/stages/questions.js:56</code> · function singlePlansFor</li><li><code>src/workflow/stages/questions.js:133</code> · function counterexamplePlansFor</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">questionChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:598</code> · async function questionChunk</li><li><code>src/workflow/stages/questions.js:43</code> · function basicPlansFor</li><li><code>src/workflow/stages/questions.js:56</code> · function singlePlansFor</li><li><code>src/workflow/stages/questions.js:133</code> · function counterexamplePlansFor</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="4-5" id="detail-4-5">
 
-  <h4>问题保留价值判断</h4>
-  <p class="explain">对生成的问题做保留价值判断。普通问题调用 questionValueJudge；反例 Single 不走普通价值批检，而用专用构造审计，确保问题确实只有一个隐藏的错误前提。</p>
+  <h4>Question retention value check</h4>
+  <p class="explain">Run a retention value check on generated questions. Regular questions call questionValueJudge; counterexample Single skips the regular value batch check and uses a dedicated construction audit to ensure the question truly has only one hidden false premise.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:308</code> · async function judgeQuestionValue</li><li><code>src/workflow/stages/questions.js:339</code> · async function judgeCounterexampleQuestion</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">questionChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:308</code> · async function judgeQuestionValue</li><li><code>src/workflow/stages/questions.js:339</code> · async function judgeCounterexampleQuestion</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="4-6" id="detail-4-6">
 
-  <h4>问题格式与原文泄漏检查</h4>
-  <p class="explain">先做确定性格式检查，再做 LLM 独立性与原文泄漏检查。格式或泄漏不通过的题目会在同一 knowledge/plan 下带反馈重新生成问题，再依次通过价值判断与格式检查；不会重新抽取知识点。</p>
+  <h4>Question format and source text leakage check</h4>
+  <p class="explain">First run deterministic format checks, then LLM independence and source-text leakage checks. Questions failing format or leakage are regenerated with feedback under the same knowledge/plan, then pass the value check and format check in order; knowledge points are not re-extracted.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">questionChunk</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:379</code> · async function validateQuestionFormat</li><li><code>src/workflow/stages/questions.js:468</code> · async function processPlan</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
+    <dt>Top-level task</dt><dd class="mono">questionChunk</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:379</code> · async function validateQuestionFormat</li><li><code>src/workflow/stages/questions.js:468</code> · async function processPlan</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">questionGenerationBasic · questionGenerationSingle · questionValueJudge · questionFormatJudge</dd>
     <dt>Prompt ID</dt><dd class="mono">question-basic · question-single · question-counterexample · question-counterexample-check · question-value · question-format · question-leakage</dd>
   </dl>
 </article>
@@ -445,18 +445,18 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">basicQuestionDedup</div>
   </header>
-  <ul class="task-notes"><li>等待本书所有 questionChunk 任务；只处理 Basic；Single/Cross 绕过。</li></ul>
+  <ul class="task-notes"><li>Wait for all questionChunk tasks of this book; process only Basic; Single/Cross bypass.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="4-7" id="detail-4-7">
 
-  <h4>仅 Basic 的重合度去重</h4>
-  <p class="explain">只有本书所有分块问题任务都结束后才运行；先做 chunk 内去重，再做全书级去重，只处理 Basic 问题，Single 与 Cross 直接绕过。每组重复由模型选出最清晰、来源证据最强的一条保留，其余写入 excluded 并记录原因。</p>
+  <h4>Basic-only overlap deduplication</h4>
+  <p class="explain">Runs only after all chunk question tasks of this book finish; first deduplicate within-chunk, then whole-book, processing only Basic questions, with Single and Cross bypassed directly. For each duplicate group, the model selects the clearest entry with the strongest source evidence to keep; the rest are written to excluded with reasons recorded.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">basicDedupBook</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:731</code> · async function basicDedupBook</li><li><code>src/core/questions/server/basic-dedup.js:76</code> · function dedupWithinChunk</li><li><code>src/core/questions/server/basic-dedup.js:121</code> · function dedupWholeBook</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">basicQuestionDedup</dd>
+    <dt>Top-level task</dt><dd class="mono">basicDedupBook</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/questions.js:731</code> · async function basicDedupBook</li><li><code>src/core/questions/server/basic-dedup.js:76</code> · function dedupWithinChunk</li><li><code>src/core/questions/server/basic-dedup.js:121</code> · function dedupWholeBook</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">basicQuestionDedup</dd>
     <dt>Prompt ID</dt><dd class="mono">basic-dedup-within-chunk · basic-dedup-whole-book</dd>
   </dl>
 </article>
@@ -465,7 +465,7 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 </section>
 
 <section class="group-block">
-  <h3>按问题 · 共享下游</h3>
+  <h3>By question · Shared downstream</h3>
 
 <section class="task-block" id="task-classifyQuestion">
   <header class="task-head">
@@ -475,44 +475,44 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">disciplineClassification</div>
   </header>
-  <ul class="task-notes"><li>一个 question 一个 task；一级/二级分类来自同一次 classification 返回，基础统计并行计算。</li><li>当前没有独立的问题统计目录：结果写回问题记录。</li></ul>
+  <ul class="task-notes"><li>One task per question; primary/secondary classification comes from the same classification response, and basic statistics are computed in parallel.</li><li>There is currently no separate question statistics directory: results are written back to the question record.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="6-1" id="detail-6-1">
   <div class="badges"><span class="tag plain">PARTIAL</span></div>
-  <h4>一级学科分类</h4>
-  <p class="explain">对 accepted 问题做一级学科分类，最多选 2 个；只保留 taxonomy 中存在的标签，无效标签丢弃并有 fallback。一级与二级分类来自同一次 classification 返回。</p>
+  <h4>Primary discipline classification</h4>
+  <p class="explain">Classify accepted questions by primary subject, selecting at most 2; keep only labels present in the taxonomy, discard invalid labels, and apply a fallback. Primary and secondary classifications come from the same classification response.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">classifyQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:103</code> · async function classifyQuestion</li><li><code>src/workflow/stages/qa.js:68</code> · maxTopLevelSubjects</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">disciplineClassification</dd>
+    <dt>Top-level task</dt><dd class="mono">classifyQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:103</code> · async function classifyQuestion</li><li><code>src/workflow/stages/qa.js:68</code> · maxTopLevelSubjects</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">disciplineClassification</dd>
     <dt>Prompt ID</dt><dd class="mono">classification</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="6-2" id="detail-6-2">
   <div class="badges"><span class="tag plain">PARTIAL</span></div>
-  <h4>二级学科分类</h4>
-  <p class="explain">在选定的一级学科下，只保留其子标签作为二级学科，最多 2 个；与一级分类同一 response 返回，随后由确定性校验截断。</p>
+  <h4>Secondary discipline classification</h4>
+  <p class="explain">Under the selected primary subject, keep only its child labels as secondary subjects, at most 2; returned in the same response as the primary classification, then truncated by deterministic validation.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">classifyQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:62</code> · function validateClassification</li><li><code>src/workflow/stages/qa.js:69</code> · maxSecondLevelSubjects</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">disciplineClassification</dd>
+    <dt>Top-level task</dt><dd class="mono">classifyQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:62</code> · function validateClassification</li><li><code>src/workflow/stages/qa.js:69</code> · maxSecondLevelSubjects</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">disciplineClassification</dd>
     <dt>Prompt ID</dt><dd class="mono">classification</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="6-3" id="detail-6-3">
   <div class="badges"><span class="tag cool">PARALLEL</span><span class="tag plain">PARTIAL</span></div>
-  <h4>基础统计</h4>
-  <p class="explain">计算问题基础统计：字符数、token 估算、句子数、问题类型等；与学科分类在同一个 classifyQuestion task 内并行计算，不做 LLM 判断。</p>
+  <h4>Basic statistics</h4>
+  <p class="explain">Compute basic question statistics: character count, token estimate, sentence count, question type, etc.; computed in parallel with subject classification within the same classifyQuestion task, with no LLM judgment.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">classifyQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:49</code> · function basicQuestionStats</li><li><code>src/workflow/stages/qa.js:54</code> · questionSentences</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">disciplineClassification</dd>
+    <dt>Top-level task</dt><dd class="mono">classifyQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:49</code> · function basicQuestionStats</li><li><code>src/workflow/stages/qa.js:54</code> · questionSentences</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">disciplineClassification</dd>
     <dt>Prompt ID</dt><dd class="mono">classification</dd>
   </dl>
 </article>
@@ -527,31 +527,31 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">answerGeneration · answerValidation</div>
   </header>
-  <ul class="task-notes"><li>四阶段答案流水线保留；失败只 repair answer，不重跑整条 q-a 流水线。</li></ul>
+  <ul class="task-notes"><li>The four-stage answer pipeline is retained; on failure, only repair the answer, without re-running the entire q-a pipeline.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="7-1" id="detail-7-1">
 
-  <h4>答案生成（四阶段）</h4>
-  <p class="explain">以问题与来源上下文（含 knowledge proposition / integrated knowledge 与原文）运行四阶段答案流水线：S1 源信息抽取 → S2 知识增强/校验 → S3 答案 → S4 仅答案硬纠偏。每一阶段的输出保留在 answer_pipeline。</p>
+  <h4>Answer generation (four stages)</h4>
+  <p class="explain">Run the four-stage answer pipeline with the question and source context (including knowledge proposition / integrated knowledge and source text): S1 source information extraction → S2 knowledge augmentation/validation → S3 answer → S4 answer-only hard correction. Each stage's output is retained in answer_pipeline.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">answerQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:249</code> · async function answerQuestion</li><li><code>src/workflow/stages/qa.js:17</code> · sourceTextForQuestion</li><li><code>src/workflow/stages/qa.js:266</code> · runAnswerPipeline</li><li><code>src/core/answers/server/pipeline.js:5</code> · Stage 1 answer_extract</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">answerGeneration · answerValidation</dd>
+    <dt>Top-level task</dt><dd class="mono">answerQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:249</code> · async function answerQuestion</li><li><code>src/workflow/stages/qa.js:17</code> · sourceTextForQuestion</li><li><code>src/workflow/stages/qa.js:266</code> · runAnswerPipeline</li><li><code>src/core/answers/server/pipeline.js:5</code> · Stage 1 answer_extract</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">answerGeneration · answerValidation</dd>
     <dt>Prompt ID</dt><dd class="mono">qa-answer-extract · qa-answer-enhance · qa-answer · qa-answer-correct · qa-answer-check · answer-format · answer-repair · counterexample-answer-check</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="7-2" id="detail-7-2">
 
-  <h4>答案格式 / 原文泄漏检查</h4>
-  <p class="explain">对答案做确定性格式/来源泄漏检查，再做 LLM answer-check 与 answer-format 检查。失败时只 repair 答案并重验，保留阶段历史；反例问题还会记录答案是否识别出错误前提。</p>
+  <h4>Answer format / source text leakage check</h4>
+  <p class="explain">Run deterministic format/source-leakage checks on the answer, then LLM answer-check and answer-format checks. On failure, only repair the answer and re-verify, retaining stage history; counterexample questions also record whether the answer identified the false premise.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">answerQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:322</code> · answer-format</li><li><code>src/workflow/stages/qa.js:352</code> · answer-repair</li><li><code>src/workflow/stages/qa.js:296</code> · counterexampleEvaluation</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">answerGeneration · answerValidation</dd>
+    <dt>Top-level task</dt><dd class="mono">answerQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:322</code> · answer-format</li><li><code>src/workflow/stages/qa.js:352</code> · answer-repair</li><li><code>src/workflow/stages/qa.js:296</code> · counterexampleEvaluation</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">answerGeneration · answerValidation</dd>
     <dt>Prompt ID</dt><dd class="mono">qa-answer-extract · qa-answer-enhance · qa-answer · qa-answer-correct · qa-answer-check · answer-format · answer-repair · counterexample-answer-check</dd>
   </dl>
 </article>
@@ -566,31 +566,31 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
     <div class="role-line">thinkingGeneration · thinkingValidation</div>
   </header>
-  <ul class="task-notes"><li>思考格式验证没有独立 task-type；生成与验证在同一个 thinkingQuestion 内，输出分别落思考生成和验证目录。</li></ul>
+  <ul class="task-notes"><li>Thinking format validation has no separate task-type; generation and validation occur within the same thinkingQuestion, with outputs written to the thinking generation and validation directories respectively.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="8" id="detail-8">
   <div class="badges"><span class="tag plain">STEP 9 INSIDE</span></div>
-  <h4>思考计划 → 思考草稿</h4>
-  <p class="explain">在答案通过后，先复用 answer_pipeline 的上游分析做 thinking plan，再生成 thinking draft；输出 thinkingPlan、thinkingDraft、thinking。不把原文直接当成思维链。</p>
+  <h4>Thinking plan → Thinking draft</h4>
+  <p class="explain">After the answer passes, first reuse the upstream analysis of answer_pipeline to build a thinking plan, then generate a thinking draft; output thinkingPlan, thinkingDraft, thinking. Do not treat the source text directly as the logic chain.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">thinkingQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:436</code> · async function thinkingQuestion</li><li><code>src/core/thinking/server/pipeline.js:116</code> · answer_pipeline</li><li><code>src/workflow/stages/qa.js:473</code> · qaR.processFile</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">thinkingGeneration · thinkingValidation</dd>
+    <dt>Top-level task</dt><dd class="mono">thinkingQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:436</code> · async function thinkingQuestion</li><li><code>src/core/thinking/server/pipeline.js:116</code> · answer_pipeline</li><li><code>src/workflow/stages/qa.js:473</code> · qaR.processFile</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">thinkingGeneration · thinkingValidation</dd>
     <dt>Prompt ID</dt><dd class="mono">qa-thinking-prepare · qa-thinking-generate · qa-thinking-validate</dd>
   </dl>
 </article>
 
 <article class="node-detail" data-detail-id="9" id="detail-9">
   <div class="badges"><span class="tag plain">INSIDE THINKING</span><span class="tag plain">STEP 9 INSIDE</span></div>
-  <h4>思考格式验证</h4>
-  <p class="explain">用 validateThinkFormat 与硬 `&lt;think&gt;` 结构检查验证 thinking；失败重试。当前没有独立 task-type，生成和验证都在 thinkingQuestion 内，输出分别落生成与验证目录。</p>
+  <h4>Thinking format validation</h4>
+  <p class="explain">Validate thinking with validateThinkFormat and a hard `&lt;think&gt;` structure check; retry on failure. There is currently no separate task-type; generation and validation both occur within thinkingQuestion, with outputs written to the generation and validation directories respectively.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">thinkingQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:517</code> · validateThinkFormat</li><li><code>src/workflow/stages/qa.js:423</code> · thinkingValidation</li></ul></dd>
-    <dt>模型角色</dt><dd class="mono">thinkingGeneration · thinkingValidation</dd>
+    <dt>Top-level task</dt><dd class="mono">thinkingQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:517</code> · validateThinkFormat</li><li><code>src/workflow/stages/qa.js:423</code> · thinkingValidation</li></ul></dd>
+    <dt>Model role</dt><dd class="mono">thinkingGeneration · thinkingValidation</dd>
     <dt>Prompt ID</dt><dd class="mono">qa-thinking-prepare · qa-thinking-generate · qa-thinking-validate</dd>
   </dl>
 </article>
@@ -605,17 +605,17 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
     </div>
 
   </header>
-  <ul class="task-notes"><li>等待 classification 与 accepted thinking；写入 final-qa 和 lengthStats。</li></ul>
+  <ul class="task-notes"><li>Wait for classification and accepted thinking; write to final-qa and lengthStats.</li></ul>
   <div class="node-grid">
 
 <article class="node-detail" data-detail-id="10" id="detail-10">
 
-  <h4>最终长度统计与 final QA</h4>
-  <p class="explain">等待分类与 accepted thinking 后生成 final QA 记录，统计 answer 与 thinking 的长度，输出 final-qa.jsonl 并刷新每本/整体 overview 与 statistics。</p>
+  <h4>Final length statistics and final QA</h4>
+  <p class="explain">Wait for classification and accepted thinking, then generate final QA records, compute answer and thinking lengths, output final-qa.jsonl, and refresh per-book/overall overview and statistics.</p>
 
   <dl class="facts">
-    <dt>所属顶层 task</dt><dd class="mono">finalStatsQuestion</dd>
-    <dt>代码证据</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:622</code> · async function finalStatsQuestion</li><li><code>src/workflow/stages/qa.js:582</code> · buildFinalRecord</li></ul></dd>
+    <dt>Top-level task</dt><dd class="mono">finalStatsQuestion</dd>
+    <dt>Code evidence</dt><dd><ul class="code-list"><li><code>src/workflow/stages/qa.js:622</code> · async function finalStatsQuestion</li><li><code>src/workflow/stages/qa.js:582</code> · buildFinalRecord</li></ul></dd>
 
 
   </dl>
@@ -624,78 +624,78 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
 </section>
 </section>
   <section class="section-head">
-    <h2>输出结构</h2>
-    <p class="section-lead">这些是随任务刷新生成的观测文件，不参与 task-type 调度。</p>
+    <h2>Output structure</h2>
+    <p class="section-lead">These are observation files generated on task refresh; they do not participate in task-type scheduling.</p>
   </section>
   <div class="output-grid">
 <article class="node-detail output-detail">
-  <h4>review.md + chunk preview + overview.md（每本书）</h4>
-  <p class="explain">review.md：chunk 汇总与报告链接；previews/chunks/*.html：每个 chunk 的左右分栏预览（chunk 内 / 跨 chunk 两页签）；overview.md：两列原文 ↔ 知识 QA。</p>
+  <h4>review.md + chunk preview + overview.md (per book)</h4>
+  <p class="explain">review.md: chunk summary and report links; previews/chunks/*.html: side-by-side preview per chunk (within-chunk / cross-chunk tabs); overview.md: two columns source text ↔ knowledge QA.</p>
   <dl class="facts">
-    <dt>文件 / 位置</dt><dd class="mono">&lt;book&gt;/earth corpus graphy/review.md · previews/chunks/*.html · overview.md</dd>
-    <dt>当前差异</dt><dd>review 与 chunk preview 每次从 artifacts 重建；overview 未做 section-level 增量替换。</dd>
+    <dt>File / location</dt><dd class="mono">&lt;book&gt;/earth corpus graphy/review.md · previews/chunks/*.html · overview.md</dd>
+    <dt>Current differences</dt><dd>review and chunk preview are rebuilt from artifacts each time; overview has no section-level incremental replacement.</dd>
   </dl>
 </article>
 
 <article class="node-detail output-detail">
-  <h4>每本书 statistics</h4>
-  <p class="explain">statistics.json + SVG charts：分类、题型、长度、质量等；每个 accepted artifact 后刷新。</p>
+  <h4>Per-book statistics</h4>
+  <p class="explain">statistics.json + SVG charts: classification, question type, length, quality, etc.; refreshed after each accepted artifact.</p>
   <dl class="facts">
-    <dt>文件 / 位置</dt><dd class="mono">&lt;book&gt;/earth corpus graphy/statistics/*.json + *.svg</dd>
-    <dt>当前差异</dt><dd>从 artifacts 重新计算，不是增量计数器。</dd>
+    <dt>File / location</dt><dd class="mono">&lt;book&gt;/earth corpus graphy/statistics/*.json + *.svg</dd>
+    <dt>Current differences</dt><dd>Recomputed from artifacts, not an incremental counter.</dd>
   </dl>
 </article>
 
 <article class="node-detail output-detail">
-  <h4>全局整体统计</h4>
-  <p class="explain">overall-statistics.md/json/svg；置顶总览 + 每本书分组；跨书 QA 保存一次、全局计一次。</p>
+  <h4>Global overall statistics</h4>
+  <p class="explain">overall-statistics.md/json/svg; pinned overview + per-book groups; cross-book QA saved once and counted once globally.</p>
   <dl class="facts">
-    <dt>文件 / 位置</dt><dd class="mono">&lt;outputRoot&gt;/overall-statistics.*</dd>
-    <dt>当前差异</dt><dd>同样按 artifacts 全量重算；当前没有完整交互式统计报告面板。</dd>
+    <dt>File / location</dt><dd class="mono">&lt;outputRoot&gt;/overall-statistics.*</dd>
+    <dt>Current differences</dt><dd>Also fully recomputed from artifacts; currently no full interactive statistics report panel.</dd>
   </dl>
 </article></div>
   <section class="section-head">
-    <h2>当前实现差异与缺口</h2>
-    <p class="section-lead">这些结论保留在内部审核版中，不藏在示意图后面。</p>
+    <h2>Current implementation differences and gaps</h2>
+    <p class="section-lead">These conclusions are kept in the internal audit version, not hidden behind diagrams.</p>
   </section>
-  <ul class="findings"><li class="finding"><span class="tag warm">TOP-LEVEL</span><div><strong>每步一个顶层节点：当前只到 task-type 粒度</strong><p>当前 17 个 调度节点 = coordinator + 15 个 task-type + finalize；21 条 type-level 边。带编号的子结构当前都是 handler 内部阶段，不是 调度节点。</p></div></li>
-<li class="finding"><span class="tag warm">DRAFT Δ</span><div><strong>知识点格式失败后重试“窗口化知识点提取”，不是“知识价值判断”</strong><p>有保留价值但格式/来源失败的窗口会重新 extractFromWindow，再 value → format；不会只重跑价值判断。</p></div></li>
-<li class="finding"><span class="tag warm">DRAFT Δ</span><div><strong>配对穷举与标题初筛拆成两个顶层 task</strong><p>pairInit 创建所有允许的 pair；只有标题初筛由 pairScreen 完成，默认 titleScreen=on。只有可能相关的 pair 才创建 pairRelation，并等两侧知识格式检查完成。</p></div></li>
-<li class="finding"><span class="tag warm">PARTIAL</span><div><strong>问题分类 / 统计只有分类 + 基础统计；没有独立目录</strong><p>classifyQuestion 写回问题记录；基础统计由 basicQuestionStats 计算。完整交互式统计/报告未融入，只有当前字典、分类与增量刷新。</p></div></li>
-<li class="finding"><span class="tag warm">TOP-LEVEL GAP</span><div><strong>思考格式验证在 thinkingQuestion 内</strong><p>没有独立的验证 task-type；validateThinkFormat + 硬 &lt;think&gt; 检查与思考生成同属一个 task，输出分落生成与验证目录。</p></div></li>
-<li class="finding"><span class="tag warm">GAP</span><div><strong>overview / statistics 是刷新而非真增量</strong><p>任务 accepted 后会触发刷新，但 overview 重建整个 Markdown；statistics 从 artifacts 全量重算，没有 section-level 增量/counter。</p></div></li>
-<li class="finding"><span class="tag warm">CONFIG</span><div><strong>token 默认值仍是 8192（可配置）</strong><p>当前 text.maxOutputTokens 与 models 默认都是 8192；contextWindow 为 128000。若要求所有 LLM 调用的输出上限“非常大”，需明确改配置，而不是现状。</p></div></li>
-<li class="finding"><span class="tag warm">EXTENSION</span><div><strong>当前实现新增可选的 counterexample Single</strong><p>生成阶段可产生隐藏错误前提的 Single；价值判断使用专用构造检查，接受后走常规分类、答案、thinking 与最终统计；答案侧不告知这是反例题。</p></div></li></ul>
+  <ul class="findings"><li class="finding"><span class="tag warm">TOP-LEVEL</span><div><strong>One top-level node per step: currently only at task-type granularity</strong><p>Currently 17 scheduling nodes = coordinator + 15 task-types + finalize; 21 type-level edges. Numbered substructures are currently internal handler stages, not scheduling nodes.</p></div></li>
+<li class="finding"><span class="tag warm">DRAFT Δ</span><div><strong>After knowledge point format failure, retry "windowed knowledge point extraction", not "knowledge value check"</strong><p>Windows with retention value but format/source failure re-run extractFromWindow, then value → format; value check alone is not re-run.</p></div></li>
+<li class="finding"><span class="tag warm">DRAFT Δ</span><div><strong>Pair enumeration and title screening are split into two top-level tasks</strong><p>pairInit creates all allowed pairs; only title screening is done by pairScreen, with titleScreen=on by default. pairRelation is created only for possibly related pairs, and waits for knowledge format checks on both sides to complete.</p></div></li>
+<li class="finding"><span class="tag warm">PARTIAL</span><div><strong>Question classification / statistics only has classification + basic statistics; no independent directory</strong><p>classifyQuestion writes back question records; basic statistics are computed by basicQuestionStats. Full interactive statistics/reports are not integrated; only the current dictionary, classification, and incremental refresh exist.</p></div></li>
+<li class="finding"><span class="tag warm">TOP-LEVEL GAP</span><div><strong>Thinking format validation is inside thinkingQuestion</strong><p>There is no independent validation task-type; validateThinkFormat + hard &lt;think&gt; check belong to the same task as thinking generation, with outputs split into generation and validation directories.</p></div></li>
+<li class="finding"><span class="tag warm">GAP</span><div><strong>overview / statistics are refreshed, not truly incremental</strong><p>After a task is accepted, a refresh is triggered, but overview rebuilds the entire Markdown; statistics are fully recomputed from artifacts, with no section-level increment/counter.</p></div></li>
+<li class="finding"><span class="tag warm">CONFIG</span><div><strong>The token default is still 8192 (configurable)</strong><p>Currently text.maxOutputTokens and the models default are both 8192; contextWindow is 128000. If all LLM calls must have a "very large" output limit, the configuration must be explicitly changed; that is not the current state.</p></div></li>
+<li class="finding"><span class="tag warm">EXTENSION</span><div><strong>The current implementation adds an optional counterexample Single</strong><p>The generation stage can produce a Single with a hidden false premise; the value check uses a dedicated construct check, and once accepted it goes through regular classification, Answer, Thinking, and final statistics; the Answer side is not told this is a counterexample question.</p></div></li></ul>
   <section class="section-head">
-    <h2>顶层节点化：可行，但建议中和</h2>
+    <h2>Top-level node promotion: feasible, but a middle-ground approach is recommended</h2>
   </section>
   <div class="feasibility">
-    <h3>当前执行层</h3>
-    <p>当前实际执行是 <b>17 个 调度节点</b>：coordinator + 9 个 task-type + finalize；有 23 条 type-level 边。每个 task 的实例由 dynamic Send 派发。这些内部阶段目前都在 handler 内，不是独立 调度节点；除本次省略的标题块外，这张图逐一展开其余内部结构。</p>
-    <h3>全部提升为顶层节点的代价</h3>
-    <p>技术上可行，但需要拆开 15 个 handler，把格式失败、价值失败、双 chunk 必要性等反馈回路变成显式条件边或子图，并重做任务记录、缓存、重试、断点与事件粒度。节点数、布局和重试碎片化都会明显增加。</p>
-    <h3>建议的中和方案</h3>
+    <h3>Current execution layer</h3>
+    <p>Current actual execution is <b>17 scheduling nodes</b>: coordinator + 9 task-types + finalize; there are 23 type-level edges. Each task instance is dispatched by dynamic Send. These internal stages are currently all inside the handler, not independent scheduling nodes; except for the title block omitted here, this diagram expands the remaining internal structure one by one.</p>
+    <h3>Cost of promoting everything to top-level nodes</h3>
+    <p>Technically feasible, but it requires splitting 15 handlers, turning feedback loops such as format failure, value failure, and dual-chunk necessity into explicit conditional edges or subgraphs, and reworking task records, caching, retries, checkpoints, and event granularity. Node count, layout complexity, and retry fragmentation would all increase significantly.</p>
+    <h3>Recommended middle-ground approach</h3>
     <ul>
-      <li>顶层继续按工作单元（book / chunk / pair / question）的 task-type 划分与恢复。</li>
-      <li>handler 内的子阶段用子图、阶段事件或审计产物展开；本图就是这种展开。</li>
-      <li>只把确实需要跨任务等待、独立恢复或独立选择的结构提升为顶层节点，不把每个 LLM 检查都变成 checkpoint 节点。</li>
+      <li>Keep top-level partitioning and recovery by task-type of the work unit (book / chunk / pair / question).</li>
+      <li>Sub-stages inside the handler are expanded via subgraphs, stage events, or audit artifacts; this diagram is that kind of expansion.</li>
+      <li>Promote to top-level nodes only structures that truly need cross-task waiting, independent recovery, or independent selection; do not turn every LLM check into a checkpoint node.</li>
     </ul>
   </div>
   <section class="sources">
-    <h2>本地依据项目（不在流程图内）</h2>
-    <p>流程图本身不出现任何项目名称。下列项目是图中规则/子结构的来源与对照；当前执行副本已经内嵌，运行时不是跨项目调用。</p>
+    <h2>Local reference projects (not in the flowchart)</h2>
+    <p>No project names appear in the flowchart itself. The following projects are the sources and references for the rules/sub-structures in the diagram; the current execution copy is already embedded, so runtime is not a cross-project call.</p>
     <table>
-      <thead><tr><th>项目</th><th>当前 commit</th><th>依据角色</th></tr></thead>
-      <tbody><tr><td><code>md-clean-factual</code></td><td>0f51252</td><td>Markdown 清洗逻辑与保真校验来源（当前 src/core/markdown 的迁移来源）。</td></tr>
-<tr><td><code>md-chunks-factual</code></td><td>f37d031</td><td>章节切分、知识提取提示词与标准化逻辑的迁移来源。</td></tr>
-<tr><td><code>chunks-q-factual</code></td><td>f54a5a3</td><td>Basic/Single 问题生成、价值/格式/泄漏检查与 Basic dedup 的逻辑来源。</td></tr>
-<tr><td><code>chunks-knowledge-groups</code></td><td>97d86d4</td><td>跨 chunk 关系、综合与审核结构的参考与对比来源；当前实现按新任务契约重建。</td></tr>
-<tr><td><code>q-a-factual</code></td><td>64f7c27</td><td>四阶段答案流水线（extract → enhance → answer → correct）的来源。</td></tr>
-<tr><td><code>qa-r</code></td><td>—</td><td>thinking plan/generate 与 validate 的来源（工作区无 .git 元数据）。</td></tr>
-<tr><td><code>qa-stats</code></td><td>7f5ac46</td><td>taxonomy、字段概念与统计设计的参考来源；当前只融合分类与基础统计，完整统计报告未接入。</td></tr></tbody>
+      <thead><tr><th>Project</th><th>Current commit</th><th>Reference role</th></tr></thead>
+      <tbody><tr><td><code>md-clean-factual</code></td><td>0f51252</td><td>Source of the Markdown cleaning logic and fidelity validation (migration source of the current src/core/markdown).</td></tr>
+<tr><td><code>md-chunks-factual</code></td><td>f37d031</td><td>Migration source of chapter splitting, knowledge extraction prompts, and normalization logic.</td></tr>
+<tr><td><code>chunks-q-factual</code></td><td>f54a5a3</td><td>Logical source for Basic/Single question generation, value/format/leakage checks, and Basic dedup.</td></tr>
+<tr><td><code>chunks-knowledge-groups</code></td><td>97d86d4</td><td>Reference and comparison source for cross-chunk relation, synthesis, and review structure; the current implementation is rebuilt per the new task contract.</td></tr>
+<tr><td><code>q-a-factual</code></td><td>64f7c27</td><td>Source for the four-stage answer pipeline (extract → enhance → answer → correct).</td></tr>
+<tr><td><code>qa-r</code></td><td>—</td><td>Source for thinking plan/generate and validate (no .git metadata in the workspace).</td></tr>
+<tr><td><code>qa-stats</code></td><td>7f5ac46</td><td>Reference source for taxonomy, field concepts, and statistics design; currently only classification and basic statistics are integrated, and the full statistics report is not connected.</td></tr></tbody>
     </table>
   </section>
-  <div class="footer">工程目录：<a href="../README.md">README.md</a> · 线路选择：<a href="workflow.html">workflow.html</a> · 本线路静态图：<a href="workflow-within.png">workflow-within.png</a> · 构建：<code>cd graph && npm run build</code>。HTML 可打印为 PDF。</div>
+  <div class="footer">Project directory:<a href="../README.md">README.md</a> · Route selection:<a href="workflow.html">workflow.html</a> · Static diagram for this route:<a href="workflow-within.png">workflow-within.png</a> · Build:<code>cd graph && npm run build</code>. HTML can be printed to PDF.</div>
 </main>
 <script>
 (() => {
@@ -728,6 +728,72 @@ h1 { font-family:Georgia,"Songti SC",serif; font-size:44px; line-height:1.08; ma
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectNode(g.getAttribute('data-node-id')); }
     });
   });
+})();
+</script>
+<script>
+(function () {
+  function fitSvgLabels() {
+    document.querySelectorAll("svg").forEach(function (svg) {
+      var rects = [];
+      svg.querySelectorAll("rect").forEach(function (r) {
+        if (r.closest("defs")) return;
+        try { var b = r.getBBox(); if (b.width >= 48 && b.height >= 22) rects.push(b); } catch (e) {}
+      });
+      svg.querySelectorAll("text").forEach(function (t) {
+        try {
+          var b = t.getBBox();
+          if (!b.width || !b.height) return;
+          var cx = b.x + b.width / 2, cy = b.y + b.height / 2, host = null;
+          rects.forEach(function (r) {
+            if (cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height) {
+              if (!host || r.width * r.height < host.width * host.height) host = r;
+            }
+          });
+          if (!host) return;
+          var maxW = host.width - Math.max(12, host.width * 0.07) * 2;
+          if (b.width > maxW) {
+            var cur = parseFloat(t.getAttribute("font-size") || window.getComputedStyle(t).fontSize) || 16;
+            t.setAttribute("font-size", Math.max(9.5, cur * maxW / b.width).toFixed(2));
+          }
+        } catch (e) {}
+      });
+    });
+  }
+  if (document.readyState === "complete") fitSvgLabels();
+  else window.addEventListener("load", fitSvgLabels);
+})();
+</script>
+<script data-graphy-en-fit="1">
+(function () {
+  function fitSvgLabels() {
+    document.querySelectorAll("svg").forEach(function (svg) {
+      var rects = [];
+      svg.querySelectorAll("rect").forEach(function (r) {
+        if (r.closest("defs")) return;
+        try { var b = r.getBBox(); if (b.width >= 48 && b.height >= 22) rects.push(b); } catch (e) {}
+      });
+      svg.querySelectorAll("text").forEach(function (t) {
+        try {
+          var b = t.getBBox();
+          if (!b.width || !b.height) return;
+          var cx = b.x + b.width / 2, cy = b.y + b.height / 2, host = null;
+          rects.forEach(function (r) {
+            if (cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height) {
+              if (!host || r.width * r.height < host.width * host.height) host = r;
+            }
+          });
+          if (!host) return;
+          var maxW = host.width - Math.max(12, host.width * 0.07) * 2;
+          var cur = parseFloat(t.getAttribute("font-size") || window.getComputedStyle(t).fontSize) || 16;
+          if (b.width > maxW && cur > 9.6) {
+            t.setAttribute("font-size", Math.max(9.6, cur * maxW / b.width).toFixed(2));
+          }
+        } catch (e) {}
+      });
+    });
+  }
+  if (document.readyState === "complete") fitSvgLabels();
+  else window.addEventListener("load", fitSvgLabels);
 })();
 </script>
 </body>

@@ -310,11 +310,21 @@ test("narrative logic preview uses original aligned table, alternating colors, p
     knowledgeById: new Map(), narrativeLogic,
     chainsBySegment: new Map([["S1", { segmentId: "S1", title: "Modal bound", problem: "Find the stable parameter regime.", steps: ["Define a mode.", "Derive amplification.", "Bound its magnitude."], result: "$D \\le 1/2$", conditions: ["Pure diffusion"], quickCheck: "Check the highest mode." }]]),
   });
-  assert.match(html, /<table class="alignment-table" data-align-table="within">/);
+  assert.match(html, /class="stacked-preview" data-preview-layout="stacked" data-preview-mode="narrative"/);
+  assert.equal(html.includes('<table class="alignment-table"'), false, "preview is a single vertical stack, not left/right columns");
+  assert.match(html, /data-toggle-overview aria-expanded="false"/);
+  assert.match(html, /id="narrative-overview-panel"[^>]*data-overview-panel hidden/);
   assert.match(html, /class="qa-stack"/);
   assert.match(html, /<math/, "source and question LaTeX must compile to MathML");
   for (const kind of ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"]) assert.ok(html.includes(`data-assessment-kind="${kind}"`), kind);
-  const colorMatches = [...html.matchAll(/<tr class="aligned-row[^"]*"[^>]*data-color="([^"]+)"/g)].map((m) => m[1]);
+  const sections = html.split(/(?=<section class="preview-section)/).slice(1);
+  assert.ok(sections.length >= 2, "data rows render as stacked sections");
+  for (const section of sections) {
+    assert.match(section, /data-toggle-section aria-expanded="false"/);
+    assert.match(section, /data-generated-panel hidden/);
+    assert.ok(section.indexOf('<div class="section-source-wrap">') < section.indexOf('<div class="section-generated"'), "source comes first and generated content sits below it");
+  }
+  const colorMatches = [...html.matchAll(/<section class="preview-section[^"]*"[^>]*data-color="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(colorMatches.length >= 2 && colorMatches[0] !== colorMatches[1], "adjacent rows alternate highlight colors");
   assert.ok(html.includes("尚无思考 — 占位") && html.includes("尚无反例回答 — 占位"), "missing thinking/counterexample-answer placeholders present");
   assert.ok(html.includes("该起分段尚未生成九项产物"), "empty segment question placeholder present");

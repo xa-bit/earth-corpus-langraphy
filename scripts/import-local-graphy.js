@@ -10,6 +10,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { localizeGraphyFiles } = require("./localize-graphy");
 
 const ROOT = path.resolve(__dirname, "..");
 const SOURCE = path.resolve(process.argv[2] || path.join(ROOT, "..", "graph"));
@@ -44,6 +45,12 @@ fs.copyFileSync(readme, path.join(TARGET, "README.md"));
 for (const file of [...OUTPUT_FILES.map((f) => `output/${f}`), "README.md"]) {
   fs.chmodSync(path.join(TARGET, file), 0o644);
 }
+localizeGraphyFiles([
+  path.join(TARGET, "output", "workflow.html"),
+  path.join(TARGET, "output", "workflow-within.html"),
+  path.join(TARGET, "output", "workflow-cross.html"),
+  path.join(TARGET, "output", "workflow-logic-first.html"),
+]);
 fs.writeFileSync(
   path.join(TARGET, "imported.json"),
   JSON.stringify(
