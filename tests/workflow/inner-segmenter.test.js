@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildInnerSegments, repairWindowBoundaries } = require("../../src/workflow/services/inner-segmenter");
+const { buildInnerSegments, repairWindowBoundaries, splitParagraphGroups } = require("../../src/workflow/services/inner-segmenter");
 const { buildSectionTaskMap } = require("../../src/workflow/services/section-task-map");
 
 const P = (sentence, times) => (sentence + " ").repeat(times).trim();
@@ -33,11 +33,11 @@ function synthetic154Chunk() {
   return { chunkId: "Book::c106", title: "15.4 Coastal upwelling", sectionPath: ["15.4 Coastal upwelling"], paragraphs };
 }
 
-test("smart medium inner segmenter cuts a long headed section into 7-10 readable blocks and preserves smart boundaries", () => {
+test("smart medium inner segmenter keeps every block inside one sub-subsection, yields 7-10 blocks, and preserves smart boundaries", () => {
   const chunk = synthetic154Chunk();
   const original = chunk.paragraphs.map((p) => p.text).join("\n\n");
   const result = buildInnerSegments(chunk, {});
-  assert.equal(result.method, "smart-medium-window");
+  assert.equal(result.method, "subsubsection-aware-medium-window");
   assert.equal(result.stats.internalHeadings, 4);
   assert.ok(result.segments.length >= 7 && result.segments.length <= 10, `expected 7-10 blocks, got ${result.segments.length}`);
   assert.equal(result.segments.length, 10);
@@ -47,6 +47,24 @@ test("smart medium inner segmenter cuts a long headed section into 7-10 readable
   // No text is lost or reordered by the boundary repair.
   const flatten = (t) => t.replace(/\s+/g, " ").trim();
   assert.equal(flatten(result.segments.map((s) => s.text).join("\n\n")), flatten(original));
+
+  // Sub-subsection boundary invariant: every block's paragraph range lies inside exactly one group.
+  const groups = splitParagraphGroups(chunk.paragraphs);
+  assert.equal(groups.length, 4);
+  assert.deepEqual(result.stats.subsections.map((x) => x.blocks), [2, 3, 4, 1]);
+  for (const seg of result.segments) {
+    const owners = groups.filter((g) => {
+      const a = Number(g.paragraphs[0].order), b = Number(g.paragraphs[g.paragraphs.length - 1].order);
+      return seg.paragraphStart >= a && seg.paragraphEnd <= b;
+    });
+    assert.equal(owners.length, 1, `block ${seg.index} (p${seg.paragraphStart}-p${seg.paragraphEnd}) must belong to one sub-subsection only`);
+  }
+  // Each internal heading starts its own block group (no heading is buried in a previous subsection's block).
+  for (const h of ["#### 15.4.1", "#### 15.4.2", "#### 15.4.3", "#### 15.4.4"]) {
+    const matches = result.segments.filter((s) => s.text.includes(h));
+    assert.equal(matches.length, 1, `${h} appears in exactly one block`);
+    if (h !== "#### 15.4.1") assert.ok(matches[0].text.startsWith(h), `${h} starts its own block`);
+  }
 
   const at = (needle) => result.segments.find((s) => s.text.includes(needle));
   // "This set of equations..." stays with the equations of 15.4.2 instead of starting a block.
@@ -58,17 +76,31 @@ test("smart medium inner segmenter cuts a long headed section into 7-10 readable
   // "From the preceding solution..." sentence goes back, but "Far offshore ..." keeps the following formula.
   assert.equal(result.segments.some((s) => s.text.startsWith("From the preceding solution")), false);
   assert.ok(result.segments.some((s) => s.text.startsWith("Far offshore, the flow field reduces to the Ekman drift")));
-  // 15.4.3 heading + opening paragraph join the previous block; no block starts at 15.4.3.
-  assert.equal(result.segments.some((s) => s.text.startsWith("#### 15.4.3")), false);
-  const fm = at("#### 15.4.3 Finite-amplitude upwelling");
-  assert.ok(fm.text.length > 0);
-  assert.ok(result.segments.some((s) => s.text.startsWith("Because of the added complications")));
-  // "During ... Equation (15.39)" is not a block start.
+  // "During ... Equation (15.39)" is not a block start; 15.4.3's block starts at its heading.
   assert.equal(result.segments.some((s) => s.text.startsWith("During the oceanic adjustment")), false);
   // The final internal heading starts a clean final block, with the trailing "Adding to..." merged in.
   const last = result.segments.at(-1);
   assert.ok(last.text.startsWith("#### 15.4.4 Variability of the upwelling front"));
   assert.match(last.text, /Adding to this variability are intrinsic instabilities/);
+});
+
+test("a sub-subsection shorter than minBlockChars may merge into the previous block (short-subsection exception)", () => {
+  const long = "A long paragraph on the first process. ".repeat(60).trim();
+  const chunk = {
+    chunkId: "Book::shortSub",
+    sectionPath: ["15.9 Short subsections"],
+    paragraphs: [
+      { order: 1, text: "#### 15.9.1 Long part\n\n" + long },
+      { order: 2, text: "#### 15.9.2 Tiny part\n\nOnly a very short note that cannot fill a block on its own." },
+    ],
+  };
+  const result = buildInnerSegments(chunk, { maxChars: 3600, interval: 1800, minBlockChars: 900 });
+  assert.equal(result.method, "subsubsection-aware-medium-window");
+  const tiny = result.segments.find((s) => s.text.includes("#### 15.9.2 Tiny part"));
+  assert.ok(tiny, "tiny subsection is preserved");
+  assert.equal(tiny.text.startsWith("#### 15.9.2"), false, "tiny subsection < minBlockChars may be merged into the previous block");
+  const firstGroup = result.segments.find((s) => s.text.startsWith("#### 15.9.1 Long part"));
+  assert.ok(firstGroup && firstGroup.text.includes("#### 15.9.2 Tiny part"));
 });
 
 test("boundary repair handles look-backs at paragraph and sentence level, trailing continuations, heading absorption and final-heading clean starts", () => {

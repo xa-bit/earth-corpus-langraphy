@@ -732,9 +732,14 @@ function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
   const cfg = innerData?.config || {};
   const method = innerData?.method || cfg.strategy || "smart-inner-segmenter";
   const atomic = /subsubsection-atomic-pack/i.test(method);
-  const medium = /smart-medium-window/i.test(method);
-  const methodNote = medium
-    ? `本小节使用<strong>中等粒度智能切分</strong>：<code>buildWindows</code> 语义窗口（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}、minBlock=${esc(String(cfg.minBlockChars ?? 900))}）+ 句级边界修复。回指上一块的首句或整段前移（This set of equations… / From the preceding solution… / During … Equation (15.39)…）；非最终小小节标题（如 15.4.3）连同开头并入前一块；最终小小节（15.4.4）独立起块；尾随续段（Adding to…）与短块并回前块。`
+  const aware = /subsubsection-aware-medium-window/i.test(method);
+  const medium = /medium-window/i.test(method);
+  const subs = Array.isArray(innerData?.stats?.subsections) ? innerData.stats.subsections : [];
+  const subSummary = subs.map((x) => `${String(x.title || "").replace(/^\d+\.\d+\.\d+\s*/, "")} ${x.blocks} 块`).join(" / ");
+  const methodNote = aware
+    ? `本小节使用<strong>小小节边界优先的中等粒度智能切分</strong>：先在每个 ${esc(subs.length ? subs[0].title.split(" ")[0].split(".").slice(0, 2).join(".") + ".x" : "N.M.K")} 小小节边界切组（<strong>${esc(subSummary)}</strong>），<strong>块组不跨小小节</strong>；仅当某小小节总长 < minBlockChars=${esc(String(cfg.minBlockChars ?? 900))} 时才允许并入前一块。组内用 <code>buildWindows</code>（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}）+ 回指句/段落前移、标签回移、尾随续段与短块并回。`
+    : medium
+    ? `本小节使用<strong>中等粒度智能切分</strong>：<code>buildWindows</code> 语义窗口（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}、minBlock=${esc(String(cfg.minBlockChars ?? 900))}）+ 句级边界修复。回指上一块的首句或整段前移（This set of equations… / From the preceding solution… / During … Equation (15.39)…）；尾随续段（Adding to…）与短块并回前块。`
     : atomic
     ? `本小节含内部小标题；切分沿用旧 chunk 切分的“小节整体进块”经验：以 <strong>15.4.x 这类小小节为原子单位</strong>，整块按 maxChars=${esc(String(cfg.maxChars ?? 16000))} 上限贪心装箱，绝不在小小节中间断开（单个小小节超长时才用语义窗口继续切并修复边界）。因此 15.4.1–15.4.3 合并为第 1 块，15.4.4 为第 2 块；“At superinertial…”与“15.4.3 Finite-amplitude upwelling”及“This set of equations…”均与所在小小节的公式同块，不会出现指向上一块的悬空切口。`
     : `本小节没有内部小标题；切分复用 <code>buildWindows</code> 语义窗口（interval=${esc(String(cfg.interval ?? 2000))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 16000))}），并加入句级边界修复：回指上一块的引导句（This set of equations… / During… Equation (15.39)… / At superinertial…）前移，尾随续段（Adding to…）整段前移，保持公式与 where 解释在同一块。`;
@@ -911,8 +916,12 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   const chainSteps = Array.isArray(chain.reasoningSteps) ? chain.reasoningSteps : [];
   const conditions = Array.isArray(chain.conditions) ? chain.conditions : [];
   const methodStr = innerData?.method || innerData?.config?.strategy || "";
-  const methodNote = /smart-medium-window/i.test(methodStr)
-    ? `中等粒度智能切分：语义窗口 ~${innerData?.config?.interval || 1800} 字 / 上限 ${innerData?.config?.maxChars || 3600} 字 + 回指边界前移、15.4.3 标题并入前块、15.4.4 独立起块。`
+  const subInfo = Array.isArray(innerData?.stats?.subsections) ? innerData.stats.subsections : [];
+  const subText = subInfo.map((x) => `${String(x.title || "").split(" ")[0]}→${x.blocks}块`).join("、");
+  const methodNote = /subsubsection-aware-medium-window/i.test(methodStr)
+    ? `小小节边界优先的中等粒度智能切分：按 ${subText} 分组，块不跨小小节；组内 ~${innerData?.config?.interval || 1800} 字语义窗口 / 上限 ${innerData?.config?.maxChars || 3600} 字 + 回指句/标签/短块修复（仅总长小于 ${innerData?.config?.minBlockChars || 900} 的小小节才并入前块）。`
+    : /smart-medium-window/i.test(methodStr)
+    ? `中等粒度智能切分：语义窗口 ~${innerData?.config?.interval || 1800} 字 / 上限 ${innerData?.config?.maxChars || 3600} 字 + 回指边界前移、短块并回。`
     : /subsubsection-atomic-pack/i.test(methodStr)
     ? "本小节含内部小标题；以小小节为原子单位整体装箱，不在小小节中间断开。"
     : "本小节无内部小标题；语义窗口 + 句级边界修复（回指首句/尾随续段前移）。";

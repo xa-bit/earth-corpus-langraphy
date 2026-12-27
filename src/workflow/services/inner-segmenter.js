@@ -250,6 +250,30 @@ function repairWindowBoundaries(inputBlocks, {
   return mergeShortBlocks(blocks.filter((b) => b.paragraphs.length).map(recalc), { maxChars, minBlockChars });
 }
 
+/** Split paragraphs into groups at internal sub-subsection headings. */
+function splitParagraphGroups(paragraphs) {
+  const starts = [];
+  for (let i = 0; i < paragraphs.length; i++) {
+    if (i === 0 || internalHeadingTitleOfParagraph(paragraphs[i].text)) starts.push(i);
+  }
+  const groups = [];
+  for (let gi = 0; gi < starts.length; gi++) {
+    const from = starts[gi];
+    const to = gi + 1 < starts.length ? starts[gi + 1] : paragraphs.length;
+    const ps = paragraphs.slice(from, to);
+    const text = ps.map((p) => p.text || "").join("\n\n");
+    groups.push({ paragraphs: ps, chars: text.length, title: internalHeadingTitleOfParagraph(ps[0]?.text || "") });
+  }
+  return groups;
+}
+
+/** Segment one contiguous run of paragraphs (never crossing a sub-subsection boundary). */
+function segmentParagraphRun(paragraphs, { chunkId, interval, maxChars, minBlockChars, label = "" }) {
+  const windows = buildWindows({ chunkId, paragraphs }, interval, 0, maxChars);
+  const blocks = windows.map((w) => unitDescriptor(w.sourceParagraphs || paragraphs, label, label ? "subsection-window" : "semantic-window"));
+  return repairWindowBoundaries(blocks, { maxChars, minBlockChars, lastInternalHeadingTitle: "" });
+}
+
 function buildInnerSegments(chunk, options = {}) {
   if (!chunk || !Array.isArray(chunk.paragraphs) || !chunk.paragraphs.length) {
     throw new Error(`inner-segmenter requires a chunk with paragraphs: ${chunk?.chunkId || "?"}`);
@@ -261,35 +285,73 @@ function buildInnerSegments(chunk, options = {}) {
 
   const headings = [];
   for (const p of chunk.paragraphs) {
-    for (const m of String(p.text || "").matchAll(INTERNAL_HEADING_LINE_RE)) {
-      headings.push(m[2].replace(/\s+#+\s*$/, "").trim());
+    for (const line of String(p.text || "").split("\n")) {
+      if (!/^#{1,6}\s+/.test(line)) continue;
+      const title = internalHeadingTitleOfParagraph(line);
+      if (title) headings.push(title);
     }
   }
-  const lastInternalHeadingTitle = headings.length ? headings[headings.length - 1] : "";
 
-  const synthetic = { chunkId: chunk.chunkId, paragraphs: chunk.paragraphs };
-  const windows = buildWindows(synthetic, interval, 0, maxChars);
-  let blocks = windows.map((w) => unitDescriptor(w.sourceParagraphs || chunk.paragraphs, sectionTitle, "semantic-window"));
-  blocks = repairWindowBoundaries(blocks, { maxChars, minBlockChars, lastInternalHeadingTitle });
+  let blocks = [];
+  let strategy = "smart-medium-window";
+  let groupInfo = [];
+
+  if (headings.length) {
+    // Sub-subsection-aware mode: default boundaries align with internal
+    // headings (a block never straddles two sub-subsections). Only a
+    // sub-subsection whose total is shorter than minBlockChars may be merged
+    // into the previous block as the "too short" exception.
+    strategy = "subsubsection-aware-medium-window";
+    const groups = splitParagraphGroups(chunk.paragraphs);
+    const parts = [];
+    for (let gi = 0; gi < groups.length; gi++) {
+      const g = groups[gi];
+      const gblocks = segmentParagraphRun(g.paragraphs, {
+        chunkId: chunk.chunkId, interval, maxChars, minBlockChars,
+        label: g.title || sectionTitle || `subsection-${gi + 1}`,
+      });
+      groupInfo.push({ index: gi + 1, title: g.title, chars: g.chars, blocks: gblocks.length });
+      const tooShort = minBlockChars > 0 && g.chars < minBlockChars;
+      if (tooShort && parts.length) {
+        const prev = parts[parts.length - 1];
+        const last = prev[prev.length - 1];
+        if (last.chars + 2 + g.chars <= maxChars) {
+          last.paragraphs.push(...g.paragraphs);
+          recalc(last);
+          groupInfo[groupInfo.length - 1].mergedInto = groupInfo[groupInfo.length - 2].index;
+          groupInfo[groupInfo.length - 2].blocks = prev.length;
+          continue;
+        }
+      }
+      parts.push(gblocks);
+    }
+    blocks = parts.flat();
+  } else {
+    blocks = segmentParagraphRun(chunk.paragraphs, { chunkId: chunk.chunkId, interval, maxChars, minBlockChars });
+  }
+
   const segments = blocks.map((b, index) => ({ ...b, index: index + 1, id: `B${index + 1}` }));
+  const stats = {
+    segments: segments.length,
+    minChars: Math.min(...segments.map((s) => s.chars)),
+    maxChars: Math.max(...segments.map((s) => s.chars)),
+    totalChars: segments.reduce((sum, s) => sum + s.chars, 0),
+    internalHeadings: headings.length,
+  };
+  if (groupInfo.length) stats.subsections = groupInfo;
   return {
-    method: "smart-medium-window",
+    method: strategy,
     config: {
-      strategy: "smart-medium-window", interval, overlap: 0, maxChars, minBlockChars,
-      boundaryRepair: "lookback-first-sentence-or-paragraph + leading-label/trailing-continuation + non-final-heading-absorption + final-heading-clean-start + short-block-merge",
+      strategy, interval, overlap: 0, maxChars, minBlockChars,
+      subsectionPolicy: headings.length ? "never-straddle-internal-headings; merge-subsection-only-if-shorter-than-minBlockChars" : "n/a (no internal headings)",
+      boundaryRepair: "lookback-first-sentence-or-paragraph + leading-label/trailing-continuation + short-block-merge (within subsection)",
     },
     segments,
-    stats: {
-      segments: segments.length,
-      minChars: Math.min(...segments.map((s) => s.chars)),
-      maxChars: Math.max(...segments.map((s) => s.chars)),
-      totalChars: segments.reduce((sum, s) => sum + s.chars, 0),
-      internalHeadings: headings.length,
-    },
+    stats,
   };
 }
 
 module.exports = {
-  buildInnerSegments, repairWindowBoundaries, splitSentencesProtected, mergeShortBlocks,
+  buildInnerSegments, repairWindowBoundaries, splitSentencesProtected, mergeShortBlocks, splitParagraphGroups,
   LOOKBACK_START_RE, EXPLICIT_EQ_REF_RE, DEFAULT_MAX_CHARS, DEFAULT_MIN_BLOCK_CHARS, DEFAULT_INTERVAL,
 };

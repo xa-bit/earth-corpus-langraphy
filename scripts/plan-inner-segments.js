@@ -92,7 +92,7 @@ for (const chunk of targets) {
     previewOnlyExperiment: true,
     processed: false,
     method: inner.method,
-    config: { ...inner.config, interval, overlap, maxChars, minBlockChars, note: "Smart medium-granularity inner segmentation: semantic buildWindows (target ~1800 chars, max 3600, min 900) with sentence/paragraph-level boundary repair (look-back lead-in back-shift, non-final internal heading absorption e.g. 15.4.3 joins the previous block, final heading clean start e.g. 15.4.4, trailing continuation and short-block merge). No LLM call. Alternating palette is presentation-only." },
+    config: { ...inner.config, interval, overlap, maxChars, minBlockChars, note: "Sub-subsection-aware medium inner segmentation: blocks never straddle internal N.M.K headings (15.4.1 → 2 blocks, 15.4.2 → 3, 15.4.3 → 3, 15.4.4 → 1); a sub-subsection shorter than minBlockChars (900) may merge into the previous block. Within each sub-subsection: buildWindows (~1800 target, 3600 max) + look-back/label/trailing-continuation/short-block boundary repair. No LLM call. Alternating palette is presentation-only." },
     stats: inner.stats,
     segments,
   };
@@ -134,20 +134,20 @@ manifest.innerSegmentationExperiment = {
   sectionTitle: (primary.sectionPath || [])[0] || primary.title || "",
   chunkId: primary.chunkId,
   chunkOrder: primary.order,
-  config: { strategy: "smart-inner-segmenter (smart-medium-window)", interval, overlap, maxChars, minBlockChars },
+  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars },
   trialScope: allSections ? "all-sections" : summaries.map((x) => x.sectionKey),
   mixedStrategies: !allSections && Array.isArray(previousExperiment?.chunks) ? true : false,
   chunks: mergedSummaries,
   files: mergedSummaries.map((x) => x.file ? path.relative(outputDir, x.file) : `previews/inner-segments/${runId}/${safeFilename(x.chunkId)}.json`),
   generatedAt: now,
   note: allSections
-    ? "Smart medium-granularity inner segmentation (9 blocks for 15.4). Preview-only; no LLM call for segmentation."
-    : `Trial re-cut for ${summaries.map((x) => x.sectionKey).join(", ")} with smart-medium-window (${summaries.map((x) => x.blocks).join(", ")} blocks); other sections keep their previous inner artifacts until approved. Preview-only; no LLM call for segmentation.`,
+    ? "Sub-subsection-aware medium inner segmentation (15.4: 2+3+3+1 = 9 blocks; no block crosses a 15.4.x boundary). Preview-only; no LLM call for segmentation."
+    : `Trial re-cut for ${summaries.map((x) => x.sectionKey).join(", ")} with subsubsection-aware-medium-window (${summaries.map((x) => x.blocks).join(", ")} blocks, no block crosses a sub-subsection boundary); other sections keep their previous inner artifacts until approved. Preview-only; no LLM call for segmentation.`,
 };
 writeJson(path.join(runDirPath, "inner-segments-experiment.json"), {
   runId,
   generatedAt: now,
-  config: { strategy: "smart-medium-window", interval, overlap, maxChars, minBlockChars },
+  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars },
   chunks: summaries,
   previews,
   focusChunkId: primary.chunkId,
