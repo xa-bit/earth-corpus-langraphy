@@ -1,56 +1,52 @@
 "use strict";
 
 /**
- * Smart inner segmentation for a section chunk.
+ * Smart inner segmentation for a section chunk — medium granularity.
  *
- * Reuses the lessons of the earlier chunk splitter:
- *  - sub-subsection headings (15.4.1, 15.4.2, …) are atomic units; keep each
- *    unit whole and pack whole units up to maxChars (never cut inside a unit
- *    unless the unit itself exceeds maxChars);
- *  - only sections without internal headings fall back to buildWindows
- *    (~2000-char semantic windows);
- *  - window boundaries are repaired with sentence-level, formula-aware rules:
- *      * an anaphoric lead-in sentence ("This set of equations …", "During the
- *        oceanic adjustment … Equation (15.39)") moves to the previous block;
- *      * a trailing continuation paragraph ("Adding to this variability …")
- *        moves whole when it is the last block and fits;
- *      * lead-in formula/where glue is kept together (the window splitter
- *        already protects atoms; this adds the sentence-level bridge).
- * Uses the protected sentence splitter from the prior splitter (math decimals,
- * inline formulas and abbreviations are not broken).
+ * Defaults: target window ~1800 chars, hard max 3600 chars, min block 900.
+ * This keeps each inner block readable (~1.5-2.5k chars) so a 16k section gets
+ * roughly 7-10 blocks instead of 2 giant blocks, while retaining the smart
+ * boundary rules from the earlier experiments:
+ *
+ *  - Semantic windows come from the existing buildWindows splitter: complete
+ *    paragraphs / display formulas / inline math are kept whole.
+ *  - A block must not start with a "look-back" sentence referring to formulas
+ *    or text in the previous block (e.g. "This set of equations ...",
+ *    "From the preceding solution ...", "During ... Equation (15.39) ...").
+ *    The whole first paragraph moves back when removing only the look-back
+ *    sentence would leave a lowercase sentence fragment; otherwise only the
+ *    look-back sentence moves back, so a display formula keeps its lead-in.
+ *  - A non-final internal sub-subsection heading is absorbed into the previous
+ *    block together with its opening paragraph when the previous block ends
+ *    with such a look-back transition or is still short — so 15.4.3 does not
+ *    start a fresh block (its heading + intro close the previous block; the
+ *    following ~2k blocks continue 15.4.3). The FINAL internal heading always
+ *    starts a clean block (15.4.4 -> last block).
+ *  - Trailing continuation paragraphs (e.g. "Adding to ...") merge whole into
+ *    the previous block if they fit; short blocks (<minBlockChars) merge with
+ *    a neighbour, preferring the previous block so heading-led blocks stay
+ *    clean.
  */
 
 const { buildWindows } = require("../stages/knowledge");
 const { splitSentencesProtected } = require("../../core/chunking/server/derivation");
 
-const DEFAULT_MAX_CHARS = 16000;
-const DEFAULT_INTERVAL = 2000;
+const DEFAULT_MAX_CHARS = 3600;
+const DEFAULT_MIN_BLOCK_CHARS = 900;
+const DEFAULT_INTERVAL = 1800;
 
-// A leading sentence that explicitly looks back at the previous block.
-const LOOKBACK_START_RE = /^(This (?:set of equations|equations?|equation|result|relation|solution|expression|formula|balance|argument|analysis|approach|treatment|model|system|condition|value|estimate|quantity|effect|term|process|example|point|section|chapter)\b|These\b|That\b|Those\b|Such\b|It\b|They\b|Here\b|Hence\b|Thus\b|Therefore\b|From (?:the|this|these|that|above|preceding)\b|Using\b|Substituting\b|Combining\b|Inserting\b|Applying\b|According to\b|Equation\s*\(|Relation\s*\(|Formula\s*\(|During\b|At (?:superinertial|subinertial|long|short|small|large|low|high|leading|first|zero|steady|finite)\b|For (?:superinertial|subinertial|long|short|small|large|low|high|finite|weak|strong)\b|If we were now\b|Adding to\b|Because\b|Since\b|When\b|As\b|On the other hand\b|In (?:this|that|the same|contrast|addition|either|both)\b|where\b|with\b|which\b|and\b|on which\b|the solution\b)/i;
+const LOOKBACK_START_RE = /^(This (?:set of equations|equations?|equation|result|relation|solution|expression|formula|balance|argument|analysis|approach|treatment|model|system|condition|value|estimate|quantity|effect|term|process|example|point|section|chapter)\b|These\b|That\b|Those\b|Such\b|It\b|They\b|Here\b|Hence\b|Thus\b|Therefore\b|From (?:the|this|these|that|above|preceding)\b|Using\b|Substituting\b|Combining\b|Inserting\b|Applying\b|According to\b|Equation\s*\(|Relation\s*\(|Formula\s*\(|During\b|At (?:superinertial|subinertial|long|short|small|large|low|high|leading|first|zero|steady|finite)\b|For (?:superinertial|subinertial|long|short|small|large|low|high|finite|weak|strong)\b|If we were now\b|Adding to\b|Because\b|Since\b|When\b|As\b|On the other hand\b|In (?:this|that|the same|contrast|addition|either|both)\b|where\b|with\b|which\b|and\b|on which\b)/i;
 const EXPLICIT_EQ_REF_RE = /(?:Equation|Eq\.?|relation|formula|expression)\s*\(?\s*\d+\.\d+[a-z]?\s*\)?|\(\s*\d+\.\d+[a-z]?\s*\)/i;
+const INTERNAL_HEADING_LINE_RE = /^(#{1,6})\s+((?:\d+\.\d+\.\d+|[A-Z]\.\d+\.\d+)\b[^\n]*)$/gm;
 
-function leadingHeadings(text) {
-  const out = [];
-  const lines = String(text || "").split("\n");
-  for (const raw of lines) {
-    const m = /^(#{1,6})\s+(.+?)\s*$/.exec(raw.trim());
-    if (!m) break;
-    out.push({ level: m[1].length, title: m[2].replace(/\s+#+\s*$/, "").trim() });
-  }
-  return out;
+function internalHeadingTitleOfParagraph(text) {
+  const value = String(text || "");
+  INTERNAL_HEADING_LINE_RE.lastIndex = 0;
+  const m = INTERNAL_HEADING_LINE_RE.exec(value);
+  return m ? m[2].trim() : "";
 }
 
-function isInternalHeading(h, { sectionTitle, sectionLevel }) {
-  const title = h.title || "";
-  if (!title || title === sectionTitle) return false;
-  if (/^(Chapter|Part)\s+/i.test(title)) return false;
-  if (title.toLowerCase() === "introduction") return false;
-  if (/^\d+\.\d+\.\d+\b/.test(title) || /^[A-Z]\.\d+\.\d+\b/.test(title)) return true;
-  return sectionLevel > 0 && h.level > sectionLevel;
-}
-
-function unitDescriptor(paragraphs, heading = "", reason = "subsubsection-atomic") {
+function unitDescriptor(paragraphs, heading = "", reason = "semantic-window") {
   const text = paragraphs.map((p) => p.text || "").join("\n\n");
   return {
     heading,
@@ -64,29 +60,11 @@ function unitDescriptor(paragraphs, heading = "", reason = "subsubsection-atomic
   };
 }
 
-/** Split one oversized atomic unit with buildWindows, then repair boundaries. */
-function splitOversizedUnit(unit, { interval, maxChars }) {
-  const synthetic = {
-    chunkId: "inner-unit",
-    paragraphs: unit.paragraphs,
-  };
-  let windows;
-  try {
-    windows = buildWindows(synthetic, interval, 0, maxChars);
-  } catch {
-    windows = [{ sourceParagraphs: unit.paragraphs, text: unit.text, charLen: unit.chars }];
-  }
-  const blocks = windows.map((w) => unitDescriptor(w.sourceParagraphs || unit.paragraphs, unit.heading, "oversized-unit-window"));
-  return repairWindowBoundaries(blocks, { maxChars });
-}
-
 function looksLikeLookback(paragraphText) {
   const text = String(paragraphText || "").trim();
   if (!text || text.startsWith("#")) return false;
   const firstSentence = splitSentencesProtected(text)[0] || text;
   if (LOOKBACK_START_RE.test(firstSentence.trim())) return true;
-  // Any explicit equation/relation reference in the opening sentence, even
-  // with a neutral opener ("During the adjustment … Equation (15.39) …").
   return EXPLICIT_EQ_REF_RE.test(firstSentence);
 }
 
@@ -102,65 +80,174 @@ function recalc(block) {
 }
 
 function cloneBlock(block) {
-  return {
-    ...block,
-    paragraphs: block.paragraphs.map((p) => ({ ...p })),
-  };
+  return { ...block, paragraphs: block.paragraphs.map((p) => ({ ...p })) };
+}
+
+/** Short standalone labels (e.g. figure legends "Initially" / "After adjustment, case I"). */
+function isShortLeadLabel(text) {
+  const t = String(text || "").trim();
+  if (!t || t.length > 70) return false;
+  if (/^#/.test(t) || /^\$/.test(t) || /\\/.test(t)) return false;
+  if (/[.!?:;]$/.test(t)) return false;
+  return /[A-Za-z]/.test(t);
+}
+
+function mergeShortBlocks(blocks, { maxChars, minBlockChars }) {
+  if (!(minBlockChars > 0) || blocks.length < 2) return blocks;
+  let changed = true;
+  let guard = 0;
+  while (changed && blocks.length > 1 && guard++ < 500) {
+    changed = false;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i].chars >= minBlockChars) continue;
+      // Prefer merging a short block backwards so the next block keeps its
+      // boundary (especially heading-led blocks such as 15.4.4).
+      if (i > 0 && blocks[i - 1].chars + 2 + blocks[i].chars <= maxChars) {
+        blocks[i - 1].paragraphs.push(...blocks[i].paragraphs);
+        recalc(blocks[i - 1]);
+        blocks.splice(i, 1);
+        changed = true;
+        break;
+      }
+      if (i + 1 < blocks.length && blocks[i].chars + 2 + blocks[i + 1].chars <= maxChars) {
+        blocks[i].paragraphs.push(...blocks[i + 1].paragraphs);
+        recalc(blocks[i]);
+        blocks.splice(i + 1, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return blocks;
 }
 
 /**
- * Repairs buildWindows boundaries at sentence/paragraph level. Returns new
- * blocks (input blocks are not mutated).
+ * Ensure the final internal sub-subsection heading starts a clean block.
+ * If the heading paragraph currently sits inside a block after other
+ * paragraphs, split the block right before that paragraph.
  */
-function repairWindowBoundaries(inputBlocks, { maxChars = DEFAULT_MAX_CHARS } = {}) {
-  const blocks = inputBlocks.map(cloneBlock).map(recalc).filter((b) => b.paragraphs.length);
+function enforceFinalHeadingBoundary(blocks, { lastInternalHeadingTitle }) {
+  const finalTitle = String(lastInternalHeadingTitle || "").trim().toLowerCase();
+  if (!finalTitle) return blocks;
+  const out = [];
+  for (const block of blocks) {
+    let cutAt = -1;
+    for (let k = 0; k < block.paragraphs.length; k++) {
+      const title = internalHeadingTitleOfParagraph(block.paragraphs[k].text);
+      if (title && title.trim().toLowerCase() === finalTitle) { cutAt = k; break; }
+    }
+    if (cutAt > 0) {
+      const before = cloneBlock({ ...block, paragraphs: block.paragraphs.slice(0, cutAt) });
+      const after = cloneBlock({ ...block, paragraphs: block.paragraphs.slice(cutAt) });
+      out.push(recalc(before), recalc(after));
+    } else {
+      out.push(block);
+    }
+  }
+  return out;
+}
+
+function repairWindowBoundaries(inputBlocks, {
+  maxChars = DEFAULT_MAX_CHARS,
+  minBlockChars = DEFAULT_MIN_BLOCK_CHARS,
+  lastInternalHeadingTitle = "",
+} = {}) {
+  let blocks = inputBlocks.map(cloneBlock).map(recalc).filter((b) => b.paragraphs.length);
+  blocks = enforceFinalHeadingBoundary(blocks, { lastInternalHeadingTitle });
+  const lastHeadingNorm = String(lastInternalHeadingTitle || "").trim().toLowerCase();
   let i = 1;
   let guard = 0;
-  while (i < blocks.length && guard++ < 5000) {
+  while (i < blocks.length && guard++ < 10000) {
     const prev = blocks[i - 1];
     const cur = blocks[i];
     if (!prev.paragraphs.length || !cur.paragraphs.length) { i++; continue; }
+    const curHead = internalHeadingTitleOfParagraph(cur.paragraphs[0].text);
+    const isFinalHeading = curHead && curHead.trim().toLowerCase() === lastHeadingNorm;
+
+    // 1) Internal heading at block start: absorb it (with its opening
+    // paragraph) into the previous block for non-final headings when the
+    // previous block ends with a look-back transition or is still short.
+    if (curHead) {
+      if (!isFinalHeading && cur.paragraphs.length > 1) {
+        const prevLast = prev.paragraphs[prev.paragraphs.length - 1]?.text || "";
+        const wantAbsorb = looksLikeLookback(prevLast) || prev.chars < minBlockChars * 1.1;
+        if (wantAbsorb && prev.chars + 2 + cur.chars > 0 && prev.chars + 2 + String(cur.paragraphs[0].text || "").length <= maxChars) {
+          prev.paragraphs.push(cur.paragraphs[0]);
+          cur.paragraphs.shift();
+          recalc(prev);
+          recalc(cur);
+          i++;
+          continue;
+        }
+      }
+      i++;
+      continue;
+    }
+
+    // 0) Leading short labels / figure-legend fragments stay with the
+    // previous block when a longer paragraph follows in this block.
+    if (cur.paragraphs.length > 1) {
+      let k = 0;
+      while (k < cur.paragraphs.length - 1 && isShortLeadLabel(cur.paragraphs[k].text)) k++;
+      if (k > 0 && String(cur.paragraphs[k].text || "").length > 120) {
+        const lead = cur.paragraphs.slice(0, k);
+        const leadChars = lead.map((p) => p.text || "").join("\n\n").length;
+        if (prev.chars + 2 + leadChars <= maxChars) {
+          prev.paragraphs.push(...lead);
+          cur.paragraphs.splice(0, k);
+          recalc(prev);
+          recalc(cur);
+          i++;
+          continue;
+        }
+      }
+    }
+
     const firstPara = cur.paragraphs[0];
     const firstText = String(firstPara.text || "");
     if (!looksLikeLookback(firstText)) { i++; continue; }
 
-    const sep = 2; // joining two paragraphs with \n\n
-    const prevChars = prev.chars || prev.text.length;
-    const curChars = cur.chars || cur.text.length;
-    const sentences = splitSentencesProtected(firstText);
-    const firstSentence = (sentences[0] || firstText).trim();
-    const rest = firstText.slice(firstSentence.length).trimStart();
-
-    // Trailing continuation paragraph: move the whole paragraph to the
-    // previous block when this is the last block and it fits.
-    if (i === blocks.length - 1 && cur.paragraphs.length === 1 && prevChars + sep + curChars <= maxChars) {
+    // 2) Trailing continuation paragraph: move the whole block back when it
+    // is the last block, is a single paragraph and fits.
+    if (i === blocks.length - 1 && cur.paragraphs.length === 1 && prev.chars + 2 + cur.chars <= maxChars) {
       prev.paragraphs.push(...cur.paragraphs);
       recalc(prev);
       blocks.splice(i, 1);
       continue;
     }
 
-    // Otherwise move only the look-back sentence to the previous block.
-    if (firstSentence && prevChars + 1 + firstSentence.length <= maxChars) {
-      const lastPrev = prev.paragraphs[prev.paragraphs.length - 1];
-      lastPrev.text = `${String(lastPrev.text || "").trimEnd()} ${firstSentence}`.trim();
-      if (rest) {
-        firstPara.text = rest;
-        // relative/absolute paragraph offsets no longer matter for preview;
-        // keep the paragraph object in place with the shortened text.
-      } else {
-        cur.paragraphs.shift();
-      }
+    const sentences = splitSentencesProtected(firstText);
+    const firstSentence = (sentences[0] || firstText).trim();
+    const rest = firstText.slice(firstSentence.length).trimStart();
+    const restStartsLower = Boolean(rest) && /^[a-z]/.test(rest);
+
+    // 3) Whole first paragraph moves back when the remainder would start with
+    // a lowercase fragment (e.g. p22 "This set of equations ... naturally, u
+    // vanishes ..."), or when the paragraph is a single sentence.
+    if ((!rest || restStartsLower) && prev.chars + 2 + cur.chars >= 0 && prev.chars + 2 + firstText.length <= maxChars) {
+      prev.paragraphs.push(firstPara);
+      cur.paragraphs.shift();
       recalc(prev);
       recalc(cur);
-      if (!cur.paragraphs.length) {
-        blocks.splice(i, 1);
-        continue;
-      }
+      if (!cur.paragraphs.length) { blocks.splice(i, 1); continue; }
+      continue;
+    }
+
+    // 4) Otherwise move only the look-back first sentence; this keeps the
+    // rest of the paragraph (e.g. "Far offshore ... flow reduces to") with
+    // the formula it introduces in the following block.
+    if (firstSentence && prev.chars + 1 + firstSentence.length <= maxChars) {
+      const lastPrev = prev.paragraphs[prev.paragraphs.length - 1];
+      lastPrev.text = `${String(lastPrev.text || "").trimEnd()} ${firstSentence}`.trim();
+      if (rest) firstPara.text = rest;
+      else cur.paragraphs.shift();
+      recalc(prev);
+      recalc(cur);
+      if (!cur.paragraphs.length) { blocks.splice(i, 1); continue; }
     }
     i++;
   }
-  return blocks.filter((b) => b.paragraphs.length).map(recalc);
+  return mergeShortBlocks(blocks.filter((b) => b.paragraphs.length).map(recalc), { maxChars, minBlockChars });
 }
 
 function buildInnerSegments(chunk, options = {}) {
@@ -168,83 +255,41 @@ function buildInnerSegments(chunk, options = {}) {
     throw new Error(`inner-segmenter requires a chunk with paragraphs: ${chunk?.chunkId || "?"}`);
   }
   const maxChars = Math.max(200, Number(options.maxChars ?? options.max_chars) || DEFAULT_MAX_CHARS);
+  const minBlockChars = Math.max(0, Number(options.minBlockChars ?? options.min_block_chars) || DEFAULT_MIN_BLOCK_CHARS);
   const interval = Math.max(200, Number(options.interval) || DEFAULT_INTERVAL);
   const sectionTitle = String((chunk.sectionPath || [])[0] || chunk.title || "").trim();
-  const allLeading = chunk.paragraphs.flatMap((p) => leadingHeadings(p.text)).filter((h) => h.title === sectionTitle);
-  const sectionLevel = allLeading.length ? Math.min(...allLeading.map((h) => h.level)) : 3;
 
-  // 1) Build heading-atomic units (sub-subsections stay whole).
-  const units = [];
-  let current = null;
-  let sawInternal = false;
+  const headings = [];
   for (const p of chunk.paragraphs) {
-    const heads = leadingHeadings(p.text);
-    const internal = heads.find((h) => isInternalHeading(h, { sectionTitle, sectionLevel }));
-    if (internal) {
-      sawInternal = true;
-      if (current && current.paragraphs.length) units.push(current);
-      current = { heading: internal.title, paragraphs: [p] };
-    } else {
-      if (!current) current = { heading: sectionTitle, paragraphs: [] };
-      current.paragraphs.push(p);
+    for (const m of String(p.text || "").matchAll(INTERNAL_HEADING_LINE_RE)) {
+      headings.push(m[2].replace(/\s+#+\s*$/, "").trim());
     }
   }
-  if (current && current.paragraphs.length) units.push(current);
+  const lastInternalHeadingTitle = headings.length ? headings[headings.length - 1] : "";
 
-  // 2) Heading-atomic packing: whole units, maxChars bound. Oversized units
-  // are split with the smart window fallback.
-  if (sawInternal && units.length > 1) {
-    const blocks = [];
-    let cursor = null;
-    const flush = () => {
-      if (cursor) { blocks.push(unitDescriptor(cursor.paragraphs, cursor.heading, "subsubsection-atomic-pack")); cursor = null; }
-    };
-    for (const unit of units) {
-      const unitBlocks = unitDescriptor(unit.paragraphs, unit.heading, "subsubsection-atomic-pack");
-      if (unitBlocks.chars > maxChars) {
-        flush();
-        const parts = splitOversizedUnit(unitBlocks, { interval, maxChars });
-        for (const part of parts) blocks.push({ ...part, heading: unit.heading, reason: "oversized-subsubsection-smart" });
-        continue;
-      }
-      const currentChars = cursor ? cursor.paragraphs.map((p) => p.text || "").join("\n\n").length : 0;
-      if (cursor && currentChars + 2 + unitBlocks.chars > maxChars) flush();
-      if (!cursor) cursor = { heading: unit.heading, paragraphs: [] };
-      cursor.paragraphs.push(...unit.paragraphs);
-    }
-    flush();
-    const segments = blocks.map((b, index) => ({ ...b, index: index + 1, id: `B${index + 1}` }));
-    return {
-      method: "subsubsection-atomic-pack",
-      config: { strategy: "subsubsection-atomic-pack+smart-window", maxChars, interval, boundaryRepair: "lookback-sentence-and-trailing-continuation" },
-      segments,
-      stats: {
-        segments: segments.length,
-        minChars: Math.min(...segments.map((s) => s.chars)),
-        maxChars: Math.max(...segments.map((s) => s.chars)),
-        totalChars: segments.reduce((sum, s) => sum + s.chars, 0),
-        headingUnits: units.length,
-      },
-    };
-  }
-
-  // 3) No internal headings: semantic windows + sentence-level boundary repair.
   const synthetic = { chunkId: chunk.chunkId, paragraphs: chunk.paragraphs };
   const windows = buildWindows(synthetic, interval, 0, maxChars);
   let blocks = windows.map((w) => unitDescriptor(w.sourceParagraphs || chunk.paragraphs, sectionTitle, "semantic-window"));
-  blocks = repairWindowBoundaries(blocks, { maxChars });
+  blocks = repairWindowBoundaries(blocks, { maxChars, minBlockChars, lastInternalHeadingTitle });
   const segments = blocks.map((b, index) => ({ ...b, index: index + 1, id: `B${index + 1}` }));
   return {
-    method: "buildWindows+smart-boundary",
-    config: { strategy: "buildWindows+smart-boundary", interval, overlap: 0, maxChars, boundaryRepair: "lookback-sentence-and-trailing-continuation" },
+    method: "smart-medium-window",
+    config: {
+      strategy: "smart-medium-window", interval, overlap: 0, maxChars, minBlockChars,
+      boundaryRepair: "lookback-first-sentence-or-paragraph + leading-label/trailing-continuation + non-final-heading-absorption + final-heading-clean-start + short-block-merge",
+    },
     segments,
     stats: {
       segments: segments.length,
       minChars: Math.min(...segments.map((s) => s.chars)),
       maxChars: Math.max(...segments.map((s) => s.chars)),
       totalChars: segments.reduce((sum, s) => sum + s.chars, 0),
+      internalHeadings: headings.length,
     },
   };
 }
 
-module.exports = { buildInnerSegments, repairWindowBoundaries, splitSentencesProtected, LOOKBACK_START_RE, EXPLICIT_EQ_REF_RE };
+module.exports = {
+  buildInnerSegments, repairWindowBoundaries, splitSentencesProtected, mergeShortBlocks,
+  LOOKBACK_START_RE, EXPLICIT_EQ_REF_RE, DEFAULT_MAX_CHARS, DEFAULT_MIN_BLOCK_CHARS, DEFAULT_INTERVAL,
+};

@@ -37,8 +37,9 @@ const runId = arg("run-id", "section-chunks-review-v1");
 const sectionArg = arg("section", "15.4");
 const allSections = process.argv.includes("--all");
 const focusSectionArg = arg("focus", allSections ? "15.4" : "");
-const interval = Math.max(200, Number(arg("interval", "2000")) || 2000);
-const maxChars = Math.max(interval, Number(arg("max-chars", "16000")) || 16000);
+const interval = Math.max(200, Number(arg("interval", "1800")) || 1800);
+const maxChars = Math.max(interval, Number(arg("max-chars", "3600")) || 3600);
+const minBlockChars = Math.max(0, Number(arg("min-block-chars", "900")) || 900);
 const overlap = 0;
 
 const runDirPath = runDir(outputRoot, runId);
@@ -62,7 +63,7 @@ fs.mkdirSync(innerDir, { recursive: true });
 const now = new Date().toISOString();
 const summaries = [];
 for (const chunk of targets) {
-  const inner = buildInnerSegments(chunk, { maxChars, interval });
+  const inner = buildInnerSegments(chunk, { maxChars, interval, minBlockChars });
   const segments = inner.segments.map((w, i) => ({
     index: i + 1,
     id: `B${i + 1}`,
@@ -91,13 +92,13 @@ for (const chunk of targets) {
     previewOnlyExperiment: true,
     processed: false,
     method: inner.method,
-    config: { ...inner.config, interval, overlap, maxChars, note: "Smart inner segmentation: leading internal sub-subsections are kept atomic and packed whole up to maxChars (old chunk splitter lesson); sections without internal headings use semantic windows with sentence-level look-back / formula continuity boundary repair. No LLM call. Alternating palette is presentation-only." },
+    config: { ...inner.config, interval, overlap, maxChars, minBlockChars, note: "Smart medium-granularity inner segmentation: semantic buildWindows (target ~1800 chars, max 3600, min 900) with sentence/paragraph-level boundary repair (look-back lead-in back-shift, non-final internal heading absorption e.g. 15.4.3 joins the previous block, final heading clean start e.g. 15.4.4, trailing continuation and short-block merge). No LLM call. Alternating palette is presentation-only." },
     stats: inner.stats,
     segments,
   };
   const file = path.join(innerDir, `${safeFilename(chunk.chunkId)}.json`);
   writeJson(file, record);
-  summaries.push({ chunkId: chunk.chunkId, order: chunk.order, sectionKey: chunk.sectionKey, title: record.sectionTitle, blocks: segments.length, chars: record.chunkChars, minBlock: Math.min(...segments.map((x) => x.chars)), maxBlock: Math.max(...segments.map((x) => x.chars)), file });
+  summaries.push({ chunkId: chunk.chunkId, order: chunk.order, sectionKey: chunk.sectionKey, title: record.sectionTitle, method: inner.method, interval, maxChars, minBlockChars, blocks: segments.length, chars: record.chunkChars, minBlock: Math.min(...segments.map((x) => x.chars)), maxBlock: Math.max(...segments.map((x) => x.chars)), file });
 }
 
 // Regenerate the HTML preview(s) for the experimental chunk(s).
@@ -109,6 +110,23 @@ for (const target of targets) {
 // Point Local Stage Preview at the experiment by default, and record it on
 // the review manifest without changing run status or creating tasks.
 const primary = (focusSectionArg && targets.find((c) => String(c.sectionKey) === focusSectionArg)) || targets[0];
+const previousExperiment = manifest.innerSegmentationExperiment || null;
+let otherSummaries = [];
+if (!allSections) {
+  for (const fname of fs.readdirSync(innerDir).filter((f) => f.endsWith(".json"))) {
+    const rec = readJson(path.join(innerDir, fname), null);
+    if (!rec || summaries.some((s) => String(s.chunkId) === String(rec.chunkId))) continue;
+    const segs = Array.isArray(rec.segments) ? rec.segments : [];
+    otherSummaries.push({
+      chunkId: rec.chunkId, order: rec.order, sectionKey: rec.sectionKey || "", title: rec.sectionTitle || "",
+      method: rec.method || "", blocks: segs.length, chars: rec.chunkChars || 0,
+      minBlock: segs.length ? Math.min(...segs.map((x) => x.chars || 0)) : 0,
+      maxBlock: segs.length ? Math.max(...segs.map((x) => x.chars || 0)) : 0,
+      file: path.join(innerDir, fname),
+    });
+  }
+}
+const mergedSummaries = allSections ? summaries : [...otherSummaries, ...summaries];
 manifest.focusChunkId = primary.chunkId;
 manifest.innerSegmentationExperiment = {
   status: "passed-preview",
@@ -116,29 +134,33 @@ manifest.innerSegmentationExperiment = {
   sectionTitle: (primary.sectionPath || [])[0] || primary.title || "",
   chunkId: primary.chunkId,
   chunkOrder: primary.order,
-  config: { strategy: "smart-inner-segmenter (subsubsection-atomic-pack / buildWindows+smart-boundary)", interval, overlap, maxChars },
-  chunks: summaries.length,
-  files: summaries.map((x) => path.relative(outputDir, x.file)),
+  config: { strategy: "smart-inner-segmenter (smart-medium-window)", interval, overlap, maxChars, minBlockChars },
+  trialScope: allSections ? "all-sections" : summaries.map((x) => x.sectionKey),
+  mixedStrategies: !allSections && Array.isArray(previousExperiment?.chunks) ? true : false,
+  chunks: mergedSummaries,
+  files: mergedSummaries.map((x) => x.file ? path.relative(outputDir, x.file) : `previews/inner-segments/${runId}/${safeFilename(x.chunkId)}.json`),
   generatedAt: now,
-  note: "Preview-only inner segmentation experiment. Alternating highlight blocks are shown in Local Stage Preview; no narrative logic, knowledge, questions, answers, thinking or evaluation were generated.",
+  note: allSections
+    ? "Smart medium-granularity inner segmentation (9 blocks for 15.4). Preview-only; no LLM call for segmentation."
+    : `Trial re-cut for ${summaries.map((x) => x.sectionKey).join(", ")} with smart-medium-window (${summaries.map((x) => x.blocks).join(", ")} blocks); other sections keep their previous inner artifacts until approved. Preview-only; no LLM call for segmentation.`,
 };
-writeJson(manifestFile, manifest);
 writeJson(path.join(runDirPath, "inner-segments-experiment.json"), {
   runId,
   generatedAt: now,
-  config: { strategy: "buildWindows", interval, overlap, maxChars },
+  config: { strategy: "smart-medium-window", interval, overlap, maxChars, minBlockChars },
   chunks: summaries,
   previews,
   focusChunkId: primary.chunkId,
   processed: false,
 });
-
+writeJson(manifestFile, manifest);
 console.log(JSON.stringify({
   runId,
   outputDir,
   interval,
   overlap,
   maxChars,
+  minBlockChars,
   experiment: summaries,
   focusChunkId: primary.chunkId,
   previews,

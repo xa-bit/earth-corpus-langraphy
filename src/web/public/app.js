@@ -1896,7 +1896,7 @@
     const genQuestions = Number(gen?.questions || summary.sectionQuestions || 0);
 
     content.innerHTML = `
-      ${pageHead("Chunk Review", `按小节结构切分 + 智能内切的 Chunk 提案与问题预览。${hasGen ? `已完成 <strong>小节逻辑链与五类问题生成</strong>（只生成问题，<strong>0 回答 / 0 Thinking</strong>），复用已有全书逻辑链与旧小节总任务，未重跑框架提取。` : "当前为 Review-only，没有运行任何 LLM 任务。"}长小节不自动拆分；习题与不含公式的短小节进入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。15.4 Coastal upwelling 使用智能内切（15.4.1–15.4.3 合为一块、15.4.4 独立）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      ${pageHead("Chunk Review", `按小节结构切分 + 智能内切的 Chunk 提案与问题预览。${hasGen ? `已完成 <strong>小节逻辑链与五类问题生成</strong>（只生成问题，<strong>0 回答 / 0 Thinking</strong>），复用已有全书逻辑链与旧小节总任务，未重跑框架提取。` : "当前为 Review-only，没有运行任何 LLM 任务。"}长小节不自动拆分；习题与不含公式的短小节进入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。15.4 Coastal upwelling 试切为 <strong>9 个中等粒度智能块</strong>（每块 1.3k–2.5k 字符；15.4.3 标题并入前块、15.4.4 独立起块）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
       <div class="card cr-banner-card">
         <div class="cr-banner-main">
           <div class="cr-status-dot${hasGen ? " done" : ""}"></div>
@@ -2239,7 +2239,7 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>小节逻辑链 + 问题生成（questions-only）</strong> run 会显示：小节总任务（复用旧框架）、1 条小节逻辑链、5 类问题（QA / 反例 / 判断 / 单选 / 多选）以及智能内切的交替高亮原文块；<strong>不显示回答与 Thinking（未生成）</strong>。默认落在 15.4 Coastal upwelling：15.4.1–15.4.3 合为一块、15.4.4 独立，原悬挂切口已归并。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>小节逻辑链 + 问题生成（questions-only）</strong> run 会显示：小节总任务（复用旧框架）、1 条小节逻辑链、5 类问题（QA / 反例 / 判断 / 单选 / 多选）以及智能内切的交替高亮原文块；<strong>不显示回答与 Thinking（未生成）</strong>。默认落在 15.4 Coastal upwelling：智能中切为 <strong>9 块</strong>（每块约 1.3k–2.5k 字符），15.4.3 标题并入前块、15.4.4 独立起块、回指句前移；其余小节暂沿用上一版内切。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>

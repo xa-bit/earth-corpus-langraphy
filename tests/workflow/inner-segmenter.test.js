@@ -5,34 +5,74 @@ const assert = require("node:assert/strict");
 const { buildInnerSegments, repairWindowBoundaries } = require("../../src/workflow/services/inner-segmenter");
 const { buildSectionTaskMap } = require("../../src/workflow/services/section-task-map");
 
-test("smart inner segmenter keeps internal subsubsections atomic and packs them whole up to maxChars", () => {
-  const chunk = {
-    chunkId: "Book::c106",
-    title: "15.4 Demo",
-    sectionPath: ["15.4 Demo"],
-    paragraphs: [
-      { order: 1, text: "### 15.4 Demo\n\n#### 15.4.1 One\n\n" + "A".repeat(500) },
-      { order: 2, text: "#### 15.4.2 Two\n\n" + "B".repeat(400) },
-      { order: 3, text: "#### 15.4.3 Three\n\n" + "C".repeat(500) },
-      { order: 4, text: "#### 15.4.4 Four\n\n" + "D".repeat(300) },
-    ],
-  };
-  const result = buildInnerSegments(chunk, { maxChars: 1500, interval: 300 });
-  assert.equal(result.method, "subsubsection-atomic-pack");
-  assert.equal(result.segments.length, 2);
-  assert.equal(result.segments[0].paragraphStart, 1);
-  assert.equal(result.segments[0].paragraphEnd, 3);
-  assert.match(result.segments[0].text, /#### 15\.4\.3 Three/);
-  assert.match(result.segments[0].text, /C{500}/);
-  assert.match(result.segments[0].text, /#### 15\.4\.2 Two/);
-  assert.equal(result.segments[1].paragraphStart, 4);
-  assert.equal(result.segments[1].paragraphEnd, 4);
-  assert.match(result.segments[1].text, /^#### 15\.4\.4 Four/);
-  assert.ok(result.segments.every((s) => s.chars <= 1500), "packing respects maxChars");
-  assert.equal(result.segments[0].text.includes("#### 15.4.4"), false, "15.4.4 is not mixed into the previous block");
+const P = (sentence, times) => (sentence + " ").repeat(times).trim();
+
+function synthetic154Chunk() {
+  const paragraphs = [];
+  const add = (text) => paragraphs.push({ order: paragraphs.length + 1, text });
+  add(`### 15.4 Coastal upwelling\n\n#### 15.4.1 The upwelling process\n\n` + P("Winds blow along the coast and drive an offshore Ekman drift that draws deep water upward.", 12));
+  add(P("This cross-shore circulation creates lateral density gradients and a thermal wind shear flow.", 12));
+  add(P("Observations show that the upwelling zone is narrow and the flow pattern rather complex.", 12));
+  add(`#### 15.4.2 A simple model of coastal upwelling\n\n` + P("Consider a reduced-gravity ocean bounded by a vertical wall and forced by a surface stress.", 12));
+  add(P("The governing equations are nonlinear and must be linearized for small displacements.", 12));
+  add("$$ - \\partial a / \\partial t + H \\partial u / \\partial x = 0 \\tag{15.33} $$");
+  add("This set of equations contains two independent x-derivatives and thus calls for two boundary conditions. naturally, u vanishes at the coast and a vanishes far offshore.");
+  add(P("The solution to the problem depends on the initial conditions and the wind history.", 12));
+  add(P("The resulting velocity and displacement fields are periodic and decay offshore.", 12));
+  add("From the preceding solution, we conclude that the signal is trapped within a distance on the order of $R_\\omega$. Far offshore, the flow field reduces to the Ekman drift\n\n$$ u_{EK} = \\frac{\\tau_0}{\\rho_0 f H} \\sin \\omega t \\tag{15.38} $$");
+  add(P("At superinertial frequencies the quantity becomes imaginary and inertia-gravity waves radiate outward.", 12));
+  add(`#### 15.4.3 Finite-amplitude upwelling\n\nIf the wind is sufficiently strong the density interface can rise to the surface and form a front. ` + P("Continued wind action displaces this front offshore and exposes colder water.", 4));
+  add(P("Because of the added complications arising from the nonlinearities, we restrict our investigation to the final state after a finite-duration wind event.", 12));
+  add("During the oceanic adjustment that follows until equilibrium is reached, Equation (15.39) implies that the quantity is conserved, and relation (15.42) continues to hold.");
+  add(P("If the wind is laterally uniform while it blows, no vorticity is imparted to fluid parcels.", 12));
+  add(P("Once a steady state has been achieved, the velocity and layer depth are obtained from geostrophy and potential vorticity conservation.", 12));
+  add(P("The resulting solution describes either a partly upwelled state or a fully outcropped front.", 12));
+  add(P("The offshore displacement of the front increases with the wind impulse and the deformation radius.", 12));
+  add(`#### 15.4.4 Variability of the upwelling front\n\nUp to this point, we have considered only processes operating in the offshore direction. ` + P("In reality the wind field and coastline are not uniform.", 4));
+  add("Adding to this variability are intrinsic instabilities of the upwelling front. " + P("The shear across the front can release energy through baroclinic and barotropic instability.", 12));
+  return { chunkId: "Book::c106", title: "15.4 Coastal upwelling", sectionPath: ["15.4 Coastal upwelling"], paragraphs };
+}
+
+test("smart medium inner segmenter cuts a long headed section into 7-10 readable blocks and preserves smart boundaries", () => {
+  const chunk = synthetic154Chunk();
+  const original = chunk.paragraphs.map((p) => p.text).join("\n\n");
+  const result = buildInnerSegments(chunk, {});
+  assert.equal(result.method, "smart-medium-window");
+  assert.equal(result.stats.internalHeadings, 4);
+  assert.ok(result.segments.length >= 7 && result.segments.length <= 10, `expected 7-10 blocks, got ${result.segments.length}`);
+  assert.equal(result.segments.length, 10);
+  assert.ok(result.segments.every((s) => s.chars <= 3600), "every block stays within maxChars=3600");
+  assert.ok(result.segments.every((s) => s.chars >= 900), "every block is at least the 900-char minimum (no tiny leftover blocks)");
+  assert.equal(result.segments[0].text.startsWith("### 15.4 Coastal upwelling"), true);
+  // No text is lost or reordered by the boundary repair.
+  const flatten = (t) => t.replace(/\s+/g, " ").trim();
+  assert.equal(flatten(result.segments.map((s) => s.text).join("\n\n")), flatten(original));
+
+  const at = (needle) => result.segments.find((s) => s.text.includes(needle));
+  // "This set of equations..." stays with the equations of 15.4.2 instead of starting a block.
+  const equations = at("This set of equations contains two independent x-derivatives");
+  assert.ok(equations, "look-back paragraph present");
+  assert.equal(equations.text.startsWith("This set of equations"), false);
+  assert.match(equations.text, /#### 15\.4\.2 A simple model of coastal upwelling/);
+  assert.equal(result.segments.some((s) => s.text.startsWith("This set of equations")), false);
+  // "From the preceding solution..." sentence goes back, but "Far offshore ..." keeps the following formula.
+  assert.equal(result.segments.some((s) => s.text.startsWith("From the preceding solution")), false);
+  assert.ok(result.segments.some((s) => s.text.startsWith("Far offshore, the flow field reduces to the Ekman drift")));
+  // 15.4.3 heading + opening paragraph join the previous block; no block starts at 15.4.3.
+  assert.equal(result.segments.some((s) => s.text.startsWith("#### 15.4.3")), false);
+  const fm = at("#### 15.4.3 Finite-amplitude upwelling");
+  assert.ok(fm.text.length > 0);
+  assert.ok(result.segments.some((s) => s.text.startsWith("Because of the added complications")));
+  // "During ... Equation (15.39)" is not a block start.
+  assert.equal(result.segments.some((s) => s.text.startsWith("During the oceanic adjustment")), false);
+  // The final internal heading starts a clean final block, with the trailing "Adding to..." merged in.
+  const last = result.segments.at(-1);
+  assert.ok(last.text.startsWith("#### 15.4.4 Variability of the upwelling front"));
+  assert.match(last.text, /Adding to this variability are intrinsic instabilities/);
 });
 
-test("boundary repair moves look-back first sentences and trailing continuation paragraphs to the previous block", () => {
+test("boundary repair handles look-backs at paragraph and sentence level, trailing continuations, heading absorption and final-heading clean starts", () => {
+  // (a) "This set of equations... naturally, ..." — remainder starts lowercase, so move the whole paragraph back.
   const prev = { paragraphs: [{ order: 21, text: "$$ -\\frac{\\partial a}{\\partial t} + H\\frac{\\partial u}{\\partial x}=0. \\tag{15.33} $$" }] };
   const cur = {
     paragraphs: [
@@ -40,26 +80,49 @@ test("boundary repair moves look-back first sentences and trailing continuation 
       { order: 23, text: "The solution to the problem depends on the initial conditions, which may be taken to correspond the state of the rest $(u = v = a = 0)$." },
     ],
   };
-  const repaired = repairWindowBoundaries([prev, cur], { maxChars: 10000 });
-  assert.equal(repaired.length, 2);
-  assert.match(repaired[0].paragraphs.at(-1).text, /This set of equations contains two independent x-derivatives/);
-  assert.match(repaired[1].paragraphs[0].text, /^naturally, u vanishes at the coast/);
-  assert.equal(repaired[1].paragraphs.length, 2);
+  const whole = repairWindowBoundaries([prev, cur], { maxChars: 10000, minBlockChars: 0 });
+  assert.equal(whole.length, 2);
+  assert.match(whole[0].text, /This set of equations contains two independent x-derivatives[\s\S]*naturally, u vanishes/);
+  assert.match(whole[1].text, /^The solution to the problem depends on the initial conditions/, "the next paragraph starts cleanly, with no lowercase fragment left over");
 
-  // Trailing continuation paragraph is the last block: move it whole.
+  // (b) "From the preceding solution... Far offshore ..." — remainder starts uppercase, so only the first sentence moves back.
+  const p28 = { paragraphs: [{ order: 28, text: "$$ R _ {\\omega} = \\sqrt {\\frac {g ^ {\\prime} H}{f ^ {2} - \\omega^ {2}}} \\tag {15.37} $$" }] };
+  const p29 = { paragraphs: [
+    { order: 29, text: "From the preceding solution, we conclude that the signal is trapped along the coast within a distance on the order of $R_\\omega$. Far offshore, the interfacial displacement vanishes, and the flow field reduces to the Ekman drift" },
+    { order: 30, text: "$$ u_{EK} = \\frac{\\tau_0}{\\rho_0 f H} \\sin \\omega t \\tag{15.38} $$" },
+  ] };
+  const sentence = repairWindowBoundaries([p28, p29], { maxChars: 10000, minBlockChars: 0 });
+  assert.equal(sentence.length, 2);
+  assert.match(sentence[0].text, /From the preceding solution, we conclude that the signal is trapped/);
+  assert.match(sentence[1].text, /^Far offshore, the interfacial displacement vanishes/);
+  assert.match(sentence[1].text, /\\tag\{15\.38\}/, "the formula stays with its lead-in sentence");
+
+  // (c) Trailing continuation paragraph (last block, single paragraph) is merged whole into the previous block.
   const p64 = { paragraphs: [{ order: 64, text: "#### 15.4.4 Variability\n\nUp to this point, we have considered only processes operating in the offshore direction." }] };
-  const p65 = { paragraphs: [{ order: 65, text: "Adding to this variability are intrinsic instabilities of the upwelling front, because the front is a region of highly sheared currents. In the two-layer formulation presented in the previous section, this shear is manifested by a discontinuity of the current at the front." }] };
-  const merged = repairWindowBoundaries([p64, p65], { maxChars: 10000 });
+  const p65 = { paragraphs: [{ order: 65, text: "Adding to this variability are intrinsic instabilities of the upwelling front, because the front is a region of highly sheared currents." }] };
+  const merged = repairWindowBoundaries([p64, p65], { maxChars: 10000, minBlockChars: 0, lastInternalHeadingTitle: "15.4.4 Variability" });
   assert.equal(merged.length, 1);
   assert.equal(merged[0].paragraphs.length, 2);
   assert.match(merged[0].text, /Adding to this variability/);
 
-  // An explicit equation look-back ("During … Equation (15.39)") moves its first sentence back.
-  const p42 = { paragraphs: [{ order: 42, text: "$$ v + f x - f X = I. \\tag{15.42} $$" }] };
-  const p43 = { paragraphs: [{ order: 43, text: "During the oceanic adjustment that follows until equilibrium is reached, Equation (15.39) (with $\\tau = 0)$ implies that the quantity $v + fx$ is a conserved quantity, and relation (15.42) continues to hold." }, { order: 44, text: "If the wind is laterally uniform while it blows, no vorticity is imparted to fluid parcels." }] };
-  const eq = repairWindowBoundaries([p42, p43], { maxChars: 10000 });
-  assert.match(eq[0].paragraphs.at(-1).text, /During the oceanic adjustment/);
-  assert.match(eq[1].paragraphs[0].text, /^If the wind is laterally uniform/);
+  // (d) A non-final internal heading is absorbed into a short/look-back previous block; the FINAL heading starts a clean block.
+  const p32 = { paragraphs: [{ order: 32, text: "At superinertial frequencies the quantity becomes imaginary and the waves radiate outward." }] };
+  const p33 = { order: 33, text: "#### 15.4.3 Finite-amplitude upwelling\n\nIf the wind is sufficiently strong the interface can rise to the surface." };
+  const p34 = { order: 34, text: "Because of the added complications, we restrict our investigation to the final state." };
+  const absorbed = repairWindowBoundaries([p32, { paragraphs: [p33, p34] }], { maxChars: 10000, minBlockChars: 0, lastInternalHeadingTitle: "15.4.4 Variability" });
+  assert.equal(absorbed.length, 2);
+  assert.match(absorbed[0].text, /At superinertial frequencies[\s\S]*#### 15\.4\.3 Finite-amplitude upwelling[\s\S]*If the wind is sufficiently strong/);
+  assert.match(absorbed[1].text, /^Because of the added complications/);
+
+  const beforeFinal = { paragraphs: [
+    { order: 59, text: "Formula (15.46) has a simple physical interpretation, as sketched in Figure 15-8. The offshore Ekman velocity is the velocity necessary to balance the wind stress:" },
+    { order: 64, text: "#### 15.4.4 Variability of the upwelling front\n\nUp to this point, we have considered only offshore processes." },
+  ] };
+  const afterFinal = { paragraphs: [{ order: 65, text: "Adding to this variability are intrinsic instabilities of the upwelling front." }] };
+  const finalCut = repairWindowBoundaries([beforeFinal, afterFinal], { maxChars: 10000, minBlockChars: 0, lastInternalHeadingTitle: "15.4.4 Variability of the upwelling front" });
+  assert.equal(finalCut.length, 2);
+  assert.match(finalCut[0].text, /^Formula \(15\.46\)/);
+  assert.match(finalCut[1].text, /^#### 15\.4\.4 Variability of the upwelling front[\s\S]*Adding to this variability/);
 });
 
 test("old framework chunk roles are reused as section tasks by source overlap, without new framework extraction", () => {

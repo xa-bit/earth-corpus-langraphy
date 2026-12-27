@@ -732,7 +732,10 @@ function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
   const cfg = innerData?.config || {};
   const method = innerData?.method || cfg.strategy || "smart-inner-segmenter";
   const atomic = /subsubsection-atomic-pack/i.test(method);
-  const methodNote = atomic
+  const medium = /smart-medium-window/i.test(method);
+  const methodNote = medium
+    ? `本小节使用<strong>中等粒度智能切分</strong>：<code>buildWindows</code> 语义窗口（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}、minBlock=${esc(String(cfg.minBlockChars ?? 900))}）+ 句级边界修复。回指上一块的首句或整段前移（This set of equations… / From the preceding solution… / During … Equation (15.39)…）；非最终小小节标题（如 15.4.3）连同开头并入前一块；最终小小节（15.4.4）独立起块；尾随续段（Adding to…）与短块并回前块。`
+    : atomic
     ? `本小节含内部小标题；切分沿用旧 chunk 切分的“小节整体进块”经验：以 <strong>15.4.x 这类小小节为原子单位</strong>，整块按 maxChars=${esc(String(cfg.maxChars ?? 16000))} 上限贪心装箱，绝不在小小节中间断开（单个小小节超长时才用语义窗口继续切并修复边界）。因此 15.4.1–15.4.3 合并为第 1 块，15.4.4 为第 2 块；“At superinertial…”与“15.4.3 Finite-amplitude upwelling”及“This set of equations…”均与所在小小节的公式同块，不会出现指向上一块的悬空切口。`
     : `本小节没有内部小标题；切分复用 <code>buildWindows</code> 语义窗口（interval=${esc(String(cfg.interval ?? 2000))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 16000))}），并加入句级边界修复：回指上一块的引导句（This set of equations… / During… Equation (15.39)… / At superinertial…）前移，尾随续段（Adding to…）整段前移，保持公式与 where 解释在同一块。`;
   const lens = segments.map((x) => x.chars || 0);
@@ -907,7 +910,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
 
   const chainSteps = Array.isArray(chain.reasoningSteps) ? chain.reasoningSteps : [];
   const conditions = Array.isArray(chain.conditions) ? chain.conditions : [];
-  const methodNote = /subsubsection-atomic-pack/i.test(innerData?.method || innerData?.config?.strategy || "")
+  const methodStr = innerData?.method || innerData?.config?.strategy || "";
+  const methodNote = /smart-medium-window/i.test(methodStr)
+    ? `中等粒度智能切分：语义窗口 ~${innerData?.config?.interval || 1800} 字 / 上限 ${innerData?.config?.maxChars || 3600} 字 + 回指边界前移、15.4.3 标题并入前块、15.4.4 独立起块。`
+    : /subsubsection-atomic-pack/i.test(methodStr)
     ? "本小节含内部小标题；以小小节为原子单位整体装箱，不在小小节中间断开。"
     : "本小节无内部小标题；语义窗口 + 句级边界修复（回指首句/尾随续段前移）。";
 
