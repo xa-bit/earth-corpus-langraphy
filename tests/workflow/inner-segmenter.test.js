@@ -272,3 +272,41 @@ test("section logic+questions preview restores source-first per-block accordions
   assert.equal(html.includes("The statement is true."), false, "TF answer key is not shown");
   assert.match(html, /答案键、评分依据/);
 });
+
+test("section preview renders variable-length multi-question sets (several items per kind) and chain setup transition", () => {
+  const { previewHtml } = require("../../src/workflow/services/chunk-preview");
+  const chunk = { chunkId: "Book::c107", bookId: "Book", order: 107, title: "15.5 Demo", charLen: 1500, sectionKey: "15.5", sectionPath: ["15.5 Demo"], chapterPath: ["Chapter 15"], paragraphs: [{ order: 1, text: "demo text" }] };
+  const innerData = { method: "subsubsection-aware-medium-window", config: { interval: 1800, maxChars: 3600, minBlockChars: 900 }, stats: { subsections: [{ title: "15.5.1 One", blocks: 1 }] }, segments: [{ index: 1, paragraphStart: 1, paragraphEnd: 1, paragraphCount: 1, chars: 1500, text: "demo text" }] };
+  const logic = {
+    chunkId: "Book::c107", sectionKey: "15.5", frameworkSource: "old-run",
+    task: { chapterRole: "role", legacyTask: { chunkId: "old::1", title: "old", roleInChapter: "role", mainThread: "thread", overlapFractionOfOldChunk: 1 } },
+    chain: { chainTitle: "Demo v2", problem: "p", setupTransition: "Setup switch from regime A to regime B.", reasoningSteps: ["s1", "s2", "s3"], result: "r", conditions: ["c"], importance: "i", quickCheck: "q" },
+  };
+  const seq = (i, kind, extra) => ({ sequence: i, questionId: `Book::c107::q::${String(i).padStart(2, "0")}`, kind, question: `Q${i} stem with $x=1$.`, evidenceQuotes: [], ...extra });
+  const questions = [
+    seq(1, "qa", { focusPoint: "a" }),
+    seq(2, "qa", { focusPoint: "b" }),
+    seq(3, "counterexample", { counterexample: { falsePremise: "hidden", whyFalse: "why", expectedCorrection: "fix" } }),
+    seq(4, "trueFalse", { statement: "A statement.", expectedAnswer: true, rationale: "r" }),
+    seq(5, "singleChoice", { options: [{ label: "A", text: "a" }, { label: "B", text: "b" }, { label: "C", text: "c" }, { label: "D", text: "d" }], correctOption: "A", rationale: "r" }),
+    seq(6, "singleChoice", { options: [{ label: "A", text: "a" }, { label: "B", text: "b" }, { label: "C", text: "c" }, { label: "D", text: "d" }], correctOption: "B", rationale: "r" }),
+    seq(7, "multiChoice", { options: [{ label: "A", text: "a" }, { label: "B", text: "b" }, { label: "C", text: "c" }, { label: "D", text: "d" }], correctOptions: ["A", "C"], rationale: "r" }),
+  ];
+  const html = previewHtml({
+    book: { bookId: "Book" }, runId: "r", chunk, chunksById: new Map([[chunk.chunkId, chunk]]),
+    withinKnowledge: [], crossKnowledge: [], withinQuestions: [], crossQuestions: [],
+    answerByQuestion: new Map(), thinkingByQuestion: new Map(), knowledgeById: new Map(),
+    innerData, sectionArtifacts: { logic, questions },
+  });
+  assert.equal((html.match(/class="sec-q-card/g) || []).length, 7, "all seven questions render");
+  assert.equal((html.match(/data-section-question="qa"/g) || []).length, 2, "both qa items remain (not collapsed by a per-kind map)");
+  assert.equal((html.match(/data-section-question="singleChoice"/g) || []).length, 2, "both singleChoice items remain");
+  assert.equal((html.match(/data-section-question="multiChoice"/g) || []).length, 1);
+  assert.equal((html.match(/data-section-question="counterexample"/g) || []).length, 1);
+  assert.equal((html.match(/data-section-question="trueFalse"/g) || []).length, 1);
+  assert.match(html, /Setup transition · 设置切换 \/ 适用范围/);
+  assert.match(html, /Setup switch from regime A to regime B\./);
+  assert.match(html, /7 items · questions only/);
+  assert.match(html, /整节共用 7 题/);
+  assert.match(html, /<span class="sec-q-num">Q7<\/span>/);
+});

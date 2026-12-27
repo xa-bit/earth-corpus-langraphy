@@ -888,7 +888,12 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   }];
   const order = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
   const typeLabels = { qa: "QA · 正常问题", counterexample: "反问题 · Counterexample", trueFalse: "判断题 · True / False", singleChoice: "单选题 · Single choice", multiChoice: "多选题 · Multiple choice" };
-  const byKind = new Map(questions.map((q) => [q.kind, q]));
+  const qList = questions.slice().sort((a, b) => {
+    if (a.sequence != null && b.sequence != null) return Number(a.sequence) - Number(b.sequence);
+    return order.indexOf(a.kind) - order.indexOf(b.kind);
+  });
+  const qTotal = qList.length;
+  const kindSummary = order.filter((k) => qList.some((q) => q.kind === k)).map((k) => typeLabels[k].split(" · ")[1] || k).join(" · ");
   const renderText = (v) => renderMarkdownWithMath(String(v || ""));
 
   // Assign each section question to the inner block that contains the most of
@@ -929,9 +934,8 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   const blocksHtml = segs.map((seg, i) => {
     const col = PALETTE[i % PALETTE.length];
     const relQuestions = questions.filter((q) => assignedBlock.get(q.questionId) === i);
-    const qCards = order.map((kind, qi) => {
-      const q = byKind.get(kind);
-      if (!q) return "";
+    const qCards = qList.map((q, qi) => {
+      const kind = q.kind;
       const isChoice = kind === "singleChoice" || kind === "multiChoice";
       const relevant = assignedBlock.get(q.questionId) === i;
       const opts = isChoice && Array.isArray(q.options)
@@ -953,6 +957,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
           <div class="sec-chain-title">${renderText(chain.chainTitle || "—")}</div>
           <div class="sec-chain-grid">
             <div class="sec-span-2"><div class="sec-field-label">Problem · 解决的问题</div><div class="sec-field-text">${renderText(chain.problem || "—")}</div></div>
+            ${chain.setupTransition ? `<div class="sec-span-2"><div class="sec-field-label">Setup transition · 设置切换 / 适用范围</div><div class="sec-field-text">${renderText(chain.setupTransition)}</div></div>` : ""}
             <div class="sec-span-2"><div class="sec-field-label">Reasoning chain · 推理链</div><ol class="sec-steps">${chainSteps.map((step) => `<li>${renderText(step)}</li>`).join("")}</ol></div>
             <div class="sec-span-2"><div class="sec-field-label">Result · 结论</div><div class="sec-field-text">${renderText(chain.result || "—")}</div></div>
             <div><div class="sec-field-label">Conditions · 条件 / 适用范围</div><ul class="sec-conditions">${conditions.map((x) => `<li>${renderText(x)}</li>`).join("")}</ul></div>
@@ -961,7 +966,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
         </div>
       </section>
       <section class="sec-panel" data-section-questions-panel="1">
-        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的五类问题 <span class="sec-panel-sub">5 items · questions only · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 5 题</span></div>
+        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的问题 <span class="sec-panel-sub">${qTotal} items · questions only · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 ${qTotal} 题</span></div>
         <div class="sec-q-list">${qCards}</div>
       </section>
       <p class="sec-note">仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与反例标注为内部元数据，不在题面展示。</p>`;
@@ -972,8 +977,8 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
         <div class="source-piece highlighted" data-block-source="${i + 1}" style="background-color:${col.bg}; box-shadow:0 0 0 2px ${col.bg}; border-radius:6px">${renderText(seg.text || "")}</div>
       </div>
       <div class="section-controls">
-        <span class="section-hint">默认只显示原文 · 本块对应整节逻辑链 + 5 题（本块证据 ${relQuestions.length} 题已收起）</span>
-        <button type="button" class="section-toggle" data-qa-toggle aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-count">逻辑链 1 · 问题 5</span><span class="toggle-icon" aria-hidden="true">▾</span></button>
+        <span class="section-hint">默认只显示原文 · 本块对应整节逻辑链 + ${qTotal} 题（本块证据 ${relQuestions.length} 题已收起）</span>
+        <button type="button" class="section-toggle" data-qa-toggle aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-count">逻辑链 1 · 问题 ${qTotal}</span><span class="toggle-icon" aria-hidden="true">▾</span></button>
       </div>
       <div class="section-generated" id="qa-panel-${i + 1}" data-qa-panel hidden>${panel}</div>
     </section>`;
@@ -984,9 +989,9 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
 <title>Section logic & questions — ${esc(book.bookId)} · ${esc(sectionTitle)}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
 <body><main class="review-shell">
   <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
-  <div class="review-meta"><span class="review-badge blue">逻辑链 + 五类问题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · 5 题</span><span>run ${esc(runId || "")}</span></div>
-  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与五类问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 5 题（每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/反例标注只存内部元数据，不在此展示。</div></div>
-  <div class="qa-toolbar"><span class="qa-toolbar-hint"><strong>${segs.length}</strong> 个切分块 · <strong>1</strong> 条整节逻辑链 · <strong>5</strong> 道问题（QA / 反例 / 判断 / 单选 / 多选）· 默认收起，逐块展开检查。</span><div class="row" style="gap:6px"><button type="button" class="review-btn" data-qa-expand-all="1">展开全部生成内容</button><button type="button" class="review-btn" data-qa-collapse-all="1">收起全部</button></div></div>
+  <div class="review-meta"><span class="review-badge blue">逻辑链 + ${qTotal} 题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · ${qTotal} 题</span><span>run ${esc(runId || "")}</span></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/反例标注只存内部元数据，不在此展示。</div></div>
+  <div class="qa-toolbar"><span class="qa-toolbar-hint"><strong>${segs.length}</strong> 个切分块 · <strong>1</strong> 条整节逻辑链 · <strong>${qTotal}</strong> 道问题（${esc(kindSummary)}）· 默认收起，逐块展开检查。</span><div class="row" style="gap:6px"><button type="button" class="review-btn" data-qa-expand-all="1">展开全部生成内容</button><button type="button" class="review-btn" data-qa-collapse-all="1">收起全部</button></div></div>
   <div class="qa-blocks" data-section-logic-questions="1">${blocksHtml}</div>
   <p class="sec-note">本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 反例标注存内部元数据供后续评分阶段使用，不在题面展示。</p>
 </main><script>
