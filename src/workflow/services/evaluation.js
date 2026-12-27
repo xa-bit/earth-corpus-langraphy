@@ -324,6 +324,160 @@ function listEvaluationRuns({ outputRoot, bookId } = {}) {
   }).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 }
 
+/**
+ * Build the latest-result dashboard across books, question kinds and models.
+ *
+ * Historical eval runs remain immutable audit records on disk, but the UI must
+ * not present them as separate result batches. For each (questionId, modelKey)
+ * pair we keep the result from the newest evaluation run / result timestamp;
+ * missing pairs stay absent so the UI renders them as unfilled cells.
+ */
+function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
+  const root = path.resolve(text(outputRoot));
+  const baseBooks = listLocalBooks(root);
+  const wantedKinds = new Set((Array.isArray(kinds) && kinds.length ? kinds : KINDS).map(text).filter((k) => KINDS.includes(k)));
+  const wantedBooks = new Set((Array.isArray(bookIds) ? bookIds : String(bookIds || "").split(",")).map(text).filter(Boolean));
+  const catalog = [];
+  const bookMeta = new Map();
+
+  for (const book of baseBooks) {
+    const runs = availableRuns(root, book.bookId);
+    const space = bookSpace(root, book.bookId);
+    const evalRuns = listEvaluationRuns({ outputRoot: root, bookId: book.bookId });
+    const hasChains = (runId) => fs.existsSync(
+      path.join(space.outputDir, "step 04-knowledge-questions", runId, "segment-chains.jsonl")
+    );
+    // Prefer the newest run that actually produced narrative segment logic.
+    // For older/legacy seeds, fall back to runs only when evaluations already
+    // exist for the book or no narrative run is present.
+    const ordered = [...runs.filter((run) => hasChains(run.runId)), ...runs.filter((run) => !hasChains(run.runId))];
+    let sourceRun = "";
+    let questions = [];
+    for (const run of ordered) {
+      if (!hasChains(run.runId) && evalRuns.length === 0 && !runs.some((r) => hasChains(r.runId))) {
+        // Legacy books without segment runs have no evaluable five-form set.
+        continue;
+      }
+      const selection = collectEvaluationQuestions({ outputRoot: root, bookId: book.bookId, runId: run.runId });
+      if (selection.total) {
+        sourceRun = run.runId;
+        questions = selection.questions;
+        break;
+      }
+    }
+    if (!sourceRun && runs.length && (evalRuns.length || runs.some((r) => hasChains(r.runId)))) {
+      // Try all remaining runs (legacy/no segment-chains seeds).
+      for (const run of runs) {
+        const selection = collectEvaluationQuestions({ outputRoot: root, bookId: book.bookId, runId: run.runId });
+        if (selection.total) {
+          sourceRun = run.runId;
+          questions = selection.questions;
+          break;
+        }
+      }
+    }
+    if (!questions.length && !evalRuns.length) continue;
+    const counts = {};
+    for (const kind of KINDS) counts[kind] = questions.filter((q) => q.kind === kind).length;
+    const meta = {
+      bookId: book.bookId,
+      sourceRun,
+      total: questions.length,
+      counts,
+      questions,
+      evalRuns: evalRuns.map((run) => ({
+        evalId: run.evalId,
+        runId: run.runId,
+        status: run.status,
+        createdAt: run.createdAt || null,
+        completedAt: run.completedAt || null,
+        models: run.models || [],
+      })),
+    };
+    catalog.push(meta);
+    bookMeta.set(book.bookId, meta);
+  }
+
+  const selectedIds = wantedBooks.size
+    ? catalog.filter((meta) => wantedBooks.has(meta.bookId)).map((meta) => meta.bookId)
+    : catalog.map((meta) => meta.bookId);
+  const questionMap = new Map();
+  const latest = {};
+  for (const bookId of selectedIds) {
+    const meta = bookMeta.get(bookId);
+    if (!meta) continue;
+    for (const q of meta.questions) {
+      if (!wantedKinds.has(q.kind)) continue;
+      const row = { ...q, bookId, sourceRun: meta.sourceRun };
+      questionMap.set(row.questionId, row);
+    }
+    // Load every historical run in ascending creation order; later runs
+    // overwrite only the (question, model) cells they actually contain.
+    const space = bookSpace(root, bookId);
+    const evalRuns = [...meta.evalRuns].sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    for (const evalRun of evalRuns) {
+      const dir = evaluationDir(space, evalRun.evalId);
+      const cfg = readJson(path.join(dir, "config.json"), {});
+      const rows = readJsonl(path.join(dir, "results.jsonl"));
+      for (const row of rows) {
+        if (!wantedKinds.has(row.kind)) continue;
+        if (!questionMap.has(row.questionId)) {
+          const synthetic = {
+            bookId,
+            questionId: row.questionId,
+            runId: cfg.runId || evalRun.runId,
+            sourceRun: meta.sourceRun || cfg.runId || "",
+            chunkId: row.chunkId || "",
+            chunkOrder: row.chunkOrder ?? 0,
+            chunkTitle: row.chunkTitle || "",
+            segmentId: row.segmentId || "",
+            kind: row.kind,
+            question: row.question,
+            options: [],
+            referenceAnswer: row.referenceAnswer || "",
+            synthetic: true,
+          };
+          questionMap.set(row.questionId, synthetic);
+        }
+        latest[row.questionId] = latest[row.questionId] || {};
+        latest[row.questionId][row.modelKey] = {
+          ...row,
+          bookId,
+          evalId: evalRun.evalId,
+          runId: cfg.runId || evalRun.runId,
+          modelId: row.modelId || row.modelKey,
+        };
+      }
+    }
+  }
+
+  const kindOrder = new Map(KINDS.map((kind, index) => [kind, index]));
+  const bookOrder = new Map(catalog.map((meta, index) => [meta.bookId, index]));
+  const questions = [...questionMap.values()]
+    .filter((q) => wantedKinds.has(q.kind))
+    .sort((a, b) =>
+      (bookOrder.get(a.bookId) ?? 999) - (bookOrder.get(b.bookId) ?? 999) ||
+      Number(a.chunkOrder || 0) - Number(b.chunkOrder || 0) ||
+      String(a.chunkId || "").localeCompare(String(b.chunkId || ""), undefined, { numeric: true }) ||
+      String(a.segmentId || "").localeCompare(String(b.segmentId || ""), undefined, { numeric: true }) ||
+      (kindOrder.get(a.kind) ?? 99) - (kindOrder.get(b.kind) ?? 99) ||
+      String(a.questionId || "").localeCompare(String(b.questionId || ""))
+    );
+  const modelsWithResults = [...new Set(Object.values(latest).flatMap((cells) => Object.keys(cells)))].sort();
+  return {
+    outputRoot: root,
+    generatedAt: new Date().toISOString(),
+    kinds: KINDS,
+    books: catalog.map(({ questions: _q, ...meta }) => meta),
+    selectedBooks: selectedIds,
+    selectedKinds: [...wantedKinds],
+    questions,
+    latest,
+    modelsWithResults,
+    evaluationRunCount: selectedIds.reduce((sum, id) => sum + (bookMeta.get(id)?.evalRuns.length || 0), 0),
+  };
+}
+
 async function executeEvaluation(evalId, space, selection, options, modelResolver) {
   const dir = evaluationDir(space, evalId);
   const config = readJson(path.join(dir, "config.json"));
@@ -431,6 +585,7 @@ module.exports = {
   collectEvaluationQuestions,
   runEvaluation,
   getEvaluationRun,
+  getEvaluationDashboard,
   listEvaluationRuns,
   cancelEvaluation,
   summarize,

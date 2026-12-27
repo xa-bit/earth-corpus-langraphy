@@ -301,7 +301,12 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
 
   await page.click('a[href="#/workflow/eval"]');
   await page.waitForSelector("#evalStart", { timeout: 30000 });
-  assert.match(await page.locator("#content").innerText(), /模型测评与错题分析/);
+  const evalText = await page.locator("#content").innerText();
+  assert.match(evalText, /Results Console/i);
+  assert.match(evalText, /Evaluation Console/i);
+  assert.match(evalText, /Latest evaluation results/i);
+  assert.ok(await page.locator(".eval-console").count());
+  assert.ok(await page.locator("#evalSearch").count());
   assert.ok(await page.locator("#evalAnswerMode").count());
   assert.ok(await page.locator("#evalTemperature").count());
 

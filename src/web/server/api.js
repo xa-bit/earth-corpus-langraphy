@@ -52,6 +52,7 @@ const {
   runEvaluation,
   getEvaluationRun,
   listEvaluationRuns,
+  getEvaluationDashboard,
   cancelEvaluation,
 } = require("../../workflow/services/evaluation");
 
@@ -973,6 +974,19 @@ function registerApi(router, { service, security, settings }) {
         limit: Number(query.limit) || 0,
       });
       json(res, 200, payload);
+    })
+  );
+  router.get(
+    "/api/eval/dashboard",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const split = (value) => String(value || "").split(",").map((v) => v.trim()).filter(Boolean);
+      json(res, 200, getEvaluationDashboard({
+        outputRoot,
+        bookIds: split(query.bookIds || query.books || ""),
+        kinds: split(query.kinds || ""),
+      }));
     })
   );
   router.get(

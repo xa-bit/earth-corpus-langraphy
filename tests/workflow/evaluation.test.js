@@ -12,6 +12,7 @@ const {
   collectEvaluationQuestions,
   runEvaluation,
   getEvaluationRun,
+  getEvaluationDashboard,
   listEvaluationRuns,
   answerPrompt,
   parseObjectiveKey,
@@ -94,4 +95,24 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.equal(mistakes.results.length, 1);
   assert.equal(mistakes.results[0].kind, "counterexample");
   assert.equal(listEvaluationRuns({ outputRoot: ws.outputRoot, bookId: "Book A" }).length, 1);
+
+  // Dashboard merges the latest result per (question, model) across runs and
+  // keeps unfilled pairs absent instead of listing runs as result batches.
+  const firstEvalId = result.config.evalId;
+  const firstDash = getEvaluationDashboard({ outputRoot: ws.outputRoot, bookIds: ["Book A"], kinds: ["qa"] });
+  assert.equal(firstDash.books.length, 1);
+  assert.equal(firstDash.books[0].bookId, "Book A");
+  assert.equal(firstDash.questions.length, 1);
+  assert.equal(firstDash.latest[firstDash.questions[0].questionId]["mock-eval"].evalId, firstEvalId);
+  const second = await runEvaluation({
+    outputRoot: ws.outputRoot, bookId: "Book A", runId: "segments-v1", models: ["mock-eval"], judgeModel: "mock-judge",
+    temperature: 0.3, answerMode: "source", modelResolver, wait: true, evalId: "latest-eval-override",
+  });
+  assert.equal(second.config.evalId, "latest-eval-override");
+  const secondDash = getEvaluationDashboard({ outputRoot: ws.outputRoot, bookIds: ["Book A"], kinds: ["singleChoice"] });
+  assert.equal(secondDash.evaluationRunCount, 2);
+  assert.equal(secondDash.questions.length, 1, "only the selected kind is returned");
+  assert.equal(secondDash.questions[0].kind, "singleChoice");
+  assert.equal(secondDash.latest[secondDash.questions[0].questionId]["mock-eval"].evalId, "latest-eval-override");
+  assert.equal(secondDash.latest[secondDash.questions[0].questionId]["some-unrun-model"], undefined);
 });
