@@ -2,9 +2,10 @@
 
 - 书籍：**Introduction to Geophysical Fluid Dynamics**
 - Run：`section-chunks-review-v1`
-- 当前状态：**`questions_generated` / `awaiting-question-review`**；`155` 条小节逻辑链、`779` 道问题（15.4 已升级 v2：12 步链 + 9 道多题集；其余 154 节仍为 v1：5 题）
-- **Answers：0；Thinking：0**（没有生成任何回答 / 思考，也没有 Answers / Thinking 文件或任务；盲额定答与源文核对结果只存内部 `qualityGate` 元数据，不作为 deliverable 回答）
-- **15.4 质量门**：逻辑链 `section-logic-chain-v2`（12 步、`setup_transition`、`dimensional_checks`）；问题集 `section-question-set-v2`（9 题：3 QA / 2 TF / 2 单选 / 1 陷阱题 / 1 多选）；通过 **源文核对（source audit）** + **不知原文的非专家盲答/逐项审计（blind review）** 双闸，均 attempt 1 通过。
+- 当前状态（2026-12-27 覆盖后）：**`chapter15_objective_evaluated` / `chapter15_objective_round_complete`**；`155` 条小节逻辑链、**`817` 道问题**（Chapter 15 六节已按目标题轮重做：每节 6 基础判断/选择 + 6 一对一陷阱题 = 72；其余 149 节保持 v1 5 题）。
+- **Answers/Thinking**：仅 Chapter 15 的 **36 道陷阱题**生成参考 `Thinking` + `Answer`（`step 07-answer` / `step 08-thinking`，内部元数据，不在题面展示）；基础题按答案键，不生成参考答案；旧 149 节仍为 0。
+- **Chapter 15 目标题轮（最新，覆盖旧 15.4 v2）**：每节 2 判断 + 2 单选 + 2 多选（**多选 4 选项 / 恰好 2 正确**），6 道陷阱题逐一 `trapOf` 对应基础题；每节 3 陈述句 + 3 问句（由 chunkId 种子洗牌）；陷阱题 false premise 必须显式写在题面，禁用 “If not / whether” 等提示词；通过 `chapter15-trap-audit`。36 道基础题过 source audit + blind review；36 道陷阱题过 trap audit 并生成参考 thinking/answer。**DeepSeek V4.1 Flash + Qwen4 closed-book 测评（144 份作答）：92 对 / 7 半 / 45 错，平均 66.3%（DS 72.2%，Qwen4 60.4%）；52 个非正确项全部归因为 model issue，question defect = 0**。详见 [chapter15-objective-round.md](chapter15-objective-round.md)。
+- **历史记录（已被覆盖）**：下方 §4–§5 描述的是 2026-12-27 早些时候“15.4 v2：12 步链 + 9 题、779 题”的旧轮次；该轮 Chapter 15 的链/题与统计已被上述目标题轮替换，保留此段作为历史过程记录，当前数字以本页顶部与 `docs/chapter15-objective-round.md` 为准。
 - **命名**：界面中文统一显示 **陷阱题**（英文 **Trap question**），不再用“反问题 / Counterexample”作为中文标签；内部 `kind` 仍为 `counterexample`、`counterexample` 注解字段保持不变（兼容已有 prompt / schema / 数据）。
 - **内切状态**：全部 155 节已按“**小小节边界优先的中等粒度**”重切：**693 块**（145 节 `smart-medium-window` + 10 节 `subsubsection-aware-medium-window`）；**块不跨 `N.M.K` 小小节**（仅总长 <900 字符的过短小小节可并回前块，共 2 处）；**15.4 = 9 块**（15.4.1→2、15.4.2→3、15.4.3→3、15.4.4→1）。
 - **API 确认**：本轮生成与探针均走 **OpenCode Go** 网关，不是 DeepSeek 官方 API：`deepseek-v4.1-flash` → provider `opencode-go`，endpoint `https://opencode.ai/inference/go/openai/v1`（模型配置与实际生成脚本都是这一条）；实测请求 URL 为 `https://opencode.ai/inference/go/openai/v1/chat/completions`。`config/models.json` 里另有一条 `deepseek-flash`（official `https://api.deepseek.com/v1`）仅作目录保留、默认/评审未使用且无 key；默认模型 `default=deepseek-v4.1-flash`。

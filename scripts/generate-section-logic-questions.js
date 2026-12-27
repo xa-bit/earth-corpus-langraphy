@@ -213,7 +213,7 @@ function validateFamily(raw, { sourceText }) {
       seenStems.add(dupKey(question));
       const options = normaliseOptions(item.options, 4, 5);
       const correct = unique(list(item.correct_options || item.correctOptions).map((x) => str(x).toUpperCase()));
-      if (correct.length < 2) throw new Error(`${prefix} requires at least two correct options`);
+      if (correct.length < 2 || correct.length > 3) throw new Error(`${prefix} requires 2-3 correct options (got ${correct.length})`);
       if (correct.some((x) => !options.some((o) => o.label === x))) throw new Error(`${prefix}.correct_options contains unknown label`);
       if (correct.length >= options.length) throw new Error(`${prefix} requires at least one incorrect option`);
       const row = {
@@ -747,4 +747,11 @@ async function main() {
   if (failures) process.exitCode = 2;
 }
 
-main().catch((err) => { console.error(err && err.stack ? err.stack : err); process.exit(1); });
+if (require.main === module) {
+  main().catch((err) => { console.error(err && err.stack ? err.stack : err); process.exit(1); });
+}
+
+module.exports = {
+  extractJson, evidenceMatches, normaliseOptions, validateChain, validateFamily,
+  makeQuestions, buildBlindItems, evaluateBlindReview, buildSourceAuditItems, evaluateSourceAudit,
+};

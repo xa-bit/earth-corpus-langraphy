@@ -32,8 +32,8 @@ A substantive declarative statement whose truth value tests a genuine relation, 
 - If the correct answer depends on a critical boundary (e.g. `I=I_c`), define the critical value and say what equality means; avoid overlapping ranges such as `I≤I_c` in one option and `I≥I_c` in another unless equality is explicitly identified as the critical/marginal state. Do not let case-I-only statements (e.g. `v(0)=I`) read as if they also hold in case II.
 - **Define every symbol** used in the stem/options (e.g. `R`, `I`, `I_c`, `A`, `g'`, `H`, `f`, `\rho_0`) in the stem. If an option uses `R`, state `R=\sqrt{g'H}/f` in the stem.
 
-### 5. `multiChoice` — 4–5 options, at least two correct and at least one incorrect
-Same self-containment and distractor rules. Every correct option must be independently defensible from the stem + standard physics; every incorrect option must be clearly wrong for a distinct conceptual reason. `correct_options` lists all and only correct letters. Do not include a statement that is true in another common model/convention but false only in this textbook's setup; if truth depends on assumptions, state them in the stem or drop the option.
+### 5. `multiChoice` — 4–5 options, **2–3 correct** and at least one incorrect
+Same self-containment and distractor rules. **Exactly 2 or 3 options are correct — never 4 or all 5**; the remaining options are incorrect. Every correct option must be independently defensible from the stem + standard physics; every incorrect option must be clearly wrong for a distinct conceptual reason. `correct_options` lists all and only correct letters. Do not include a statement that is true in another common model/convention but false only in this textbook's setup; if truth depends on assumptions, state them in the stem or drop the option. Multi-statement synthesis across the section is welcome; do not artificially restrict a multiChoice to a single narrow sentence.
 
 ## Quality, grounding and source-blind style rules
 

@@ -877,7 +877,7 @@ const SECTION_QA_CSS = `
 @media(max-width:760px){ .sec-chain-grid { grid-template-columns:1fr; } .sec-span-2 { grid-column:auto; } .sec-q-note { width:100%; margin-left:0; } .qa-block .section-range { margin-left:0; width:100%; } .qa-block .section-controls { padding:5px 11px 11px 13px; } .qa-block .section-source-wrap { padding:11px 11px 6px 13px; } .qa-block .section-generated { padding:11px 9px; } }
 `;
 
-function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null }) {
+function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null, trapCounts = null }) {
   const chain = logic?.chain || {};
   const task = logic?.task || {};
   const legacy = task.legacyTask || {};
@@ -893,6 +893,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
     return order.indexOf(a.kind) - order.indexOf(b.kind);
   });
   const qTotal = qList.length;
+  const trapAnswers = Number(trapCounts?.answers || 0);
+  const trapThinking = Number(trapCounts?.thinking || 0);
+  const hasTrapArtifacts = trapAnswers > 0 || trapThinking > 0;
+  const trapRefNote = hasTrapArtifacts ? `陷阱题参考 Thinking ${trapThinking} · Answer ${trapAnswers}` : "0 回答 / 0 Thinking";
   const shortKindLabels = { qa: "QA", counterexample: "陷阱题", trueFalse: "判断", singleChoice: "单选", multiChoice: "多选" };
   const kindSummary = order.filter((k) => qList.some((q) => q.kind === k)).map((k) => shortKindLabels[k]).join(" / ");
   const renderText = (v) => renderMarkdownWithMath(String(v || ""));
@@ -945,7 +949,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       return `<article class="sec-q-card${relevant ? " is-relevant" : ""}" data-section-question="${esc(kind)}" data-question-id="${esc(q.questionId || "")}" data-block-relevant="${relevant ? "1" : "0"}">
         <div class="sec-q-head"><span class="sec-q-num">Q${qi + 1}</span><span class="sec-q-type ${kind}">${esc(typeLabels[kind])}</span><span class="sec-rel ${relevant ? "own" : "shared"}">${relevant ? "本块证据" : "整节共用"}</span><span class="sec-q-note">仅题面 · 不生成回答 / Thinking</span></div>
         <div class="sec-q-body">${renderText(q.question || "")}${opts}</div>
-        <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。</span></div>
+        <div class="sec-q-foot"><span>${kind === "counterexample" && hasTrapArtifacts ? "陷阱题标注仅存内部元数据；该陷阱题的参考 Thinking / Answer 已生成并保存，题面不展示。" : `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。`}</span></div>
       </article>`;
     }).join("\n");
 
@@ -967,10 +971,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
         </div>
       </section>
       <section class="sec-panel" data-section-questions-panel="1">
-        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的问题 <span class="sec-panel-sub">${qTotal} items · questions only · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 ${qTotal} 题</span></div>
+        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的问题 <span class="sec-panel-sub">${qTotal} items · ${hasTrapArtifacts ? `基础题 ${qList.filter((q) => q.variant === "base").length} + 陷阱题 ${qList.filter((q) => q.kind === "counterexample").length} · ${esc(trapRefNote)}` : "questions only"} · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 ${qTotal} 题</span></div>
         <div class="sec-q-list">${qCards}</div>
       </section>
-      <p class="sec-note">仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与陷阱题标注为内部元数据，不在题面展示。</p>`;
+      <p class="sec-note">${hasTrapArtifacts ? "仅展示问题与内部评分说明：基础题用答案键，陷阱题的参考 Thinking / Answer 已生成并存内部元数据（step 07-answer / step 08-thinking），不在题面展示；模型作答与评测另见 Model Eval。" : "仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与陷阱题标注为内部元数据，不在题面展示。"}</p>`;
 
     return `<section class="preview-section qa-block" id="qa-block-${i + 1}" data-qa-block="${i + 1}" data-inner-block="${i + 1}" data-section-key="${esc(chunk.sectionKey || "")}" style="--section-accent:${col.fg};--section-tint:${col.bg};">
       <div class="section-source-wrap">
@@ -989,12 +993,12 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Section logic & questions — ${esc(book.bookId)} · ${esc(sectionTitle)}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
 <body><main class="review-shell">
-  <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
+  <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · ${hasTrapArtifacts ? `${esc(trapRefNote)}` : "answers 0 · Thinking 0"}</span></div>
   <div class="review-meta"><span class="review-badge blue">逻辑链 + ${qTotal} 题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · ${qTotal} 题</span><span>run ${esc(runId || "")}</span></div>
-  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/陷阱题标注只存内部元数据，不在此展示。</div></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。${hasTrapArtifacts ? `本小节为 Chapter 15 目标题轮：<strong>基础题 6 道按答案键、陷阱题 6 道附参考 Thinking + Answer</strong>（3 陈述句 / 3 问句；不显示在题面，存内部元数据）；其余小节仍为 questions-only。` : "<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/陷阱题标注只存内部元数据，不在此展示。"}</div></div>
   <div class="qa-toolbar"><span class="qa-toolbar-hint"><strong>${segs.length}</strong> 个切分块 · <strong>1</strong> 条整节逻辑链 · <strong>${qTotal}</strong> 道问题（${esc(kindSummary)}）· 默认收起，逐块展开检查。</span><div class="row" style="gap:6px"><button type="button" class="review-btn" data-qa-expand-all="1">展开全部生成内容</button><button type="button" class="review-btn" data-qa-collapse-all="1">收起全部</button></div></div>
   <div class="qa-blocks" data-section-logic-questions="1">${blocksHtml}</div>
-  <p class="sec-note">本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。</p>
+  <p class="sec-note">${hasTrapArtifacts ? "本页展示切分后的原文、小节逻辑链与题目；基础题按答案键评测，陷阱题附内部参考 Thinking + Answer（已生成，不在题面展示）；模型作答与评测结果见 Model Eval。" : "本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。"}</p>
 </main><script>
 (function(){
   function setOpen(btn, open){
@@ -1094,7 +1098,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
     || (crossQuestions || []).length > 0
     || (mathTargets || []).length > 0;
   if (sectionArtifacts && sectionArtifacts.logic) {
-    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData });
+    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData, trapCounts: sectionArtifacts.trapCounts || null });
   }
   if (!hasGeneratedContent) {
     if (innerData && Array.isArray(innerData.segments) && innerData.segments.length) {
@@ -1302,6 +1306,8 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   const tasks = readJson(tasksFile, { tasks: [] }).tasks || [];
   const sectionLogicRows = readJsonl(path.join(book.outputDir, "step 04-knowledge-questions", runId, "section-logic.jsonl"));
   const sectionQuestionRows = readJsonl(path.join(book.outputDir, "step 04-knowledge-questions", runId, "section-questions.jsonl"));
+  const sectionAnswerRows = readJsonl(path.join(book.outputDir, "step 07-answer", runId, "answers.jsonl"));
+  const sectionThinkingRows = readJsonl(path.join(book.outputDir, "step 08-thinking", runId, "thinking.jsonl"));
   const sectionLogicByChunk = new Map(sectionLogicRows.map((r) => [String(r.chunkId), r]));
   const sectionQuestionsByChunk = new Map();
   for (const q of sectionQuestionRows) {
@@ -1350,7 +1356,14 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
     const innerFile = path.join(innerDir, `${safeFilename(cid)}.json`);
     const innerData = fs.existsSync(innerFile) ? readJson(innerFile, null) : null;
     const sectionLogic = sectionLogicByChunk.get(String(cid)) || null;
-    const sectionArtifacts = sectionLogic ? { logic: sectionLogic, questions: sectionQuestionsByChunk.get(String(cid)) || [] } : null;
+    const sectionArtifacts = sectionLogic ? {
+      logic: sectionLogic,
+      questions: sectionQuestionsByChunk.get(String(cid)) || [],
+      trapCounts: {
+        answers: sectionAnswerRows.filter((row) => String(row.chunkId) === String(cid)).length,
+        thinking: sectionThinkingRows.filter((row) => String(row.chunkId) === String(cid)).length,
+      },
+    } : null;
     const html = previewHtml({
       book,
       runId,
