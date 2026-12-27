@@ -3139,6 +3139,48 @@
     });
   }
 
+  // Wrong-answer review board: start from the console-filtered questions and
+  // keep only questions for which at least one selected model has a
+  // non-correct (wrong or partial) latest result.
+  function evalWrongCells(question, models, latest) {
+    const cells = (latest || {})[question.questionId] || {};
+    return models.map((modelKey) => ({ modelKey, row: cells[modelKey] })).filter((x) => x.row && x.row.verdict !== "correct");
+  }
+  function evalWrongQuestions(view, dash) {
+    const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
+    const latest = dash.latest || {};
+    return evalVisibleQuestions(view, dash).filter((q) => evalWrongCells(q, models, latest).length > 0);
+  }
+  function evalWrongCardHtml(question, models, dash) {
+    const wrong = evalWrongCells(question, models, dash.latest || {});
+    if (!wrong.length) return "";
+    const first = wrong[0].row;
+    const selected = state.evalSelection.has(question.questionId);
+    const questionHtml = first.questionHtml || `<p>${esc(question.question || "")}</p>`;
+    const referenceHtml = first.referenceAnswerHtml || `<p>${esc(first.referenceAnswer || question.referenceAnswer || "")}</p>`;
+    const location = `#${question.chunkOrder ?? "—"} · ${question.chunkTitle || question.segmentId || question.bookId || ""}`;
+    const answers = wrong.map(({ modelKey, row }) => {
+      const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
+      const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
+      const answerHtml = row.modelAnswerHtml || `<p>${esc(row.modelAnswer || "Empty response")}</p>`;
+      return `<div class="eval-wrong-modelanswer">
+        <div class="eval-wrong-modelhead"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelLabel(modelKey))}</strong><span class="eval-wrong-verdict ${verdictClass}">${verdictText}</span><span class="eval-wrong-score">score ${esc(evalScoreText(row.score))} / 1</span></div>
+        <div class="eval-wrong-label bad">模型回答（错误）</div>
+        <div class="eval-math-text eval-wrong-answer">${answerHtml}</div>
+      </div>`;
+    }).join("");
+    return `<article class="eval-wrong-card" data-eval-wrong-question="${esc(question.questionId)}">
+      <div class="eval-wrong-head">
+        <label class="eval-wrong-pick"><input type="checkbox" data-eval-pick="${esc(question.questionId)}" ${selected ? "checked" : ""} aria-label="Select question ${esc(question.questionId)}" /><span class="eval-kind-pill kind-${esc(question.kind)}">${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</span></label>
+        <span class="eval-wrong-loc">${esc(location)}</span>
+        <span class="eval-wrong-count">${wrong.length} 条错误回答</span>
+      </div>
+      <div class="eval-wrong-field"><div class="eval-wrong-label">题目</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
+      <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">正确答案</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
+      <div class="eval-wrong-answers">${answers}</div>
+    </article>`;
+  }
+
   function evalStats(questions, models, latest) {
     const dist = { correct: 0, partial: 0, wrong: 0, blank: 0 };
     const byModel = models.map((modelKey) => ({ modelKey, total: 0, correct: 0, partial: 0, wrong: 0, score: 0, averageScore: null, coverage: 0 }));
@@ -3387,25 +3429,23 @@
   }
 
   function evalBoardHtml(view, dash) {
-    const visible = evalVisibleQuestions(view, dash);
-    const groups = evalBoardGroups(view, visible, dash);
     const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
+    const visible = evalWrongQuestions(view, dash);
+    const groups = evalBoardGroups(view, visible, dash);
     const totalSelected = state.evalSelection.size;
     const grouped = view.display === "separated";
-    const sections = groups.map((group) => {
-      const groupStats = evalStats(group.questions, models, dash.latest || {});
+    const wrongCellCount = visible.reduce((n, q) => n + evalWrongCells(q, models, dash.latest || {}).length, 0);
+    const sections = !visible.length ? "" : groups.map((group) => {
+      const groupWrongCells = group.questions.reduce((n, q) => n + evalWrongCells(q, models, dash.latest || {}).length, 0);
       return `<section class="eval-result-section">
-        ${grouped ? `<div class="eval-result-group-head"><div><div class="eval-section-kicker">${esc(group.kicker || "")}</div><div class="eval-result-group-title">${esc(group.label)}</div></div><div class="eval-result-group-meta">${fmtNum(group.questions.length)} questions · ${Math.round(groupStats.coverage * 100)}% covered · ${groupStats.mean == null ? "—" : `${esc(groupStats.mean)}%`} mean</div></div>` : ""}
-        ${evalMatrixHtml(group, view, dash)}
+        ${grouped ? `<div class="eval-result-group-head"><div><div class="eval-section-kicker">${esc(group.kicker || "")}</div><div class="eval-result-group-title">${esc(group.label)}</div></div><div class="eval-result-group-meta">${fmtNum(group.questions.length)} wrong questions · ${fmtNum(groupWrongCells)} wrong answers</div></div>` : ""}
+        <div class="eval-wrong-list">${group.questions.map((q) => evalWrongCardHtml(q, models, dash)).join("")}</div>
       </section>`;
     }).join("");
     return `<section class="eval-board" aria-label="Latest evaluation results">
-      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">One row per question and one column per model. Cells show the newest evaluation for that question × model; blanks have not been evaluated yet. Select a cell to inspect its full record.</p></div>
-        <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot correct"></i>Correct</span><span><i class="eval-mini-dot partial"></i>Partial</span><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot blank"></i>Not evaluated</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div></div></div>
-      <div class="eval-results-layout">
-        <div class="eval-results-main" id="evalResultsMain">${sections || `<div class="empty eval-board-empty">No questions match this view. Adjust the console filters or add an evaluation below.</div>`}</div>
-        <aside class="eval-inspector" id="evalInspector" aria-label="Result inspector">${evalInspectorHtml(view, dash)}</aside>
-      </div>
+      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions with a non-correct model answer (wrong or partial) under the current console filters are shown. Each card contains the question, the correct answer, and the model's wrong answer; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
+        <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot partial"></i>Partial</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm primary" id="evalBoardRefresh" type="button">Refresh</button><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div><div class="eval-board-counts">${fmtNum(visible.length)} wrong questions · ${fmtNum(wrongCellCount)} wrong answers</div></div></div>
+      <div class="eval-results-main" id="evalResultsMain">${sections || `<div class="empty eval-board-empty">No wrong answers match this view. Adjust the console filters or click Refresh.</div>`}</div>
     </section>`;
   }
 
@@ -3508,6 +3548,9 @@
     });
     $("#evalSearch")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); event.target.blur(); } });
     $("#evalReloadButton")?.addEventListener("click", () => { void evalLoadAndRender(content).catch((err) => toast(err.message, "error")); });
+    $("#evalBoardRefresh")?.addEventListener("click", async () => {
+      try { await evalLoadAndRender(content); toast("Results refreshed", "ok"); } catch (err) { toast(err.message, "error"); }
+    });
     $$("[data-eval-cell]").forEach((button) => button.addEventListener("click", () => {
       const [questionId, modelKey] = button.dataset.evalCell.split("@@");
       evalSelectCell(content, questionId, modelKey);
@@ -3531,7 +3574,7 @@
       });
     });
     $("#evalSelectAll")?.addEventListener("click", () => {
-      state.evalSelection = new Set(evalVisibleQuestions(state.evalView, state.evalDashboard).map((q) => q.questionId));
+      state.evalSelection = new Set(evalWrongQuestions(state.evalView, state.evalDashboard).map((q) => q.questionId));
       $$("[data-eval-pick]").forEach((box) => { box.checked = true; });
       evalSyncRunUi(content);
     });
@@ -3634,7 +3677,7 @@
     const actions = `<div class="eval-head-actions"><span class="eval-head-pill">${fmtNum(dash.evaluationRunCount)} run${dash.evaluationRunCount === 1 ? "" : "s"} merged</span>${runningCount ? `<span class="eval-head-pill running"><span class="eval-spinner"></span>${fmtNum(runningCount)} running</span>` : `<span class="eval-head-pill live"><span class="eval-live-dot"></span>Latest results</span>`}</div>`;
     const matrixScroll = $(".eval-matrix-wrap")?.scrollTop || 0;
     const scrollY = window.scrollY;
-    content.innerHTML = `${pageHead("Model Eval · Results Console", "One board for every evaluated question and model. Results are merged to the latest outcome per question × model; blank cells are waiting for an evaluation.", actions)}
+    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
       <div class="eval-page-stack">
         <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>
@@ -3667,7 +3710,7 @@
     state.evalDashboard = dash;
     const view = state.evalView;
     evalAdoptDashboard(view, dash);
-    const visible = evalVisibleQuestions(view, dash);
+    const visible = evalWrongQuestions(view, dash);
     const visibleIds = visible.map((q) => q.questionId);
     const signature = JSON.stringify([view.root, view.books, view.kinds, view.focus, view.search, view.models, visibleIds]);
     if (state.evalSelectionSig !== signature) {

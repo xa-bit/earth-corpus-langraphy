@@ -15,6 +15,20 @@ const KINDS = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice
 const OBJECTIVE = new Set(["trueFalse", "singleChoice", "multiChoice"]);
 const active = new Map();
 
+// Wrong-answer review board renders question / correct answer / model answer
+// server-side with the same Markdown + KaTeX→MathML pipeline as artifact pages.
+let evalRichRenderer = null;
+function renderEvalRich(value) {
+  const src = text(value);
+  if (!src) return "";
+  try {
+    if (!evalRichRenderer) evalRichRenderer = require("../../web/server/markdown").renderMarkdownWithMath;
+    return evalRichRenderer(src);
+  } catch {
+    return "";
+  }
+}
+
 function text(value) {
   return String(value == null ? "" : value).trim();
 }
@@ -403,6 +417,13 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
     : catalog.map((meta) => meta.bookId);
   const questionMap = new Map();
   const latest = {};
+  const richCache = new Map();
+  const rich = (value) => {
+    const src = text(value);
+    if (!src) return "";
+    if (!richCache.has(src)) richCache.set(src, renderEvalRich(src));
+    return richCache.get(src);
+  };
   for (const bookId of selectedIds) {
     const meta = bookMeta.get(bookId);
     if (!meta) continue;
@@ -440,8 +461,16 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
           questionMap.set(row.questionId, synthetic);
         }
         latest[row.questionId] = latest[row.questionId] || {};
+        const richFields = row.verdict && row.verdict !== "correct"
+          ? {
+              questionHtml: rich(row.question || questionMap.get(row.questionId)?.question || ""),
+              referenceAnswerHtml: rich(row.referenceAnswer || ""),
+              modelAnswerHtml: rich(row.modelAnswer || ""),
+            }
+          : {};
         latest[row.questionId][row.modelKey] = {
           ...row,
+          ...richFields,
           bookId,
           evalId: evalRun.evalId,
           runId: cfg.runId || evalRun.runId,

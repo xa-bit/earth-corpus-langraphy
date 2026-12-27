@@ -183,3 +183,16 @@
 4. **未覆盖旧 149 节**：本轮只按用户要求处理 Chapter 15；旧 149 节仍是 v1（含 22 道旧 multiChoice 有 4 个正确项），未过本轮审计。
 5. **QA 被移除**：本轮 Chapter 15 无 QA；如果后续需要开放题，需要另开一轮，不能把这 72 题当成完整题型覆盖。
 6. **陷阱题形态是确定性“随机”**：由 chunkId 种子洗牌保证 3/3；不是每次运行重新随机。如需要真正每次随机，可改 seed 来源。
+
+
+## 7. Model Eval 错题板（2026-12-27 追加）
+
+`#/workflow/eval` 的 Results board 已改为“只显示当前控制板筛选后的错题”：
+
+- 在 Results board 标题右侧新增 **Refresh** 按钮（`#evalBoardRefresh`）；点击后重新拉取 `/api/eval/dashboard`，不刷新整页。
+- 控制板筛选（books / kinds / models / focus / search）先通过 `evalVisibleQuestions` 生效，再只保留**至少一个已选模型的最新 verdict ≠ correct** 的题（wrong + partial）。当前 Chapter 15 过滤（15 题搜索、DeepSeek + Qwen4）下为 **37 题 / 52 条错误回答**。
+- 一题一张卡，卡片只包含：**题目**、**正确答案**、每个错误模型的**模型回答（错误）** + 模型名 / Wrong|Partial / score。不再显示 matrix、inspector、judge rationale。
+- 公式服务端渲染：`getEvaluationDashboard` 对非 correct 的 latest row 增加 `questionHtml / referenceAnswerHtml / modelAnswerHtml`，复用 `src/web/server/markdown.js` 的 Markdown + KaTeX→MathML 管线；卡片用 MathML 直接展示（实测 15.1 卡片 1987 个 math 节点）。CSS 追加 `.eval-wrong-*` / `.eval-math-text`。
+- 选中 checkbox 仍用于“Run settings”的 question selection（默认选中当前错题板全部题目：37）。控制板无匹配时显示 “No wrong answers match this view…”。
+- 截图：`docs/chapter15-wrong-board.png`（整页）、`docs/chapter15-wrong-board-detail.png`（15.1 错题板）、`docs/chapter15-wrong-card-zoom.png`（单卡公式渲染）。
+- 测试：`tests/workflow/evaluation.test.js` 增加 wrong row rendered-HTML 断言；`tests/browser/ui.test.js` 增加 `#evalBoardRefresh` / “wrong answers only” 断言。`npm test` 71/71；`npm run test:browser` 1/1。
