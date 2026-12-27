@@ -36,6 +36,13 @@
     localPreviewRun: "",
     localPreviewChunk: "",
     localPreviewOutputRoot: "",
+    chunkReviewOutputRoot: "",
+    chunkReview: null,
+    chunkReviewFilter: "all",
+    chunkReviewSearch: "",
+    chunkReviewSelected: "",
+    chunkReviewReviewed: {},
+    chunkReviewSelectedByRun: {},
     logicPreviewBook: "",
     logicPreviewRun: "",
     logicPreviewOutputRoot: "",
@@ -67,6 +74,8 @@
 
   try {
     state.sidebarCollapsed = localStorage.getItem("eclSidebarCollapsed") === "1";
+    state.chunkReviewReviewed = JSON.parse(localStorage.getItem("eclChunkReviewReviewedV1") || "{}") || {};
+    state.chunkReviewSelectedByRun = JSON.parse(localStorage.getItem("eclChunkReviewSelectedV1") || "{}") || {};
   } catch {
     /* storage unavailable: collapse still works for this page session */
   }
@@ -194,6 +203,7 @@
         { href: "#/workflow/nodes", label: "Node Info" },
         { href: "#/workflow/logic-preview", label: "Logic Understanding" },
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
+        { href: "#/workflow/chunk-review", label: "Chunk Review" },
         { href: "#/workflow/artifact-preview", label: "Artifact Preview" },
       ],
     },
@@ -558,13 +568,15 @@
     setTitle("Chunk Settings");
     const c = settings().chunk || {};
     content.innerHTML = `
-      ${pageHead("Chunk Settings", "Chapter-boundary chunking is deterministic. The bundled md-chunks-factual policy keeps large chapters separate; target size is a guide, actual splits are driven by min/max.")}
+      ${pageHead("Chunk Settings", "Chapter-boundary chunking is deterministic. Use length-based packing (current default) or section-first structural chunks for human review. In section mode, each unique numbered section becomes one chunk; sections below the preview-only threshold, all exercise blocks and front/back matter are grouped into one preview-only chunk that is never processed.")}
       ${sectionNav()}
       <div class="card">
         <div class="form-grid">
-          ${field("Target chunk size", "chunkTarget", "number", c.targetChunkSize ?? 3000, "Recorded as a guide in the manifest.")}
-          ${field("Maximum chunk size", "chunkMax", "number", c.maxChunkSize ?? 4500, "Actual upper bound for the chunker.")}
-          ${field("Minimum chunk size", "chunkMin", "number", c.minChunkSize ?? 1500, "Actual lower target for the chunker.")}
+          <div class="field"><label for="chunkSplitMode">Chunking mode</label><select id="chunkSplitMode"><option value="length" ${(c.splitMode || "length") !== "section" ? "selected" : ""}>Length-based chapter packing (md-chunks-factual)</option><option value="section" ${(c.splitMode || "length") === "section" ? "selected" : ""}>Section-first structural chunks (one chunk per numbered section)</option></select><div class="hint">Section mode ignores target/min/max: each N.M (and appendix A.x/B.x/C.x) is one chunk; chapter intro joins its first section.</div></div>
+          ${field("Preview-only threshold (chars)", "chunkSkipBelow", "number", c.skipBelowChars ?? 1000, "Section mode only: sections shorter than this are grouped into the single preview-only chunk (never processed).")}
+          ${field("Target chunk size", "chunkTarget", "number", c.targetChunkSize ?? 3000, "Length mode guide. Ignored by section mode.")}
+          ${field("Maximum chunk size", "chunkMax", "number", c.maxChunkSize ?? 4500, "Length mode upper bound. Ignored by section mode (long sections are kept whole and flagged for review).")}
+          ${field("Minimum chunk size", "chunkMin", "number", c.minChunkSize ?? 1500, "Length mode lower target. Ignored by section mode.")}
           ${field("Chunk size unit", "chunkUnit", "text", c.chunkSizeUnit || "characters", "The bundled chunker uses characters.", "readonly")}
           <div class="field full">${check("preserveStructure", "Preserve complete chapter structure", c.preserveChapterStructure !== false, "Keep chapter boundaries and source offsets.")}</div>
           <div class="field full">${check("allowCrossSmall", "Allow cross-small-chapter merging", c.allowCrossSmallChapters === true, "Bundled chunker policy; currently reported as a configuration indicator.")}</div>
@@ -576,6 +588,8 @@
       try {
         await saveConfigPatch({
           chunk: {
+            splitMode: $("#chunkSplitMode").value,
+            skipBelowChars: numberValue("chunkSkipBelow"),
             targetChunkSize: numberValue("chunkTarget"),
             maxChunkSize: numberValue("chunkMax"),
             minChunkSize: numberValue("chunkMin"),
@@ -1819,6 +1833,216 @@
   // ---------------------------------------------------------------------------
   // Local all-stage preview (reads earth corpus graphy artifacts)
   // ---------------------------------------------------------------------------
+  async function pageChunkReview(content) {
+    setTitle("Chunk Review");
+    const root = state.chunkReviewOutputRoot || state.localPreviewOutputRoot || getOutputRoot() || "";
+    const renderUnavailable = (message, data = null) => {
+      const runs = (data && data.runs) || [];
+      content.innerHTML = `${pageHead("Chunk Review", "Review every proposed structural chunk before any model processing starts.", `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+        ${runs.length ? `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">${runs.map((r) => `<a class="btn sm" href="#/workflow/chunk-review?runId=${encodeURIComponent(r.runId)}">${esc(r.runId)} · ${esc(r.status)}</a>`).join("")}</div></div>` : ""}
+        <div class="card"><div class="notice warn">${message}</div><div class="small muted" style="margin-top:10px">Generate a review-only section proposal with:<br><span class="mono">node scripts/plan-section-chunks.js --output-root=${esc(root || "/Users/xsc/d/try/book")} --book="Introduction to Geophysical Fluid Dynamics" --run-id=section-chunks-review-v1 --skip-below=1000</span></div></div>`;
+      $("#chunkReviewRefresh")?.addEventListener("click", () => pageChunkReview(content));
+    };
+    if (!root) return renderUnavailable("Output root is not configured.");
+    let data;
+    try {
+      const requestedRun = new URLSearchParams((location.hash.split("?")[1] || "")).get("runId") || "";
+      data = await api(`/api/chunk-review?${qs({ outputRoot: root, runId: requestedRun })}`);
+    } catch (err) {
+      return renderUnavailable(`无法读取 Chunk Review 数据：${esc(errorMessage(err))}`);
+    }
+    if (!isActiveView(content)) return;
+    state.chunkReviewOutputRoot = data.outputRoot || root;
+    if (!data.available || !data.chunks || !data.chunks.length) return renderUnavailable("尚无可供人工预览的结构化 chunk 提案。", data);
+    if (state.chunkReviewRunId !== data.runId) {
+      state.chunkReviewRunId = data.runId;
+      state.chunkReviewFilter = "all";
+      state.chunkReviewSearch = "";
+      state.chunkReviewSelected = state.chunkReviewSelectedByRun[data.runId] || "";
+    }
+    state.chunkReview = data;
+    const runId = data.runId;
+    const reviewedMap = () => {
+      if (!state.chunkReviewReviewed[runId]) state.chunkReviewReviewed[runId] = {};
+      return state.chunkReviewReviewed[runId];
+    };
+    const persistReviewed = () => {
+      try { localStorage.setItem("eclChunkReviewReviewedV1", JSON.stringify(state.chunkReviewReviewed)); } catch {}
+    };
+    const persistSelected = () => {
+      state.chunkReviewSelectedByRun[runId] = state.chunkReviewSelected;
+      try { localStorage.setItem("eclChunkReviewSelectedV1", JSON.stringify(state.chunkReviewSelectedByRun)); } catch {}
+    };
+    const byId = new Map(data.chunks.map((c) => [c.chunkId, c]));
+    if (!state.chunkReviewSelected || !byId.has(state.chunkReviewSelected)) state.chunkReviewSelected = data.chunks[0].chunkId;
+    const previewParams = (chunkId) => qs({ outputRoot: data.outputRoot, book: data.bookId, runId, chunk: chunkId, token: state.token });
+    const previewUrl = (chunkId) => `/api/local-preview/chunk-preview?${previewParams(chunkId)}`;
+    const chunkLabel = (c) => c.previewOnly ? "不处理 Chunk（短小节 / 习题 / 前后置页）" : (c.sectionPath[0] || c.title || c.chunkId);
+    const chunkChapter = (c) => c.previewOnly ? "仅预览 · 不进入任何模型任务" : (c.chapterPath[0] || "Book");
+    const chunkBadge = (c) => c.previewOnly ? `<span class="cr-badge skip">Preview only</span>` : (c.chars > 16000 ? `<span class="cr-badge long">Long section</span>` : `<span class="cr-badge ok">Processable</span>`);
+    const summary = data.summary;
+    const skipCounts = summary.skipCounts || {};
+
+    content.innerHTML = `
+      ${pageHead("Chunk Review", `按小节结构切分的 Chunk 提案，先人工逐块预览，再决定是否启动处理。当前为 <strong>Review-only</strong>，没有运行任何 LLM 任务；长小节不自动拆分，短小节与全部习题归入唯一的“不处理 Chunk”。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      <div class="card cr-banner-card">
+        <div class="cr-banner-main">
+          <div class="cr-status-dot"></div>
+          <div>
+            <div class="cr-banner-title">Awaiting human preview · 等待人工预览</div>
+            <div class="cr-banner-sub">Proposal run <span class="mono">${esc(runId)}</span> · ${esc(data.runStatus)} · 0 model tasks executed · output <span class="mono">${esc(data.outputRoot)}</span></div>
+          </div>
+        </div>
+        <div class="cr-banner-tags"><span class="cr-badge neutral">splitMode: section</span><span class="cr-badge neutral">skipBelow: ${esc(String(data.threshold ?? 1000))} chars</span><span class="cr-badge neutral">N.M + appendix A.x/B.x/C.x</span></div>
+      </div>
+      <div class="cr-kpis">
+        <div class="cr-kpi"><div class="cr-kpi-label">Processable chunks</div><div class="cr-kpi-value">${fmtNum(summary.processableChunks)}</div><div class="cr-kpi-sub">人工预览通过后才可处理</div></div>
+        <div class="cr-kpi"><div class="cr-kpi-label">Preview-only bucket</div><div class="cr-kpi-value">${fmtNum(summary.previewOnlyChunks)}</div><div class="cr-kpi-sub">${fmtNum(summary.skipMembersCount)} 个归集片段 · 永不处理</div></div>
+        <div class="cr-kpi"><div class="cr-kpi-label">Section sizes</div><div class="cr-kpi-value">${fmtNum(summary.processableMedian)}<span class="cr-kpi-unit"> median</span></div><div class="cr-kpi-sub">min ${fmtNum(summary.processableMin)} · max ${fmtNum(summary.processableMax)} chars</div></div>
+        <div class="cr-kpi"><div class="cr-kpi-label">Grouped as preview-only</div><div class="cr-kpi-value">${fmtNum(summary.previewOnlyOriginalChars)}<span class="cr-kpi-unit"> chars</span></div><div class="cr-kpi-sub">${fmtNum(skipCounts["short-section"] || 0)} 短小节 · ${fmtNum(skipCounts.exercise || 0)} 习题 · 前后置页</div></div>
+      </div>
+      <div class="cr-note-strip">
+        <span>${esc(String(summary.processableChunks))} 个可处理小节：每个编号小节一个 chunk，章导语并入第一节，习题已移出。</span>
+        <span class="cr-warn-inline">${esc(String(summary.longSectionsOver16000))} 个长小节 &gt; 16,000 字符${summary.longSectionsOver20000 ? `（其中 ${esc(String(summary.longSectionsOver20000))} 个 &gt; 20,000）` : ""} — 按“每小节一块”原样保留，已在预览中标注；如需拆分请在预览后提出。</span>
+      </div>
+      <div class="cr-layout">
+        <section class="card cr-list-card">
+          <div class="cr-list-head">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
+              <div><div class="cr-kicker">Proposed chunks</div><div class="cr-list-title">选择 chunk 预览原文</div></div>
+              <div class="cr-progress-copy"><strong id="crReviewedCount">0</strong> / ${fmtNum(data.chunks.length)} reviewed</div>
+            </div>
+            <div class="cr-progress"><div class="cr-progress-bar" id="crProgressBar" style="width:0%"></div></div>
+            <div class="cr-filters" role="group" aria-label="Chunk filter">
+              <button type="button" class="cr-filter" data-cr-filter="all">All <span>${fmtNum(data.chunks.length)}</span></button>
+              <button type="button" class="cr-filter" data-cr-filter="processable">Processable <span>${fmtNum(summary.processableChunks)}</span></button>
+              <button type="button" class="cr-filter" data-cr-filter="previewOnly">Preview only <span>${fmtNum(summary.previewOnlyChunks)}</span></button>
+            </div>
+            <input id="crSearch" class="cr-search" type="search" placeholder="Search section, chapter, size…" autocomplete="off" />
+          </div>
+          <div class="cr-list" id="crList"></div>
+        </section>
+        <section class="cr-stage">
+          <div class="card cr-stage-card">
+            <div class="cr-stage-head">
+              <div class="cr-stage-title-wrap"><div class="cr-kicker">Preview</div><div class="cr-stage-title" id="crStageTitle"></div><div class="cr-stage-sub" id="crStageSub"></div></div>
+              <div class="cr-stage-actions"><button class="btn sm" id="crPrev">← Prev</button><button class="btn sm" id="crNext">Next →</button><button class="btn sm" id="crMarkReviewed">Mark reviewed</button><a class="btn sm" id="crOpenTab" target="_blank" rel="noopener" href="#">Open in new tab</a></div>
+            </div>
+            <div class="cr-stage-body" id="crStageBody"><iframe id="crFrame" title="Chunk preview" src="about:blank"></iframe></div>
+          </div>
+        </section>
+      </div>`;
+
+    const list = $("#crList");
+    const reviewed = reviewedMap();
+    function filteredChunks() {
+      const q = state.chunkReviewSearch.trim().toLowerCase();
+      return data.chunks.filter((c) => {
+        if (state.chunkReviewFilter === "processable" && !c.processable) return false;
+        if (state.chunkReviewFilter === "previewOnly" && !c.previewOnly) return false;
+        if (!q) return true;
+        return [c.title, c.chunkId, c.sectionKey, ...(c.chapterPath || []), ...(c.sectionPath || []), String(c.chars)].join(" ").toLowerCase().includes(q);
+      });
+    }
+    function renderProgress() {
+      const total = data.chunks.length;
+      const done = data.chunks.filter((c) => reviewed[c.chunkId]).length;
+      const countEl = $("#crReviewedCount"); if (countEl) countEl.textContent = String(done);
+      const bar = $("#crProgressBar"); if (bar) bar.style.width = `${total ? Math.round(done / total * 100) : 0}%`;
+    }
+    function renderStage() {
+      const c = byId.get(state.chunkReviewSelected);
+      if (!c) return;
+      $("#crStageTitle").textContent = c.previewOnly ? chunkLabel(c) : `#${c.order} · ${chunkLabel(c)}`;
+      $("#crStageSub").innerHTML = `${chunkBadge(c)} ${c.previewOnly ? `<span class="cr-badge neutral">${fmtNum(c.skipMembersCount)} pieces</span>` : ""}${c.chars > 16000 ? `<span class="cr-badge long">${fmtNum(c.chars)} chars</span>` : `<span class="cr-badge neutral">${fmtNum(c.chars)} chars</span>`}<span class="cr-stage-chapter">${esc(chunkChapter(c))}</span>`;
+      const url = previewUrl(c.chunkId);
+      const frame = $("#crFrame");
+      if (frame.getAttribute("data-src") !== url) {
+        frame.setAttribute("data-src", url);
+        frame.src = url;
+      }
+      $("#crOpenTab").href = url;
+      const mark = $("#crMarkReviewed");
+      const isReviewed = Boolean(reviewed[c.chunkId]);
+      mark.textContent = isReviewed ? "✓ Reviewed — undo" : "Mark reviewed";
+      mark.classList.toggle("is-reviewed", isReviewed);
+      mark.setAttribute("aria-pressed", String(isReviewed));
+      const prevIdx = data.chunks.findIndex((x) => x.chunkId === c.chunkId);
+      $("#crPrev").disabled = prevIdx <= 0;
+      $("#crNext").disabled = prevIdx < 0 || prevIdx >= data.chunks.length - 1;
+      renderProgress();
+    }
+    function renderList() {
+      const shown = filteredChunks();
+      if (!shown.length) {
+        list.innerHTML = `<div class="cr-empty">没有匹配的 chunk。调整筛选或搜索。</div>`;
+      } else {
+        list.innerHTML = shown.map((c) => {
+          const active = c.chunkId === state.chunkReviewSelected;
+          const done = Boolean(reviewed[c.chunkId]);
+          const title = chunkLabel(c);
+          const sub = c.previewOnly
+            ? `${fmtNum(c.skipMembersCount)} 个片段：短小节 ${fmtNum((c.skipCounts || {})["short-section"] || 0)} · 习题 ${fmtNum((c.skipCounts || {}).exercise || 0)} · 前后置页 ${fmtNum(((c.skipCounts || {})["front-matter"] || 0) + ((c.skipCounts || {})["back-matter"] || 0))}`
+            : `${chunkChapter(c)} · ${fmtNum(c.chars)} chars${c.chars > 16000 ? " · 长小节" : ""}`;
+          return `<button type="button" class="cr-row${active ? " active" : ""}${c.previewOnly ? " is-skip" : ""}" data-cr-select="${esc(c.chunkId)}" aria-pressed="${active}">
+            <span class="cr-order">${c.previewOnly ? "⌁" : String(c.order).padStart(2, "0")}</span>
+            <span class="cr-row-main"><span class="cr-row-title">${esc(title)}</span><span class="cr-row-sub">${esc(sub)}</span></span>
+            <span class="cr-row-side">${c.previewOnly ? `<span class="cr-badge skip">Preview only</span>` : c.chars > 16000 ? `<span class="cr-badge long">Long</span>` : `<span class="cr-badge ok">Section</span>`}<span class="cr-reviewed ${done ? "done" : ""}" title="${done ? "Reviewed" : "Not reviewed"}">${done ? "✓" : "○"}</span></span>
+          </button>`;
+        }).join("");
+      }
+      list.querySelectorAll("[data-cr-select]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.chunkReviewSelected = btn.dataset.crSelect;
+          persistSelected();
+          renderList();
+          renderStage();
+          const stage = document.querySelector(".cr-stage");
+          if (stage && window.innerWidth < 1080) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
+    function selectChunkByOffset(offset) {
+      const idx = data.chunks.findIndex((c) => c.chunkId === state.chunkReviewSelected);
+      const next = data.chunks[idx + offset];
+      if (!next) return;
+      state.chunkReviewSelected = next.chunkId;
+      persistSelected();
+      renderList();
+      renderStage();
+      const activeRow = list.querySelector(".cr-row.active");
+      if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+    }
+    function markReviewed(value) {
+      const cid = state.chunkReviewSelected;
+      const map = reviewedMap();
+      if (value) map[cid] = true; else delete map[cid];
+      persistReviewed();
+      renderList();
+      renderStage();
+    }
+    function bindPage() {
+      $("#chunkReviewRefresh").addEventListener("click", () => pageChunkReview(content));
+      $("#crPrev").addEventListener("click", () => selectChunkByOffset(-1));
+      $("#crNext").addEventListener("click", () => selectChunkByOffset(1));
+      $("#crMarkReviewed").addEventListener("click", () => markReviewed(!reviewedMap()[state.chunkReviewSelected]));
+      document.querySelectorAll("[data-cr-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.chunkReviewFilter = btn.dataset.crFilter;
+          document.querySelectorAll("[data-cr-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+          renderList();
+        });
+      });
+      $("#crSearch").value = state.chunkReviewSearch;
+      $("#crSearch").addEventListener("input", (e) => { state.chunkReviewSearch = e.target.value; renderList(); });
+    }
+    bindPage();
+    document.querySelectorAll("[data-cr-filter]").forEach((b) => b.classList.toggle("active", b.dataset.crFilter === state.chunkReviewFilter));
+    renderList();
+    renderStage();
+    renderProgress();
+  }
+
   async function pageLocalPreview(content) {
     setTitle("Local Stage Preview");
     const root = state.localPreviewOutputRoot || state.logicPreviewOutputRoot || getOutputRoot();
@@ -1991,7 +2215,7 @@
           <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
           <div class="field" style="min-width:280px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
           <div class="field" style="min-width:250px"><label for="localPreviewRun">Run</label><select id="localPreviewRun" ${(book.runs || []).length ? "" : "disabled"}>${(book.runs || []).map((r) => `<option value="${esc(r.runId)}" ${r.runId === book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
-          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${esc(c.title || "(无标题)")} · ${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
+          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
         </div>
         <div class="small muted" style="margin-top:10px">${book.runId ? `Run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
       </div>
@@ -3581,6 +3805,7 @@
       if (parts[0] === "workflow" && parts[1] === "nodes") return await pageNodeInfo(content);
       if (parts[0] === "workflow" && parts[1] === "logic-preview") return await pageLogicPreview(content);
       if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
+      if (parts[0] === "workflow" && parts[1] === "chunk-review") return await pageChunkReview(content);
       if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
       if (parts[0] === "workflow" && parts[1] === "eval") return await pageModelEval(content);
       if (parts[0] === "config") {

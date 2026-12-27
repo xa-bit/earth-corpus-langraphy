@@ -44,6 +44,7 @@ const { validateTaxonomy, validateContentTypes } = require("../../core/classific
 const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
 const { bookOutputDir } = require("../../workflow/workspace");
 const { getLocalPreview, getCleanPreviewFile } = require("../../workflow/services/local-preview");
+const { getChunkReview } = require("../../workflow/services/chunk-review");
 const { getLogicFirstPreview } = require("../../workflow/services/logic-preview");
 const { getLocalReview } = require("../../workflow/services/book-review");
 const { writeChunkPreviews, chunkPreviewFile } = require("../../workflow/services/chunk-preview");
@@ -276,6 +277,18 @@ function registerApi(router, { service, security, settings }) {
   // ---------------------------------------------------------------------------
   // Local all-stage preview (reads try/book without a sibling runtime)
   // ---------------------------------------------------------------------------
+  router.get(
+    "/api/chunk-review",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, getChunkReview({
+        outputRoot,
+        runId: query.runId || query.run || "",
+        bookId: query.book || query.bookId || "",
+      }));
+    })
+  );
   router.get(
     "/api/local-preview",
     asyncRoute(async ({ res, query }) => {

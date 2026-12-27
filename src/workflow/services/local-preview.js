@@ -273,6 +273,10 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
     knowledgeCount: knowledgeForChunk(chunk.chunkId).length,
     questionCount: questionsForChunk(chunk.chunkId).length,
     hasChunkLogic: logicByChunk.has(String(chunk.chunkId)),
+    processable: chunk.processable !== false,
+    previewOnly: chunk.previewOnly === true,
+    skipReasons: Array.isArray(chunk.skipReasons) ? chunk.skipReasons : [],
+    skipMembersCount: Array.isArray(chunk.skipMembers) ? chunk.skipMembers.length : 0,
   }));
 
   // On first open, land on a chunk that already has node results instead of

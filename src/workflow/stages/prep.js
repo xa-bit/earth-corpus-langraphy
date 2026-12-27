@@ -11,6 +11,7 @@ const { cleanFile } = require("../../core/markdown/service");
 const mdChunkState = require("../../core/chunking/server/state.js");
 const mdChunkPipeline = require("../../core/chunking/server/pipeline.js");
 const { extractNonProseResources, writeResourcesJsonl } = require("../services/resource-store");
+const { buildSectionChunks } = require("../services/section-chunker");
 
 function lineStarts(text) {
   const starts = [0];
@@ -201,6 +202,10 @@ async function cleanBook(task, ctx) {
   };
 }
 
+function isPreviewOnlyChunk(chunk) {
+  return Boolean(chunk && (chunk.previewOnly === true || chunk.processable === false));
+}
+
 async function chunkBook(task, ctx) {
   const book = ctx.bookSpace(task.bookId);
   const step = stepDir(book, 2, ctx.runId);
@@ -208,6 +213,40 @@ async function chunkBook(task, ctx) {
   const cleanPath = path.join(stepDir(book, 1, ctx.runId), "clean.json");
   const clean = readJson(cleanPath, null);
   if (!clean) throw new Error(`Missing clean.json for ${book.id}; run Step 1 first.`);
+  const splitMode = String(ctx.config.chunk?.splitMode || "length").toLowerCase();
+  if (["section", "sections", "structural"].includes(splitMode)) {
+    const skipBelowChars = Math.max(1, Number(ctx.config.chunk?.skipBelowChars ?? ctx.config.chunk?.skipShortBelow ?? 1000) || 1000);
+    const result = buildSectionChunks({ bookId: book.id, cleanedPath: clean.cleanedPath, skipBelowChars });
+    const chunks = result.chunks;
+    writeJsonlAtomic(path.join(step, "chunks-raw.jsonl"), chunks);
+    writeJson(path.join(step, "coverage.json"), result.coverage);
+    const manifest = {
+      bookId: book.id,
+      runId: ctx.runId,
+      inputPath: clean.cleanedPath,
+      cleanedHash: clean.cleanedHash,
+      chunker: "section-chunker#buildSectionChunks",
+      chunkerVersion: "section-chunker@1.0.0 (structural section-first preview)",
+      settings: {
+        splitMode: "section",
+        skipBelowChars,
+        chunkSizeUnit: "characters",
+        note: "One chunk per unique numbered section (N.M, A.x, B.x, C.x). Chapter intro joins the first section. Sections shorter than skipBelowChars, all exercise blocks, and front/back matter are grouped into exactly one preview-only chunk (processable=false) which is never dispatched to model tasks.",
+      },
+      chunkCount: chunks.length,
+      processableCount: result.processableChunks.length,
+      previewOnlyCount: chunks.filter(isPreviewOnlyChunk).length,
+      stats: result.stats,
+      coverageFile: path.join(step, "coverage.json"),
+      createdAt: new Date().toISOString(),
+    };
+    writeJson(path.join(step, "chunk-manifest.json"), manifest);
+    logger.success(`produced ${result.processableChunks.length} section chunks + ${manifest.previewOnlyCount} preview-only chunk (${Math.round(result.coverage.coverageRatio * 100)}% source span coverage)`);
+    return {
+      artifacts: { chunksRaw: path.join(step, "chunks-raw.jsonl") },
+      stats: { chunks: chunks.length, processableChunks: result.processableChunks.length, previewOnlyChunks: manifest.previewOnlyCount, coverageRatio: result.coverage.coverageRatio },
+    };
+  }
   const legacyOut = ensureDir(path.join(step, "legacy-md-chunks"));
   const settings = mdChunkState.sanitizeSettings(
     ctx.config.chunk?.taskConfig ? { taskConfig: ctx.config.chunk.taskConfig } : mdChunkState.DEFAULT_SETTINGS
@@ -312,6 +351,14 @@ async function titleBook(task, ctx) {
     var rawChunks = chunks;
   }
   const titled = rawChunks.map((chunk) => {
+    if (isPreviewOnlyChunk(chunk)) {
+      return {
+        ...chunk,
+        title: chunk.title || "Preview only — excluded from processing",
+        titlePath: chunk.titlePath || ["Preview only — excluded from processing"],
+        titleBasis: chunk.titleBasis || "preview-only-bucket",
+      };
+    }
     const t = titleFromChunk(chunk);
     return { ...chunk, title: t.title, titlePath: t.titlePath, titleBasis: t.titleBasis };
   });
@@ -337,7 +384,8 @@ async function titleBook(task, ctx) {
   }
 
   const newTasks = [];
-  for (const chunk of titled) {
+  const processableTitled = titled.filter((chunk) => !isPreviewOnlyChunk(chunk));
+  for (const chunk of processableTitled) {
     const kTaskId = TASK_IDS.knowledgeChunk(chunk.chunkId);
     const qTaskId = TASK_IDS.questionChunk(chunk.chunkId);
     newTasks.push({
@@ -357,7 +405,7 @@ async function titleBook(task, ctx) {
       deps: [kTaskId],
     });
   }
-  const questionTaskIds = titled.map((c) => TASK_IDS.questionChunk(c.chunkId));
+  const questionTaskIds = processableTitled.map((c) => TASK_IDS.questionChunk(c.chunkId));
   newTasks.push({
     id: TASK_IDS.basicDedupBook(book.id),
     type: "basicDedupBook",
@@ -380,7 +428,10 @@ async function pairInit(task, ctx) {
   const allChunks = [];
   const spaces = ctx.books;
   for (const space of spaces) {
-    for (const chunk of artifacts.readChunks(space, ctx.runId)) allChunks.push({ ...chunk, spaceId: space.id });
+    for (const chunk of artifacts.readChunks(space, ctx.runId)) {
+      if (isPreviewOnlyChunk(chunk)) continue;
+      allChunks.push({ ...chunk, spaceId: space.id });
+    }
   }
   const crossCfg = ctx.config.cross || {};
   if (crossCfg.enabled === false) {
@@ -464,6 +515,7 @@ async function pairInit(task, ctx) {
 }
 
 module.exports = {
+  isPreviewOnlyChunk,
   cleanBook,
   chunkBook,
   titleBook,

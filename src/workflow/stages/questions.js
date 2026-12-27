@@ -777,6 +777,7 @@ async function questionChunk(task, ctx) {
   const chunks = artifacts.readChunks(book, ctx.runId);
   const chunk = chunks.find((c) => c.chunkId === chunkIdValue);
   if (!chunk) throw new Error(`Chunk not found for question generation: ${chunkIdValue}`);
+  if (chunk.previewOnly === true || chunk.processable === false) throw new Error(`Chunk ${chunkIdValue} is preview-only and must not be processed.`);
   // A chunk-scoped rerun replaces the previous accepted questions for this chunk.
   // Append explicit tombstones so older accepted attempts (which may have a different
   // attempt-numbered questionId) cannot leak into reviews, overviews or statistics.

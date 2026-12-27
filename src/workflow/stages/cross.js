@@ -13,6 +13,7 @@ function chunkAndKnowledgeMap(ctx) {
   const knowledgeByChunk = new Map();
   for (const book of ctx.books) {
     for (const chunk of artifacts.readChunks(book, ctx.runId)) {
+      if (chunk.previewOnly === true || chunk.processable === false) continue;
       chunks.set(chunk.chunkId, { chunk, space: book });
     }
     for (const k of artifacts.readKnowledge(book, ctx.runId)) {
@@ -458,6 +459,9 @@ async function crossQuestion(task, ctx) {
   const A = chunks.get(chunkAId);
   const B = chunks.get(chunkBId);
   if (!A || !B) throw new Error(`Chunk sources missing for cross question: ${crossKnowledgeId}`);
+  if (A.chunk.previewOnly === true || A.chunk.processable === false || B.chunk.previewOnly === true || B.chunk.processable === false) {
+    throw new Error(`Preview-only chunk cannot participate in cross question ${crossKnowledgeId}`);
+  }
   const knowledgeA = acceptedKnowledgeFor(knowledgeByChunk, chunkAId);
   const knowledgeB = acceptedKnowledgeFor(knowledgeByChunk, chunkBId);
   const contextText = [

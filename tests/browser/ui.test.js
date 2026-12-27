@@ -360,6 +360,15 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.match(previewHtml, /data-generated-panel hidden/);
   assert.match(previewHtml, /data-toggle-all="expand"/);
 
+  await page.click('a[href="#/workflow/chunk-review"]');
+  await page.waitForSelector(".cr-row", { timeout: 30000 });
+  await page.waitForTimeout(300);
+  assert.ok((await page.locator(".cr-row").count()) >= 1, "Chunk Review lists every chunk of the latest run");
+  assert.match(await page.locator(".cr-banner-title").innerText(), /Awaiting human preview/);
+  assert.ok((await page.locator(".cr-kpi").count()) === 4);
+  const reviewFrame = page.frameLocator("#crFrame");
+  await reviewFrame.locator("body").waitFor({ timeout: 20000 });
+
   await page.click('a[href="#/workflow/artifact-preview"]');
   await page.waitForSelector("#reviewBook");
   await page.waitForSelector('[data-review-view="review"]');

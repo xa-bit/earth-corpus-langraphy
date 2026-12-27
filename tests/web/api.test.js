@@ -231,6 +231,11 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   assert.ok(Array.isArray(evalDashboard.books));
   assert.equal(typeof evalDashboard.latest, "object");
 
+  const chunkReview = await srv.api(`/api/chunk-review?outputRoot=${encodeURIComponent(ws.outputRoot)}`);
+  assert.equal(typeof chunkReview.available, "boolean");
+  assert.ok(Array.isArray(chunkReview.chunks));
+  assert.ok(Array.isArray(chunkReview.runs));
+
   const runs = await srv.api(`/api/runs?outputRoot=${encodeURIComponent(ws.outputRoot)}`);
   assert.ok(runs.runs.some((r) => r.runId === "web-api-run" && r.status === "completed"));
   const tasks = await srv.api(`/api/runs/web-api-run/tasks?outputRoot=${encodeURIComponent(ws.outputRoot)}`);

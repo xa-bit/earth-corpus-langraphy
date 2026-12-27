@@ -33,7 +33,7 @@ async function callJson(ctx, { role, prompt, meta, maxTokens = 12288, cache = tr
 function titleInventory(book, runId) {
   const titlesFile = stepFile(book, "titles", runId, "titles.json");
   const saved = readJson(titlesFile, null);
-  const chunks = artifacts.readChunks(book, runId);
+  const chunks = artifacts.readChunks(book, runId).filter((chunk) => chunk.processable !== false && chunk.previewOnly !== true);
   const byId = new Map(chunks.map((chunk) => [chunk.chunkId, chunk]));
   const titles = Array.isArray(saved?.titles) && saved.titles.length
     ? saved.titles
@@ -44,16 +44,19 @@ function titleInventory(book, runId) {
         titlePath: chunk.titlePath,
         chapterPath: chunk.chapterPath,
       }));
-  return titles.map((row) => {
-    const chunk = byId.get(row.chunkId);
-    return {
-      chunkId: row.chunkId,
-      order: Number(row.order || chunk?.order || 0),
-      title: row.title || chunk?.title || row.chunkId,
-      titlePath: row.titlePath || chunk?.titlePath || [],
-      chapterPath: row.chapterPath || chunk?.chapterPath || [],
-    };
-  }).sort((a, b) => a.order - b.order);
+  return titles
+    .filter((row) => byId.has(row.chunkId))
+    .map((row) => {
+      const chunk = byId.get(row.chunkId);
+      return {
+        chunkId: row.chunkId,
+        order: Number(row.order || chunk?.order || 0),
+        title: row.title || chunk?.title || row.chunkId,
+        titlePath: row.titlePath || chunk?.titlePath || [],
+        chapterPath: row.chapterPath || chunk?.chapterPath || [],
+      };
+    })
+    .sort((a, b) => a.order - b.order);
 }
 
 function normalizeSectionLogic(raw) {
@@ -222,14 +225,16 @@ async function frameworkBook(task, ctx) {
   };
   artifacts.append(book, ctx.runId, "bookFramework", record);
   writeJson(stepFile(book, "titles", ctx.runId, "book-framework.json"), record);
-  const tasks = artifacts.readChunks(book, ctx.runId).map((chunk) => ({
-    id: TASK_IDS.logicChunk(chunk.chunkId),
-    type: "logicChunk",
-    bookId: book.id,
-    spaceId: book.id,
-    payload: { bookId: book.id, chunkId: chunk.chunkId },
-    deps: [task.id],
-  }));
+  const tasks = artifacts.readChunks(book, ctx.runId)
+    .filter((chunk) => chunk.processable !== false && chunk.previewOnly !== true)
+    .map((chunk) => ({
+      id: TASK_IDS.logicChunk(chunk.chunkId),
+      type: "logicChunk",
+      bookId: book.id,
+      spaceId: book.id,
+      payload: { bookId: book.id, chunkId: chunk.chunkId },
+      deps: [task.id],
+    }));
   ctx.tasks.addMany(tasks);
   logger.success(`book narrative framework accepted: ${record.chapterFramework.length} chapters (role + sectionLogic), ${record.chunkRoles.length} chunk main threads in ${batches.length} batches`);
   return { stats: { chapters: record.chapterFramework.length, chunkRoles: record.chunkRoles.length, roleBatches: batches.length }, logicChunkIds: tasks.map((t) => t.id) };
@@ -302,6 +307,7 @@ async function logicChunk(task, ctx) {
   const chunkId = task.payload.chunkId;
   const chunk = artifacts.readChunks(book, ctx.runId).find((row) => row.chunkId === chunkId);
   if (!chunk) throw new Error(`Chunk not found for narrative logic mapping: ${chunkId}`);
+  if (chunk.previewOnly === true || chunk.processable === false) throw new Error(`Chunk ${chunkId} is preview-only and must not be processed.`);
   const framework = artifacts.readBookFramework(book, ctx.runId);
   if (!framework) throw new Error(`Book framework missing for ${book.id}`);
   const logger = ctx.logger.withStage("step04-chunk-narrative-logic");
@@ -973,6 +979,7 @@ async function questionFamilyChunk(task, ctx) {
   const book = ctx.bookSpace(task.bookId);
   const chunkId = task.payload.chunkId;
   const chunk = artifacts.readChunks(book, ctx.runId).find((row) => row.chunkId === chunkId);
+  if (chunk && (chunk.previewOnly === true || chunk.processable === false)) throw new Error(`Chunk ${chunkId} is preview-only and must not be processed.`);
   const logic = artifacts.readChunkLogic(book, ctx.runId, chunkId);
   const framework = artifacts.readBookFramework(book, ctx.runId);
   if (!chunk || !logic || !framework) throw new Error(`Question family prerequisites missing for ${chunkId}`);

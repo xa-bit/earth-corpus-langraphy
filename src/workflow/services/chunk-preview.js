@@ -647,9 +647,143 @@ function partnerSourceBlocks(partnerIds, chunksById) {
     .join("\n");
 }
 
+const REVIEW_PAGE_CSS = `
+:root { --ink:#122033; --muted:#667085; --line:#dce5ee; --bg:#f4f7fb; --accent:#2563eb; --navy:#17304f; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif; }
+.review-shell { max-width:1220px; margin:0 auto; padding:22px 24px 54px; }
+.review-eyebrow { font-size:10px; font-weight:750; letter-spacing:.14em; color:#2563eb; text-transform:uppercase; margin-bottom:6px; }
+.review-shell h1 { margin:0 0 6px; font-size:25px; line-height:1.25; letter-spacing:-.015em; color:#122033; }
+.review-meta { display:flex; flex-wrap:wrap; gap:7px 12px; align-items:center; color:var(--muted); font-size:12px; }
+.review-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid transparent; }
+.review-badge.green { background:#ecfdf3; color:#027a48; border-color:#abefc6; }
+.review-badge.amber { background:#fffaeb; color:#b54708; border-color:#fedf89; }
+.review-badge.blue { background:#eff8ff; color:#175cd3; border-color:#b2ddff; }
+.review-badge.gray { background:#f2f4f7; color:#475467; border-color:#e4e7ec; }
+.review-badge.red { background:#fef3f2; color:#b42318; border-color:#fecdca; }
+.review-banner { margin:14px 0 16px; padding:13px 16px; border-radius:13px; border:1px solid #fedf89; background:linear-gradient(90deg,#fffdf5,#fffaf0); color:#7a4a08; font-size:13px; line-height:1.6; display:flex; gap:11px; align-items:flex-start; }
+.review-banner.info { border-color:#b2ddff; background:linear-gradient(90deg,#f5faff,#eff8ff); color:#175cd3; }
+.review-banner .banner-icon { flex:0 0 auto; width:22px; height:22px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; background:rgba(255,255,255,.75); border:1px solid currentColor; opacity:.8; }
+.review-banner strong { font-weight:750; }
+.review-doc-card { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 26px rgba(16,24,40,.05); overflow:hidden; }
+.review-doc-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:11px 16px; border-bottom:1px solid #edf1f6; background:linear-gradient(180deg,#fff,#fbfcfe); }
+.review-doc-label { font-size:10px; font-weight:760; letter-spacing:.11em; text-transform:uppercase; color:#7f8fa4; }
+.review-doc-meta { font-size:11px; color:#7f8fa4; }
+.review-document { padding:20px 24px 26px; line-height:1.7; overflow-wrap:anywhere; }
+.review-document h1 { font-size:24px; margin:4px 0 12px; } .review-document h2 { font-size:20px; margin:22px 0 9px; } .review-document h3 { font-size:17px; margin:18px 0 8px; } .review-document h4 { font-size:15px; margin:14px 0 6px; }
+.review-document p { margin:8px 0; } .review-document ul, .review-document ol { margin:8px 0 8px 24px; } .review-document blockquote { margin:10px 0; padding:8px 12px; border-left:3px solid #b2ccff; background:#f8fbff; color:#475467; }
+.review-document code { white-space:pre-wrap; } .review-document math { font-size:1.03em; }
+.review-summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:14px 0 16px; }
+.review-stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+.review-stat b { display:block; font-size:20px; line-height:1.2; color:#122033; } .review-stat span { font-size:10.5px; font-weight:650; color:#7b8aa0; text-transform:uppercase; letter-spacing:.05em; }
+.review-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; }
+.review-toolbar .hint { color:var(--muted); font-size:12px; }
+.review-btn { border:1px solid #d5dfec; background:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:11.5px; font-weight:650; color:#344054; cursor:pointer; }
+.review-btn:hover { border-color:#84adff; color:#1d4ed8; background:#f5f9ff; }
+.review-nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.review-nav a { text-decoration:none; border:1px solid #d5dfec; background:#fff; color:#344054; border-radius:999px; padding:3px 9px; font-size:10.5px; font-weight:650; }
+.review-nav a:hover { border-color:#84adff; color:#1d4ed8; }
+.skip-member { background:#fff; border:1px solid var(--line); border-radius:13px; margin:0 0 10px; box-shadow:0 4px 14px rgba(16,24,40,.035); overflow:hidden; scroll-margin-top:14px; }
+.skip-member > summary { cursor:pointer; list-style:none; display:flex; align-items:center; gap:9px; flex-wrap:wrap; padding:11px 14px; font-size:12.5px; }
+.skip-member > summary::-webkit-details-marker { display:none; }
+.skip-member > summary::before { content:"▸"; color:#98a2b3; font-size:11px; transition:transform .15s; }
+.skip-member[open] > summary::before { transform:rotate(90deg); }
+.skip-member[open] > summary { border-bottom:1px solid #edf1f6; background:#fbfcfe; }
+.skip-title { font-weight:700; color:#223047; flex:1 1 260px; min-width:0; overflow-wrap:anywhere; }
+.skip-chars { color:#7f8fa4; font-size:11px; white-space:nowrap; }
+.skip-reason { display:inline-flex; align-items:center; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:700; white-space:nowrap; }
+.skip-reason.exercise { background:#fffaeb; color:#b54708; border:1px solid #fedf89; }
+.skip-reason.short-section { background:#fef3f2; color:#b42318; border:1px solid #fecdca; }
+.skip-reason.front-matter, .skip-reason.back-matter { background:#f2f4f7; color:#475467; border:1px solid #e4e7ec; }
+.skip-reason.unstructured-chapter, .skip-reason.unstructured-appendix, .skip-reason.empty-section { background:#f4f3ff; color:#5925dc; border:1px solid #d9d6fe; }
+.skip-body { padding:12px 16px 16px; background:#fff; font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+.skip-body h1,.skip-body h2,.skip-body h3,.skip-body h4 { margin:10px 0 6px; } .skip-body p { margin:6px 0; } .skip-body ul, .skip-body ol { margin:6px 0 6px 22px; }
+@media(max-width:640px){ .review-shell { padding:14px 12px 36px; } .review-document { padding:14px 13px 18px; } }
+`;
+
+function skipReasonLabel(reason) {
+  return {
+    "front-matter": "前置页",
+    "back-matter": "后置页",
+    "exercise": "习题",
+    "short-section": "短小节",
+    "unstructured-chapter": "未分节章节",
+    "unstructured-appendix": "未分节附录",
+    "empty-section": "空小节",
+  }[reason] || reason || "仅预览";
+}
+
+function previewOnlyChunkHtml({ book, runId, chunk }) {
+  const members = Array.isArray(chunk.skipMembers) ? chunk.skipMembers : [];
+  const counts = chunk.skipCounts || {};
+  const reasonOrder = ["front-matter", "short-section", "exercise", "back-matter", "unstructured-chapter", "unstructured-appendix", "empty-section"];
+  const chips = reasonOrder.filter((r) => counts[r]).map((r) => `<span class="review-badge gray">${esc(skipReasonLabel(r))} × ${counts[r]}</span>`).join("");
+  const nav = members.map((m, i) => `<a href="#skip-member-${i + 1}">${esc(m.title.length > 58 ? `${m.title.slice(0, 55)}…` : m.title)}</a>`).join("");
+  const cards = members.map((m, i) => `<details class="skip-member" id="skip-member-${i + 1}" data-skip-reason="${esc(m.reason)}">
+      <summary><span class="skip-reason ${esc(m.reason)}">${esc(skipReasonLabel(m.reason))}</span><span class="skip-title">${esc(m.title)}</span><span class="skip-chars">${esc(String(m.chars))} chars</span></summary>
+      <div class="skip-body source-piece">${renderMarkdownWithMath(m.text || "")}</div>
+    </details>`).join("\n");
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview only — ${esc(book.bookId)}</title><style>${REVIEW_PAGE_CSS}</style></head>
+<body><main class="review-shell">
+  <div class="review-eyebrow">Chunk Preview · Preview Only</div>
+  <h1>${esc(book.bookId)} — 不处理 Chunk</h1>
+  <div class="review-meta"><span class="review-badge amber">仅预览 · 不处理</span><span class="review-badge gray">${esc(chunk.chunkId || "")}</span><span>${members.length} 个归集片段</span><span>原始正文 ${esc(String(chunk.charLen || 0))} 字符</span><span>run ${esc(runId || "")}</span></div>
+  <div class="review-banner"><span class="banner-icon">!</span><div><strong>此 chunk 只供人工预览检查，不会进入任何模型处理流程。</strong><br>按规则归入本块的内容：小于 1000 字符的小节、全部习题部分，以及前置页/目录/前言与后置页/参考文献/索引。知识点提取、叙事逻辑、出题、作答、Thinking 与测评都会跳过本块。</div></div>
+  <div class="review-summary-grid">
+    <div class="review-stat"><b>${members.length}</b><span>归集片段</span></div>
+    <div class="review-stat"><b>${esc(String(chunk.charLen || 0))}</b><span>原始字符</span></div>
+    <div class="review-stat"><b>${esc(String(counts["short-section"] || 0))}</b><span>短小节</span></div>
+    <div class="review-stat"><b>${esc(String(counts.exercise || 0))}</b><span>习题部分</span></div>
+    <div class="review-stat"><b>${esc(String((counts["front-matter"] || 0) + (counts["back-matter"] || 0)))}</b><span>前/后置页</span></div>
+  </div>
+  <div class="review-toolbar"><div class="hint">点击任意片段展开原文检查；共 ${members.length} 个片段，按原文顺序排列。${chips}</div><div class="row" style="gap:6px"><button type="button" class="review-btn" data-skip-expand="1">展开全部</button><button type="button" class="review-btn" data-skip-collapse="1">全部收起</button></div></div>
+  <div class="review-nav">${nav}</div>
+  ${cards}
+</main><script>
+(function(){
+  document.querySelectorAll("[data-skip-expand]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".skip-member").forEach(function(d){d.open=true;});});});
+  document.querySelectorAll("[data-skip-collapse]").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".skip-member").forEach(function(d){d.open=false;});});});
+})();
+</script></body></html>`;
+}
+
+function sourceOnlyPreviewHtml({ book, runId, chunk }) {
+  const paragraphs = Array.isArray(chunk.paragraphs) ? chunk.paragraphs.length : 0;
+  const long = Number(chunk.charLen || 0) > 16000;
+  const warnings = long ? `<div class="review-banner"><span class="banner-icon">!</span><div><strong>长小节提醒：</strong>本块 ${esc(String(chunk.charLen))} 字符，超过旧 maxChunkSize 15,371 与分段安全上限 16,000。已按“每小节一个 chunk”规则保留为单块，不自动拆分；后续如启动处理，叙事分段将在 chunk 内按约 2000 字符切窗，单次叙事逻辑调用会明显更大，请人工确认是否接受或申请内部拆节。</div></div>` : "";
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chunk Preview — ${esc(book.bookId)} #${esc(String(chunk.order || ""))}</title><style>${REVIEW_PAGE_CSS}</style></head>
+<body><main class="review-shell">
+  <div class="review-eyebrow">Chunk Preview · Awaiting Human Review</div>
+  <h1>${esc(book.bookId)} — Chunk #${esc(String(chunk.order || ""))}</h1>
+  <div class="review-meta"><span class="review-badge blue">可处理小节 · 尚未运行</span><span class="review-badge gray">${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${paragraphs} 个段落块</span><span>${esc((chunk.chapterPath || []).join(" · "))}</span><span>run ${esc(runId || "")}</span></div>
+  ${warnings}
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>这只展示切分后的原文，供人工预览边界与篇幅。</strong><br>当前尚未运行 chunk 级叙事逻辑、知识点、问题、Answer、Thinking 或模型测评；此块在人工确认前保持“待审”状态。章节导语并入本章第一节；本小节的习题已归入“不处理 chunk”。</div></div>
+  <div class="review-doc-card">
+    <div class="review-doc-head"><span class="review-doc-label">Source text · ${esc((chunk.sectionPath || [])[0] || chunk.title || "")}</span><span class="review-doc-meta">${esc(String(chunk.charLen || 0))} chars · ${esc(paragraphs)} paragraph blocks</span></div>
+    <article class="review-document source-piece">${renderMarkdownWithMath(chunk.content || "")}</article>
+  </div>
+</main></body></html>`;
+}
+
 function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, narrativeLogic = null, chainsBySegment = new Map() }) {
   const paragraphs = sourceParagraphs(chunk);
   const hasNarrative = Boolean(narrativeLogic && Array.isArray(narrativeLogic.segmentMap) && narrativeLogic.segmentMap.length);
+  if (chunk && (chunk.previewOnly === true || chunk.processable === false)) {
+    return previewOnlyChunkHtml({ book, runId, chunk });
+  }
+  const hasGeneratedContent = hasNarrative
+    || (withinKnowledge || []).length > 0
+    || (withinQuestions || []).length > 0
+    || (crossKnowledge || []).length > 0
+    || (crossQuestions || []).length > 0
+    || (mathTargets || []).length > 0;
+  if (!hasGeneratedContent) {
+    return sourceOnlyPreviewHtml({ book, runId, chunk });
+  }
   const partnerIds = new Set();
   for (const row of [...crossKnowledge, ...crossQuestions]) {
     for (const id of [row.chunkAId, row.chunkBId]) if (id && id !== chunk.chunkId) partnerIds.add(id);
@@ -912,4 +1046,4 @@ function chunkPreviewFile(book, chunkId) {
   return path.join(book.outputDir, "previews", "chunks", `${safeFilename(chunkId)}.html`);
 }
 
-module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, PALETTE, buildReviewRows };
+module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, previewOnlyChunkHtml, sourceOnlyPreviewHtml, PALETTE, buildReviewRows };

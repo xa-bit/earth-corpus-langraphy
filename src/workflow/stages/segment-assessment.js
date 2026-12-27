@@ -165,6 +165,7 @@ async function segmentChainsChunk(task, ctx) {
   const book = ctx.bookSpace(task.bookId);
   const chunkId = task.payload.chunkId;
   const chunk = artifacts.readChunks(book, ctx.runId).find((row) => row.chunkId === chunkId);
+  if (chunk && (chunk.previewOnly === true || chunk.processable === false)) throw new Error(`Chunk ${chunkId} is preview-only and must not be processed.`);
   const logic = artifacts.readChunkLogic(book, ctx.runId, chunkId);
   if (!chunk || !logic || !Array.isArray(logic.segmentMap) || !logic.segmentMap.length) {
     throw new Error(`segmentChainsChunk requires narrative logic with segmentMap for ${chunkId}`);

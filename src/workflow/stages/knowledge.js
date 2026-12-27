@@ -550,6 +550,7 @@ async function knowledgeChunk(task, ctx) {
   const chunks = artifacts.readChunks(book, ctx.runId);
   const chunk = chunks.find((c) => c.chunkId === chunkIdValue);
   if (!chunk) throw new Error(`Chunk not found in Step 3 titles: ${chunkIdValue}`);
+  if (chunk.previewOnly === true || chunk.processable === false) throw new Error(`Chunk ${chunkIdValue} is preview-only and must not be processed.`);
   const logger = ctx.logger.withStage("step04-knowledge");
   // A knowledge rerun replaces this chunk's prior accepted knowledge, derived math targets and questions.
   const supersededAt = new Date().toISOString();
