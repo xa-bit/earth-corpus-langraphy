@@ -84,25 +84,30 @@
 - 五题覆盖：QA（线性+有限振幅综合推导）、反例（$I>(g'H)^{1/2}$ 与“界面未出露”假设矛盾——hidden false premise）、TF（超惯性频率 $R_\omega$ 为虚数/惯性重力波）、单选（$A$ 与 $d$ 的 case I/II）、多选（15.4.4 Kelvin 波、正压/斜压不稳定、数值耗散要求）。
 - 5 题证据引文均验证为原文逐字；问题中未出现 passage/section/chain 等脚手架词。
 
-## 5. 预览与人工检查
+## 5. 预览与人工检查（已恢复“原文优先 · 逐块展开”）
 
-### Local Stage Preview / Chunk Review
+上一版把“小节逻辑链 / 五类问题”作为页面顶部独立卡片，切分块另在下方、没有各自展开键，导致看起来脱离所属小节，也破坏了之前 Local Stage 的折叠阅读约定。现已按旧模式重做 `sectionLogicQuestionsPreviewHtml`：
 
-- 新增 `sectionLogicQuestionsPreviewHtml`：对已生成的小节显示
-  1. **Reused section task** 卡片（旧 run、旧 chunk、mainThread、重叠率）
-  2. **小节逻辑链**（标题、problem、3–6 步推理链、result、conditions、importance、quick_check；MathML 渲染）
-  3. **五类问题**（QA、反例、判断、单选、多选；题干/选项；不展示答案键/rationale；不生成回答/Thinking）
-  4. **原文智能内切块**（默认展开的 `<details>`；8 色交替高亮；块头显示块号、段落范围、段数、字符数）
-- Local Stage Preview 默认 run=`section-chunks-review-v1`、默认 chunk=`#106 · 15.4 Coastal upwelling`（chunk 下拉显示 `内切2块 · 逻辑✓ · Q5`）；Chunk Review 默认同样选中 15.4，状态卡显示 `Logic chains & questions generated · awaiting review`，KPI 显示 `LOGIC CHAINS 155`、`QUESTIONS GENERATED 775（155 QA · 155 反例 · 155 判断 · 155 单选 · 155 多选 · 0 回答 / 0 Thinking）`；151→155 修复失败后全绿。
-- Chunk Review 行显示 `逻辑✓ · Q5`、`智能内切 N 块`；点击任意小节在右侧 iframe 查看其逻辑链+问题+原文块；`Open in new tab` / Local Stage Preview 同样可用。
-- 当前 run 仍为 `previewOnlyRun`（在 Chunk Review 可选）；tasks 为空；0 model engine tasks；本次脚本调用了 LLM 生成逻辑链与问题（2 类调用），但未运行 answer/Thinking/statistics/evaluation。
-- 预览不展示答案键/rationale 是刻意设计：本阶段“只生成问题”，这些字段只存 JSON 供后续答题/评分阶段；如需查看内部兼容可读 `section-questions.jsonl`。
+- **页面标题直接给出所属小节**：`Introduction to Geophysical Fluid Dynamics — 15.4 Coastal upwelling`；每个切分块顶部也明确写 `切分块 01 / 02 · 所属小节 15.4 Coastal upwelling` 与段落范围/字符数，不再有“不知道属于哪个小节”的孤立逻辑链卡片。
+- **默认只显示原文**：按智能内切结果交替高亮展示各个切分块（15.4 为块 01 p1–63 / 14,055 字符、块 02 p64–65 / 2,476 字符）；所有生成内容 `data-qa-panel hidden`，页面上方显示“2 个切分块 · 1 条整节逻辑链 · 5 道问题 · 默认收起”。旧 Local Stage 的“来源优先 + 右下角展开”约定已恢复。
+- **每个切分块都有展开键**：
+  - 块标题最右侧新增快捷 `展开生成内容 ▾`（点击后展开并自动定位到该块的生成信息，避免被 14k 长原文挡住）；
+  - 原文右下方保留原风格的 `展开生成内容 · 逻辑链 1 · 问题 5 ▾`；两个按钮同一状态，展开后都变为 `收起生成内容 ▴`，再次点击收起。
+  - 顶部有 `展开全部生成内容` / `收起全部`。
+- **展开后显示在所属切分块内部**（不是页面顶部）：
+  1. `Reused section task`（旧 run / 旧 chunk c108 / 重叠率 1.0 / 角色 / 主线程 / 所属小节 15.4）
+  2. 小节逻辑链（整节 1 条；标题、problem、6 步 reasoning chain、result、conditions、importance、quick check；MathML）
+  3. 五类问题（整节 5 题；QA / 反例 / 判断 / 单选 / 多选；只显示题干+选项，不显示答案键/rationale/反例标注）
+  4. 说明：本阶段只生成问题，不生成模型回答 / 参考答案 / Thinking；答案键等只存内部元数据。
+- **关于“整节共用”的说明**：本阶段生成粒度是“每个小节 1 条逻辑链 + 1 个五题族”（155 条链 / 775 题；不是每个切分块各生成一套）。15.4 的 2 个切分块属于同一小节，因此两块展开后都展示 `15.4 Coastal upwelling` 的同一套整节逻辑链与 5 题；系统按问题证据所在位置标注 **本块证据**（15.4 中块 01 关联 4 题，块 02 关联 multiChoice 1 题），其余标 **整节共用**。这样既恢复旧版逐块折叠体验，也不伪造“每块独立链/题”。若后续需要每个切分块各生成自己的逻辑链与问题，需另行按块生成（数量会随 622 个切分块放大），本轮未改生成粒度。
+- **已验证**：默认页 2 块全部收起、0 个生成面板可见、顶部无独立逻辑链卡片；点块 01 顶部快捷 → 仅块 01 展开、自动滚动至生成面板、链/5 题可见、按钮变 `收起生成内容`；块 02 独立展开；收起全部/展开全部正常；0 page errors。Chunk Review 默认 c106 iframe 同样折叠显示。
 
 ### 截图
 
+- ![Local Stage Preview — 15.4 source-first collapsed blocks](local-stage-logic-15-4.png)
+- ![15.4 block 01 expanded — chain and five questions inside the block](local-stage-logic-15-4-expanded.png)
+- ![15.4 question cards inside expanded block (no answers / Thinking)](section-questions-15-4.png)
 - ![Chunk Review with generated logic/questions](chunk-review-gfd.png)
-- ![Local Stage Preview — 15.4 logic chain, 5 questions, 2 smart source blocks](local-stage-logic-15-4.png)
-- ![15.4 five question cards (questions only, no answers)](section-questions-15-4.png)
 - ![Preview-only bucket after formula merge](chunk-review-gfd-skip.png)
 
 ## 6. 下一步（等待人工审阅）
@@ -111,5 +116,6 @@
 
 1. 15.4 的 2 块切分（15.4.1–15.4.3 合并、15.4.4 独立）及两处 cited 切口是否满意；
 2. 其它 154 个小节的智能内切块（尤其内部小小节整块与无小标题的句级修复）；
-3. 每个小节的逻辑链与五类问题是否正确、是否覆盖核心推理、是否有题面泄漏/歧义；
-4. 确认后：不启动回答/Thinking 的前提下可先做去重/分类或继续按需求进入答案阶段。
+3. 逐块展开后，所属小节、整节逻辑链与五类问题是否正确、是否覆盖核心推理、是否有题面泄漏/歧义；
+4. 如认为“每个切分块应各有一套独立逻辑链与问题”，请提出，可改为按 622 个切分块分别生成（工作量约 4 倍）；当前仍按 155 个小节生成、切分块共用整节内容；
+5. 确认后：不启动回答/Thinking 的前提下可先做去重/分类或继续按需求进入答案阶段。

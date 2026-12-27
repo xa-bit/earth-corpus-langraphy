@@ -96,11 +96,11 @@ test("old framework chunk roles are reused as section tasks by source overlap, w
   assert.deepEqual(mapped.byChunkId.get("Book::n2").frameworkSource.globalLogic, ["g1", "g2"]);
 });
 
-test("section logic+questions preview shows chain, five question cards, no answers/Thinking, and alternating source blocks", () => {
+test("section logic+questions preview restores source-first per-block accordions with the section chain and five questions inside", () => {
   const { previewHtml } = require("../../src/workflow/services/chunk-preview");
   const chunk = {
     chunkId: "Book::c106", bookId: "Book", order: 106, title: "15.4 Demo", charLen: 3200,
-    sectionPath: ["15.4 Demo"], chapterPath: ["Chapter 15"],
+    sectionKey: "15.4", sectionPath: ["15.4 Demo"], chapterPath: ["Chapter 15"],
     paragraphs: [{ order: 1, text: "### 15.4 Demo\n\nsource A" }, { order: 2, text: "#### 15.4.2 Two\n\nsource B" }],
   };
   const innerData = {
@@ -113,11 +113,11 @@ test("section logic+questions preview shows chain, five question cards, no answe
   };
   const make = (kind, extra) => ({ kind, questionId: `Book::c106::q::${kind}`, question: `A ${kind} question with $x=1$.`, evidenceQuotes: [], ...extra });
   const questions = [
-    make("qa", { focusPoint: "step 1" }),
-    make("counterexample", { counterexample: { falsePremise: "secret premise", expectedCorrection: "fix", whyFalse: "why" } }),
-    make("trueFalse", { statement: "The statement is true.", expectedAnswer: false, rationale: "hidden rationale" }),
-    make("singleChoice", { options: [{ label: "A", text: "one" }, { label: "B", text: "two" }, { label: "C", text: "three" }, { label: "D", text: "four" }], correctOption: "B", rationale: "hidden" }),
-    make("multiChoice", { options: [{ label: "A", text: "one" }, { label: "B", text: "two" }, { label: "C", text: "three" }, { label: "D", text: "four" }], correctOptions: ["A", "C"], rationale: "hidden" }),
+    make("qa", { focusPoint: "step 1", evidenceQuotes: ["source A"] }),
+    make("counterexample", { evidenceQuotes: ["source A"], counterexample: { falsePremise: "secret premise", expectedCorrection: "fix", whyFalse: "why" } }),
+    make("trueFalse", { evidenceQuotes: ["source A"], statement: "The statement is true.", expectedAnswer: false, rationale: "hidden rationale" }),
+    make("singleChoice", { evidenceQuotes: ["source A"], options: [{ label: "A", text: "one" }, { label: "B", text: "two" }, { label: "C", text: "three" }, { label: "D", text: "four" }], correctOption: "B", rationale: "hidden" }),
+    make("multiChoice", { evidenceQuotes: ["source B"], options: [{ label: "A", text: "one" }, { label: "B", text: "two" }, { label: "C", text: "three" }, { label: "D", text: "four" }], correctOptions: ["A", "C"], rationale: "hidden" }),
   ];
   const logic = {
     logicId: "sectionLogic:Book::c106", chunkId: "Book::c106", sectionKey: "15.4", sectionTitle: "15.4 Demo",
@@ -136,23 +136,42 @@ test("section logic+questions preview shows chain, five question cards, no answe
   });
   assert.match(html, /SECTION LOGIC CHAIN \+ QUESTIONS ONLY/i);
   assert.match(html, /Questions only · answers 0 · Thinking 0/);
-  assert.match(html, /不生成模型回答，不生成 Thinking/);
-  assert.match(html, /小节逻辑链/);
+  assert.match(html, /Chunk Preview · Section Logic Chain \+ Questions Only/i);
+  assert.match(html, /<h1>Book — 15\.4 Demo<\/h1>/, "the page names the section explicitly, not just a standalone chain title");
+  assert.equal((html.match(/data-qa-block="/g) || []).length, 2, "one expandable card per inner cut block");
+  assert.equal((html.match(/<button[^>]*data-qa-toggle[^>]*aria-expanded="false"/g) || []).length, 4, "every block has a top-right shortcut and a bottom-right expand button");
+  assert.equal((html.match(/data-qa-jump="1"/g) || []).length, 2, "top-right shortcut jumps to the generated panel");
+  assert.equal((html.match(/class="section-toggle qa-top-toggle"/g) || []).length, 2);
+  assert.equal((html.match(/data-qa-panel hidden/g) || []).length, 2, "generated content is collapsed by default");
+  assert.equal((html.match(/data-qa-expand-all="1"/g) || []).length, 1);
+  assert.equal((html.match(/data-qa-collapse-all="1"/g) || []).length, 1);
+  assert.match(html, /展开生成内容/);
+  assert.match(html, /所属小节 <strong>15\.4 Demo<\/strong>/);
+  // Source-first order inside every block: source → controls/button → hidden generated panel.
+  const blocks = html.split(/<section class="preview-section qa-block"/).slice(1);
+  assert.equal(blocks.length, 2);
+  for (const [i, block] of blocks.entries()) {
+    const sourceAt = block.indexOf('<div class="section-source-wrap">');
+    const controlsAt = block.indexOf('<div class="section-controls">');
+    const panelAt = block.indexOf('<div class="section-generated"');
+    assert.ok(sourceAt >= 0 && controlsAt > sourceAt && panelAt > controlsAt, `block ${i + 1} is source first, then its expand control and hidden generated panel`);
+    assert.ok(block.slice(sourceAt, controlsAt).includes("source-piece highlighted"), "the highlight covers the source block");
+    assert.match(block, /data-qa-toggle aria-expanded="false"/);
+    assert.ok(block.indexOf('class="section-toggle qa-top-toggle"') > sourceAt && block.indexOf('class="section-toggle qa-top-toggle"') < block.indexOf('<div class="source-piece'), "a quick expand shortcut sits at the right of the block heading, before the long source text");
+  }
   assert.match(html, /Demo chain/);
   assert.match(html, /step three/);
-  assert.equal((html.match(/class="sec-q-card"/g) || []).length, 5);
-  assert.equal((html.match(/data-section-question="/g) || []).length, 5);
-  assert.match(html, /QA · 正常问题/);
-  assert.match(html, /反问题 · Counterexample/);
-  assert.match(html, /判断题 · True \/ False/);
-  assert.match(html, /单选题 · Single choice/);
-  assert.match(html, /多选题 · Multiple choice/);
-  assert.match(html, /A\.<\/span><div class="sec-opt-text">/);
-  assert.equal((html.match(/class="inner-block"/g) || []).length, 2);
-  assert.match(html, /原文切分块 01/);
-  assert.match(html, /原文切分块 02/);
   assert.match(html, /Reused section task/);
   assert.match(html, /Book::c107/);
+  assert.match(html, /本块证据/);
+  assert.match(html, /整节共用/);
+  const relevant = (html.match(/data-block-relevant="1"/g) || []).length;
+  assert.equal(relevant, 5, "4 B1 questions + 1 B2 multiChoice are marked as own-block evidence");
+  assert.equal((html.match(/class="sec-q-card/g) || []).length, 10, "each block's expanded panel contains the shared 5-question family");
+  for (const kind of ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"]) {
+    assert.equal((html.match(new RegExp(`data-section-question="${kind}"`, "g")) || []).length, 2, `${kind} appears in both block panels`);
+  }
+  assert.match(html, /A\.<\/span><div class="sec-opt-text">/);
   assert.equal(html.includes("secret premise"), false, "counterexample annotation is not displayed in the questions-only preview");
   assert.equal(html.includes("hidden rationale"), false, "rationales/answer keys are not displayed as answers");
   assert.equal(html.includes("The statement is true."), false, "TF answer key is not shown");

@@ -834,80 +834,164 @@ const SECTION_QA_CSS = `
 .sec-source-details[open] > summary::before { transform:rotate(90deg); }
 .sec-source-details-body { padding:11px 12px 13px; border-top:1px solid #eef2f7; }
 .sec-note { font-size:11px; color:#7f8fa4; line-height:1.6; margin:10px 0 0; }
-@media(max-width:760px){ .sec-chain-grid { grid-template-columns:1fr; } .sec-span-2 { grid-column:auto; } .sec-q-note { width:100%; margin-left:0; } }
+.qa-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 11px; padding:9px 12px; background:#fff; border:1px solid var(--line); border-radius:11px; box-shadow:0 2px 9px rgba(16,24,40,.03); }
+.qa-toolbar-hint { font-size:11.5px; color:#667085; line-height:1.5; }
+.qa-toolbar-hint strong { color:#17304f; }
+.qa-block { background:#fff; border:1px solid var(--line); border-left:4px solid var(--section-accent,#94a3b8); border-radius:16px; overflow:hidden; box-shadow:0 6px 20px rgba(16,24,40,.045); margin:0 0 14px; scroll-margin-top:12px; }
+.qa-block.is-open { box-shadow:0 12px 30px rgba(16,24,40,.085); }
+.qa-block .section-source-wrap { padding:13px 17px 8px 19px; background:linear-gradient(100deg,var(--section-tint,#f8fafc) -40%,#fff 45%); }
+.qa-block .section-topline { display:flex; align-items:center; gap:7px 11px; flex-wrap:wrap; margin-bottom:8px; }
+.qa-block .section-index { font-size:9.5px; font-weight:780; letter-spacing:.11em; text-transform:uppercase; color:#7f8fa4; }
+.qa-block .section-meta { font-size:11px; font-weight:600; color:#526174; }
+.qa-block .section-meta strong { color:#17304f; font-weight:750; }
+.qa-block .section-range { font-size:10.5px; color:#7f8fa4; }
+.qa-block .qa-top-toggle { margin-left:auto; padding:5px 10px; font-size:11px; flex:0 0 auto; }
+.qa-block .source-piece.highlighted { padding:10px 12px; }
+.qa-block .section-controls { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:6px 17px 13px 19px; }
+.qa-block .section-hint { font-size:11px; color:#8a98aa; }
+.qa-block .section-toggle { display:inline-flex; align-items:center; gap:7px; border:1px solid #c9d9ee; background:linear-gradient(#fff,#f7fbff); color:#1d4ed8; border-radius:999px; padding:6px 12px; font:inherit; font-weight:700; font-size:11.5px; cursor:pointer; box-shadow:0 1px 2px rgba(16,24,40,.04); transition:background .16s,border-color .16s,box-shadow .16s; }
+.qa-block .section-toggle:hover { border-color:#84adff; background:#eff6ff; box-shadow:0 3px 10px rgba(37,99,235,.10); }
+.qa-block .section-toggle .toggle-count { display:inline-flex; align-items:center; justify-content:center; padding:1px 7px; height:18px; border-radius:999px; background:#eaf3ff; color:#1d4ed8; font-size:10px; font-weight:750; }
+.qa-block .section-toggle .toggle-icon { font-size:10px; line-height:1; }
+.qa-block .section-generated { padding:14px 15px 15px; border-top:1px dashed #d5e0ec; background:linear-gradient(180deg,#fbfdff,#f6f9fd); animation:sectionReveal .22s ease; }
+.qa-block .section-generated[hidden] { display:none; }
+.qa-inline-task { background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 12px; margin:0 0 10px; }
+.qa-inline-task .sec-task-src { margin-top:4px; }
+.qa-block .sec-panel { margin-bottom:10px; box-shadow:0 3px 12px rgba(16,24,40,.035); }
+.qa-block .sec-q-list { padding:10px 11px 11px; }
+.qa-block .sec-panel:last-of-type { margin-bottom:4px; }
+.sec-rel { display:inline-flex; align-items:center; border-radius:999px; padding:2px 7px; font-size:9.5px; font-weight:700; white-space:nowrap; }
+.sec-rel.own { background:#ecfdf3; color:#027a48; border:1px solid #abefc6; }
+.sec-rel.shared { background:#f5f7fa; color:#667085; border:1px solid #e4eaf2; }
+.sec-q-card.is-relevant { border-color:#9edcb4; box-shadow:0 2px 10px rgba(18,183,106,.07); }
+.sec-q-card.is-relevant .sec-q-head { background:#f6fef9; }
+@keyframes sectionReveal { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+@media(max-width:760px){ .sec-chain-grid { grid-template-columns:1fr; } .sec-span-2 { grid-column:auto; } .sec-q-note { width:100%; margin-left:0; } .qa-block .section-range { margin-left:0; width:100%; } .qa-block .section-controls { padding:5px 11px 11px 13px; } .qa-block .section-source-wrap { padding:11px 11px 6px 13px; } .qa-block .section-generated { padding:11px 9px; } }
 `;
 
 function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null }) {
   const chain = logic?.chain || {};
   const task = logic?.task || {};
   const legacy = task.legacyTask || {};
-  const segs = Array.isArray(innerData?.segments) ? innerData.segments : [];
+  const sectionTitle = (chunk.sectionPath || [])[0] || chunk.title || "";
+  const segs = Array.isArray(innerData?.segments) && innerData.segments.length ? innerData.segments : [{
+    index: 1, paragraphStart: 1, paragraphEnd: chunk.paragraphs?.length || 1, paragraphCount: chunk.paragraphs?.length || 0,
+    chars: chunk.charLen || 0, text: chunk.content || "", heading: sectionTitle,
+  }];
   const order = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
   const typeLabels = { qa: "QA · 正常问题", counterexample: "反问题 · Counterexample", trueFalse: "判断题 · True / False", singleChoice: "单选题 · Single choice", multiChoice: "多选题 · Multiple choice" };
   const byKind = new Map(questions.map((q) => [q.kind, q]));
   const renderText = (v) => renderMarkdownWithMath(String(v || ""));
-  const qCards = order.map((kind, i) => {
-    const q = byKind.get(kind);
-    if (!q) return "";
-    const isChoice = kind === "singleChoice" || kind === "multiChoice";
-    const opts = isChoice && Array.isArray(q.options) ? `<div class="sec-opts">${q.options.map((o) => `<div class="sec-opt"><span class="sec-opt-label">${esc(o.label)}.</span><div class="sec-opt-text">${renderText(o.text)}</div></div>`).join("")}</div>` : "";
-    return `<article class="sec-q-card" data-section-question="${esc(kind)}" data-question-id="${esc(q.questionId || "")}">
-      <div class="sec-q-head"><span class="sec-q-num">Q${i + 1}</span><span class="sec-q-type ${kind}">${esc(typeLabels[kind])}</span><span class="sec-q-note">题干 / 选项 · 不生成回答与 Thinking</span></div>
-      <div class="sec-q-body">${renderText(q.question || "")}${opts}</div>
-      <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部反例标注" : ""}已存入内部元数据，供后续答题阶段使用；本题面不展示答案，也不包含模型回答 / Thinking。</span></div>
-    </article>`;
-  }).join("\n");
+
+  // Assign each section question to the inner block that contains the most of
+  // its verbatim evidence. Every block still shows the shared section chain
+  // and the full five-question family; the block's own evidence questions are
+  // marked "本块证据", the rest "整节共用". This keeps the section-level
+  // questions-only artifact intact while restoring the per-block fold UX.
+  const blockTextNorm = segs.map((seg) => String(seg.text || "").replace(/\s+/g, " ").toLowerCase());
+  const assignedBlock = new Map();
+  for (const q of questions) {
+    let best = 0;
+    let bestScore = -1;
+    const quotes = Array.isArray(q.evidenceQuotes) ? q.evidenceQuotes : [];
+    segs.forEach((_, i) => {
+      let score = 0;
+      for (const quote of quotes) {
+        const n = String(quote || "").replace(/\s+/g, " ").toLowerCase();
+        if (n.length >= 12 && blockTextNorm[i].includes(n)) score += n.length;
+      }
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    assignedBlock.set(q.questionId, bestScore > 0 ? best : 0);
+  }
+
   const chainSteps = Array.isArray(chain.reasoningSteps) ? chain.reasoningSteps : [];
   const conditions = Array.isArray(chain.conditions) ? chain.conditions : [];
-  const blocksHtml = (segs.length ? segs : [{
-    index: 1, paragraphStart: 1, paragraphEnd: chunk.paragraphs?.length || 1, paragraphCount: chunk.paragraphs?.length || 0, chars: chunk.charLen || 0, text: chunk.content || "", heading: (chunk.sectionPath || [])[0] || chunk.title || "",
-  }]).map((seg, i) => {
+  const methodNote = /subsubsection-atomic-pack/i.test(innerData?.method || innerData?.config?.strategy || "")
+    ? "本小节含内部小标题；以小小节为原子单位整体装箱，不在小小节中间断开。"
+    : "本小节无内部小标题；语义窗口 + 句级边界修复（回指首句/尾随续段前移）。";
+
+  const blocksHtml = segs.map((seg, i) => {
     const col = PALETTE[i % PALETTE.length];
-    return `<section class="inner-block" id="sec-source-block-${i + 1}" data-inner-block="${i + 1}" style="--block-bg:${col.bg};--block-fg:${col.fg};--block-accent:${col.fg}">
-      <div class="inner-block-head"><span class="inner-block-no">原文切分块 ${esc(String(i + 1).padStart(2, "0"))} <small>/ ${esc(String(segs.length || 1).padStart(2, "0"))}</small></span><span class="inner-block-meta">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span></div>
-      <div class="inner-block-body source-piece">${renderText(seg.text || "")}</div>
+    const relQuestions = questions.filter((q) => assignedBlock.get(q.questionId) === i);
+    const qCards = order.map((kind, qi) => {
+      const q = byKind.get(kind);
+      if (!q) return "";
+      const isChoice = kind === "singleChoice" || kind === "multiChoice";
+      const relevant = assignedBlock.get(q.questionId) === i;
+      const opts = isChoice && Array.isArray(q.options)
+        ? `<div class="sec-opts">${q.options.map((o) => `<div class="sec-opt"><span class="sec-opt-label">${esc(o.label)}.</span><div class="sec-opt-text">${renderText(o.text)}</div></div>`).join("")}</div>`
+        : "";
+      return `<article class="sec-q-card${relevant ? " is-relevant" : ""}" data-section-question="${esc(kind)}" data-question-id="${esc(q.questionId || "")}" data-block-relevant="${relevant ? "1" : "0"}">
+        <div class="sec-q-head"><span class="sec-q-num">Q${qi + 1}</span><span class="sec-q-type ${kind}">${esc(typeLabels[kind])}</span><span class="sec-rel ${relevant ? "own" : "shared"}">${relevant ? "本块证据" : "整节共用"}</span><span class="sec-q-note">仅题面 · 不生成回答 / Thinking</span></div>
+        <div class="sec-q-body">${renderText(q.question || "")}${opts}</div>
+        <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部反例标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。</span></div>
+      </article>`;
+    }).join("\n");
+
+    const panel = `<div class="qa-inline-task"><div class="sec-task-head"><span class="sec-task-kicker">Reused section task</span><span class="sec-task-title">${esc(legacy.roleInChapter || task.chapterRole || "—")}</span></div>
+        <div class="sec-task-body"><b>主线程：</b>${renderText(legacy.mainThread || "—")}${legacy.roleInBook ? `　<b>全书角色：</b>${renderText(legacy.roleInBook)}` : ""}</div>
+        <div class="sec-task-src">所属小节：<strong>${esc(sectionTitle)}</strong> · 复用旧 run <span class="mono">${esc(logic?.frameworkSource || "")}</span> · ${esc(legacy.chunkId || "")} · ${esc(legacy.title || "")}${legacy.overlapFractionOfOldChunk != null ? ` · 旧块重叠率 ${esc(String(legacy.overlapFractionOfOldChunk))}` : ""} · 总任务/全书逻辑直接复用，未重跑框架提取。</div></div>
+      <section class="sec-panel" data-section-logic-card="1">
+        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">L</span>小节逻辑链 <span class="sec-panel-sub">section logic chain · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge green">整节 1 条 · 本小节共 ${segs.length} 块共用</span></div>
+        <div class="sec-chain-body">
+          <div class="sec-chain-title">${renderText(chain.chainTitle || "—")}</div>
+          <div class="sec-chain-grid">
+            <div class="sec-span-2"><div class="sec-field-label">Problem · 解决的问题</div><div class="sec-field-text">${renderText(chain.problem || "—")}</div></div>
+            <div class="sec-span-2"><div class="sec-field-label">Reasoning chain · 推理链</div><ol class="sec-steps">${chainSteps.map((step) => `<li>${renderText(step)}</li>`).join("")}</ol></div>
+            <div class="sec-span-2"><div class="sec-field-label">Result · 结论</div><div class="sec-field-text">${renderText(chain.result || "—")}</div></div>
+            <div><div class="sec-field-label">Conditions · 条件 / 适用范围</div><ul class="sec-conditions">${conditions.map((x) => `<li>${renderText(x)}</li>`).join("")}</ul></div>
+            <div><div class="sec-field-label">Importance · 意义</div><div class="sec-field-text">${renderText(chain.importance || "—")}</div><div class="sec-field-label" style="margin-top:8px">Quick check · 快速自检</div><div class="sec-field-text">${renderText(chain.quickCheck || "—")}</div></div>
+          </div>
+        </div>
+      </section>
+      <section class="sec-panel" data-section-questions-panel="1">
+        <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的五类问题 <span class="sec-panel-sub">5 items · questions only · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 5 题</span></div>
+        <div class="sec-q-list">${qCards}</div>
+      </section>
+      <p class="sec-note">仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与反例标注为内部元数据，不在题面展示。</p>`;
+
+    return `<section class="preview-section qa-block" id="qa-block-${i + 1}" data-qa-block="${i + 1}" data-inner-block="${i + 1}" data-section-key="${esc(chunk.sectionKey || "")}" style="--section-accent:${col.fg};--section-tint:${col.bg};">
+      <div class="section-source-wrap">
+        <div class="section-topline"><span class="section-index">切分块 ${esc(String(i + 1).padStart(2, "0"))} / ${esc(String(segs.length).padStart(2, "0"))}</span><span class="section-meta">所属小节 <strong>${esc(sectionTitle)}</strong> · 整节逻辑链与小节内切换分块</span><span class="section-range">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span><button type="button" class="section-toggle qa-top-toggle" data-qa-toggle data-qa-jump="1" aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-icon" aria-hidden="true">▾</span></button></div>
+        <div class="source-piece highlighted" data-block-source="${i + 1}" style="background-color:${col.bg}; box-shadow:0 0 0 2px ${col.bg}; border-radius:6px">${renderText(seg.text || "")}</div>
+      </div>
+      <div class="section-controls">
+        <span class="section-hint">默认只显示原文 · 本块对应整节逻辑链 + 5 题（本块证据 ${relQuestions.length} 题已收起）</span>
+        <button type="button" class="section-toggle" data-qa-toggle aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-count">逻辑链 1 · 问题 5</span><span class="toggle-icon" aria-hidden="true">▾</span></button>
+      </div>
+      <div class="section-generated" id="qa-panel-${i + 1}" data-qa-panel hidden>${panel}</div>
     </section>`;
   }).join("\n");
-  const methodNote = /subsubsection-atomic-pack/i.test(innerData?.method || innerData?.config?.strategy || "")
-    ? "内部小标题作为原子单位整体装箱（15.4.1–15.4.3 合为一块、15.4.4 独立成块），不切断小小节。"
-    : "无内部小标题；使用语义窗口＋句级边界修复（回指首句/尾随续段前移）。";
+
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Section logic & questions — ${esc(book.bookId)} #${esc(String(chunk.order || ""))}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
+<title>Section logic & questions — ${esc(book.bookId)} · ${esc(sectionTitle)}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
 <body><main class="review-shell">
-  <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — Chunk #${esc(String(chunk.order || ""))}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
-  <div class="review-meta"><span class="review-badge blue">逻辑链 + 五类问题</span><span class="review-badge gray">${esc((chunk.sectionPath || [])[0] || chunk.title || "")}</span><span class="review-badge gray">${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length || 1} 个原文切分块</span><span>run ${esc(runId || "")}</span></div>
-  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>下一阶段已生成：每小节 1 条逻辑链 + 5 类问题（正常 / 反例 / 判断 / 单选 / 多选）。</strong><br>本阶段只生成问题：<strong>不生成模型回答，不生成 Thinking</strong>；没有 Answers / Thinking 产物或任务。全书总逻辑链与各章角色直接复用已有 <code>book-framework</code>（${esc(logic?.frameworkSource || "")}），没有重新提取；旧 chunk 总任务按原文重叠映射为本小节总任务。答案键、评分依据与反例标注只作为内部元数据保存，未在题面展示。</div></div>
-  <div class="sec-task"><div class="sec-task-head"><span class="sec-task-kicker">Reused section task</span><span class="sec-task-title">${esc(legacy.roleInChapter || task.chapterRole || "—")}</span></div>
-    <div class="sec-task-body"><b>主线程：</b>${renderText(legacy.mainThread || "—")}${legacy.roleInBook ? `　<b>全书角色：</b>${renderText(legacy.roleInBook)}` : ""}</div>
-    <div class="sec-task-src">复用来源：旧 run <span class="mono">${esc(logic?.frameworkSource || "")}</span> · ${esc(legacy.chunkId || "")} · ${esc(legacy.title || "")}${legacy.overlapFractionOfOldChunk != null ? ` · 旧块重叠率 ${esc(String(legacy.overlapFractionOfOldChunk))}` : ""} · 总任务/全书逻辑/Role 均为直接复用，未重跑框架提取。</div>
-  </div>
-  <section class="sec-panel" data-section-logic-card="1">
-    <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">L</span>小节逻辑链 <span class="sec-panel-sub">section logic chain</span></div><span class="review-badge green">1 条逻辑链 · accepted</span></div>
-    <div class="sec-chain-body">
-      <div class="sec-chain-title">${renderText(chain.chainTitle || "—")}</div>
-      <div class="sec-chain-grid">
-        <div class="sec-span-2"><div class="sec-field-label">Problem · 解决的问题</div><div class="sec-field-text">${renderText(chain.problem || "—")}</div></div>
-        <div class="sec-span-2"><div class="sec-field-label">Reasoning chain · 推理链</div><ol class="sec-steps">${chainSteps.map((step) => `<li>${renderText(step)}</li>`).join("")}</ol></div>
-        <div class="sec-span-2"><div class="sec-field-label">Result · 结论</div><div class="sec-field-text">${renderText(chain.result || "—")}</div></div>
-        <div><div class="sec-field-label">Conditions · 条件 / 适用范围</div><ul class="sec-conditions">${conditions.map((x) => `<li>${renderText(x)}</li>`).join("")}</ul></div>
-        <div><div class="sec-field-label">Importance · 意义</div><div class="sec-field-text">${renderText(chain.importance || "—")}</div><div class="sec-field-label" style="margin-top:8px">Quick check · 快速自检</div><div class="sec-field-text">${renderText(chain.quickCheck || "—")}</div></div>
-      </div>
-    </div>
-  </section>
-  <section class="sec-panel" data-section-questions-panel="1">
-    <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由逻辑链衍生的问题 <span class="sec-panel-sub">5 items · question only</span></div><span class="review-badge blue">QA · 反例 · 判断 · 单选 · 多选</span></div>
-    <div class="sec-q-list">${qCards}</div>
-  </section>
-  <details class="sec-source-details" open>
-    <summary>原文切分块（智能内切 · ${segs.length || 1} 块，交替高亮） — 点击折叠 / 展开</summary>
-    <div class="sec-source-details-body">
-      <div class="review-banner info" style="margin:0 0 10px"><span class="banner-icon">i</span><div><strong>本次重新切分：</strong>${esc(methodNote)} 下方为 8 色交替高亮原文块；每题均来自本节逻辑链，可在原文中核对。</div></div>
-      ${blocksHtml}
-    </div>
-  </details>
-  <p class="sec-note">本页只展示小节逻辑链、五类问题与原文切分块。本阶段没有生成任何模型回答、参考答案、Thinking、分类统计或模型测评；答案键 / 反例标注为内部元数据，不在此展示。</p>
-</main></body></html>`;
+  <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
+  <div class="review-meta"><span class="review-badge blue">逻辑链 + 五类问题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · 5 题</span><span>run ${esc(runId || "")}</span></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与五类问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 5 题（每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/反例标注只存内部元数据，不在此展示。</div></div>
+  <div class="qa-toolbar"><span class="qa-toolbar-hint"><strong>${segs.length}</strong> 个切分块 · <strong>1</strong> 条整节逻辑链 · <strong>5</strong> 道问题（QA / 反例 / 判断 / 单选 / 多选）· 默认收起，逐块展开检查。</span><div class="row" style="gap:6px"><button type="button" class="review-btn" data-qa-expand-all="1">展开全部生成内容</button><button type="button" class="review-btn" data-qa-collapse-all="1">收起全部</button></div></div>
+  <div class="qa-blocks" data-section-logic-questions="1">${blocksHtml}</div>
+  <p class="sec-note">本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 反例标注存内部元数据供后续评分阶段使用，不在题面展示。</p>
+</main><script>
+(function(){
+  function setOpen(btn, open){
+    var block=btn.closest("[data-qa-block]"); if(!block) return;
+    var panel=block.querySelector("[data-qa-panel]"); if(!panel) return;
+    block.classList.toggle("is-open", open); panel.hidden=!open;
+    block.querySelectorAll("[data-qa-toggle]").forEach(function(b){
+      b.setAttribute("aria-expanded", String(open));
+      var label=b.querySelector(".toggle-label"); if(label) label.textContent = open ? "收起生成内容" : "展开生成内容";
+      var icon=b.querySelector(".toggle-icon"); if(icon) icon.textContent = open ? "▴" : "▾";
+    });
+    if(open && btn.hasAttribute("data-qa-jump")){ try{ panel.scrollIntoView({behavior:"smooth", block:"start"});}catch(e){} }
+  }
+  document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ setOpen(btn, btn.getAttribute("aria-expanded")!=="true"); }); });
+  document.querySelectorAll("[data-qa-expand-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, true); }); }); });
+  document.querySelectorAll("[data-qa-collapse-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, false); }); }); });
+})();
+</script></body></html>`;
 }
 
 function previewOnlyChunkHtml({ book, runId, chunk }) {
