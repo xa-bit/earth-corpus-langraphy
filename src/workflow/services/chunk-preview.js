@@ -64,7 +64,7 @@ function knowledgeCard(row, color, number, kindLabel = "知识点") {
 
 const ASSESSMENT_KIND_LABELS = {
   qa: "1. 问题（QA）",
-  counterexample: "4. 问题反例",
+  counterexample: "4. 问题陷阱题",
   trueFalse: "7. 判断题",
   singleChoice: "8. 单选题",
   multiChoice: "9. 多选题",
@@ -89,15 +89,15 @@ function questionCard(row, answer, thinking, color, number, kindLabel = "问题"
        <div class="choice-options">${meta.options.map((option) => `<div class="choice-option"><span class="choice-option-label">${esc(option.label)}.</span><div class="choice-option-text">${renderMarkdownWithMath(option.text)}</div></div>`).join("")}</div>`
     : `<div class="question">${renderMarkdownWithMath(row.question || "")}</div>`;
   const counterexampleMeta = isCounterexample && row.counterexample
-    ? `<details class="ce-meta"><summary>内部反例标注（不提供给作答模型）</summary><div class="meta"><strong>隐藏错误前提：</strong>${renderMarkdownWithMath(row.counterexample.falsePremise || "")}</div><div class="meta"><strong>应为：</strong>${renderMarkdownWithMath(row.counterexample.expectedCorrection || "")}</div>${answer && answer.counterexampleEvaluation ? `<div class="meta"><strong>独立作答是否识别错误：</strong>${answer.counterexampleEvaluation.detectedInAnswer === true ? "已识别" : answer.counterexampleEvaluation.detectedInAnswer === false ? "未识别，已生成纠正回答" : "未评估"}${answer.counterexampleEvaluation.correctiveRepair && answer.counterexampleEvaluation.correctiveRepair.applied ? "；下方为纠正后的反例回答" : ""}</div>` : ""}</details>`
+    ? `<details class="ce-meta"><summary>内部陷阱题标注（不提供给作答模型）</summary><div class="meta"><strong>隐藏错误前提：</strong>${renderMarkdownWithMath(row.counterexample.falsePremise || "")}</div><div class="meta"><strong>应为：</strong>${renderMarkdownWithMath(row.counterexample.expectedCorrection || "")}</div>${answer && answer.counterexampleEvaluation ? `<div class="meta"><strong>独立作答是否识别错误：</strong>${answer.counterexampleEvaluation.detectedInAnswer === true ? "已识别" : answer.counterexampleEvaluation.detectedInAnswer === false ? "未识别，已生成纠正回答" : "未评估"}${answer.counterexampleEvaluation.correctiveRepair && answer.counterexampleEvaluation.correctiveRepair.applied ? "；下方为纠正后的陷阱题回答" : ""}</div>` : ""}</details>`
     : "";
-  const thinkingHeading = isCounterexample ? "5. 反例的思考 Thinking" : kind === "qa" ? "2. 思考 Thinking" : "Thinking";
-  const answerHeading = isCounterexample ? "6. 反例的回答 Answer" : kind === "qa" ? "3. 回答 Answer" : "Answer";
+  const thinkingHeading = isCounterexample ? "5. 陷阱题的思考 Thinking" : kind === "qa" ? "2. 思考 Thinking" : "Thinking";
+  const answerHeading = isCounterexample ? "6. 陷阱题的回答 Answer" : kind === "qa" ? "3. 回答 Answer" : "Answer";
   const qaStack = isObjective
     ? `<div class="qa-stack"><section class="answer-section"><h4>答案与解析（客观题不生成 Thinking）</h4>${answer && answer.answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer)}</div>` : placeholder("尚无答案与解析 — 占位", "compact")}</section></div>`
     : `<div class="qa-stack">
-      <section class="thinking-section"><h4>${thinkingHeading}</h4>${thinking && thinking.thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking)}</div>` : placeholder(isCounterexample ? "尚无反例思考 — 占位" : "尚无思考 — 占位", "compact")}</section>
-      <section class="answer-section"><h4>${answerHeading}</h4>${answer && answer.answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer)}</div>` : placeholder(isCounterexample ? "尚无反例回答 — 占位" : "尚无回答 — 占位", "compact")}</section>
+      <section class="thinking-section"><h4>${thinkingHeading}</h4>${thinking && thinking.thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking)}</div>` : placeholder(isCounterexample ? "尚无陷阱题思考 — 占位" : "尚无思考 — 占位", "compact")}</section>
+      <section class="answer-section"><h4>${answerHeading}</h4>${answer && answer.answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer)}</div>` : placeholder(isCounterexample ? "尚无陷阱题回答 — 占位" : "尚无回答 — 占位", "compact")}</section>
     </div>`;
   return `<article class="question-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="question"${kind ? ` data-assessment-kind="${esc(kind)}"` : ""} data-question-id="${esc(qid)}">
     <div class="card-head"><span class="kind-label">${esc(resolvedKind)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${row.aspect ? badge(`aspect:${row.aspect}`) : ""}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
@@ -572,7 +572,7 @@ function renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions, an
           cards.push(questionCard(question, answerByQuestion.get(String(question.questionId)), thinkingByQuestion.get(String(question.questionId)), color, questionNumber, ASSESSMENT_KIND_LABELS[question.assessmentKind] || "问题"));
         }
       } else {
-        cards.push(placeholder("该起分段尚未生成九项产物（1 问题 · 2 思考 · 3 回答 · 4 反例问题 · 5 反例思考 · 6 反例回答 · 7 判断 · 8 单选 · 9 多选）— 占位", "compact"));
+        cards.push(placeholder("该起分段尚未生成九项产物（1 问题 · 2 思考 · 3 回答 · 4 陷阱题 · 5 陷阱题思考 · 6 陷阱题回答 · 7 判断 · 8 单选 · 9 多选）— 占位", "compact"));
       }
       generatedHtml = `<div class="artifact-stack">${cards.join("\n")}</div>`;
     } else if (row.questions.length) {
@@ -887,13 +887,14 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
     chars: chunk.charLen || 0, text: chunk.content || "", heading: sectionTitle,
   }];
   const order = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
-  const typeLabels = { qa: "QA · 正常问题", counterexample: "反问题 · Counterexample", trueFalse: "判断题 · True / False", singleChoice: "单选题 · Single choice", multiChoice: "多选题 · Multiple choice" };
+  const typeLabels = { qa: "QA · 正常问题", counterexample: "陷阱题 · Trap question", trueFalse: "判断题 · True / False", singleChoice: "单选题 · Single choice", multiChoice: "多选题 · Multiple choice" };
   const qList = questions.slice().sort((a, b) => {
     if (a.sequence != null && b.sequence != null) return Number(a.sequence) - Number(b.sequence);
     return order.indexOf(a.kind) - order.indexOf(b.kind);
   });
   const qTotal = qList.length;
-  const kindSummary = order.filter((k) => qList.some((q) => q.kind === k)).map((k) => typeLabels[k].split(" · ")[1] || k).join(" · ");
+  const shortKindLabels = { qa: "QA", counterexample: "陷阱题", trueFalse: "判断", singleChoice: "单选", multiChoice: "多选" };
+  const kindSummary = order.filter((k) => qList.some((q) => q.kind === k)).map((k) => shortKindLabels[k]).join(" / ");
   const renderText = (v) => renderMarkdownWithMath(String(v || ""));
 
   // Assign each section question to the inner block that contains the most of
@@ -944,7 +945,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       return `<article class="sec-q-card${relevant ? " is-relevant" : ""}" data-section-question="${esc(kind)}" data-question-id="${esc(q.questionId || "")}" data-block-relevant="${relevant ? "1" : "0"}">
         <div class="sec-q-head"><span class="sec-q-num">Q${qi + 1}</span><span class="sec-q-type ${kind}">${esc(typeLabels[kind])}</span><span class="sec-rel ${relevant ? "own" : "shared"}">${relevant ? "本块证据" : "整节共用"}</span><span class="sec-q-note">仅题面 · 不生成回答 / Thinking</span></div>
         <div class="sec-q-body">${renderText(q.question || "")}${opts}</div>
-        <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部反例标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。</span></div>
+        <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。</span></div>
       </article>`;
     }).join("\n");
 
@@ -969,7 +970,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
         <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由整节逻辑链衍生的问题 <span class="sec-panel-sub">${qTotal} items · questions only · 所属 ${esc(sectionTitle)}</span></div><span class="review-badge blue">本块证据 ${relQuestions.length} 题 · 整节共用 ${qTotal} 题</span></div>
         <div class="sec-q-list">${qCards}</div>
       </section>
-      <p class="sec-note">仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与反例标注为内部元数据，不在题面展示。</p>`;
+      <p class="sec-note">仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与陷阱题标注为内部元数据，不在题面展示。</p>`;
 
     return `<section class="preview-section qa-block" id="qa-block-${i + 1}" data-qa-block="${i + 1}" data-inner-block="${i + 1}" data-section-key="${esc(chunk.sectionKey || "")}" style="--section-accent:${col.fg};--section-tint:${col.bg};">
       <div class="section-source-wrap">
@@ -990,10 +991,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
 <body><main class="review-shell">
   <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
   <div class="review-meta"><span class="review-badge blue">逻辑链 + ${qTotal} 题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · ${qTotal} 题</span><span>run ${esc(runId || "")}</span></div>
-  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/反例标注只存内部元数据，不在此展示。</div></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>已恢复“原文优先 · 每块右下角展开”的阅读方式：</strong>默认只显示交替高亮的原文切分块；点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的逻辑链与问题，再次点击收起。<br>本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。切分：${esc(methodNote)} 复用已有 <code>book-framework</code> / 旧小节总任务，未重跑全书逻辑链提取。<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/陷阱题标注只存内部元数据，不在此展示。</div></div>
   <div class="qa-toolbar"><span class="qa-toolbar-hint"><strong>${segs.length}</strong> 个切分块 · <strong>1</strong> 条整节逻辑链 · <strong>${qTotal}</strong> 道问题（${esc(kindSummary)}）· 默认收起，逐块展开检查。</span><div class="row" style="gap:6px"><button type="button" class="review-btn" data-qa-expand-all="1">展开全部生成内容</button><button type="button" class="review-btn" data-qa-collapse-all="1">收起全部</button></div></div>
   <div class="qa-blocks" data-section-logic-questions="1">${blocksHtml}</div>
-  <p class="sec-note">本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 反例标注存内部元数据供后续评分阶段使用，不在题面展示。</p>
+  <p class="sec-note">本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。</p>
 </main><script>
 (function(){
   function setOpen(btn, open){
@@ -1107,7 +1108,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
   }
   const partners = partnerSourceBlocks(partnerIds, chunksById);
   const legend = hasNarrative
-    ? `<p class="legend"><strong>原文优先 · 折叠式阅读</strong>　默认只显示按原知识窗口切分的<strong>起分段落</strong>原文（含 MathML 公式），每一节以交替高亮色标识，先读原文。每节右下角的<strong>展开生成内容</strong>按钮可展开该节对应的<strong>叙事分工</strong>、<strong>逻辑链（初级产物）</strong>，以及由该逻辑链繁衍的九项产物：<strong>1 问题 · 2 思考 · 3 回答 · 4 问题反例 · 5 反例思考 · 6 反例回答 · 7 判断题 · 8 单选题 · 9 多选题</strong>（判断/选择题直接给出答案与解析，不生成 Thinking）。再次点击收起；顶部“Chunk 叙事总览”也可单独展开。</p>`
+    ? `<p class="legend"><strong>原文优先 · 折叠式阅读</strong>　默认只显示按原知识窗口切分的<strong>起分段落</strong>原文（含 MathML 公式），每一节以交替高亮色标识，先读原文。每节右下角的<strong>展开生成内容</strong>按钮可展开该节对应的<strong>叙事分工</strong>、<strong>逻辑链（初级产物）</strong>，以及由该逻辑链繁衍的九项产物：<strong>1 问题 · 2 思考 · 3 回答 · 4 问题陷阱题 · 5 陷阱题思考 · 6 陷阱题回答 · 7 判断题 · 8 单选题 · 9 多选题</strong>（判断/选择题直接给出答案与解析，不生成 Thinking）。再次点击收起；顶部“Chunk 叙事总览”也可单独展开。</p>`
     : `<p class="legend"><strong>原文优先 · 折叠式阅读</strong>　每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一节：先显示原文段落，生成内容默认收起。点击每节右下角的<strong>展开生成内容</strong>按钮，查看该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）；再次点击收起。每个知识点只出现一次，同一节原文与生成内容使用同一交替高亮色。</p>`;
   const withinContent = hasNarrative
     ? `${narrativeOverviewHtml(narrativeLogic)}\n${renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions: withinQuestions, answerByQuestion, thinkingByQuestion, chainsBySegment })}`

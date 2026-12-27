@@ -326,11 +326,11 @@ test("narrative logic preview uses original aligned table, alternating colors, p
   }
   const colorMatches = [...html.matchAll(/<section class="preview-section[^"]*"[^>]*data-color="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(colorMatches.length >= 2 && colorMatches[0] !== colorMatches[1], "adjacent rows alternate highlight colors");
-  assert.ok(html.includes("尚无思考 — 占位") && html.includes("尚无反例回答 — 占位"), "missing thinking/counterexample-answer placeholders present");
+  assert.ok(html.includes("尚无思考 — 占位") && html.includes("尚无陷阱题回答 — 占位"), "missing thinking/counterexample-answer placeholders present");
   assert.ok(html.includes("该起分段尚未生成九项产物"), "empty segment question placeholder present");
   assert.ok(html.includes('data-artifact-kind="narrative-segment"'));
   assert.ok(html.includes('data-artifact-kind="segment-chain"') && html.includes("本段逻辑链（初级产物）尚未生成"), "chain and missing-chain placeholder are visible");
-  assert.ok(html.includes("4. 问题反例") && html.includes("5. 反例的思考") && html.includes("6. 反例的回答"));
-  assert.ok(html.includes("内部反例标注（不提供给作答模型）") && html.includes("A hidden false premise"));
+  assert.ok(html.includes("4. 问题陷阱题") && html.includes("5. 陷阱题的思考") && html.includes("6. 陷阱题的回答"));
+  assert.ok(html.includes("内部陷阱题标注（不提供给作答模型）") && html.includes("A hidden false premise"));
   assert.ok(html.includes(secretRationale) && html.includes("答案与解析（客观题不生成 Thinking）"), "objective answers and rationales are intentionally visible");
 });
