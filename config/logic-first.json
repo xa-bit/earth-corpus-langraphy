@@ -1,0 +1,18 @@
+{
+  "logicFirst": {
+    "enabled": true,
+    "familiesPerChunk": 1,
+    "assessmentSetsPerChunk": 1,
+    "bookRoleBatchSize": 30,
+    "stopAfter": "logicChunk",
+    "narrativeLanguage": "Chinese"
+  },
+  "question": {
+    "basic": false,
+    "single": true,
+    "counterexample": true
+  },
+  "cross": {
+    "enabled": false
+  }
+}

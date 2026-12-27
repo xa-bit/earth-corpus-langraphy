@@ -7,6 +7,7 @@
   "main": "src/cli.js",
   "scripts": {
     "start": "node src/start.js",
+    "dev": "node src/web/server/index.js",
     "web": "node src/web/server/index.js",
     "prompts:sync": "node scripts/sync-prompts.js",
     "cli": "node src/cli.js",

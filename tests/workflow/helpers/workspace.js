@@ -4,6 +4,10 @@ const fs = require("fs");
 const path = require("path");
 
 const ROLES = [
+  "bookFramework",
+  "chunkLogic",
+  "questionFamilyGeneration",
+  "questionFamilyJudge",
   "knowledgeGeneration",
   "knowledgeValueJudge",
   "knowledgeFormatJudge",
@@ -108,6 +112,7 @@ function mockConfig({ mockUrl, outputRoot, inputFiles, runId, overrides = {} }) 
       minChunkSize: 200,
     },
     knowledge: { knowledgePointInterval: 300 },
+    logicFirst: { enabled: false, familiesPerChunk: 1 },
     text: {
       language: "English",
       maxOutputTokens: 4096,

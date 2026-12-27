@@ -62,16 +62,48 @@ function knowledgeCard(row, color, number, kindLabel = "知识点") {
   </article>`;
 }
 
+const ASSESSMENT_KIND_LABELS = {
+  qa: "1. 问题（QA）",
+  counterexample: "4. 问题反例",
+  trueFalse: "7. 判断题",
+  singleChoice: "8. 单选题",
+  multiChoice: "9. 多选题",
+  normal: "1. 问题（QA）",
+  multipleChoice: "选择题",
+};
+const ASSESSMENT_KIND_ORDER = { qa: 0, normal: 0, counterexample: 1, trueFalse: 2, singleChoice: 3, multiChoice: 4, multipleChoice: 3 };
+const OBJECTIVE_KINDS = new Set(["trueFalse", "singleChoice", "multiChoice"]);
+
 function questionCard(row, answer, thinking, color, number, kindLabel = "问题") {
   const qid = row.questionId || row.id || "";
-  return `<article class="question-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="question">
-    <div class="card-head"><span class="kind-label">${esc(kindLabel)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${row.aspect ? badge(`aspect:${row.aspect}`) : ""}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
-    <div class="question">${renderMarkdownWithMath(row.question || "")}</div>
-    ${row.counterexample ? `<div class="meta">Counterexample · ${renderMarkdownWithMath(row.counterexample.falsePremise || row.counterexample.flawType || "")}</div>` : ""}
-    <div class="qa-stack">
-      <section class="thinking-section"><h4>Thinking</h4>${thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking || "")}</div>` : placeholder("尚无思考 — 占位", "compact")}</section>
-      <section class="answer-section"><h4>Answer</h4>${answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer || "")}</div>` : placeholder("尚无回答 — 占位", "compact")}</section>
-    </div>
+  const kind = row.assessmentKind || "";
+  const assessmentLabel = kind ? ASSESSMENT_KIND_LABELS[kind] || kind : "";
+  const resolvedKind = assessmentLabel || kindLabel;
+  const meta = row.assessmentMeta || {};
+  const isCounterexample = kind === "counterexample" || Boolean(row.counterexample);
+  const isObjective = OBJECTIVE_KINDS.has(kind);
+  const hasChoiceOptions = ["singleChoice", "multiChoice"].includes(kind) && Array.isArray(meta.options) && meta.options.length;
+  const questionBody = hasChoiceOptions
+    ? `<div class="question">${renderMarkdownWithMath(meta.stem || row.question || "")}</div>
+       <div class="choice-hint">${kind === "multiChoice" ? "多选题：请选择所有正确选项（下方给出答案与解析）" : "单选题：请选择唯一正确选项（下方给出答案与解析）"}</div>
+       <div class="choice-options">${meta.options.map((option) => `<div class="choice-option"><span class="choice-option-label">${esc(option.label)}.</span><div class="choice-option-text">${renderMarkdownWithMath(option.text)}</div></div>`).join("")}</div>`
+    : `<div class="question">${renderMarkdownWithMath(row.question || "")}</div>`;
+  const counterexampleMeta = isCounterexample && row.counterexample
+    ? `<details class="ce-meta"><summary>内部反例标注（不提供给作答模型）</summary><div class="meta"><strong>隐藏错误前提：</strong>${renderMarkdownWithMath(row.counterexample.falsePremise || "")}</div><div class="meta"><strong>应为：</strong>${renderMarkdownWithMath(row.counterexample.expectedCorrection || "")}</div>${answer && answer.counterexampleEvaluation ? `<div class="meta"><strong>独立作答是否识别错误：</strong>${answer.counterexampleEvaluation.detectedInAnswer === true ? "已识别" : answer.counterexampleEvaluation.detectedInAnswer === false ? "未识别，已生成纠正回答" : "未评估"}${answer.counterexampleEvaluation.correctiveRepair && answer.counterexampleEvaluation.correctiveRepair.applied ? "；下方为纠正后的反例回答" : ""}</div>` : ""}</details>`
+    : "";
+  const thinkingHeading = isCounterexample ? "5. 反例的思考 Thinking" : kind === "qa" ? "2. 思考 Thinking" : "Thinking";
+  const answerHeading = isCounterexample ? "6. 反例的回答 Answer" : kind === "qa" ? "3. 回答 Answer" : "Answer";
+  const qaStack = isObjective
+    ? `<div class="qa-stack"><section class="answer-section"><h4>答案与解析（客观题不生成 Thinking）</h4>${answer && answer.answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer)}</div>` : placeholder("尚无答案与解析 — 占位", "compact")}</section></div>`
+    : `<div class="qa-stack">
+      <section class="thinking-section"><h4>${thinkingHeading}</h4>${thinking && thinking.thinking ? `<div class="thinking">${renderMarkdownWithMath(thinking.thinking)}</div>` : placeholder(isCounterexample ? "尚无反例思考 — 占位" : "尚无思考 — 占位", "compact")}</section>
+      <section class="answer-section"><h4>${answerHeading}</h4>${answer && answer.answer ? `<div class="answer">${renderMarkdownWithMath(answer.answer)}</div>` : placeholder(isCounterexample ? "尚无反例回答 — 占位" : "尚无回答 — 占位", "compact")}</section>
+    </div>`;
+  return `<article class="question-card${color ? " highlighted" : ""}"${color ? ` style="${cardHighlightStyle(color)}"` : ""} data-artifact-kind="question"${kind ? ` data-assessment-kind="${esc(kind)}"` : ""} data-question-id="${esc(qid)}">
+    <div class="card-head"><span class="kind-label">${esc(resolvedKind)}${number ? ` Q${esc(number)}` : ""}</span>${badge(row.questionType || "question")}${row.aspect ? badge(`aspect:${row.aspect}`) : ""}${badge(row.status)}<span class="mono tiny id-text">${esc(qid)}</span></div>
+    ${questionBody}
+    ${counterexampleMeta}
+    ${qaStack}
   </article>`;
 }
 
@@ -377,6 +409,184 @@ ${body}
   </div>`;
 }
 
+function questionSegmentId(question, segmentMap) {
+  const byId = new Map(segmentMap.map((seg) => [String(seg.segmentId), seg]));
+  if (question.segmentId && byId.has(String(question.segmentId))) return String(question.segmentId);
+  if (Array.isArray(question.segmentIds)) {
+    const hit = question.segmentIds.map(String).find((id) => byId.has(id));
+    if (hit) return hit;
+  }
+  const ids = questionParagraphIds(question, new Map());
+  let bestId = null;
+  let bestScore = 0;
+  for (const seg of segmentMap) {
+    const segSet = new Set(seg.paragraphIds || []);
+    let score = 0;
+    for (const id of ids) if (segSet.has(id)) score++;
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = String(seg.segmentId);
+    }
+  }
+  return bestId;
+}
+
+function narrativeSegmentCard(seg, color) {
+  return `<article class="knowledge-card concept-note highlighted" style="${cardHighlightStyle(color)}" data-artifact-kind="narrative-segment" data-segment-id="${esc(seg.segmentId)}">
+    <div class="card-head"><span class="kind-label">起分段 ${esc(seg.segmentId)} · 叙事分工</span>${badge(`p${seg.startOrder}–p${seg.endOrder}`)}${badge(`${(seg.paragraphIds || []).length} 段原文`)}</div>
+    <div class="note-section"><div class="note-label">本段叙事作用：</div><div class="note-summary">${renderMarkdownWithMath(seg.role || "—")}</div></div>
+    <div class="note-section"><div class="note-label">讲了什么：</div><div class="note-summary">${renderMarkdownWithMath(seg.summary || "—")}</div></div>
+    ${seg.transition ? `<div class="note-section"><div class="note-label">承上启下：</div><div class="note-summary">${renderMarkdownWithMath(seg.transition)}</div></div>` : ""}
+  </article>`;
+}
+
+function segmentChainCard(chain, color) {
+  return `<article class="knowledge-card concept-note highlighted segment-chain-card" style="${cardHighlightStyle(color)}" data-artifact-kind="segment-chain" data-segment-id="${esc(chain.segmentId)}">
+    <div class="card-head"><span class="kind-label">起分段 ${esc(chain.segmentId)} · 逻辑链（初级产物，后续题目由此繁衍）</span>${badge(chain.title || "logic chain")}</div>
+    <div class="note-section"><div class="note-label">解决什么问题：</div><div class="note-summary">${renderMarkdownWithMath(chain.problem || "—")}</div></div>
+    <div class="note-section"><div class="note-label">推理链条：</div><ol class="narrative-chain">${(chain.steps || []).map((step) => `<li>${renderMarkdownWithMath(step)}</li>`).join("")}</ol></div>
+    <div class="note-section"><div class="note-label">结论：</div><div class="note-summary">${renderMarkdownWithMath(chain.result || "—")}</div></div>
+    ${(chain.conditions || []).length ? `<div class="note-section"><div class="note-label">适用条件：</div><div class="note-summary">${renderMarkdownWithMath(chain.conditions.join("；"))}</div></div>` : ""}
+    ${chain.quickCheck ? `<div class="note-section"><div class="note-label">快速自检：</div><div class="note-summary">${renderMarkdownWithMath(chain.quickCheck)}</div></div>` : ""}
+  </article>`;
+}
+
+function buildNarrativeRows({ paragraphs, narrativeLogic, questions }) {
+  const paragraphsById = new Map(paragraphs.map((paragraph) => [paragraph.paragraphId, paragraph]));
+  const segmentMap = narrativeLogic.segmentMap.slice().sort((a, b) => Number(a.startOrder) - Number(b.startOrder));
+  const assignedSegmentByQuestion = new Map();
+  for (const question of questions) assignedSegmentByQuestion.set(question, questionSegmentId(question, segmentMap));
+
+  const rows = [];
+  for (const seg of segmentMap) {
+    const segSet = new Set(seg.paragraphIds || []);
+    let segParagraphs = paragraphs.filter((paragraph) => segSet.has(paragraph.paragraphId));
+    if (!segParagraphs.length && paragraphsById.has(seg.startParagraphId)) segParagraphs = [paragraphsById.get(seg.startParagraphId)];
+    segParagraphs = segParagraphs.slice().sort((a, b) => a.order - b.order);
+    const rowQuestions = questions
+      .filter((question) => assignedSegmentByQuestion.get(question) === String(seg.segmentId))
+      .sort((a, b) => (ASSESSMENT_KIND_ORDER[a.assessmentKind] ?? 9) - (ASSESSMENT_KIND_ORDER[b.assessmentKind] ?? 9));
+    rows.push({
+      kind: "narrative-segment",
+      segment: seg,
+      knowledge: null,
+      mathTargets: [],
+      questions: rowQuestions,
+      paragraphIds: segParagraphs.map((paragraph) => paragraph.paragraphId),
+      paragraphs: segParagraphs,
+      seq: rows.length,
+    });
+  }
+
+  const attachedQuestions = new Set(rows.flatMap((row) => row.questions));
+  for (const question of questions) {
+    if (attachedQuestions.has(question)) continue;
+    const ids = [...questionParagraphIds(question, new Map())].filter((id) => paragraphsById.has(id));
+    const ownParagraphs = orderedParagraphList(ids, paragraphsById);
+    rows.push({
+      kind: "question",
+      segment: null,
+      knowledge: null,
+      mathTargets: [],
+      questions: [question],
+      paragraphIds: ownParagraphs.map((paragraph) => paragraph.paragraphId),
+      paragraphs: ownParagraphs,
+      seq: rows.length,
+    });
+  }
+
+  const covered = new Set(rows.flatMap((row) => row.paragraphIds));
+  for (const paragraph of paragraphs) {
+    if (covered.has(paragraph.paragraphId)) continue;
+    rows.push({
+      kind: "source",
+      segment: null,
+      knowledge: null,
+      mathTargets: [],
+      questions: [],
+      paragraphIds: [paragraph.paragraphId],
+      paragraphs: [paragraph],
+      seq: rows.length,
+    });
+  }
+
+  return rows.sort((a, b) => {
+    const orderA = a.paragraphs.length ? Math.min(...a.paragraphs.map((p) => p.order)) : Number.MAX_SAFE_INTEGER;
+    const orderB = b.paragraphs.length ? Math.min(...b.paragraphs.map((p) => p.order)) : Number.MAX_SAFE_INTEGER;
+    return orderA - orderB || a.seq - b.seq;
+  });
+}
+
+function orderedParagraphList(ids, paragraphsById) {
+  return [...new Set(ids)].map((id) => paragraphsById.get(id)).filter(Boolean).sort((a, b) => a.order - b.order);
+}
+
+function renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions, answerByQuestion, thinkingByQuestion, chainsBySegment = new Map() }) {
+  const rows = buildNarrativeRows({ paragraphs, narrativeLogic, questions });
+  let colorIndex = 0;
+  let questionNumber = 0;
+  const body = rows.map((row) => {
+    const hasArtifacts = Boolean(row.segment || row.questions.length);
+    const color = hasArtifacts ? colorOf(colorIndex++) : null;
+    let right;
+    if (row.segment) {
+      const cards = [narrativeSegmentCard(row.segment, color)];
+      const chain = chainsBySegment.get(String(row.segment.segmentId));
+      cards.push(chain ? segmentChainCard(chain, color) : placeholder("本段逻辑链（初级产物）尚未生成 — 占位", "compact"));
+      if (row.questions.length) {
+        for (const question of row.questions) {
+          questionNumber++;
+          cards.push(questionCard(question, answerByQuestion.get(String(question.questionId)), thinkingByQuestion.get(String(question.questionId)), color, questionNumber, ASSESSMENT_KIND_LABELS[question.assessmentKind] || "问题"));
+        }
+      } else {
+        cards.push(placeholder("该起分段尚未生成九项产物（1 问题 · 2 思考 · 3 回答 · 4 反例问题 · 5 反例思考 · 6 反例回答 · 7 判断 · 8 单选 · 9 多选）— 占位", "compact"));
+      }
+      right = `<div class="artifact-stack">${cards.join("\n")}</div>`;
+    } else if (row.questions.length) {
+      const cards = row.questions.map((question) => questionCard(question, answerByQuestion.get(String(question.questionId)), thinkingByQuestion.get(String(question.questionId)), color, ++questionNumber, ASSESSMENT_KIND_LABELS[question.assessmentKind] || "问题"));
+      right = `<div class="artifact-stack">${cards.join("\n")}</div>`;
+    } else {
+      right = placeholder("该段落不属于任何起分段 — 占位", "compact");
+    }
+    return (
+      `<tr class="aligned-row${hasArtifacts ? " has-artifacts" : ""}${color ? " highlighted-row" : ""}" data-row-kind="${esc(row.kind)}"${row.segment ? ` data-segment-id="${esc(row.segment.segmentId)}"` : ""} data-source-paragraph-ids="${esc(row.paragraphIds.join(" "))}"${color ? ` data-color="${esc(color.bg)}"` : ""}>` +
+      `<td class="source-cell">${sourceBlock(row, color)}</td>` +
+      `<td class="artifact-cell">${right}</td>` +
+      `</tr>`
+    );
+  }).join("\n");
+  const segmentCount = (narrativeLogic.segmentMap || []).length;
+  return `<div class="alignment-card">
+    <table class="alignment-table" data-align-table="within">
+      <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
+      <thead><tr>
+        <th>原文段落（按原知识窗口起分段落分组） <span class="th-count">${segmentCount} 个起分段 · ${paragraphs.length} 段原文</span></th>
+        <th>叙事分工 / 逻辑链 / 1 问题 · 2 思考 · 3 回答 · 4 反例问题 · 5 反例思考 · 6 反例回答 · 7 判断 · 8 单选 · 9 多选 <span class="th-count">${questions.length} 问题</span></th>
+      </tr></thead>
+      <tbody>
+${body}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function narrativeSummaryBlock(narrativeLogic) {
+  const chain = Array.isArray(narrativeLogic.narrativeChain) ? narrativeLogic.narrativeChain : [];
+  const features = Array.isArray(narrativeLogic.narrativeFeatures) ? narrativeLogic.narrativeFeatures : [];
+  const mainThread = narrativeLogic.assignedChunkRole && narrativeLogic.assignedChunkRole.mainThread;
+  return `<div class="narrative-summary" data-narrative-summary="1">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+      <h3 style="margin:0">Chunk 叙事逻辑与主旋律</h3>
+      <span class="badge">${esc(narrativeLogic.chapter || "")}</span>
+    </div>
+    ${mainThread ? `<div class="meta" style="margin-top:6px"><strong>主旋律（目录框架）：</strong>${renderMarkdownWithMath(mainThread)}</div>` : ""}
+    ${narrativeLogic.mainTheme ? `<div class="meta"><strong>核心主题：</strong>${renderMarkdownWithMath(narrativeLogic.mainTheme)}</div>` : ""}
+    ${narrativeLogic.chunkRoleConfirmed ? `<div class="meta"><strong>核对原文后的分块作用：</strong>${renderMarkdownWithMath(narrativeLogic.chunkRoleConfirmed)}</div>` : ""}
+    ${chain.length ? `<h4 style="margin:10px 0 4px">叙事逻辑链</h4><ol class="narrative-chain">${chain.map((step) => `<li>${renderMarkdownWithMath(step)}</li>`).join("")}</ol>` : ""}
+    ${features.length ? `<div class="meta" style="margin-top:6px"><strong>叙事特点：</strong>${features.map((f) => `<span style="margin-right:12px">${renderMarkdownWithMath(f)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+
 function partnerSourceBlocks(partnerIds, chunksById) {
   return [...partnerIds]
     .map((id) => chunksById.get(id))
@@ -391,14 +601,20 @@ function partnerSourceBlocks(partnerIds, chunksById) {
     .join("\n");
 }
 
-function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById }) {
+function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, narrativeLogic = null, chainsBySegment = new Map() }) {
   const paragraphs = sourceParagraphs(chunk);
+  const hasNarrative = Boolean(narrativeLogic && Array.isArray(narrativeLogic.segmentMap) && narrativeLogic.segmentMap.length);
   const partnerIds = new Set();
   for (const row of [...crossKnowledge, ...crossQuestions]) {
     for (const id of [row.chunkAId, row.chunkBId]) if (id && id !== chunk.chunkId) partnerIds.add(id);
   }
   const partners = partnerSourceBlocks(partnerIds, chunksById);
-  const legend = `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一组：左侧显示这些原文段落，右侧显示该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）。每个知识点只出现一次，同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
+  const legend = hasNarrative
+    ? `<p class="legend">🎨 左侧为按原知识窗口切分的<strong>起分段落</strong>原文（含 MathML 公式），右侧依次是本起分段的<strong>叙事分工</strong>、<strong>逻辑链（初级产物）</strong>，以及由该逻辑链繁衍的九项产物：<strong>1 问题 · 2 思考 · 3 回答 · 4 问题反例 · 5 反例思考 · 6 反例回答 · 7 判断题 · 8 单选题 · 9 多选题</strong>（判断/选择题直接给出答案与解析，不生成 Thinking）。同一行左右使用同一交替高亮色、顶部对齐，整页统一滚动；尚未生成的产物保留占位符。顶部汇总块给出 Chunk 主旋律与叙事逻辑链。</p>`
+    : `<p class="legend">🎨 每个<strong>知识点</strong>与其引用的全部原文段落（含关联数学目标的原文/公式）组成一组：左侧显示这些原文段落，右侧显示该知识点、关联数学目标以及由它们生成的全部问题（Basic + 基础 Single + 数学 aspect Single）。每个知识点只出现一次，同一组左右使用同一交替高亮色、顶部对齐，整页统一滚动，未生成的项保留占位符。</p>`;
+  const withinContent = hasNarrative
+    ? `${narrativeSummaryBlock(narrativeLogic)}\n${renderNarrativeAlignedTable({ paragraphs, narrativeLogic, questions: withinQuestions, answerByQuestion, thinkingByQuestion, chainsBySegment })}`
+    : renderAlignedTable({ chunk, paragraphs, knowledge: withinKnowledge, questions: withinQuestions, mathTargets, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "within" });
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chunk Preview — ${esc(book.bookId)} #${esc(chunk.order)}</title>
@@ -444,6 +660,21 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 .proposition p, .question p, .answer p, .thinking p, .meta p { margin:5px 0; }
 .badge { border-radius:999px; padding:2px 8px; background:rgba(255,255,255,.55); color:#475467; font-size:11px; }
 .qa-stack { display:flex; flex-direction:column; gap:10px; margin-top:8px; } .qa-stack section { min-width:0; padding-top:8px; border-top:1px dashed rgba(19,32,51,.14); } .qa-stack section:first-child { padding-top:0; border-top:0; } .qa-stack h4 { margin-top:0; }
+.choice-hint { font-size:12px; color:#475467; margin-top:4px; }
+.choice-options { display:grid; gap:6px; margin-top:6px; }
+.choice-option { display:flex; align-items:flex-start; gap:6px; background:rgba(255,255,255,.6); border-radius:6px; padding:5px 7px; }
+.choice-option-label { font-weight:700; color:#17304F; flex:0 0 auto; }
+.choice-option-text { min-width:0; flex:1; font-size:13.5px; line-height:1.5; }
+.choice-option-text p { margin:0; }
+.narrative-summary { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 14px; box-shadow:0 8px 24px rgba(16,24,40,.04); }
+.narrative-summary .meta { font-size:13px; line-height:1.6; margin-top:4px; color:#334155; }
+.narrative-summary .meta p { display:inline; margin:0; }
+.narrative-chain { margin:4px 0 0; padding-left:22px; display:grid; gap:4px; font-size:13px; line-height:1.6; }
+.narrative-chain li p { margin:2px 0; }
+.ce-meta { margin-top:8px; border:1px dashed rgba(19,32,51,.25); border-radius:8px; padding:6px 9px; background:rgba(255,255,255,.45); }
+.ce-meta summary { cursor:pointer; font-size:12px; color:#7c5a1e; font-weight:650; }
+.ce-meta .meta { font-size:12.5px; margin-top:6px; line-height:1.55; }
+.segment-chain-card .narrative-chain { margin-top:2px; }
 .placeholder { border:1px dashed #cbd5e1; border-radius:8px; color:#7c899b; padding:10px 12px; background:rgba(255,255,255,.55); font-size:13px; }
 .placeholder.compact { padding:6px 9px; font-size:12px; }
 .katex-display, math[display="block"] { display:block; overflow-x:auto; overflow-y:hidden; margin:10px 0; } .katex, math { font-size:1.03em; }
@@ -457,7 +688,7 @@ main { padding:16px 24px 48px; max-width:1900px; margin:0 auto; } .panel { displ
 <main>
 ${legend}
 <section class="panel active" data-panel="within">
-${renderAlignedTable({ chunk, paragraphs, knowledge: withinKnowledge, questions: withinQuestions, mathTargets, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "within" })}
+${withinContent}
 </section>
 <section class="panel" data-panel="cross">
 ${renderAlignedTable({ chunk, paragraphs, knowledge: crossKnowledge, questions: crossQuestions, answerByQuestion, thinkingByQuestion, knowledgeById, mode: "cross" })}
@@ -488,8 +719,12 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   const mathTargets = artifacts.readMathTargets(book, runId);
   const crossQuestions = questions.filter((row) => row.questionType === "cross");
   const knowledgeById = new Map(knowledge.map((row) => [String(row.knowledgeId), row]));
-  const answerByQuestion = new Map(answers.map((row) => [String(row.questionId), row]));
-  const thinkingByQuestion = new Map(thinking.map((row) => [String(row.questionId), row]));
+  const answerByQuestion = new Map(answers.filter((row) => ["accepted", "completed"].includes(row.status)).map((row) => [String(row.questionId), row]));
+  const thinkingByQuestion = new Map(thinking.filter((row) => ["accepted", "completed"].includes(row.status)).map((row) => [String(row.questionId), row]));
+  const chunkLogicRows = typeof artifacts.readChunkLogic === "function" ? artifacts.readChunkLogic(book, runId) : [];
+  const logicByChunk = new Map((Array.isArray(chunkLogicRows) ? chunkLogicRows : []).map((row) => [String(row.chunkId), row]));
+  const segmentChainRows = artifacts.readLatest(book, runId, "segmentChains", "chainSetId").filter((row) => row.status === "accepted");
+  const chainsByChunk = new Map(segmentChainRows.map((row) => [String(row.chunkId), new Map((row.chains || []).map((chain) => [String(chain.segmentId), chain]))]));
   const tasksFile = path.join(path.dirname(path.dirname(book.outputDir)), "earth corpus graphy", "runs", runId, "tasks.json");
   const tasks = readJson(tasksFile, { tasks: [] }).tasks || [];
 
@@ -510,18 +745,23 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   const files = [];
   for (const chunk of targets) {
     const cid = chunk.chunkId;
-    const withinKnowledge = acceptedForTask(
-      "knowledgeChunk",
-      cid,
-      knowledge.filter((row) => row.chunkId === cid),
-      "knowledgeId"
-    );
-    const withinQuestions = acceptedForTask(
-      "questionChunk",
-      cid,
-      questions.filter((row) => row.questionType !== "cross" && row.chunkId === cid),
-      "questionId"
-    );
+    const narrativeLogic = logicByChunk.get(String(cid)) || null;
+    const withinKnowledge = narrativeLogic
+      ? []
+      : acceptedForTask(
+          "knowledgeChunk",
+          cid,
+          knowledge.filter((row) => row.chunkId === cid),
+          "knowledgeId"
+        );
+    const withinQuestions = narrativeLogic
+      ? questions.filter((row) => row.chunkId === cid && row.questionType !== "cross" && ["accepted", "completed"].includes(row.status))
+      : acceptedForTask(
+          "questionChunk",
+          cid,
+          questions.filter((row) => row.questionType !== "cross" && row.chunkId === cid),
+          "questionId"
+        );
     const chunkCrossKnowledge = crossKnowledge.filter((row) => involvesChunk(row, cid) && ["accepted", "completed"].includes(row.status));
     const chunkCrossQuestions = crossQuestions.filter((row) => involvesChunk(row, cid) && ["accepted", "completed"].includes(row.status));
     const html = previewHtml({
@@ -537,6 +777,8 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
       answerByQuestion,
       thinkingByQuestion,
       knowledgeById,
+      narrativeLogic: narrativeLogic && Array.isArray(narrativeLogic.segmentMap) ? narrativeLogic : null,
+      chainsBySegment: chainsByChunk.get(String(cid)) || new Map(),
     });
     const file = path.join(outDir, `${safeFilename(cid)}.html`);
     fs.writeFileSync(file, html, "utf8");

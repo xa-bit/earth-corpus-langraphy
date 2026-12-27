@@ -44,8 +44,16 @@ const { validateTaxonomy, validateContentTypes } = require("../../core/classific
 const { REQUIRED_ROLES } = require("../../workflow/service/workflow-service");
 const { bookOutputDir } = require("../../workflow/workspace");
 const { getLocalPreview, getCleanPreviewFile } = require("../../workflow/services/local-preview");
+const { getLogicFirstPreview } = require("../../workflow/services/logic-preview");
 const { getLocalReview } = require("../../workflow/services/book-review");
 const { writeChunkPreviews, chunkPreviewFile } = require("../../workflow/services/chunk-preview");
+const {
+  collectEvaluationQuestions,
+  runEvaluation,
+  getEvaluationRun,
+  listEvaluationRuns,
+  cancelEvaluation,
+} = require("../../workflow/services/evaluation");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -275,6 +283,7 @@ function registerApi(router, { service, security, settings }) {
       json(res, 200, getLocalPreview({
         outputRoot,
         bookId: query.book || query.bookId || "",
+        runId: query.runId || query.run || "",
         chunkId: query.chunk || query.chunkId || "",
       }));
     })
@@ -287,6 +296,7 @@ function registerApi(router, { service, security, settings }) {
       const preview = getLocalPreview({
         outputRoot,
         bookId: query.book || query.bookId || "",
+        runId: query.runId || query.run || "",
         chunkId: query.chunk || query.chunkId || "",
       });
       if (!preview.book || !preview.chunk || !preview.book.runId) throw new Error("No run/chunk is available for a preview yet.");
@@ -310,6 +320,20 @@ function registerApi(router, { service, security, settings }) {
       security.assertAllowed(file, "clean preview");
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       res.end(fs.readFileSync(file));
+    })
+  );
+
+  router.get(
+    "/api/logic-preview",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, getLogicFirstPreview({
+        outputRoot,
+        bookId: query.book || query.bookId || "",
+        runId: query.runId || "",
+        chunkId: query.chunk || query.chunkId || "",
+      }));
     })
   );
 
@@ -929,6 +953,87 @@ function registerApi(router, { service, security, settings }) {
       const file = getChartFile(manifest, params.runId, params.bookId, params.name, security);
       res.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "no-cache" });
       fs.createReadStream(file).pipe(res);
+    })
+  );
+
+  // ---------------------------------------------------------------------------
+  // Model evaluation / scoring
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/eval/questions",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const { _complete, ...payload } = collectEvaluationQuestions({
+        outputRoot,
+        bookId: query.book || query.bookId || "",
+        runId: query.runId || "",
+        chunkIds: query.chunkIds ? String(query.chunkIds).split(",") : [],
+        kinds: query.kinds ? String(query.kinds).split(",") : [],
+        limit: Number(query.limit) || 0,
+      });
+      json(res, 200, payload);
+    })
+  );
+  router.get(
+    "/api/eval/runs",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const bookId = query.book || query.bookId || "";
+      json(res, 200, { runs: listEvaluationRuns({ outputRoot, bookId }), outputRoot, bookId });
+    })
+  );
+  router.post(
+    "/api/eval/runs",
+    asyncRoute(async ({ res, body }) => {
+      const outputRoot = requireOutputRoot(null, body, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      if (!body.bookId) throw new Error("bookId is required.");
+      const result = await runEvaluation({
+        outputRoot,
+        bookId: body.bookId,
+        runId: body.runId || "",
+        questionIds: body.questionIds || [],
+        chunkIds: body.chunkIds || [],
+        kinds: body.kinds || [],
+        limit: Number(body.limit) || 0,
+        models: body.models || [],
+        judgeModel: body.judgeModel || "",
+        temperature: body.temperature,
+        judgeTemperature: body.judgeTemperature,
+        answerMode: body.answerMode || "source",
+        answerMaxTokens: body.answerMaxTokens,
+        wait: false,
+      });
+      json(res, 202, { ok: true, ...result });
+    })
+  );
+  router.get(
+    "/api/eval/runs/:evalId",
+    asyncRoute(async ({ res, params, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      json(res, 200, getEvaluationRun({
+        outputRoot,
+        bookId: query.book || query.bookId,
+        evalId: params.evalId,
+        model: query.model || "",
+        verdict: query.verdict || "",
+        kind: query.kind || "",
+        chunkId: query.chunkId || "",
+        wrongOnly: query.wrongOnly === "true" || query.wrongOnly === "1",
+        query: query.query || "",
+      }));
+    })
+  );
+  router.post(
+    "/api/eval/runs/:evalId/cancel",
+    asyncRoute(async ({ res, params, body }) => {
+      const outputRoot = requireOutputRoot(null, body, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      if (!cancelEvaluation(params.evalId)) throw new Error("Evaluation is not active in this Web process.");
+      json(res, 202, { ok: true, evalId: params.evalId, status: "cancelling" });
     })
   );
 

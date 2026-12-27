@@ -1,0 +1,441 @@
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const artifacts = require("../stages/artifacts");
+const { sourceTextForQuestion } = require("../stages/qa");
+const { listLocalBooks, listRunRecords } = require("./local-preview");
+const { getRawModel, getDefaultModel } = require("./config-store");
+const { createPromptService } = require("./prompts");
+const { loadPromptOverrides } = require("./prompt-registry");
+const { chatCompletion } = require("../../core/answers/server/llm.js");
+
+const KINDS = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
+const OBJECTIVE = new Set(["trueFalse", "singleChoice", "multiChoice"]);
+const active = new Map();
+
+function text(value) {
+  return String(value == null ? "" : value).trim();
+}
+function readJson(file, fallback = null) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; }
+}
+function readJsonl(file) {
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, "utf8").split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line));
+}
+function writeJson(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
+  fs.renameSync(temp, file);
+}
+function appendJsonl(file, row) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, JSON.stringify(row) + "\n", "utf8");
+}
+function bookSpace(outputRoot, bookId) {
+  const book = listLocalBooks(outputRoot).find((row) => row.bookId === bookId);
+  if (!book) throw new Error(`Book not found under outputRoot: ${bookId}`);
+  return { id: book.bookId, bookId: book.bookId, inputPath: book.inputPath, outputDir: path.join(book.bookDir, "earth corpus graphy") };
+}
+function normalizeChunkId(value, bookId) {
+  const raw = text(value);
+  if (!raw) return "";
+  return /^\d+$/.test(raw) ? `${bookId}::c${Number(raw)}` : raw;
+}
+function availableRuns(outputRoot, bookId) {
+  return listRunRecords(outputRoot)
+    .filter((run) => !bookId || (run.manifest.books || []).some((book) => book.bookId === bookId))
+    .map((run) => ({ runId: run.runId, status: run.status, updatedAt: run.updatedAt }));
+}
+
+function collectEvaluationQuestions({
+  outputRoot,
+  bookId,
+  runId,
+  chunkIds = [],
+  kinds = KINDS,
+  questionIds = [],
+  limit = 0,
+  segmentOnly = true,
+} = {}) {
+  const root = path.resolve(text(outputRoot));
+  if (!bookId) {
+    const books = listLocalBooks(root).map((book) => ({ ...book, runs: availableRuns(root, book.bookId) }));
+    return { outputRoot: root, books, bookId: "", runId: "", questions: [], total: 0, missingAnswers: 0 };
+  }
+  const space = bookSpace(root, bookId);
+  const runs = availableRuns(root, bookId);
+  const selectedRun = text(runId) || runs[0]?.runId || "";
+  if (!selectedRun) throw new Error(`No runs found for ${bookId}`);
+  const wantedKinds = new Set((Array.isArray(kinds) && kinds.length ? kinds : KINDS).map(text).filter(Boolean));
+  const wantedQuestions = new Set((Array.isArray(questionIds) ? questionIds : []).map(text).filter(Boolean));
+  const wantedChunks = new Set((Array.isArray(chunkIds) ? chunkIds : String(chunkIds || "").split(","))
+    .map((id) => normalizeChunkId(id, bookId)).filter(Boolean));
+  const answerMap = new Map(artifacts.readAnswers(space, selectedRun).filter((row) => row.status === "accepted").map((row) => [row.questionId, row]));
+  let missingAnswers = 0;
+  let questions = artifacts.readQuestions(space, selectedRun)
+    .filter((question) => ["accepted", "completed"].includes(question.status))
+    .filter((question) => !segmentOnly || question.generationType === "segment_assessment")
+    .filter((question) => KINDS.includes(question.assessmentKind))
+    .filter((question) => !wantedKinds.size || wantedKinds.has(question.assessmentKind))
+    .filter((question) => !wantedChunks.size || wantedChunks.has(question.chunkId))
+    .filter((question) => !wantedQuestions.size || wantedQuestions.has(question.questionId))
+    .sort((a, b) => Number(a.chunkIndex || 0) - Number(b.chunkIndex || 0) || String(a.questionId).localeCompare(String(b.questionId)));
+  const complete = [];
+  for (const question of questions) {
+    const reference = answerMap.get(question.questionId);
+    if (!reference || !text(reference.answer)) { missingAnswers++; continue; }
+    complete.push({ question, reference });
+  }
+  questions = Number(limit) > 0 ? complete.slice(0, Number(limit)) : complete;
+  return {
+    outputRoot: root,
+    bookId,
+    runId: selectedRun,
+    runs,
+    books: listLocalBooks(root).map((book) => ({ ...book, runs: availableRuns(root, book.bookId) })),
+    total: questions.length,
+    missingAnswers,
+    questions: questions.map(({ question, reference }) => ({
+      questionId: question.questionId,
+      chunkId: question.chunkId,
+      chunkOrder: question.chunkIndex,
+      chunkTitle: question.chunkTitle || "",
+      segmentId: question.segmentId || "",
+      kind: question.assessmentKind,
+      question: question.question,
+      options: question.assessmentMeta?.options || [],
+      referenceAnswer: reference.answer,
+    })),
+    _complete: questions,
+  };
+}
+
+function answerPrompt(question, answerMode) {
+  const directives = {
+    qa: "Give a concise but complete scientific answer with the decisive derivation, conditions and conclusion.",
+    // Counterexamples must be answered under exactly the same contract as normal QA.
+    // Only the judge receives the hidden annotation; revealing it here would bias scores.
+    counterexample: "Give a concise but complete scientific answer with the decisive derivation, conditions and conclusion.",
+    trueFalse: "Start with exactly 'True' or 'False', then give one or two sentences of justification.",
+    singleChoice: "Start with exactly 'Answer: X' using one option letter, then briefly justify the selection.",
+    multiChoice: "Start with exactly 'Answer: A, C' style option letters (all and only the correct options), then briefly justify them.",
+  }[question.assessmentKind] || "Answer the question precisely.";
+  const source = answerMode === "source" ? `\n\n# Source context\n${sourceTextForQuestion(question)}` : "";
+  return `${directives}\n\n# Question\n${question.question}${source}`;
+}
+
+function parseObjectiveKey(kind, answer) {
+  const value = text(answer);
+  if (kind === "trueFalse") {
+    const match = value.match(/^\s*(?:answer\s*[:\-]\s*)?(true|false|正确|错误|对|错)(?=\s|[.。!！:：]|$)/i);
+    if (!match) return null;
+    return /^(true|正确|对)$/i.test(match[1]);
+  }
+  const labelled = value.match(/(?:answer|correct(?:\s+options?)?|答案|选项)\s*[:\-]?\s*([A-E](?:\s*(?:,|、|\/|and)\s*[A-E])*)/i);
+  const initial = value.match(/^\s*([A-E](?:\s*(?:,|、|\/)\s*[A-E])*)(?:\s|[.):\-]|$)/);
+  const raw = labelled?.[1] || initial?.[1];
+  if (!raw) return null;
+  const keys = [...new Set(raw.toUpperCase().match(/[A-E]/g) || [])].sort();
+  if (kind === "singleChoice") return keys.length === 1 ? keys[0] : null;
+  return keys.length ? keys : null;
+}
+function expectedObjectiveKey(question) {
+  const meta = question.assessmentMeta || {};
+  if (question.assessmentKind === "trueFalse") return typeof meta.expectedAnswer === "boolean" ? meta.expectedAnswer : null;
+  if (question.assessmentKind === "singleChoice") return text(meta.correctOption).toUpperCase() || null;
+  if (question.assessmentKind === "multiChoice") return (meta.correctOptions || []).map((key) => text(key).toUpperCase()).sort();
+  return null;
+}
+function keysEqual(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+function normalizeJudge(raw) {
+  const score = Number(raw.score);
+  if (![0, 0.5, 1].includes(score)) throw new Error(`evaluation judge returned invalid score: ${raw.score}`);
+  return {
+    score,
+    verdict: score === 1 ? "correct" : score === 0.5 ? "partial" : "wrong",
+    reason: text(raw.reason) || "No judge reason supplied.",
+    detectedPremise: typeof raw.detected_premise === "boolean" ? raw.detected_premise : null,
+    gradingMethod: "llm-judge",
+  };
+}
+
+async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, judgeCfg, temperature, answerMode, judgeTemperature = 0, answerMaxTokens = 4096, prompts }) {
+  const started = Date.now();
+  let answerUsage = null;
+  let modelAnswer = "";
+  try {
+    modelAnswer = await chatCompletion(
+      { ...modelCfg, temperature, maxTokens: answerMaxTokens },
+      answerPrompt(question, answerMode),
+      { timeoutMs: Number(modelCfg.timeoutMs) || 600000, retries: 1, onUsage: (usage) => { answerUsage = usage; } }
+    );
+  } catch (error) {
+    return {
+      modelKey,
+      modelId: modelCfg.modelId || modelCfg.modelName,
+      questionId: question.questionId,
+      chunkId: question.chunkId,
+      chunkOrder: question.chunkIndex,
+      chunkTitle: question.chunkTitle || "",
+      segmentId: question.segmentId || "",
+      kind: question.assessmentKind,
+      question: question.question,
+      referenceAnswer: reference.answer,
+      modelAnswer: "",
+      score: 0,
+      verdict: "wrong",
+      reason: `作答连接／生成失败：${error.message}`,
+      detectedPremise: null,
+      gradingMethod: "not-run",
+      errorStage: "answer",
+      error: error.message,
+      latencyMs: Date.now() - started,
+      answerUsage,
+      judgeUsage: null,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  let grade = null;
+  let judgeUsage = null;
+  let gradingError = null;
+  const expected = expectedObjectiveKey(question);
+  const actual = OBJECTIVE.has(question.assessmentKind) ? parseObjectiveKey(question.assessmentKind, modelAnswer) : null;
+  if (OBJECTIVE.has(question.assessmentKind) && expected != null && actual != null) {
+    const correct = keysEqual(actual, expected);
+    grade = {
+      score: correct ? 1 : 0,
+      verdict: correct ? "correct" : "wrong",
+      reason: `客观键精确比对：模型 ${JSON.stringify(actual)}；参考 ${JSON.stringify(expected)}。`,
+      detectedPremise: null,
+      gradingMethod: "deterministic-key",
+    };
+  } else {
+    try {
+      const payload = {
+        kind: question.assessmentKind,
+        question: question.question,
+        reference_answer: reference.answer,
+        expected_key: expected,
+        counterexample_annotation: question.assessmentKind === "counterexample" ? question.counterexample : null,
+        model_answer: modelAnswer,
+      };
+      const judged = await chatCompletion(
+        { ...judgeCfg, temperature: judgeTemperature, maxTokens: 2048 },
+        prompts.newPrompt("eval-judge", { payload: JSON.stringify(payload, null, 1) }),
+        { timeoutMs: Number(judgeCfg.timeoutMs) || 600000, retries: 1, onUsage: (usage) => { judgeUsage = usage; } }
+      );
+      grade = normalizeJudge(prompts.extractJson(judged) || {});
+    } catch (error) {
+      gradingError = error.message;
+      grade = { score: 0, verdict: "wrong", reason: `评判失败：${error.message}`, detectedPremise: null, gradingMethod: "judge-error" };
+    }
+  }
+  return {
+    modelKey,
+    modelId: modelCfg.modelId || modelCfg.modelName,
+    judgeModelKey: grade.gradingMethod === "llm-judge" || grade.gradingMethod === "judge-error" ? judgeKey : null,
+    questionId: question.questionId,
+    chunkId: question.chunkId,
+    chunkOrder: question.chunkIndex,
+    chunkTitle: question.chunkTitle || "",
+    segmentId: question.segmentId || "",
+    kind: question.assessmentKind,
+    question: question.question,
+    referenceAnswer: reference.answer,
+    modelAnswer,
+    ...grade,
+    errorStage: gradingError ? "judge" : null,
+    error: gradingError,
+    latencyMs: Date.now() - started,
+    answerUsage,
+    judgeUsage,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function summarize(results, config = {}) {
+  const byModel = {};
+  const byKind = {};
+  for (const modelKey of config.models || []) {
+    byModel[modelKey] = { modelKey, total: 0, correct: 0, partial: 0, wrong: 0, errors: 0, score: 0, averageScore: null, totalLatencyMs: 0 };
+  }
+  for (const row of results) {
+    const bucket = byModel[row.modelKey] || (byModel[row.modelKey] = { modelKey: row.modelKey, total: 0, correct: 0, partial: 0, wrong: 0, errors: 0, score: 0, averageScore: null, totalLatencyMs: 0 });
+    const kindKey = `${row.modelKey}::${row.kind}`;
+    const kind = byKind[kindKey] || (byKind[kindKey] = { modelKey: row.modelKey, kind: row.kind, total: 0, correct: 0, partial: 0, wrong: 0, score: 0, averageScore: null });
+    for (const target of [bucket, kind]) {
+      target.total++;
+      target[row.verdict] = (target[row.verdict] || 0) + 1;
+      target.score += Number(row.score) || 0;
+    }
+    if (row.errorStage) bucket.errors++;
+    bucket.totalLatencyMs += Number(row.latencyMs) || 0;
+  }
+  for (const bucket of Object.values(byModel)) bucket.averageScore = bucket.total ? Math.round(bucket.score / bucket.total * 1000) / 10 : null;
+  for (const bucket of Object.values(byKind)) bucket.averageScore = bucket.total ? Math.round(bucket.score / bucket.total * 1000) / 10 : null;
+  const total = results.length;
+  const score = results.reduce((sum, row) => sum + (Number(row.score) || 0), 0);
+  return {
+    status: config.status || "running",
+    totalExpected: (config.questionIds?.length || 0) * (config.models?.length || 0),
+    completed: total,
+    pending: Math.max(0, (config.questionIds?.length || 0) * (config.models?.length || 0) - total),
+    overall: { total, score, averageScore: total ? Math.round(score / total * 1000) / 10 : null },
+    byModel: Object.values(byModel),
+    byKind: Object.values(byKind),
+  };
+}
+
+function evaluationDir(space, evalId) {
+  return path.join(space.outputDir, "evaluations", evalId);
+}
+function getEvaluationRun({ outputRoot, bookId, evalId, model = "", verdict = "", kind = "", chunkId = "", wrongOnly = false, query = "" } = {}) {
+  const space = bookSpace(path.resolve(outputRoot), bookId);
+  const dir = evaluationDir(space, evalId);
+  const config = readJson(path.join(dir, "config.json"));
+  if (!config) throw new Error(`Evaluation run not found: ${evalId}`);
+  let results = readJsonl(path.join(dir, "results.jsonl"));
+  const totalResults = results.length;
+  results = results.filter((row) => !model || row.modelKey === model)
+    .filter((row) => !verdict || row.verdict === verdict)
+    .filter((row) => !kind || row.kind === kind)
+    .filter((row) => !chunkId || row.chunkId === normalizeChunkId(chunkId, bookId))
+    .filter((row) => !wrongOnly || row.verdict !== "correct")
+    .filter((row) => !query || `${row.question}\n${row.modelAnswer}\n${row.reason}`.toLowerCase().includes(text(query).toLowerCase()));
+  const summary = summarize(readJsonl(path.join(dir, "results.jsonl")), config);
+  return { config: { ...config, status: config.status }, summary, totalResults, filteredResults: results.length, results };
+}
+function listEvaluationRuns({ outputRoot, bookId } = {}) {
+  if (!bookId) return [];
+  const space = bookSpace(path.resolve(outputRoot), bookId);
+  const root = path.join(space.outputDir, "evaluations");
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => {
+    const dir = path.join(root, entry.name);
+    const config = readJson(path.join(dir, "config.json"), { evalId: entry.name, status: "unknown" });
+    return { ...config, summary: summarize(readJsonl(path.join(dir, "results.jsonl")), config) };
+  }).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+}
+
+async function executeEvaluation(evalId, space, selection, options, modelResolver) {
+  const dir = evaluationDir(space, evalId);
+  const config = readJson(path.join(dir, "config.json"));
+  const controller = active.get(evalId);
+  const prompts = createPromptService({ promptOverrides: loadPromptOverrides() });
+  try {
+    for (const modelKey of config.models) {
+      if (controller?.cancelled) break;
+      const modelCfg = modelResolver(modelKey);
+      if (!modelCfg) throw new Error(`Model not found: ${modelKey}`);
+      const judgeCfg = modelResolver(config.judgeModel);
+      if (!judgeCfg) throw new Error(`Judge model not found: ${config.judgeModel}`);
+      let nextIndex = 0;
+      const worker = async () => {
+        while (!controller?.cancelled) {
+          const index = nextIndex++;
+          if (index >= selection._complete.length) return;
+          const { question, reference } = selection._complete[index];
+          const result = await evaluateOne({
+            question, reference, modelKey, modelCfg, judgeKey: config.judgeModel, judgeCfg,
+            temperature: config.temperature, judgeTemperature: config.judgeTemperature,
+            answerMode: config.answerMode, answerMaxTokens: config.answerMaxTokens, prompts,
+          });
+          appendJsonl(path.join(dir, "results.jsonl"), result);
+          if (options.onResult) await options.onResult(result);
+        }
+      };
+      const workerCount = Math.min(config.concurrency, selection._complete.length);
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    }
+    config.status = controller?.cancelled ? "cancelled" : "completed";
+    config.completedAt = new Date().toISOString();
+    writeJson(path.join(dir, "config.json"), config);
+    writeJson(path.join(dir, "summary.json"), summarize(readJsonl(path.join(dir, "results.jsonl")), config));
+    return config;
+  } catch (error) {
+    config.status = "failed";
+    config.error = error.message;
+    config.completedAt = new Date().toISOString();
+    writeJson(path.join(dir, "config.json"), config);
+    writeJson(path.join(dir, "summary.json"), summarize(readJsonl(path.join(dir, "results.jsonl")), config));
+    return config;
+  } finally {
+    active.delete(evalId);
+  }
+}
+
+async function runEvaluation(options = {}) {
+  const outputRoot = path.resolve(text(options.outputRoot));
+  const space = bookSpace(outputRoot, options.bookId);
+  const selection = collectEvaluationQuestions({ ...options, outputRoot, bookId: options.bookId });
+  if (!selection._complete.length) throw new Error("No accepted questions with accepted reference answers match the selection.");
+  const modelResolver = options.modelResolver || getRawModel;
+  const models = [...new Set((options.models || []).map(text).filter(Boolean))];
+  if (!models.length) throw new Error("Select at least one model to evaluate.");
+  for (const key of models) if (!modelResolver(key)) throw new Error(`Model not found: ${key}`);
+  const judgeModel = text(options.judgeModel) || getDefaultModel() || models[0];
+  if (!modelResolver(judgeModel)) throw new Error(`Judge model not found: ${judgeModel}`);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
+  const evalId = text(options.evalId) || `eval-${stamp}-${crypto.randomBytes(3).toString("hex")}`;
+  const dir = evaluationDir(space, evalId);
+  if (fs.existsSync(dir)) throw new Error(`Evaluation run already exists: ${evalId}`);
+  const temperature = Number(options.temperature ?? 0.2);
+  if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) throw new Error("Temperature must be between 0 and 2.");
+  const config = {
+    evalId,
+    schemaVersion: "model-evaluation-v1",
+    status: "running",
+    outputRoot,
+    bookId: options.bookId,
+    runId: selection.runId,
+    questionIds: selection._complete.map(({ question }) => question.questionId),
+    models,
+    judgeModel,
+    temperature,
+    judgeTemperature: Number(options.judgeTemperature ?? 0),
+    answerMode: options.answerMode === "closed-book" ? "closed-book" : "source",
+    answerMaxTokens: Math.max(256, Number(options.answerMaxTokens) || 4096),
+    concurrency: Math.min(6, Math.max(1, Math.floor(Number(options.concurrency) || 3))),
+    createdAt: new Date().toISOString(),
+    completedAt: null,
+  };
+  writeJson(path.join(dir, "config.json"), config);
+  writeJson(path.join(dir, "selection.json"), {
+    evalId,
+    questions: selection._complete.map(({ question, reference }) => ({ question, referenceAnswer: reference.answer })),
+  });
+  active.set(evalId, { cancelled: false });
+  if (options.wait === false) {
+    setImmediate(() => { void executeEvaluation(evalId, space, selection, options, modelResolver); });
+    return config;
+  }
+  await executeEvaluation(evalId, space, selection, options, modelResolver);
+  return getEvaluationRun({ outputRoot, bookId: options.bookId, evalId });
+}
+function cancelEvaluation(evalId) {
+  const controller = active.get(evalId);
+  if (!controller) return false;
+  controller.cancelled = true;
+  return true;
+}
+
+module.exports = {
+  KINDS,
+  collectEvaluationQuestions,
+  runEvaluation,
+  getEvaluationRun,
+  listEvaluationRuns,
+  cancelEvaluation,
+  summarize,
+  answerPrompt,
+  parseObjectiveKey,
+  expectedObjectiveKey,
+  evaluateOne,
+};

@@ -131,7 +131,7 @@ function publicClean(clean) {
   return { ...clean, cleanedPath: undefined };
 }
 
-function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
+function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", chunkId = "" } = {}) {
   const root = path.resolve(String(outputRoot || ""));
   const booksRaw = listLocalBooks(root);
   const runs = listRunRecords(root);
@@ -148,10 +148,12 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
       });
     }
   }
+  const runsForBook = (id) => runs.filter((candidate) =>
+    (candidate.manifest.books || []).some((b) => String(b.bookId) === String(id))
+  );
   const books = booksRaw.map((book) => {
-    const run = runs.find((candidate) =>
-      (candidate.manifest.books || []).some((b) => String(b.bookId) === String(book.bookId))
-    );
+    const bookRuns = runsForBook(book.bookId);
+    const run = bookRuns[0] || null;
     return {
       bookId: book.bookId,
       inputPath: book.inputPath,
@@ -159,6 +161,7 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
       runId: run ? run.runId : null,
       runStatus: run ? run.status : null,
       updatedAt: run ? run.updatedAt : null,
+      runs: bookRuns.map((r) => ({ runId: r.runId, status: r.status, updatedAt: r.updatedAt })),
     };
   });
   // Recently used books first; this makes the newly-run GFD book the default.
@@ -170,9 +173,8 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
   if (!chosenBook) {
     return { outputRoot: root, books, book: null, chunk: null, stages: [] };
   }
-  const run = runs.find((candidate) =>
-    (candidate.manifest.books || []).some((b) => String(b.bookId) === String(chosenBook.bookId))
-  );
+  const bookRuns = runsForBook(chosenBook.bookId);
+  const run = (requestedRunId && bookRuns.find((candidate) => String(candidate.runId) === String(requestedRunId))) || bookRuns[0] || null;
   const manifestBook = run ? (run.manifest.books || []).find((b) => String(b.bookId) === String(chosenBook.bookId)) : null;
   const outputDir = manifestBook
     ? manifestBook.outputDir
@@ -196,6 +198,7 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
         runId: null,
         runStatus: null,
         updatedAt: null,
+        runs: [],
         clean: publicClean({ available: false, previewFile: null, excerpt: "", chars: 0, validationOk: null }),
         chunks: [],
         stats: null,
@@ -248,11 +251,19 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
     if (!questionsByChunk.has(key)) questionsByChunk.set(key, []);
     questionsByChunk.get(key).push(row);
   }
+  const allChunkLogic = artifacts.readChunkLogic(space, runId);
+  const logicByChunk = new Map(allChunkLogic.map((row) => [String(row.chunkId), row]));
   const knowledgeForChunk = (cid) =>
     acceptedRowsForChunk({ tasks, type: "knowledgeChunk", chunkId: cid, rows: knowledgeByChunk.get(String(cid)) || [], key: "knowledgeId" });
-  const questionsForChunk = (cid) =>
-    acceptedRowsForChunk({ tasks, type: "questionChunk", chunkId: cid, rows: questionsByChunk.get(String(cid)) || [], key: "questionId" });
-
+  // Logic-first runs create questions from questionFamilyChunk rather than the
+  // legacy questionChunk task, so task-acceptedIds filtering must not hide them.
+  const questionsForChunk = (cid) => {
+    const rows = questionsByChunk.get(String(cid)) || [];
+    if (logicByChunk.has(String(cid))) {
+      return rows.filter((row) => row.questionType !== "cross" && ["accepted", "completed"].includes(row.status));
+    }
+    return acceptedRowsForChunk({ tasks, type: "questionChunk", chunkId: cid, rows, key: "questionId" });
+  };
   const chunks = chunksAll.map((chunk) => ({
     chunkId: chunk.chunkId,
     order: chunk.order,
@@ -261,11 +272,12 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
     titlePath: chunk.titlePath || [],
     knowledgeCount: knowledgeForChunk(chunk.chunkId).length,
     questionCount: questionsForChunk(chunk.chunkId).length,
+    hasChunkLogic: logicByChunk.has(String(chunk.chunkId)),
   }));
 
   // On first open, land on a chunk that already has node results instead of
   // the first (often empty) chunk. A remembered client selection still wins.
-  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount) || chunks[0] || null;
+  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount || chunk.hasChunkLogic) || chunks[0] || null;
   let selectedChunkId = chunkId ? String(chunkId) : preferredChunk?.chunkId || "";
   if (/^\d+$/.test(selectedChunkId)) selectedChunkId = `${chosenBook.bookId}::c${selectedChunkId}`;
   const selectedChunkRow = chunksAll.find((c) => String(c.chunkId) === selectedChunkId)
@@ -293,9 +305,37 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
   const stats = readLocalJson(statsFile, null);
   const clean = cleanInfo(space, runId);
 
+  const selectedLogic = selectedChunkRow ? logicByChunk.get(String(selectedChunkRow.chunkId)) || null : null;
+  const narrativeLogic = selectedLogic
+    ? {
+        logicId: selectedLogic.logicId,
+        chunkId: selectedLogic.chunkId,
+        chunkTitle: selectedLogic.chunkTitle || selectedChunkRow.title,
+        chapter: selectedLogic.chapter || "",
+        chapterRole: selectedLogic.chapterRole || "",
+        assignedChunkRole: selectedLogic.assignedChunkRole || null,
+        mainTheme: selectedLogic.mainTheme || "",
+        chunkRoleConfirmed: selectedLogic.chunkRoleConfirmed || selectedLogic.actualChunkTask || "",
+        narrativeChain: Array.isArray(selectedLogic.narrativeChain) ? selectedLogic.narrativeChain : [],
+        narrativeFeatures: Array.isArray(selectedLogic.narrativeFeatures) ? selectedLogic.narrativeFeatures : [],
+        segmentation: selectedLogic.segmentation || null,
+        segmentMap: (selectedLogic.segmentMap || []).map((seg) => {
+          const ids = new Set(seg.paragraphIds || (seg.startParagraphId ? [seg.startParagraphId] : []));
+          const textBody = (selectedChunkRow.paragraphs || [])
+            .filter((p) => ids.has(p.paragraphId))
+            .sort((a, b) => Number(a.order) - Number(b.order))
+            .map((p) => p.text || "")
+            .join("\n\n");
+          return { ...seg, text: textBody };
+        }),
+        raw: selectedLogic,
+      }
+    : null;
+
   const chunk = selectedChunkRow
     ? {
         ...selectedChunkRow,
+        narrativeLogic,
         knowledge,
         questions,
         classifications,
@@ -317,6 +357,7 @@ function getLocalPreview({ outputRoot, bookId = "", chunkId = "" } = {}) {
       runId,
       runStatus: run.status,
       updatedAt: run.updatedAt,
+      runs: chosenBook.runs || [],
       clean: publicClean(clean),
       rawChunkCount: rawChunks.length,
       chunks,

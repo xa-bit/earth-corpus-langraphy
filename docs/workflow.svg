@@ -1,150 +1,118 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1420" viewBox="0 0 1600 1420" role="img" aria-labelledby="title desc">
-<title id="title">earth-corpus-langraphy scheduler v2 workflow</title>
-<desc id="desc">Nonlinear scientific corpus workflow: markdown cleaning, chapter-aware chunking, titles, single-chunk knowledge and questions, exhaustive title-only cross-chunk pairing, cross knowledge and questions, per-question classification, answers and thinking, final statistics and three overview outputs, all scheduled through a dependency-aware task store.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1500" viewBox="0 0 1800 1500" role="img" aria-labelledby="title desc">
+<title id="title">逻辑链前置的单问题族工作流（分段逻辑链 → 九项产物 → 模型测评）</title>
+<desc id="desc">先依据完整目录建立全书与章节框架，再扫描 chunk 原文形成叙事分工；每个起分段独立提取一条逻辑链作为初级产物。由逻辑链生成正常问题和三类客观题，正常问题先完成回答，再结合问题与回答构造隐藏一个错误前提的反例；正常与反例各自生成思考和回答，最终按九项产物展示并可进行多模型测评。</desc>
 <defs>
-  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-    <path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/>
-  </marker>
-  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
-    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#101828" flood-opacity="0.10"/>
-  </filter>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0%" stop-color="#f7f9fd"/>
-    <stop offset="100%" stop-color="#eef4fb"/>
-  </linearGradient>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef4fa"/></linearGradient>
 </defs>
-<rect width="1600" height="1420" fill="url(#bg)"/>
-<text x="800" y="46" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="700" fill="#101828">earth-corpus-langraphy · 非线性科学语料工作流 (scheduler v2)</text>
-<text x="800" y="78" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14.5" font-weight="400" fill="#475467">LangGraph.js coordinator + TaskStore · dependency-aware parallel branches · per-pair knowledge wait · resumable and overrideable</text>
-<rect x="50" y="120" width="410" height="74" rx="16" fill="#eef4ff" stroke="#b2ccff" stroke-width="1.4"/>
-<text x="255" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#175cd3">Converted Markdown books</text>
-<text x="255" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">one Book = one source file; chapters, sections, paragraphs</text>
-<rect x="500" y="120" width="520" height="74" rx="16" fill="#101828" stroke="#101828" stroke-width="1.4"/>
-<text x="760" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#ffffff">Coordinator (LangGraph state machine)</text>
-<text x="760" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#d0d5dd">TaskStore: ready queue · deps · all_terminal waits · retries · resume</text>
-<rect x="1050" y="120" width="500" height="74" rx="16" fill="#344054" stroke="#344054" stroke-width="1.4"/>
-<text x="1300" y="150" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#ffffff">Worker pool</text>
-<text x="1300" y="172" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#e4e7ec">prep · knowledge · question · cross · qa workers</text>
-<line x1="460" y1="157" x2="500" y2="157" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="1020" y1="157" x2="1050" y2="157" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="760" y1="194" x2="760" y2="220" stroke="#667085" stroke-width="2" stroke-dasharray="7 6"/>
-<line x1="230" y1="220" x2="1050" y2="220" stroke="#667085" stroke-width="2" stroke-dasharray="7 6"/>
-<line x1="230" y1="220" x2="230" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="640" y1="220" x2="640" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="1050" y1="220" x2="1050" y2="250" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1420" y="216" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#667085">tasks are dispatched by readiness, not by a global round barrier</text>
-<rect x="50" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
-<text x="230" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">1 · Markdown cleaning</text>
-<text x="230" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">bundled Markdown core (conservative)</text>
-<rect x="460" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
-<text x="640" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">2 · Chapter-aware chunking</text>
-<text x="640" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">bundled chapter-aware chunker: chapters, sections, paragraphs</text>
-<rect x="870" y="250" width="360" height="78" rx="14" fill="#f2f4f7" stroke="#d0d5dd" stroke-width="1.4"/>
-<text x="1050" y="285" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#101828">3 · Deterministic title assignment</text>
-<text x="1050" y="305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">chapter + section path; no LLM</text>
-<line x1="410" y1="289" x2="460" y2="289" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="820" y1="289" x2="870" y2="289" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M 1050 328 L 1050 354 L 410 354 L 410 390" fill="none" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M 1050 354 L 1175 354 L 1175 390" fill="none" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="760" y="345" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="400" fill="#667085">knowledge, questions, Basic dedup and all-pair screening are created as related tasks</text>
-<rect x="50" y="390" width="720" height="450" rx="20" fill="#ffffff" stroke="#d1e0ff" stroke-width="1.4" filter="url(#shadow)"/>
-<rect x="68" y="408" width="6" height="414" rx="3" fill="#2e90fa"/>
-<text x="84" y="430" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175cd3">Step 4 · Single-chunk branch (windowed, per chunk)</text>
-<rect x="74" y="430" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="455" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-1 · Windowed knowledge extraction</text>
-<line x1="410" y1="470" x2="410" y2="479" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="479" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="504" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-2 · Knowledge value judgment</text>
-<line x1="410" y1="519" x2="410" y2="528" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="528" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="553" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-3 · Knowledge format + source-evidence check</text>
-<line x1="410" y1="568" x2="410" y2="577" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="577" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="602" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-4 · Basic + Single question generation</text>
-<line x1="410" y1="617" x2="410" y2="626" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="626" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="651" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-5 · Question value judgment</text>
-<line x1="410" y1="666" x2="410" y2="675" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="675" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="700" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-6 · Question format + leakage check</text>
-<line x1="410" y1="715" x2="410" y2="724" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="74" y="724" width="672" height="40" rx="14" fill="#ffffff" stroke="#84adff" stroke-width="1.4"/>
-<text x="410" y="749" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#175cd3">4-7 · Basic-only deduplication</text>
-<text x="410" y="818" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">Single accepted questions enter 6 and 7 immediately; Basic questions wait for 4-7.</text>
-<rect x="800" y="390" width="750" height="450" rx="20" fill="#ffffff" stroke="#e9d7fe" stroke-width="1.4" filter="url(#shadow)"/>
-<rect x="818" y="408" width="6" height="414" rx="3" fill="#7a5af8"/>
-<text x="834" y="430" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#6941c6">Step 5 · Cross-chunk branch (all pairs, per-pair local wait)</text>
-<rect x="824" y="430" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="453" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-1 · Exhaustive title-only pairing across all chunks and books</text>
-<line x1="1175" y1="466" x2="1175" y2="473" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="473" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="496" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-2 · Title-only pair screening (no similarity pre-filter)</text>
-<line x1="1175" y1="509" x2="1175" y2="516" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="516" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="539" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-2 · Wait for BOTH chunks' knowledge tasks (A + B)</text>
-<line x1="1175" y1="552" x2="1175" y2="559" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="559" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="582" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-3 · Cross-chunk relation + variable analysis</text>
-<line x1="1175" y1="595" x2="1175" y2="602" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="602" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="625" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-4 · Cross-chunk knowledge synthesis</text>
-<line x1="1175" y1="638" x2="1175" y2="645" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="645" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="668" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-5 · Cross knowledge value + format checks</text>
-<line x1="1175" y1="681" x2="1175" y2="688" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="688" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="711" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-6 · Cross-chunk question generation</text>
-<line x1="1175" y1="724" x2="1175" y2="731" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="824" y="731" width="702" height="36" rx="14" fill="#ffffff" stroke="#b692f6" stroke-width="1.4"/>
-<text x="1175" y="754" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#6941c6">5-7 · Value + necessity + format checks</text>
-<text x="1175" y="782" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">No similarity pref-filter. C(N,2) pairs. A pair never waits for unrelated chunks.</text>
-<text x="1175" y="802" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">pairInit waits for all titles; pairRelation waits only for its two knowledge tasks.</text>
-<line x1="410" y1="840" x2="410" y2="872" stroke="#667085" stroke-width="2"/>
-<line x1="1175" y1="840" x2="1175" y2="872" stroke="#667085" stroke-width="2"/>
-<line x1="180" y1="872" x2="1175" y2="872" stroke="#667085" stroke-width="2"/>
-<line x1="180" y1="872" x2="180" y2="910" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="490" y1="872" x2="490" y2="910" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="800" y="864" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">accepted Single, kept Basic and accepted Cross questions fan out per question</text>
-<rect x="40" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
-<text x="180" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">6 · Classification</text>
-<text x="180" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">max 2 L1 + max 2 L2; basic question statistics</text>
-<rect x="350" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
-<text x="490" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">7 · Answer generation</text>
-<text x="490" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per question; four-stage q-a pipeline</text>
-<rect x="660" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
-<text x="800" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">8 · Thinking generation</text>
-<text x="800" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per QA; prepare → generate</text>
-<rect x="970" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
-<text x="1110" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">9 · Thinking format check</text>
-<text x="1110" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">qa-r validate; authoritative tag check</text>
-<rect x="1280" y="910" width="280" height="84" rx="14" fill="#ecfdf3" stroke="#75e0a7" stroke-width="1.4"/>
-<text x="1420" y="948" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#067647">10 · Final QA length statistics</text>
-<text x="1420" y="968" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">waits for classification (6) + final QA (9)</text>
-<line x1="630" y1="952" x2="660" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="940" y1="952" x2="970" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<line x1="1250" y1="952" x2="1280" y2="952" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="800" y="1018" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">6 is a parallel branch into 10; 7 → 8 → 9 → 10 is the answer-to-final chain.</text>
-<rect x="50" y="1060" width="1500" height="150" rx="20" fill="#fffaeb" stroke="#fedf89" stroke-width="1.4" filter="url(#shadow)"/>
-<rect x="68" y="1078" width="6" height="114" rx="3" fill="#f79009"/>
-<text x="84" y="1100" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#b54708">Outputs (all generated from canonical artifacts; cross-book QA is stored once in the cross-book space)</text>
-<text x="84" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">overview.md</text>
-<text x="84" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">2 columns: source text ↔ knowledge / questions / answers / thinking</text>
-<text x="450" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">overview-cross-chunks.md</text>
-<text x="450" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">3 columns: chunk A ↔ chunk B ↔ cross knowledge / questions / answers / thinking</text>
-<text x="900" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">statistics/*.json + *.svg</text>
-<text x="900" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">per-book statistics, 4 SVG charts, overall statistics</text>
-<text x="1260" y="1130" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" fill="#101828">final-qa.jsonl</text>
-<text x="1260" y="1150" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">answer + thinking + classification + lengthStats + provenance</text>
-<text x="84" y="1180" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="400" fill="#475467">All overviews preserve source paragraphs and math; missing downstream fields are omitted, not shown as empty placeholder cards.</text>
-<line x1="1420" y1="994" x2="1420" y2="1060" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="50" y="1235" width="1500" height="130" rx="20" fill="#f8f9fc" stroke="#cbd5e1" stroke-width="1.4"/>
-<text x="84" y="1265" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#101828">Runtime and reuse</text>
-<text x="84" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Modes: full · stage · task / node · resume · inspect</text>
-<text x="84" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Recovery: file-backed TaskStore, run lock, task attempts, pending/failed/blocked reset, manifest restore</text>
-<text x="84" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Artifact override: chunks · knowledge · questions · answers; only related downstream tasks and records are invalidated</text>
-<text x="800" y="1295" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Models: local registry + per-role assignment + fallbacks; API keys come from env or local write-only storage</text>
-<text x="800" y="1318" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Config: prompts, taxonomy, chunking, knowledge interval, model roles, book/cross-book paths</text>
-<text x="800" y="1341" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#344054">Checks: llm cache keyed by model/prompt/task attempt; validation calls bypass cache so retries are real</text>
-<text x="800" y="1395" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#667085">CLI and Web share the scheduler; npm start opens the Web Control Center, npm run cli runs the CLI.</text>
+<rect width="1800" height="1500" fill="url(#bg)"/>
+<text x="900" y="52" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="31" font-weight="700" fill="#172033">逻辑链前置的单问题族工作流 · 分段初级产物 → 九项产物 → 模型测评</text>
+<text x="900" y="86" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="400" fill="#526077">全书框架 → Chunk 叙事逻辑 → 每起分段一条逻辑链 → 正常问答 → 反例问答 + 判断 / 单选 / 多选 → 多模型打分与错题分析</text>
+<rect x="45" y="115" width="1710" height="405" rx="22" fill="#ffffff" stroke="#2563a9" stroke-width="2"/>
+<rect x="63" y="133" width="7" height="369" rx="3.5" fill="#2563a9"/>
+<text x="85" y="157" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#2563a9">前置理解（logicFirst.enabled=true）</text>
+<rect x="75" y="180" width="245" height="140" rx="16" fill="#f5f7fa" stroke="#a7b2c2" stroke-width="2"/>
+<text x="197.5" y="212" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#172033">完整标题清单</text>
+<text x="197.5" y="238" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">确定性标题与顺序</text>
+<text x="197.5" y="260" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">只据目录推断全书结构</text>
+<text x="197.5" y="282" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">正文假设留待后续验证</text>
+<rect x="365" y="165" width="365" height="180" rx="16" fill="#edf5ff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="547.5" y="197" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#175a9c">frameworkBook</text>
+<text x="547.5" y="223" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">全书目的与目的导向 globalLogic</text>
+<text x="547.5" y="245" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">章节在全文中的合并作用 role</text>
+<text x="547.5" y="267" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">章内小章节大概逻辑 sectionLogic</text>
+<text x="547.5" y="289" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">每个 chunk 的主旋律 mainThread</text>
+<rect x="775" y="165" width="420" height="180" rx="16" fill="#eafaf3" stroke="#4caa7b" stroke-width="2"/>
+<text x="985" y="197" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#176944">logicChunk（实地扫描原文）</text>
+<text x="985" y="223" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">直接沿用全书框架中的 chunk 主旋律</text>
+<text x="985" y="245" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">buildWindows 起分段保持原切分</text>
+<text x="985" y="267" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">提取 Chunk 叙事链与各段叙事分工</text>
+<text x="985" y="289" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">segmentMap 锚定原文 · 段落 100% 覆盖</text>
+<rect x="1240" y="155" width="475" height="85" rx="16" fill="#fff4e8" stroke="#d58c5c" stroke-width="2"/>
+<text x="1477.5" y="187" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#965021">默认停点：stopAfter = logicChunk</text>
+<text x="1477.5" y="213" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">仅生成前置理解，不生成基础问题</text>
+<rect x="1240" y="255" width="475" height="85" rx="16" fill="#edf7f0" stroke="#4caa7b" stroke-width="2"/>
+<text x="1477.5" y="287" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#176944">继续：stopAfter = finalQA</text>
+<text x="1477.5" y="313" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">logicChunk 派生 segmentChainsChunk</text>
+<line x1="320" y1="250" x2="365" y2="250" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<line x1="730" y1="250" x2="775" y2="250" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M1195 250 L1215 250 L1215 197 L1240 197" fill="none" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M1195 250 L1215 250 L1215 297 L1240 297" fill="none" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="95" y="390" width="745" height="90" rx="16" fill="#ffffff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="467.5" y="422" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#172033">Logic Understanding（#/workflow/logic-preview）</text>
+<text x="467.5" y="448" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">只看全书目的、总体逻辑、章节作用与小节逻辑，不展开 chunk 细节</text>
+<rect x="960" y="390" width="745" height="90" rx="16" fill="#ffffff" stroke="#4caa7b" stroke-width="2"/>
+<text x="1332.5" y="422" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#176944">Local Stage Preview（#/workflow/local-preview）</text>
+<text x="1332.5" y="448" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">左原文、右生成信息；叙事分工 → 逻辑链 → 九项产物，交替高亮 / MathML / 占位符</text>
+<rect x="45" y="545" width="1710" height="825" rx="22" fill="#ffffff" stroke="#2b8a5c" stroke-width="2"/>
+<rect x="63" y="563" width="7" height="789" rx="3.5" fill="#2b8a5c"/>
+<text x="85" y="587" text-anchor="start" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="700" fill="#2b8a5c">分段生成依赖链（stopAfter=finalQA；21 个静态任务节点中的核心路径）</text>
+<rect x="70" y="615" width="300" height="180" rx="16" fill="#eafaf3" stroke="#4caa7b" stroke-width="2"/>
+<text x="220" y="647" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#176944">segmentChainsChunk</text>
+<text x="220" y="673" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">每个起分段一次写作 + 一次审核</text>
+<text x="220" y="695" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">初级产物：问题 / 3–6 步推理 / 结论</text>
+<text x="220" y="717" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">条件 / 重要性 / 快速自检 / 逐字证据</text>
+<text x="220" y="739" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">segment-chains.jsonl</text>
+<rect x="420" y="615" width="325" height="180" rx="16" fill="#edf5ff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="582.5" y="647" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175a9c">questionFamilyChunk</text>
+<text x="582.5" y="673" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">同一逻辑链分别派生，单次提示词单一职责</text>
+<text x="582.5" y="695" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">正常 QA + 判断 + 单选 + 多选</text>
+<text x="582.5" y="717" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">客观题经审核后直接形成答案与解析</text>
+<text x="582.5" y="739" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">正常 QA 进入四阶段回答</text>
+<rect x="795" y="615" width="285" height="180" rx="16" fill="#f4f8ff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="937.5" y="647" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175a9c">正常回答先行</text>
+<text x="937.5" y="673" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">classifyQuestion</text>
+<text x="937.5" y="695" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">answerQuestion（4 阶段）</text>
+<text x="937.5" y="717" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">answer-format + 原文泄漏检查</text>
+<text x="937.5" y="739" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">接受回答后才允许构造反例</text>
+<rect x="1130" y="615" width="295" height="180" rx="16" fill="#fff4e8" stroke="#d58c5c" stroke-width="2"/>
+<text x="1277.5" y="647" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15.5" font-weight="700" fill="#965021">segmentCounterexampleChunk</text>
+<text x="1277.5" y="673" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">输入：逻辑链 + 正常问题 + 正常回答</text>
+<text x="1277.5" y="695" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">正常口吻提问，隐藏一个错误前提</text>
+<text x="1277.5" y="717" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">内部标注绝不进入作答模型上下文</text>
+<text x="1277.5" y="739" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">反例再走回答 / 识别评估 / 必要纠正</text>
+<rect x="1475" y="615" width="250" height="180" rx="16" fill="#fff8e8" stroke="#d9a43b" stroke-width="2"/>
+<text x="1600" y="647" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#8a5a00">Thinking + finalQA</text>
+<text x="1600" y="673" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">正常与反例各自生成思考</text>
+<text x="1600" y="695" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">thinking-format 独立检查</text>
+<text x="1600" y="717" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">finalStatsQuestion 落盘</text>
+<text x="1600" y="739" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="400" fill="#526077">客观题不生成 Thinking</text>
+<line x1="370" y1="705" x2="420" y2="705" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<line x1="745" y1="705" x2="795" y2="705" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<line x1="1080" y1="705" x2="1130" y2="705" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<line x1="1425" y1="705" x2="1475" y2="705" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<path d="M582 795 L582 825 L1600 825 L1600 795" fill="none" stroke="#64748b" stroke-width="2.4" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+<text x="1080" y="818" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">正常与反例均进入思考；客观题仅保留答案解析</text>
+<text x="900" y="855" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#2b5b45">每个起分段的九项最终展示产物（五道题，其中正常与反例各带 Thinking / Answer）</text>
+<rect x="75" y="875" width="525" height="125" rx="16" fill="#ffffff" stroke="#4caa7b" stroke-width="2"/>
+<text x="337.5" y="907" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#176944">正常问题组</text>
+<text x="337.5" y="933" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">1 问题 · 2 思考 · 3 回答</text>
+<text x="337.5" y="955" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">由本段逻辑链提出并依据原文严密作答</text>
+<rect x="638" y="875" width="525" height="125" rx="16" fill="#ffffff" stroke="#d58c5c" stroke-width="2"/>
+<text x="900.5" y="907" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#965021">反例问题组</text>
+<text x="900.5" y="933" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">4 问题反例 · 5 反例思考 · 6 反例回答</text>
+<text x="900.5" y="955" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">不直接问“为什么不对”；作答后逻辑严密地识别并纠正错误前提</text>
+<rect x="1200" y="875" width="525" height="125" rx="16" fill="#ffffff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="1462.5" y="907" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#175a9c">客观题组</text>
+<text x="1462.5" y="933" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">7 判断题 · 8 单选题 · 9 多选题</text>
+<text x="1462.5" y="955" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="400" fill="#526077">带答案与解析；多选至少两个正确项且至少一个错误项</text>
+<rect x="75" y="1030" width="800" height="135" rx="16" fill="#f4f8ff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="475" y="1062" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175a9c">全产物质量门</text>
+<text x="475" y="1088" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">逻辑链 / 正常题 / 反例 / 判断 / 单选 / 多选：独立写作与审核，证据逐字来自本段原文</text>
+<text x="475" y="1110" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">问题自包含与元信息泄漏检查；回答 / 思考 / finalQA 均执行格式与原文泄漏硬检查</text>
+<text x="475" y="1132" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">反例回答未识别隐藏前提时，使用独立纠正节点重答并复验</text>
+<rect x="925" y="1030" width="800" height="135" rx="16" fill="#f4f8ff" stroke="#6b9bd2" stroke-width="2"/>
+<text x="1325" y="1062" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#175a9c">Model Eval（#/workflow/eval）</text>
+<text x="1325" y="1088" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">按书 / run / chunk / 题型收集并勾选题目；多模型、温度、附原文或闭卷、评判模型</text>
+<text x="1325" y="1110" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">客观题优先精确比对答案键；QA / 反例由评判模型按 0 / 0.5 / 1 分</text>
+<text x="1325" y="1132" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">实时进度 / 取消 / 每模型与每题型统计 / 错题筛选 / 题目—参考—模型作答对照</text>
+<path d="M900 1165 L900 1205" fill="none" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="900" y="1195" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="400" fill="#526077">产物进入预览与测评</text>
+<rect x="100" y="1225" width="1600" height="125" rx="16" fill="#edf7f0" stroke="#4caa7b" stroke-width="2"/>
+<text x="900" y="1257" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#176944">c47 / c48 真实回归与三模型评分（独立 run：segments-c47-c48-v1）</text>
+<text x="900" y="1283" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#526077">scripts/run-segment-regression.js：复用已验收全书框架，重跑 c47 叙事逻辑，两个 chunk 均从分段逻辑链生成九项产物，不覆盖旧 run</text>
+<text x="900" y="1305" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" fill="#526077">scripts/run-segment-model-evaluation.js：DeepSeek V4.1 Flash / Hy4 Flash（连接成功才纳入）/ Qwen4 35B（连接成功才纳入）；结果见各回归报告</text>
+<text x="900" y="1405" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="400" fill="#526077">产物：step 04 segment-chains / questions / families · step 07 answers · step 08 thinking · step 10 final-qa · evaluations/&lt;evalId&gt;</text>
+<text x="900" y="1450" text-anchor="middle" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14.5" font-weight="400" fill="#526077">旧 Basic / Single / Cross 流程仍可通过 logicFirst.enabled=false 使用；当前叙事分支不再使用旧的整 chunk 一次出四类题方式。</text>
 </svg>

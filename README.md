@@ -2,26 +2,89 @@
 
 **A standalone LangGraph.js scientific corpus workflow with a local Web Control Center.**
 
-This repository turns one or more Markdown books into traceable scientific knowledge points, Basic/Single/Cross questions (including optional counterexample Single questions), classified final QA, answers, thinking sections, statistics, charts and two- or three-column overviews.
+This repository turns Markdown books into traceable scientific reasoning chains and **nine per-segment products**: normal question / thinking / answer, a normal-looking counterexample question / thinking / corrective answer, plus true-false, single-choice and multi-choice items with audited answers and rationales. The former Basic/Single/Cross pipeline remains available with `logicFirst.enabled=false`.
 
-The workflow is a dependency-aware task scheduler, not a linear chain:
+The dependency-aware scheduler moves logic understanding before all question, answer and thinking generation. By default it stops after chunk narrative logic (`logicFirst.stopAfter="logicChunk"`). With `logicFirst.stopAfter="finalQA"` it continues through the following dependency chain:
 
-1. Markdown cleaning.
-2. Chapter-aware chunking.
-3. Deterministic title assignment.
-4. Single-chunk branch: windowed knowledge extraction → value → format/source check → Basic + Single + optional counterexample Single questions → value/construction → format/leakage check → Basic-only dedup.
-5. Cross-chunk branch: exhaustive chunk pairing → title screening → wait for both chunk knowledge sets → relation/variable analysis → cross synthesis → value/format → cross questions → value/necessity/format.
-6. Question classification and basic statistics (at most 2 L1 + 2 L2).
-7. Per-question Answer generation.
-8. Per-question Thinking generation.
-9. Thinking validation.
-10. Final length statistics, per-book/overall statistics and overviews.
+1. `frameworkBook`: infer the book purpose and concise purpose-driven `globalLogic`, one merged whole-book `role` per chapter, per-sub-section `sectionLogic`, and a `mainThread` for every chunk from the complete ordered title inventory.
+2. `logicChunk`: take the chunk main thread directly from that framework, keep the original `buildWindows` starting-paragraph segmentation, and scan the actual source to extract `chunkRoleConfirmed`, `mainTheme`, an abstract `narrativeChain`, and each segment's `role` / `summary` / `transition` with exact source anchors.
+3. `segmentChainsChunk`: for **every** segment, use a separate writer and auditor to create the primary intermediate artifact in `segment-chains.jsonl`: the problem, 3–6 reasoning steps, result, conditions, importance, quick self-check and verbatim evidence.
+4. `questionFamilyChunk`: derive a normal QA, true-false, single-choice and multi-choice item from each segment chain. Each form has its own narrow prompt and audit. Objective items receive an accepted `answerOrigin="objective-key"` answer/rationale and deliberately do **not** generate Thinking. The normal QA enters classification and the four-stage answer pipeline first.
+5. `segmentCounterexampleChunk`: only after the normal question and its accepted answer exist, combine both with the segment chain to construct a normal-looking question containing one hidden false premise. The internal annotation is never included in the answerer's context. Its answer is independently generated, detection-evaluated and repaired by a separate corrective writer when needed; normal and counterexample forms then each generate Thinking and finalQA.
+6. Every generated form receives deterministic format/leakage checks and an LLM audit; answers, Thinking and finalQA also pass their hard format/source-leakage gates. No Basic or legacy `knowledgeChunk` / `questionChunk` tasks are scheduled in this narrative branch.
 
-![scheduler v2 workflow](docs/workflow.png)
+![segment logic-chain and nine-product workflow](docs/workflow.png)
 
-The ten-stage implementation is preserved from the scheduler-v2 refactor. Its business modules, prompts and taxonomy are now bundled in this repository; no sibling project is required at runtime.
+The ten-stage implementation is preserved from the scheduler-v2 refactor. Its business modules, prompts and taxonomy are bundled in this repository; no sibling project is required at runtime.
 
-## Basic, Single and math-track question planning
+## Segment logic chains, nine products and model evaluation
+
+Use `config/logic-first.json` (defaults: `logicFirst.enabled=true`, `logicFirst.stopAfter="logicChunk"`). `bookRoleBatchSize` defaults to 30. Set `stopAfter="finalQA"` to generate assessments.
+
+Canonical outputs:
+- `step 03-titles/<runId>/book-framework.jsonl` (`book-framework-v3-narrative`);
+- `step 04-knowledge-questions/<runId>/chunk-logic.jsonl` (`chunk-narrative-logic-v1`);
+- `step 04-knowledge-questions/<runId>/segment-chains.jsonl` and `segment-chains/<safe-chunk-id>.json` (`segment-logic-chains-v1`);
+- `questions.jsonl` with five `assessmentKind` values per segment (`qa`, `counterexample`, `trueFalse`, `singleChoice`, `multiChoice`) and `logic-question-families.jsonl` (`segment-assessment-set-v1`);
+- accepted answers, Thinking and finalQA under their run-scoped step directories; objective answers are assembled from audited keys, while only QA and counterexamples have Thinking/finalQA.
+
+Real c47/c48 regression (new run, reusing the accepted framework and c48 narrative logic without modifying old runs):
+
+```bash
+node scripts/run-segment-regression.js --run-id=segments-c47-c48-v1 --chunks=47,48 --model=deepseek-v4.1-flash
+# Resume an interrupted run and retry failed/blocked tasks:
+node scripts/run-segment-regression.js --run-id=segments-c47-c48-v1 --chunks=47,48 --retry=1
+```
+
+The regression gate requires one accepted chain per segment, five accepted question forms per segment, accepted answers for all five, Thinking/finalQA only for QA and counterexamples, no counterexample-annotation leakage, and regenerated left/right chunk previews. Results are written to [the segment nine-product regression](docs/segment-nine-regression-c47-c48.md).
+
+Three-model scoring with connection preflight (unavailable models are recorded and skipped):
+
+```bash
+node scripts/run-segment-model-evaluation.js --run-id=segments-c47-c48-v1 --models=deepseek-v4.1-flash,hy4-flash,qwen4 --temperature=0.2
+```
+
+### Model registry, persisted default and OpenCode Go IDs
+
+- `config/models.json` is the base registry; `data/models.local.json` stores local overrides, the selected `default`, and disabled keys. The Web **LLM Models** page writes `default` through `POST /api/models/:id/default`; every reload and server start reuses that last-saved default (`data/models.local.json`), even if another model is later edited without the default flag. The UI refresh after Default/Delete now reloads config so its badge and edit form show the same default as the server.
+- OpenCode Go official model `deepseek-v4.1-flash` is displayed as **DeepSeek V4.1 Flash 1214** (canonical `deepseek/deepseek-v4.1-flash-1214`, context 1,000,000, output 384,000) at `https://opencode.ai/inference/go/openai/v1`; a live chat response reports `model: deepseek-v4.1-flash`. It is the current persisted default for the segment workflow (`config/model-assignments.json` uses it for all roles in the c47/c48 run).
+- The second OpenCode Go gateway entry is key `hy4-flash`, displayed as **Hy4.1 flash (OpenCode Go gateway)**; its API model ID is `hy4-flash` (OpenCode Go / models.dev name “Hy4.1 flash”), not `hy4.1-flash`. It uses the same Go base URL and API key as `deepseek-v4.1-flash`. At verification time the workspace returned HTTP 403 for `hy4-flash` (`Model access is disabled ... in this workspace`), so the evaluation preflight records it as skipped until model access is enabled in OpenCode Console; the local Qwen4 tunnel was also down during evaluation.
+
+**Analytics → Model Eval** (`#/workflow/eval`) provides the same workflow in the Web UI: select Book / Run / chunks / individual questions, multiple answer models, answer temperature, source-assisted or closed-book mode, judge model and output budget. It supports live progress, cancellation, per-model and per-kind scores, wrong/partial filters and expandable question–reference–model-answer–judge-reason comparisons. Each model answers with three concurrent workers by default. Objective keys are compared deterministically when parseable; QA and counterexamples use the judge model. Counterexamples use exactly the same answering directive as normal QA; their hidden annotation is available only to the judge. Results persist under `<book>/earth corpus graphy/evaluations/<evalId>/`.
+
+Web preview locations:
+- **Workflow → Logic Understanding** (`#/workflow/logic-preview`): book purpose, global logic, chapter roles and section logic only.
+- **Workflow → Local Stage Preview** (`#/workflow/local-preview`): the original left-source/right-artifact aligned table. Each segment row now shows narrative role, its primary logic chain, then the nine products in order. It preserves MathML, alternating highlights, top alignment, unified scrolling and placeholders. Counterexample annotations appear only inside an explicitly labelled internal-details region.
+- **Analytics → Model Eval** (`#/workflow/eval`): model scoring and mistake analysis described above.
+
+## Legacy logic-first eight-field families (superseded on narrative chunks)
+
+Use `config/logic-first.json` (or the default `logicFirst.enabled=true`) for the new branch. `logicFirst.familiesPerChunk=1` selects the first central chain per chunk; set it to `0` to use all validated key chains. `bookRoleBatchSize` defaults to 30 and bounds long-book role generation.
+
+Each accepted family produces:
+
+1. normal question;
+2. normal thinking;
+3. normal answer;
+4. normal-looking counterexample question with one hidden false premise;
+5. counterexample thinking;
+6. counterexample answer that identifies and corrects the premise;
+7. justified true-false item (with independently generated answer and thinking);
+8. four-option multiple-choice item (with independently generated answer and thinking).
+
+Outputs are written to `step 10-final-statistics/<runId>/logic-families.jsonl`, per-family JSON under `logic-families/`, and `logic-families.md` both in that run directory and at the book output root. The book framework, complete chunk paragraph map and family blueprint remain available as audit artifacts. See [the logic-first workflow diagram](docs/logic-first-workflow.html).
+
+The real chunk 47/48 regression uses an isolated input snapshot and output directory, leaving existing book runs untouched:
+
+```bash
+node scripts/run-logic-first-regression.js --run-id=<new-run-id>
+```
+
+Its gate requires two complete families, all eight populated output groups, four independently answered variants per family, full one-to-one paragraph coverage, and zero Basic questions. The completed real-model outputs are collected in [the chunk 47/48 regression](docs/logic-first-regression-c47-c48.md).
+
+To inspect the book-level framework in the web UI, open **Workflow → Logic Understanding** (`#/workflow/logic-preview`, backed by read-only `GET /api/logic-preview`). It shows only `bookPurpose`, purpose-driven `globalLogic` steps and each chapter's merged `role` + `sectionLogic`. Use the page's Output Root field to switch output directories (default `/Users/xsc/d/try/book`).
+
+## Legacy Basic, Single and math-track question planning
 
 - **Basic** questions are short definitional/encyclopedia-style questions, one per concept slot from `buildBasicQuestionPlans` (1–3 slots per accepted knowledge point). `question.basic=true` and `question.basicMaxPlans=0` keep all concept-slot plans.
 - **Single** questions are advanced individual questions about one knowledge point. The base plan count is controlled by `question.singleMaxPlans` (default 1). They are not capped at one total question per knowledge point: every linked math target adds conditional **aspect plans** (ported from `chunks-q-factual`) for only the aspects the target supports (equations, variables, assumptions, derivation steps, applicability), up to `question.mathMaxAspects` (default 3). `question.mathTrack` defaults to `true`; `question.maxQuestionsPerChunk=0` means no per-chunk cap.
@@ -56,7 +119,7 @@ Use the mode buttons at the top of **Workflow → Workflow Graph** to switch bet
 
 ## LangSmith Prompt Hub sync
 
-The project can push its prompt registry to LangSmith Prompt Hub as public prompts by default. The current registry has 31 prompts: 21 locally editable and 10 read-only internal prompts.
+The project can push its prompt registry to LangSmith Prompt Hub as public prompts by default. The current registry has 49 prompts: 39 locally editable and 10 read-only internal prompts.
 
 - Configure `LANGSMITH_API_KEY` in `.env` (never commit it). If the key's default workspace is not your target workspace, also set `LANGSMITH_WORKSPACE_ID`. The Web server loads `.env` on startup; the CLI sync command loads it directly.
 - Set the prompt name prefix with `LANGSMITH_PROMPT_PREFIX` (default `ecl-`). The current uploaded names are `ecl-answer-format`, `ecl-question-single`, and so on. Use an empty prefix to use the raw prompt IDs.
@@ -277,10 +340,11 @@ Navigation:
 - **Dashboard** — latest completed run, active runs, real artifact counts and recent failures.
 - **Workflow / Run Plan Preview** — deterministic preflight: books, estimated chunks, exact pair count, task-type estimates, models, warnings and readiness.
 - **Workflow / Workflow Graph** — the project-specific graphy view now used as the main workflow graph: compact square diagram, large node text, three-column branch layout and the detailed handler-internals guide below the diagram. It is the static graphy snapshot imported from the local graphy project. The separate **Run Instance DAG** page remains reachable from its header and defaults to the latest existing run; the old type-level runtime graph is still available there. (Old `#/workflow/graphy` links alias to the main graph.)
-- **Workflow / Node Info** — dedicated node-definition browser (route `#/workflow/nodes`). Lists all 15 task-type nodes with step, worker, inputs, outputs, prompts, config toggles, retry policy and resolved model role assignments; the graphy page documents the 28 handler substructures.
+- **Workflow / Node Info** — dedicated node-definition browser (route `#/workflow/nodes`). Lists all 21 task-type nodes with step, worker, inputs, outputs, prompts, config toggles, retry policy and resolved model role assignments; the graphy page presents the new logic-first route by default and preserves the two legacy diagrams for comparison.
+- **Workflow / Logic Understanding** — read-only book/chapter framework preview (`#/workflow/logic-preview`, `GET /api/logic-preview`): book purpose, purpose-driven global logic steps, and per-chapter merged `role` + `sectionLogic`. No chunk-level details here; the page links straight into Local Stage Preview with the selected root/run.
 - Formulas inside server-rendered previews are compiled to native MathML with bundled KaTeX. In addition to explicit `$...$` / `$$...$$` LaTeX, `renderMarkdownWithMath` now detects **undelimited plain math** emitted by an LLM (for example `∂c/∂t = −∂q_x/∂x − ∂q_y/∂y − ∂q_z/∂z`, raw `q_x = -D c_x`, Unicode Greek/operators or raw TeX) and compiles the contiguous math token group to MathML while leaving prose, currency, HTML tags/attributes, inline code, fenced code blocks and long identifiers untouched. All question-generation prompts also require every mathematical expression to be written as inline LaTeX wrapped in single dollar delimiters.
 
-- **Workflow / Local Stage Preview** — shows the selected chunk's generated `previews/chunks/<safe-chunk-id>.html` **inline** as the primary view. The layout follows `wiki-qa` overview review: one table where each knowledge point and all cited original paragraphs form a source group row; the right cell shows the knowledge point once, its linked math target cards (statement/equations), and every Basic/base Single/math-aspect Single question generated from them once (local Q1..Qn numbering), top-aligned with the source group, with the same alternating 8-color highlight on both sides; uncovered paragraphs and empty generated parts keep placeholders. All content scrolls in one page. Tabs switch between **Chunk 内问题** and **跨 chunk 问题**; **Open in new tab** opens the same file. The full all-stage node cards remain under a collapsed **全阶段节点卡片（调试视图）** section. Formulas in the source and generated text are compiled server-side to MathML with bundled KaTeX, so no browser extension is needed. The same chunk preview is linked from the Artifacts chunk detail.
+- **Workflow / Local Stage Preview** — with Output Root, Run and Chunk selectors, embeds `previews/chunks/<safe-chunk-id>.html` **inline** as the primary preview (plus an **Open in new tab** link). For narrative chunks it opens with the chunk main thread and abstract narrative chain, then uses the original `wiki-qa` two-column alignment table organized by `buildWindows` starting-paragraph segments. The left cell contains that segment's source paragraphs with server-side MathML; the right cell contains its narrative role, primary segment logic chain, normal QA / Thinking / Answer, counterexample QA / Thinking / Answer, then true-false, single-choice and multi-choice cards with answers/rationales. Objective items intentionally have no Thinking. Each segment row uses the same alternating 8-color highlight on both sides, is top-aligned and scrolls in one page; missing artifacts retain placeholders. Counterexample annotations are confined to a labelled internal-details region. Legacy chunks keep their original knowledge-point grouping, and the all-stage node cards remain under a collapsed debugging section.
 - **Workflow / Artifact Preview** — generates each book's `review.md` from the latest run and lists `review.md`, overviews, the clean report and the human-readable chunk report. **Open in browser** renders each Markdown document as a server-side MathML page; relative links between reports are rewritten to the same Web viewer. No VS Code or browser extension is needed.
 - The sidebar has a collapse/expand toggle (the « / » button at the top) and remembers its state locally; collapsing frees the full width for the graph and preview pages.
 - **Configuration** — Input & Books, Chunk Settings, Knowledge Settings, Question Settings, Cross-chunk Settings.
@@ -342,7 +406,7 @@ Stage/task reruns that regenerate knowledge, question or pair IDs do not perform
 ## 11. Tests
 
 ```bash
-npm test                 # 26 tests: legacy + workflow + Web API
+npm test                 # 57 tests: legacy + workflow + evaluation + Web API
 npm run test:workflow    # scheduler-v2 unit and end-to-end tests
 npm run test:web         # Web API integration tests
 npm run test:browser     # Playwright Core + installed Chrome
@@ -352,12 +416,12 @@ npm run test:legacy      # old six-stage tests
 
 Current verification:
 
-- `npm test`: **26 passed**; the mock end-to-end and retry tests cover counterexample generation, dedicated construction retry, no-meta question checks, answerer prompt isolation, final QA detection evaluation, and overview/statistics counters; the runtime dependency graph has unit, Web API, browser and runtime-vs-`EDGE_SPECS` consistency coverage; LangSmith prompt sync has template, hash-skip, forced-update and disabled-mode coverage.
+- `npm test`: **57 passed**; coverage includes per-segment chains, all nine products, counterexample answer dependencies, model evaluation and mistake filtering, narrative previews, legacy workflows, Web APIs, runtime dependency consistency and prompt synchronization.
 - Playwright browser smoke: **1 passed**.
 - standalone copy smoke: **passed** with no sibling projects (26 tests: 23 pass, 3 sibling-only skips; CLI `finalQA: 3`, including the default counterexample branch; Web preview, graph and CLI-shared state verified).
 - CLI real LLM smoke: **27/27 tasks**, 5 final QA from one chapter.
 - counterexample real LLM smoke: `ce-real-001` (CLI full run, default counterexample settings, real DeepSeek) completed **39/39 tasks, 8 final QA**; 2 counterexample Single questions were generated, both detected by q-a Stage 2 and by the post-answer judge, with final QA/overview/statistics counters consistent.
-- LangSmith Prompt Hub upload: 31 public prompts uploaded under the `ecl-` prefix; the first batch synced 30 and skipped the already-synced `answer-format`, a rerun skipped all 31 by content hash, and visibility was then changed to public for all 31.
+- LangSmith Prompt Hub upload: the registry now contains 49 prompts. Run `npm run prompts:sync` to upload new or changed prompts; unchanged prompts are skipped by content hash.
 - Web API tests cover config, model CRUD/test, assignments, prompt save/reset, input scan, preview, run start, pause/resume, SSE, selected-task rerun, artifacts, overview, statistics and CLI-shared state.
 
 See [docs/verification.md](docs/verification.md) for details and honest scope limits.

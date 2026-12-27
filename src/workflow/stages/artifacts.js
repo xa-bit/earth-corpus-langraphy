@@ -20,6 +20,11 @@ const FILES = {
   crossKnowledge: { step: "crossChunks", file: "cross-knowledge.jsonl" },
   crossQuestion: { step: "crossChunks", file: "cross-questions.jsonl" },
   pairs: { step: "crossChunks", file: "pairs.jsonl" },
+  bookFramework: { step: "titles", file: "book-framework.jsonl" },
+  chunkLogic: { step: "knowledgeQuestions", file: "chunk-logic.jsonl" },
+  segmentChains: { step: "knowledgeQuestions", file: "segment-chains.jsonl" },
+  questionFamily: { step: "knowledgeQuestions", file: "logic-question-families.jsonl" },
+  logicFamily: { step: "finalStatistics", file: "logic-families.jsonl" },
 };
 
 function fileFor(space, runId, kind) {
@@ -86,6 +91,28 @@ function readFinalQA(space, runId) {
   return readLatest(space, runId, "finalQA", "questionId");
 }
 
+function readBookFramework(space, runId) {
+  return readLatest(space, runId, "bookFramework", "frameworkId")
+    .filter((row) => row.status === "accepted")
+    .at(-1) || null;
+}
+
+function readChunkLogic(space, runId, chunkId) {
+  const rows = readLatest(space, runId, "chunkLogic", "logicId")
+    .filter((row) => row.status === "accepted" && (!chunkId || row.chunkId === chunkId));
+  return chunkId ? rows.at(-1) || null : rows;
+}
+
+function readQuestionFamily(space, runId, familyId) {
+  const rows = readLatest(space, runId, "questionFamily", "familyId")
+    .filter((row) => !familyId || row.familyId === familyId);
+  return familyId ? rows.at(-1) || null : rows;
+}
+
+function readLogicFamilies(space, runId) {
+  return readLatest(space, runId, "logicFamily", "familyId");
+}
+
 function readCrossKnowledge(space, runId) {
   return readLatest(space, runId, "crossKnowledge", "crossKnowledgeId");
 }
@@ -148,6 +175,10 @@ module.exports = {
   readAnswers,
   readThinking,
   readFinalQA,
+  readBookFramework,
+  readChunkLogic,
+  readQuestionFamily,
+  readLogicFamilies,
   readCrossKnowledge,
   readPairScreens,
   readPairRelations,

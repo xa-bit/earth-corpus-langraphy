@@ -1,5 +1,7 @@
 # Workflow substructure audit
 
+**当前默认线路已更新为逻辑链前置模式。** 选择页首先展示 `workflow-logic-first.html/.png`：全书框架（全局 + 分批分块角色）→ 分块标题假设 → 原文逐段逻辑网 → 同链四题型 → 独立回答与思考 → 八项汇总。下述 within/cross 两张旧图保留用于对照，不再代表默认单分块线路。
+
 内部审核/调试版工作流图。结构图的节点是真实处理动作，不是项目名称；顶层方框是当前执行的 task-type，方框内部是 handler 的子结构。
 
 **产物：一个可切换的线路选择页 + 两张完全独立的 workflow graph（各自 HTML + 2× PNG）：**

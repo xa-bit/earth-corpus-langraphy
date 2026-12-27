@@ -29,22 +29,26 @@ main { flex:1 1 auto; min-height:0; position:relative; }
 </head>
 <body>
 <header>
-  <div class="eyebrow">WORKFLOW GRAPH · TWO INDEPENDENT ROUTES</div>
+  <div class="eyebrow">WORKFLOW GRAPH · LOGIC-FIRST + LEGACY ROUTES</div>
   <div class="head-row">
     <div>
-      <h1>工作流子结构 · 两条独立线路</h1>
-      <p class="subtitle">线路 A：Chunk 内 Basic / Single 问题；线路 B：跨 Chunk 问题生成。点击标签切换，下面的结构图、详解、证据和静态导出都属于当前选中的线路。</p>
+      <h1>工作流 · 逻辑链前置与旧线路</h1>
+      <p class="subtitle">默认展示“全书总逻辑 → 章节作用与小节逻辑 → 分块叙事逻辑 → QA/判断/单选/多选 → 逐题思考与回答”；旧 Basic / Single 与跨 Chunk 线路保留供对照。</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Workflow routes">
-      <button type="button" class="route-tab active" data-route="within" role="tab" aria-selected="true">线路 A · Chunk 内 Basic / Single</button>
-      <button type="button" class="route-tab" data-route="cross" role="tab" aria-selected="false">线路 B · 跨 Chunk 问题</button>
+      <button type="button" class="route-tab active" data-route="logic" role="tab" aria-selected="true">默认 · 叙事四类题</button>
+      <button type="button" class="route-tab" data-route="within" role="tab" aria-selected="false">旧线路 A · Basic / Single</button>
+      <button type="button" class="route-tab" data-route="cross" role="tab" aria-selected="false">旧线路 B · 跨 Chunk 问题</button>
       <span class="open-links" id="routeOpenLinks"></span>
     </div>
   </div>
 </header>
 <main>
-  <section class="route-panel" data-route-panel="within">
-        <iframe title="线路 A · Chunk 内 Basic / Single 问题" src="workflow-within.html"></iframe>
+  <section class="route-panel" data-route-panel="logic">
+        <iframe title="逻辑链前置的单问题族工作流" src="workflow-logic-first.html"></iframe>
+      </section>
+      <section class="route-panel" data-route-panel="within" hidden>
+        <iframe title="旧线路 A · Chunk 内 Basic / Single 问题" src="workflow-within.html"></iframe>
       </section>
       <section class="route-panel" data-route-panel="cross" hidden>
         <iframe title="线路 B · 跨 Chunk 问题生成" src="workflow-cross.html"></iframe>
@@ -52,7 +56,7 @@ main { flex:1 1 auto; min-height:0; position:relative; }
 </main>
 <script>
 (() => {
-  const routes = [{"id":"within","label":"Chunk 内 Basic / Single 问题","tabLabel":"线路 A · Chunk 内 Basic / Single","fileName":"workflow-within","title":"线路 A · Chunk 内 Basic / Single 问题","subtitle":"从教材清洗、分块、chunk 知识点到 Basic / Single 问题生成与逐题 QA；本图不显示跨 chunk 问题生成线路。","htmlFile":"workflow-within.html","pngFile":"workflow-within.png","boxCount":9,"substepCount":17,"edgeCount":23},{"id":"cross","label":"跨 Chunk 问题生成","tabLabel":"线路 B · 跨 Chunk 问题","fileName":"workflow-cross","title":"线路 B · 跨 Chunk 问题生成","subtitle":"从教材分块与 chunk 知识点出发，经 pair 初筛、关系分析、跨 chunk 综合到跨 chunk 问题与逐题 QA；本图不显示 chunk 内 Basic / Single 线路。","htmlFile":"workflow-cross.html","pngFile":"workflow-cross.png","boxCount":12,"substepCount":23,"edgeCount":30}];
+  const routes = [{"id":"logic","label":"逻辑链问题族","tabLabel":"默认 · 叙事四类题","fileName":"workflow-logic-first","title":"逻辑链前置的单问题族工作流","subtitle":"全书框架、分块标题假设与原文逻辑网前置，同链派生正常题、反例题、判断题和选择题，最终汇总八项产物。","htmlFile":"workflow-logic-first.html","pngFile":"workflow-logic-first.png","boxCount":12,"substepCount":28,"edgeCount":18},{"id":"within","label":"Chunk 内 Basic / Single 问题","tabLabel":"线路 A · Chunk 内 Basic / Single","fileName":"workflow-within","title":"线路 A · Chunk 内 Basic / Single 问题","subtitle":"从教材清洗、分块、chunk 知识点到 Basic / Single 问题生成与逐题 QA；本图不显示跨 chunk 问题生成线路。","htmlFile":"workflow-within.html","pngFile":"workflow-within.png","boxCount":9,"substepCount":17,"edgeCount":23},{"id":"cross","label":"跨 Chunk 问题生成","tabLabel":"线路 B · 跨 Chunk 问题","fileName":"workflow-cross","title":"线路 B · 跨 Chunk 问题生成","subtitle":"从教材分块与 chunk 知识点出发，经 pair 初筛、关系分析、跨 chunk 综合到跨 chunk 问题与逐题 QA；本图不显示 chunk 内 Basic / Single 线路。","htmlFile":"workflow-cross.html","pngFile":"workflow-cross.png","boxCount":12,"substepCount":23,"edgeCount":30}];
   const tabs = [...document.querySelectorAll('.route-tab')];
   const panels = [...document.querySelectorAll('[data-route-panel]')];
   const openLinks = document.getElementById('routeOpenLinks');

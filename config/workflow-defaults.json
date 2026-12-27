@@ -19,6 +19,14 @@
     "allowCrossLargeChapters": false,
     "preserveChapterStructure": true
   },
+  "logicFirst": {
+    "enabled": true,
+    "familiesPerChunk": 1,
+    "assessmentSetsPerChunk": 1,
+    "bookRoleBatchSize": 30,
+    "stopAfter": "logicChunk",
+    "narrativeLanguage": "Chinese"
+  },
   "knowledge": {
     "knowledgePointInterval": 2000,
     "windowOverlapParagraphs": 0,

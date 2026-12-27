@@ -12,7 +12,7 @@
       "temperature": 0.3
     },
     "deepseek-v4.1-flash": {
-      "name": "DeepSeek V4.1 Flash (OpenCode Go gateway)",
+      "name": "DeepSeek V4.1 Flash 1214 (OpenCode Go gateway)",
       "provider": "opencode-go",
       "endpoint": "https://opencode.ai/inference/go/openai/v1",
       "modelId": "deepseek-v4.1-flash",
@@ -32,9 +32,20 @@
       "contextWindow": 266240,
       "maxOutputTokens": 266240,
       "temperature": 0.2
+    },
+    "hy4-flash": {
+      "name": "Hy4.1 flash (OpenCode Go gateway)",
+      "provider": "opencode-go",
+      "endpoint": "https://opencode.ai/inference/go/openai/v1",
+      "modelId": "hy4-flash",
+      "modelName": "hy4-flash",
+      "apiKeyEnv": "OPENCODE_API_KEY",
+      "contextWindow": 1048576,
+      "maxOutputTokens": 65536,
+      "temperature": 0.3
     }
   },
-  "default": "deepseek-flash",
+  "default": "deepseek-v4.1-flash",
   "defaults": {
     "contextWindow": 128000,
     "maxOutputTokens": 8192,

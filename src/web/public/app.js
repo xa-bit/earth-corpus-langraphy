@@ -33,7 +33,23 @@
     artifactRuns: [],
     artifactQuery: "",
     localPreviewBook: "",
+    localPreviewRun: "",
     localPreviewChunk: "",
+    localPreviewOutputRoot: "",
+    logicPreviewBook: "",
+    logicPreviewRun: "",
+    logicPreviewOutputRoot: "",
+    evalOutputRoot: "",
+    evalBook: "",
+    evalRun: "",
+    evalChunkIds: "",
+    evalLimit: 0,
+    evalQuestions: [],
+    evalSelected: new Set(),
+    evalRuns: [],
+    evalCurrentId: "",
+    evalPoll: null,
+    evalFilters: { model: "", kind: "", verdict: "", wrongOnly: false, query: "" },
     nodeInfoSelected: "",
     statsRunId: null,
     statsBookId: null,
@@ -65,11 +81,11 @@
   const fmtNum = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString());
   const statusClass = (status) => {
     const s = String(status || "").toLowerCase();
-    if (["completed", "succeeded", "available", "ok", "ready", "valid"].includes(s)) return "green";
-    if (["failed", "blocked", "error", "unavailable"].includes(s)) return "red";
+    if (["completed", "succeeded", "available", "ok", "ready", "valid", "correct"].includes(s)) return "green";
+    if (["failed", "blocked", "error", "unavailable", "wrong"].includes(s)) return "red";
     if (["running", "active"].includes(s)) return "blue";
-    if (["paused", "partial", "pending", "retrying"].includes(s)) return "amber";
-    if (["stopped"].includes(s)) return "gray";
+    if (["paused", "partial", "pending", "retrying", "cancelling"].includes(s)) return "amber";
+    if (["stopped", "cancelled"].includes(s)) return "gray";
     return "gray";
   };
   const badge = (status) => `<span class="badge ${statusClass(status)}">${esc(status || "unknown")}</span>`;
@@ -167,6 +183,7 @@
         { href: "#/workflow/preview", label: "Run Plan Preview" },
         { href: "#/workflow/graph", label: "Workflow Graph" },
         { href: "#/workflow/nodes", label: "Node Info" },
+        { href: "#/workflow/logic-preview", label: "Logic Understanding" },
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
         { href: "#/workflow/artifact-preview", label: "Artifact Preview" },
       ],
@@ -205,7 +222,7 @@
     },
     {
       label: "Analytics",
-      items: [{ href: "#/statistics", label: "Statistics" }],
+      items: [{ href: "#/statistics", label: "Statistics" }, { href: "#/workflow/eval", label: "Model Eval" }],
     },
     {
       label: "System",
@@ -720,6 +737,7 @@
     const data = await api("/api/models");
     if (!isActiveView(content)) return;
     const editing = state.editingModel;
+    const currentDefault = data.defaultModel || (state.config && state.config.defaultModel) || "";
     content.innerHTML = `
       ${pageHead("LLM Models", "Models are stored in this project. API keys are accepted only as write-only secrets and are never returned by GET APIs.", `<button class="btn" id="newModel">New Model</button><button class="btn" id="reloadModels">Refresh</button>`)}
       ${sectionNav()}
@@ -739,7 +757,7 @@
           ${field("Max output tokens", "modelMaxTokens", "number", editing ? editing.maxOutputTokens : 8192)}
           ${field("Timeout ms", "modelTimeout", "number", editing ? editing.timeoutMs : 600000)}
           ${field("Concurrency hint", "modelConcurrency", "number", editing ? editing.concurrency : "", "Stored for future per-model scheduling.")}
-          <div class="field full">${check("modelDefault", "Set as default model", !!editing && (state.config.defaultModel === editing.key), "Default is used when a role is assigned to auto.")}</div>
+          <div class="field full">${check("modelDefault", "Set as default model", !!editing && (currentDefault === editing.key), "Default is used when a role is assigned to auto.")}</div>
           ${editing ? `<div class="field full">${check("modelClearKey", "Clear stored API key", false)}</div>` : ""}
         </div>
         <div class="row" style="margin-top:14px">
@@ -752,7 +770,7 @@
         <div class="card-sub">Default model: <strong>${esc(data.defaultModel || "not set")}</strong></div>
         <div class="table-wrap"><table><thead><tr><th>Key</th><th>Provider / Endpoint</th><th>Model</th><th>Context / Output</th><th>Key</th><th>Status</th><th>Source</th><th></th></tr></thead><tbody>
           ${data.models.map((m) => `<tr>
-            <td class="mono">${esc(m.key)}${state.config && state.config.defaultModel === m.key ? ` <span class="badge blue">default</span>` : ""}</td>
+            <td class="mono">${esc(m.key)}${currentDefault === m.key ? ` <span class="badge blue">default</span>` : ""}</td>
             <td class="small">${esc(m.provider || "")}<br><span class="mono tiny">${esc(m.endpoint || "")}</span></td>
             <td class="mono small">${esc(m.modelId || "")}</td>
             <td class="small">${fmtNum(m.contextWindow)} / ${fmtNum(m.maxOutputTokens)}</td>
@@ -797,6 +815,7 @@
       btn.addEventListener("click", async () => {
         try {
           await api(`/api/models/${encodeURIComponent(btn.dataset.modelDefault)}/default`, { method: "POST" });
+          await loadConfig();
           toast("Default model updated.", "ok");
           renderRoute();
         } catch (err) {
@@ -809,6 +828,7 @@
         if (!window.confirm(`Delete/disable model ${btn.dataset.modelDelete}?`)) return;
         try {
           await api(`/api/models/${encodeURIComponent(btn.dataset.modelDelete)}`, { method: "DELETE" });
+          await loadConfig();
           toast("Model removed or disabled.", "ok");
           renderRoute();
         } catch (err) {
@@ -1688,27 +1708,135 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Logic-first book/chapter framework (chunk narrative logic lives in Local Stage)
+  // ---------------------------------------------------------------------------
+  async function pageLogicPreview(content) {
+    setTitle("Logic Understanding");
+    const outputRoot = state.logicPreviewOutputRoot || getOutputRoot();
+    const emptyBody = `<div class="notice warn" style="margin-top:12px">选择的书籍或 run 尚未产生 frameworkBook 产物。请先运行 frameworkBook，或切换到有产物的 run。</div>`;
+
+    const render = (data) => {
+      if (!isActiveView(content)) return;
+      state.logicPreviewOutputRoot = data.outputRoot || outputRoot;
+      const books = data.books || [];
+      const selectorCard = (bookNode) => bookNode
+        ? `<div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+            <div class="field" style="flex:1;min-width:360px"><label for="logicPreviewOutputRoot">Output Root</label><div class="row"><input id="logicPreviewOutputRoot" value="${esc(state.logicPreviewOutputRoot)}" /><button class="btn" id="logicPreviewLoadRoot">加载目录</button></div></div>
+            <div class="field" style="min-width:270px"><label for="logicPreviewBook">Book</label><select id="logicPreviewBook">${books.map((b) => `<option value="${esc(b.bookId)}" ${b.bookId === data.book.bookId ? "selected" : ""}>${esc(b.bookId)}</option>`).join("")}</select></div>
+            <div class="field" style="min-width:340px"><label for="logicPreviewRun">Run</label><select id="logicPreviewRun" ${data.book.runs.length ? "" : "disabled"}>${data.book.runs.map((r) => `<option value="${esc(r.runId)}" ${r.runId === data.book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)} · ${r.hasFramework ? `framework ✓ (${fmtNum(r.chapterCount)} 章)` : "framework —"}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
+          </div>
+          <div class="small muted" style="margin-top:10px">Current: run <span class="mono">${esc(data.book.runId || "—")}</span> · output <span class="mono">${esc(data.book.outputDir)}</span></div>`
+        : `<div class="card"><div class="card-title">Output Root</div><div class="row"><input id="logicPreviewOutputRoot" value="${esc(state.logicPreviewOutputRoot)}" style="flex:1" /><button class="btn primary" id="logicPreviewLoadRoot">加载目录</button></div><div class="small muted" style="margin-top:8px">当前目录下没有找到 run 或书籍。</div></div>`;
+
+      if (!books.length) {
+        content.innerHTML = `
+          ${pageHead("Logic Understanding · 全书与章节逻辑", "只展示全书总体逻辑与各章节作用；具体 chunk 的叙事逻辑在 Local Stage Preview 查看。")}
+          <div class="card">${selectorCard(null)}</div>`;
+        $("#logicPreviewLoadRoot").addEventListener("click", () => pageLogicPreviewWithRoot(content, $("#logicPreviewOutputRoot").value.trim()));
+        return;
+      }
+
+      state.logicPreviewBook = data.book.bookId;
+      state.logicPreviewRun = data.book.runId || "";
+      const f = data.book.framework;
+      const steps = f && f.globalLogic && f.globalLogic.length
+        ? f.globalLogic.map((step, index) => `<div class="artifact-card" data-global-logic-step="${index + 1}" style="white-space:pre-wrap;line-height:1.75"><strong class="mono small">${String(index + 1).padStart(2, "0")}</strong>\n${esc(step)}</div>`).join("")
+        : `<div class="empty">全书总体逻辑尚未生成</div>`;
+      const chapters = f && f.chapterFramework && f.chapterFramework.length
+        ? f.chapterFramework.map((c) => {
+            const secRows = (c.sectionLogic || []).length
+              ? `<div class="table-wrap" style="margin-top:8px"><table><thead><tr><th style="width:32%">小章节</th><th>大概逻辑</th></tr></thead><tbody>${c.sectionLogic.map((s) => `<tr><td style="white-space:pre-wrap">${esc(s.section || "—")}</td><td style="white-space:pre-wrap">${esc(s.logic)}</td></tr>`).join("")}</tbody></table></div>`
+              : `<div class="small muted" style="margin-top:6px">该章节暂无小章节细分记录</div>`;
+            return `<div class="card chapter-logic-card" data-chapter-card="${esc(c.chapter)}" style="margin-bottom:12px">
+              <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">${esc(c.chapter)}</h3><span class="badge blue">${fmtNum(c.chunkCount)} chunks</span></div>
+              <p style="white-space:pre-wrap;line-height:1.7;margin-bottom:6px"><strong>本章在全书中作用：</strong>${esc(c.role || "—")}</p>
+              ${secRows}
+            </div>`;
+          }).join("")
+        : `<div class="empty">章节作用尚未生成</div>`;
+
+      content.innerHTML = `
+        ${pageHead("Logic Understanding · 全书与章节逻辑", "只展示到全书总体逻辑、每章在全书中合并后的作用，以及章内小章节的大概逻辑。具体 chunk 的叙事逻辑请到 Local Stage Preview 查看。", `<button class="btn" id="logicPreviewOpenLocal">去 Local Stage 看 Chunk 叙事逻辑</button><button class="btn" id="logicPreviewRefresh">刷新</button>`)}
+        <div class="card">${selectorCard(data.book)}</div>
+        ${data.book.runId ? `
+        <div class="card">
+          <div class="card-title">A. 全书目的与总体逻辑（依据目录）</div>
+          ${f ? `<p style="white-space:pre-wrap;line-height:1.7"><strong>全书目的：</strong>${esc(f.bookPurpose)}</p><p class="small muted" style="white-space:pre-wrap"><strong>读者能力：</strong>${esc(f.readerCapability || "—")}</p><h4 style="margin-bottom:8px">全书总体逻辑（目的 → 需要 → 因此章节）</h4><div style="display:grid;gap:10px">${steps}</div>` : emptyBody}
+        </div>
+        <div class="card">
+          <div class="card-title">B. 各章节作用与小章节细分逻辑（共 ${fmtNum(f?.chapterFramework?.length || 0)} 章）</div>
+          <div class="card-sub">章节目的与贡献已合并为单一“本章作用”；所有概括均为抽象逻辑，不展开细枝末节。</div>
+          <div style="margin-top:12px">${chapters}</div>
+        </div>` : emptyBody}
+      `;
+
+      $("#logicPreviewRefresh").addEventListener("click", () => pageLogicPreview(content));
+      $("#logicPreviewLoadRoot").addEventListener("click", () => pageLogicPreviewWithRoot(content, $("#logicPreviewOutputRoot").value.trim()));
+      $("#logicPreviewOpenLocal").addEventListener("click", () => {
+        state.localPreviewOutputRoot = state.logicPreviewOutputRoot;
+        state.localPreviewBook = data.book.bookId;
+        state.localPreviewRun = data.book.runId || "";
+        state.localPreviewChunk = "";
+        location.hash = "#/workflow/local-preview";
+      });
+      $("#logicPreviewBook").addEventListener("change", (e) => {
+        state.logicPreviewBook = e.target.value;
+        state.logicPreviewRun = "";
+        pageLogicPreview(content);
+      });
+      $("#logicPreviewRun").addEventListener("change", (e) => {
+        state.logicPreviewRun = e.target.value;
+        pageLogicPreview(content);
+      });
+    };
+
+    try {
+      const data = await api(`/api/logic-preview?${qs({ outputRoot, book: state.logicPreviewBook, runId: state.logicPreviewRun })}`);
+      render(data);
+    } catch (err) {
+      if (!isActiveView(content)) return;
+      content.innerHTML = `${pageHead("Logic Understanding", "当前 Output Root 暂时无法读取，可输入包含产物的目录后重新加载。")}<div class="card"><label class="small" for="logicPreviewOutputRoot">Output Root</label><div class="row"><input id="logicPreviewOutputRoot" value="${esc(state.logicPreviewOutputRoot || outputRoot)}" style="flex:1" /><button class="btn primary" id="logicPreviewLoadRoot">加载目录</button></div></div><div class="notice error">${esc(err.message)}</div>`;
+      $("#logicPreviewLoadRoot").addEventListener("click", () => pageLogicPreviewWithRoot(content, $("#logicPreviewOutputRoot").value.trim()));
+    }
+  }
+
+  function pageLogicPreviewWithRoot(content, root) {
+    state.logicPreviewOutputRoot = String(root || "").trim();
+    state.logicPreviewBook = "";
+    state.logicPreviewRun = "";
+    pageLogicPreview(content);
+  }
+
+  // ---------------------------------------------------------------------------
   // Local all-stage preview (reads earth corpus graphy artifacts)
   // ---------------------------------------------------------------------------
   async function pageLocalPreview(content) {
     setTitle("Local Stage Preview");
-    const root = getOutputRoot();
+    const root = state.localPreviewOutputRoot || state.logicPreviewOutputRoot || getOutputRoot();
     if (!root) {
       content.innerHTML = `${pageHead("Local Stage Preview", "Output root is not configured.", `<a class="btn" href="#/config/input">Configure Input</a>`)}<div class="notice warn">Output root is required.</div>`;
       return;
     }
     let data;
     try {
-      data = await api(`/api/local-preview?${qs({ outputRoot: root, book: state.localPreviewBook, chunk: state.localPreviewChunk })}`);
+      data = await api(`/api/local-preview?${qs({ outputRoot: root, book: state.localPreviewBook, runId: state.localPreviewRun, chunk: state.localPreviewChunk })}`);
       // A remembered book can become invalid after switching output roots.
       // Retry once with the server's default book instead of rendering an empty page.
       if (!data.book && data.books && data.books.length && state.localPreviewBook) {
         state.localPreviewBook = "";
+        state.localPreviewRun = "";
         state.localPreviewChunk = "";
         data = await api(`/api/local-preview?${qs({ outputRoot: root })}`);
       }
     } catch (err) {
-      content.innerHTML = `${pageHead("Local Stage Preview", "Unable to read local outputs.")}<div class="notice error">${esc(err.message)}</div>`;
+      content.innerHTML = `${pageHead("Local Stage Preview", "当前目录无法读取 Local Stage 产物，可修改 Output Root 后重试。")}<div class="card"><label class="small" for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(state.localPreviewOutputRoot || root)}" style="flex:1" /><button class="btn primary" id="localPreviewLoadRoot">加载目录</button></div></div><div class="notice error">${esc(err.message)}</div>`;
+      $("#localPreviewLoadRoot").addEventListener("click", () => {
+        state.localPreviewOutputRoot = $("#localPreviewOutputRoot").value.trim();
+        state.localPreviewBook = "";
+        state.localPreviewRun = "";
+        state.localPreviewChunk = "";
+        pageLocalPreview(content);
+      });
       return;
     }
     if (!isActiveView(content)) return;
@@ -1721,8 +1849,11 @@
     }
     if (data.book && state.localPreviewBook !== data.book.bookId) {
       state.localPreviewBook = data.book.bookId;
+      state.localPreviewRun = data.book.runId || "";
       state.localPreviewChunk = "";
     }
+    state.localPreviewOutputRoot = root;
+    state.localPreviewRun = data.book ? data.book.runId || "" : "";
     state.localPreviewChunk = data.chunk ? data.chunk.chunkId : "";
     state.localPreview = data;
 
@@ -1793,11 +1924,12 @@
         <div class="artifact-meta">${esc(k.knowledgeType || "")}${k.scientificSignificance ? ` · ${esc(clip(k.scientificSignificance, 260))}` : ""}</div></div>`,
       "Knowledge 尚未运行 — 空白占位"
     );
+    const assessmentKindLabel = (kind) => ({ qa: "问答 QA", trueFalse: "判断题", singleChoice: "单选题", multiChoice: "多选题" })[kind] || kind || "";
     const questionBody = rowsBlock(
       qrows,
-      (q) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><strong class="small mono">${esc(q.questionId || q.id || "")}</strong>${badge(q.questionType || q.status || "question")}</div>
+      (q) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><strong class="small mono">${esc(q.questionId || q.id || "")}</strong>${badge(assessmentKindLabel(q.assessmentKind) || q.questionType || q.status || "question")}</div>
         <div class="artifact-body">${esc(q.question || "")}</div>
-        <div class="artifact-meta">${esc(q.questionType || "")}${q.classification && q.classification.subjects ? ` · ${esc((q.classification.subjects || []).map((s) => s.label || s.name || s).join(" / "))}` : ""}</div></div>`,
+        <div class="artifact-meta">${esc(q.segmentId ? `起分段 ${q.segmentId} · ` : "")}${esc(q.questionType || "")}${q.classification && q.classification.subjects ? ` · ${esc((q.classification.subjects || []).map((s) => s.label || s.name || s).join(" / "))}` : ""}</div></div>`,
       "Questions 尚未运行 — 空白占位"
     );
 
@@ -1841,19 +1973,21 @@
     );
 
     const chunkPreviewUrl = chunk && book && chunk.chunkId
-      ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, chunk: chunk.chunkId, token: state.token })}`
+      ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `按知识点分组的左右对照：每个知识点与其引用的全部原文段落组成一行，左侧是这些原文段落，右侧是该知识点和由它生成的 Basic / Single 问题、Answer、Thinking；同一组左右使用相同的交替高亮色，整页统一滚动。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签；未生成的阶段保留占位符。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `原版左右对照预览：左侧是按起分段落分组的原文（或知识点引用的原文），右侧是对应的叙事分工、问题（QA / 判断题 / 单选题 / 多选题）以及 Thinking、Answer；同一组左右使用相同的交替高亮色，公式渲染为 MathML，未生成的项保留占位符。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
-          <div class="field" style="min-width:300px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
-          <div class="field" style="min-width:420px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map(chunkOption).join("") || `<option value="">尚无 chunks</option>`}</select></div>
+          <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
+          <div class="field" style="min-width:280px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
+          <div class="field" style="min-width:250px"><label for="localPreviewRun">Run</label><select id="localPreviewRun" ${(book.runs || []).length ? "" : "disabled"}>${(book.runs || []).map((r) => `<option value="${esc(r.runId)}" ${r.runId === book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
+          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${esc(c.title || "(无标题)")} · ${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
         </div>
-        <div class="small muted" style="margin-top:10px">${book.runId ? `Latest run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
+        <div class="small muted" style="margin-top:10px">${book.runId ? `Run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
       </div>
       ${chunkPreviewUrl ? `<div class="row" style="align-items:center;justify-content:space-between;margin-top:14px"><div class="small muted"><strong>${esc(chunk.title || chunk.chunkId)}</strong> · ${esc(chunk.chunkId)} · ${fmtNum(chunk.charLen)} chars</div><a class="btn sm" id="localPreviewChunkFile" target="_blank" rel="noopener" href="${esc(chunkPreviewUrl)}">Open in new tab</a></div>
-      <iframe id="localChunkPreviewFrame" title="Chunk Preview" src="${esc(chunkPreviewUrl)}" style="width:100%;height:80vh;min-height:720px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px"></iframe>` : `<div class="notice warn" style="margin-top:12px">这个阶段还没有 chunks。下方保留所有阶段的空白占位。</div>`}
+      <iframe id="localChunkPreviewFrame" title="Chunk Preview" src="${esc(chunkPreviewUrl)}" style="width:100%;height:82vh;min-height:760px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px"></iframe>` : placeholder("尚无 chunk 可预览 — 空白占位")}
       <details style="margin-top:12px">
         <summary style="cursor:pointer;font-weight:600">全阶段节点卡片（调试视图）</summary>
         ${chunk ? `<div class="small muted" style="margin-top:8px">Selected chunk: <span class="mono">${esc(chunk.chunkId)}</span> · ${esc(chunk.title || "(无标题)")} · ${fmtNum(chunk.charLen)} chars</div>` : ""}
@@ -1872,8 +2006,21 @@
         <div class="notice" style="margin-top:12px">按 chunk 重新运行节点后，该 chunk 的对应阶段会从现有任务结果重新读取；其他 chunk 的记录不变。页面使用最新一次 run 的 artifacts。</div>
       </details>`;
 
+    $("#localPreviewLoadRoot").addEventListener("click", () => {
+      state.localPreviewOutputRoot = $("#localPreviewOutputRoot").value.trim();
+      state.localPreviewBook = "";
+      state.localPreviewRun = "";
+      state.localPreviewChunk = "";
+      pageLocalPreview(content);
+    });
     $("#localPreviewBook").addEventListener("change", (e) => {
       state.localPreviewBook = e.target.value;
+      state.localPreviewRun = "";
+      state.localPreviewChunk = "";
+      pageLocalPreview(content);
+    });
+    $("#localPreviewRun").addEventListener("change", (e) => {
+      state.localPreviewRun = e.target.value;
       state.localPreviewChunk = "";
       pageLocalPreview(content);
     });
@@ -2600,6 +2747,181 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Model evaluation: select book questions, score models and inspect mistakes
+  // ---------------------------------------------------------------------------
+  const EVAL_KIND_LABELS = { qa: "问题 QA", counterexample: "问题反例", trueFalse: "判断题", singleChoice: "单选题", multiChoice: "多选题" };
+
+  function evalDetailHtml(data) {
+    const cfg = data.config || {};
+    const summary = data.summary || { byModel: [], byKind: [], overall: {} };
+    const filters = state.evalFilters;
+    const progress = summary.totalExpected ? Math.round(summary.completed / summary.totalExpected * 100) : 0;
+    const resultRows = (data.results || []).map((row) => `<tr>
+      <td><span class="mono small">${esc(row.modelKey)}</span></td><td>${esc(EVAL_KIND_LABELS[row.kind] || row.kind)}</td>
+      <td><span class="mono small">#${esc(row.chunkOrder || "—")} · ${esc(row.segmentId || "—")}</span></td>
+      <td>${badge(row.verdict)}<div class="small muted">${esc(row.gradingMethod || "")}</div></td><td><strong>${esc(row.score)}</strong></td>
+      <td style="min-width:320px"><details><summary>${esc(String(row.question || "").slice(0, 150))}</summary>
+        <div class="grid" style="margin-top:10px"><div><strong class="small">题目</strong><pre style="white-space:pre-wrap;font:inherit">${esc(row.question)}</pre></div>
+        <div><strong class="small">模型回答</strong><pre style="white-space:pre-wrap;font:inherit">${esc(row.modelAnswer || "（空／调用失败）")}</pre></div>
+        <div><strong class="small">参考答案</strong><pre style="white-space:pre-wrap;font:inherit">${esc(row.referenceAnswer)}</pre></div>
+        <div><strong class="small">评判理由</strong><p>${esc(row.reason)}</p><p class="small muted">耗时 ${fmtNum(row.latencyMs)} ms${row.detectedPremise == null ? "" : ` · 识别隐藏错误前提：${row.detectedPremise ? "是" : "否"}`}${row.error ? ` · ${esc(row.error)}` : ""}</p></div></div>
+      </details></td></tr>`).join("");
+    return `<div class="card" style="margin-top:14px" data-eval-detail>
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="card-title">测评 ${esc(cfg.evalId)}</div><div class="card-sub mono">${esc(cfg.bookId)} · ${esc(cfg.runId)} · ${esc(cfg.answerMode)} · T=${esc(cfg.temperature)} · judge=${esc(cfg.judgeModel)}</div></div><div class="row">${badge(cfg.status)}${cfg.status === "running" ? `<button class="btn danger" id="evalCancel">取消</button>` : ""}<button class="btn" id="evalRefresh">刷新</button><button class="btn" id="evalExport">导出当前筛选 JSON</button></div></div>
+      <div style="height:8px;background:#edf2f7;border-radius:999px;margin:12px 0"><div style="height:100%;width:${progress}%;background:#2563eb;border-radius:999px"></div></div>
+      <div class="small muted">已完成 ${fmtNum(summary.completed)} / ${fmtNum(summary.totalExpected)} · ${progress}% · 当前筛选 ${fmtNum(data.filteredResults)} 条</div>
+      <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>模型</th><th>已答</th><th>正确</th><th>部分正确</th><th>错误</th><th>连接／评判异常</th><th>平均得分</th><th>总耗时</th></tr></thead><tbody>${(summary.byModel || []).map((row) => `<tr><td class="mono">${esc(row.modelKey)}</td><td>${fmtNum(row.total)}</td><td>${fmtNum(row.correct)}</td><td>${fmtNum(row.partial)}</td><td>${fmtNum(row.wrong)}</td><td>${fmtNum(row.errors)}</td><td><strong>${row.averageScore == null ? "—" : `${row.averageScore}%`}</strong></td><td>${fmtNum(Math.round((row.totalLatencyMs || 0) / 1000))} s</td></tr>`).join("")}</tbody></table></div>
+      <details style="margin-top:10px"><summary>按模型 × 题型统计</summary><div class="table-wrap"><table><thead><tr><th>模型</th><th>题型</th><th>数量</th><th>正确 / 部分 / 错误</th><th>平均得分</th></tr></thead><tbody>${(summary.byKind || []).map((row) => `<tr><td class="mono">${esc(row.modelKey)}</td><td>${esc(EVAL_KIND_LABELS[row.kind] || row.kind)}</td><td>${row.total}</td><td>${row.correct} / ${row.partial} / ${row.wrong}</td><td>${row.averageScore == null ? "—" : `${row.averageScore}%`}</td></tr>`).join("")}</tbody></table></div></details>
+      <div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:16px">
+        <div class="field"><label>模型</label><select id="evalFilterModel"><option value="">全部</option>${(cfg.models || []).map((key) => `<option value="${esc(key)}" ${filters.model === key ? "selected" : ""}>${esc(key)}</option>`).join("")}</select></div>
+        <div class="field"><label>题型</label><select id="evalFilterKind"><option value="">全部</option>${Object.entries(EVAL_KIND_LABELS).map(([key, label]) => `<option value="${key}" ${filters.kind === key ? "selected" : ""}>${label}</option>`).join("")}</select></div>
+        <div class="field"><label>判定</label><select id="evalFilterVerdict"><option value="">全部</option>${["correct", "partial", "wrong"].map((key) => `<option value="${key}" ${filters.verdict === key ? "selected" : ""}>${key}</option>`).join("")}</select></div>
+        <div class="field" style="min-width:220px"><label>搜索题目／作答</label><input id="evalFilterQuery" value="${esc(filters.query)}" /></div>
+        <label class="small" style="padding-bottom:10px"><input type="checkbox" id="evalWrongOnly" ${filters.wrongOnly ? "checked" : ""} /> 只看非满分（错题／部分正确）</label>
+        <button class="btn primary" id="evalApplyFilters">应用筛选</button>
+      </div>
+      <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>模型</th><th>题型</th><th>位置</th><th>判定／评分方式</th><th>分数</th><th>作答对照（点击展开）</th></tr></thead><tbody>${resultRows || `<tr><td colspan="6"><div class="empty">当前筛选下暂无作答记录。</div></td></tr>`}</tbody></table></div>
+    </div>`;
+  }
+
+  async function showEvalRun(content, evalId, quiet = false) {
+    if (!evalId) return;
+    const root = state.evalOutputRoot || getOutputRoot();
+    try {
+      const data = await api(`/api/eval/runs/${encodeURIComponent(evalId)}?${qs({ outputRoot: root, bookId: state.evalBook, ...state.evalFilters })}`);
+      if (!isActiveView(content)) return;
+      state.evalCurrentId = evalId;
+      const target = $("#evalRunDetail");
+      if (target) target.innerHTML = evalDetailHtml(data);
+      if (state.evalPoll) { clearInterval(state.evalPoll); state.evalPoll = null; }
+      if (data.config.status === "running") {
+        state.evalPoll = setInterval(() => {
+          if (!isActiveView(content)) { clearInterval(state.evalPoll); state.evalPoll = null; return; }
+          void showEvalRun(content, evalId, true);
+        }, 2500);
+      }
+      $("#evalRefresh")?.addEventListener("click", () => showEvalRun(content, evalId));
+      $("#evalCancel")?.addEventListener("click", async () => {
+        try {
+          await api(`/api/eval/runs/${encodeURIComponent(evalId)}/cancel`, { method: "POST", body: { outputRoot: root } });
+          toast("已请求取消；当前调用结束后停止。", "ok");
+          await showEvalRun(content, evalId);
+        } catch (err) { toast(err.message, "error"); }
+      });
+      $("#evalExport")?.addEventListener("click", () => downloadText(`${evalId}-results.json`, JSON.stringify(data, null, 2), "application/json"));
+      $("#evalApplyFilters")?.addEventListener("click", () => {
+        state.evalFilters = {
+          model: $("#evalFilterModel").value,
+          kind: $("#evalFilterKind").value,
+          verdict: $("#evalFilterVerdict").value,
+          query: $("#evalFilterQuery").value.trim(),
+          wrongOnly: $("#evalWrongOnly").checked,
+        };
+        void showEvalRun(content, evalId);
+      });
+    } catch (err) {
+      if (!quiet) toast(err.message, "error");
+    }
+  }
+
+  async function pageModelEval(content) {
+    setTitle("Model Eval");
+    if (state.evalPoll) { clearInterval(state.evalPoll); state.evalPoll = null; }
+    const root = state.evalOutputRoot || getOutputRoot();
+    if (!root) {
+      content.innerHTML = `${pageHead("Model Eval · 模型测评", "请先配置 Output Root。")}<div class="notice warn">Output Root is required.</div>`;
+      return;
+    }
+    state.evalOutputRoot = root;
+    const modelsPayload = await api("/api/models");
+    let payload = await api(`/api/eval/questions?${qs({ outputRoot: root })}`);
+    const books = payload.books || [];
+    if (!state.evalBook || !books.some((book) => book.bookId === state.evalBook)) {
+      state.evalBook = (books.find((book) => book.runs?.length) || books[0])?.bookId || "";
+      state.evalRun = "";
+    }
+    if (state.evalBook) {
+      const bookNode = books.find((book) => book.bookId === state.evalBook);
+      if (!state.evalRun || !bookNode?.runs?.some((run) => run.runId === state.evalRun)) state.evalRun = bookNode?.runs?.[0]?.runId || "";
+      payload = await api(`/api/eval/questions?${qs({ outputRoot: root, bookId: state.evalBook, runId: state.evalRun, chunkIds: state.evalChunkIds, limit: state.evalLimit || "" })}`);
+    }
+    const runsPayload = state.evalBook ? await api(`/api/eval/runs?${qs({ outputRoot: root, bookId: state.evalBook })}`) : { runs: [] };
+    state.evalQuestions = payload.questions || [];
+    state.evalRuns = runsPayload.runs || [];
+    const selectionKey = `${state.evalBook}/${state.evalRun}/${state.evalChunkIds}/${state.evalLimit}`;
+    if (state.evalSelectionKey !== selectionKey) {
+      state.evalSelected = new Set(state.evalQuestions.map((question) => question.questionId));
+      state.evalSelectionKey = selectionKey;
+    } else {
+      state.evalSelected = new Set([...state.evalSelected].filter((id) => state.evalQuestions.some((question) => question.questionId === id)));
+    }
+    const models = modelsPayload.models || [];
+    const defaultModel = modelsPayload.defaultModel || state.config.defaultModel || models[0]?.key || "";
+    const bookNode = books.find((book) => book.bookId === state.evalBook);
+    const questionRows = state.evalQuestions.map((question) => `<tr><td><input type="checkbox" data-eval-question="${esc(question.questionId)}" ${state.evalSelected.has(question.questionId) ? "checked" : ""} /></td><td class="mono small">#${esc(question.chunkOrder)} · ${esc(question.segmentId)}</td><td>${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</td><td style="white-space:pre-wrap">${esc(question.question)}</td></tr>`).join("");
+    content.innerHTML = `${pageHead("Model Eval · 模型测评与错题分析", "按书收集已接受的五类题；支持选题、多模型、温度、附原文／闭卷、评判模型、实时进度、取消和错题对照。")}
+      <div class="card"><div class="card-title">1. 选择题目</div><div class="row" style="align-items:flex-end;flex-wrap:wrap">
+        <div class="field" style="flex:1;min-width:330px"><label>Output Root</label><input id="evalOutputRoot" value="${esc(root)}" /></div>
+        <div class="field" style="min-width:260px"><label>Book</label><select id="evalBook">${books.map((book) => `<option value="${esc(book.bookId)}" ${book.bookId === state.evalBook ? "selected" : ""}>${esc(book.bookId)}</option>`).join("") || `<option value="">无书籍</option>`}</select></div>
+        <div class="field" style="min-width:240px"><label>Run</label><select id="evalRun">${(bookNode?.runs || []).map((run) => `<option value="${esc(run.runId)}" ${run.runId === state.evalRun ? "selected" : ""}>${esc(run.runId)} · ${esc(run.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
+        <div class="field"><label>Chunk（如 47,48；空为全部）</label><input id="evalChunkIds" value="${esc(state.evalChunkIds)}" /></div>
+        <div class="field" style="width:120px"><label>题数上限（0 不限）</label><input id="evalLimit" type="number" min="0" value="${esc(state.evalLimit)}" /></div>
+        <button class="btn primary" id="evalLoadQuestions">加载题目</button>
+      </div><div class="small muted" style="margin-top:8px">共 ${fmtNum(payload.total)} 道可测评题，已选 <strong id="evalSelectedCount">${state.evalSelected.size}</strong> 道；缺少参考答案而跳过 ${fmtNum(payload.missingAnswers)} 道。</div></div>
+      <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div class="card-title">2. 勾选本次测评题</div><div class="row"><button class="btn" id="evalSelectAll">全选</button><button class="btn" id="evalSelectNone">清空</button></div></div><div class="table-wrap" style="max-height:430px;overflow:auto"><table><thead><tr><th>选择</th><th>位置</th><th>题型</th><th>题目</th></tr></thead><tbody>${questionRows || `<tr><td colspan="4"><div class="empty">没有匹配的分段九项产物题。</div></td></tr>`}</tbody></table></div></div>
+      <div class="card" style="margin-top:14px"><div class="card-title">3. 配置并启动</div><div class="row" style="align-items:flex-end;flex-wrap:wrap">
+        <div class="field" style="min-width:320px"><label>作答模型（多选）</label><div class="row" style="flex-wrap:wrap">${models.map((model) => `<label class="small"><input type="checkbox" data-eval-model="${esc(model.key)}" ${model.key === defaultModel ? "checked" : ""} /> ${esc(model.name || model.key)} <span class="muted mono">${esc(model.modelId || "")}</span></label>`).join("")}</div></div>
+        <div class="field" style="min-width:210px"><label>评判模型（QA／反例）</label><select id="evalJudge">${models.map((model) => `<option value="${esc(model.key)}" ${model.key === defaultModel ? "selected" : ""}>${esc(model.name || model.key)}</option>`).join("")}</select></div>
+        <div class="field"><label>作答温度</label><input id="evalTemperature" type="number" min="0" max="2" step="0.1" value="0.2" /></div>
+        <div class="field"><label>作答模式</label><select id="evalAnswerMode"><option value="source">附原文与逻辑链</option><option value="closed-book">闭卷，仅问题</option></select></div>
+        <div class="field"><label>最大输出 tokens</label><input id="evalMaxTokens" type="number" min="256" step="256" value="4096" /></div>
+        <button class="btn primary" id="evalStart">开始测评</button>
+      </div><p class="small muted">客观题优先精确比对答案键，无法解析时再调用评判模型；QA／反例由评判模型按 0 / 0.5 / 1 分。反例隐藏标注只进入评判上下文。</p></div>
+      <div class="card" style="margin-top:14px"><div class="card-title">本书历史测评</div><div class="table-wrap"><table><thead><tr><th>测评 ID</th><th>状态</th><th>源 run</th><th>模型</th><th>进度</th><th>创建时间</th><th>操作</th></tr></thead><tbody>${state.evalRuns.map((run) => `<tr><td class="mono small">${esc(run.evalId)}</td><td>${badge(run.status)}</td><td class="mono small">${esc(run.runId)}</td><td class="small">${esc((run.models || []).join(", "))}</td><td>${fmtNum(run.summary?.completed)} / ${fmtNum(run.summary?.totalExpected)}</td><td class="small">${esc(fmtDate(run.createdAt))}</td><td><button class="btn" data-eval-open="${esc(run.evalId)}">查看</button></td></tr>`).join("") || `<tr><td colspan="7"><div class="empty">本书尚无测评记录。</div></td></tr>`}</tbody></table></div></div>
+      <div id="evalRunDetail"></div>`;
+
+    $("#evalLoadQuestions").addEventListener("click", () => {
+      state.evalOutputRoot = $("#evalOutputRoot").value.trim();
+      state.evalBook = $("#evalBook").value;
+      state.evalRun = $("#evalRun").value;
+      state.evalChunkIds = $("#evalChunkIds").value.trim();
+      state.evalLimit = Math.max(0, Number($("#evalLimit").value) || 0);
+      void pageModelEval(content);
+    });
+    $("#evalBook").addEventListener("change", (event) => { state.evalBook = event.target.value; state.evalRun = ""; state.evalCurrentId = ""; void pageModelEval(content); });
+    $("#evalRun").addEventListener("change", (event) => { state.evalRun = event.target.value; state.evalCurrentId = ""; void pageModelEval(content); });
+    $$('[data-eval-question]').forEach((box) => box.addEventListener("change", () => {
+      if (box.checked) state.evalSelected.add(box.dataset.evalQuestion); else state.evalSelected.delete(box.dataset.evalQuestion);
+      $("#evalSelectedCount").textContent = state.evalSelected.size;
+    }));
+    $("#evalSelectAll").addEventListener("click", () => { state.evalSelected = new Set(state.evalQuestions.map((question) => question.questionId)); void pageModelEval(content); });
+    $("#evalSelectNone").addEventListener("click", () => { state.evalSelected = new Set(); $$('[data-eval-question]').forEach((box) => { box.checked = false; }); $("#evalSelectedCount").textContent = "0"; });
+    $("#evalStart").addEventListener("click", async () => {
+      const selectedModels = $$('[data-eval-model]:checked').map((box) => box.dataset.evalModel);
+      if (!state.evalSelected.size || !selectedModels.length) { toast("请至少选择一道题和一个作答模型。", "error"); return; }
+      const button = $("#evalStart"); button.disabled = true; button.textContent = "启动中…";
+      try {
+        const run = await api("/api/eval/runs", { method: "POST", body: {
+          outputRoot: state.evalOutputRoot, bookId: state.evalBook, runId: state.evalRun,
+          questionIds: [...state.evalSelected], models: selectedModels, judgeModel: $("#evalJudge").value,
+          temperature: Number($("#evalTemperature").value), answerMode: $("#evalAnswerMode").value,
+          answerMaxTokens: Number($("#evalMaxTokens").value),
+        } });
+        state.evalCurrentId = run.evalId;
+        state.evalFilters = { model: "", kind: "", verdict: "", wrongOnly: false, query: "" };
+        toast(`测评 ${run.evalId} 已启动。`, "ok");
+        await showEvalRun(content, run.evalId);
+      } catch (err) { toast(err.message, "error"); }
+      finally { button.disabled = false; button.textContent = "开始测评"; }
+    });
+    $$('[data-eval-open]').forEach((button) => button.addEventListener("click", () => {
+      state.evalFilters = { model: "", kind: "", verdict: "", wrongOnly: false, query: "" };
+      void showEvalRun(content, button.dataset.evalOpen);
+    }));
+    if (state.evalCurrentId && state.evalRuns.some((run) => run.evalId === state.evalCurrentId)) await showEvalRun(content, state.evalCurrentId, true);
+  }
+
+  // ---------------------------------------------------------------------------
   // Statistics
   // ---------------------------------------------------------------------------
   async function pageStatistics(content) {
@@ -2688,6 +3010,10 @@
       state.eventSource.close();
       state.eventSource = null;
     }
+    if (state.evalPoll) {
+      clearInterval(state.evalPoll);
+      state.evalPoll = null;
+    }
   }
 
   async function renderRoute() {
@@ -2707,8 +3033,10 @@
       if (parts[0] === "workflow" && parts[1] === "graphy") return await pageGraphy(content);
       if (parts[0] === "workflow" && parts[1] === "runtime-graph") return await pageGraph(content);
       if (parts[0] === "workflow" && parts[1] === "nodes") return await pageNodeInfo(content);
+      if (parts[0] === "workflow" && parts[1] === "logic-preview") return await pageLogicPreview(content);
       if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
       if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
+      if (parts[0] === "workflow" && parts[1] === "eval") return await pageModelEval(content);
       if (parts[0] === "config") {
         const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };
         if (map[parts[1]]) return await map[parts[1]](content);

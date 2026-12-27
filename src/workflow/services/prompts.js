@@ -121,6 +121,11 @@ function createPromptService({ promptOverrides }) {
     },
     promptSnapshot() {
       const names = [
+        "book-framework",
+        "book-chunk-roles",
+        "chunk-logic-map",
+        "logic-question-family",
+        "logic-question-family-check",
         "knowledge-extraction",
         "knowledge-value",
         "question-basic",

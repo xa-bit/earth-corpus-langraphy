@@ -181,7 +181,7 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
 
   const cfg = await srv.api("/api/config", {
     method: "PUT",
-    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, run: { maxConcurrency: 8, createMissingBookDirs: false } },
+    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, logicFirst: { enabled: false }, run: { maxConcurrency: 8, createMissingBookDirs: false } },
   });
   assert.equal(cfg.settings.outputRoot, ws.outputRoot);
   assert.equal(cfg.settings.input.length, 2);
@@ -197,7 +197,7 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   assert.equal(validation.ok, true, JSON.stringify(validation.errors));
 
   const graph = await srv.api("/api/workflow/graph");
-  assert.equal(graph.nodes.length, 15);
+  assert.equal(graph.nodes.length, 21);
   assert.ok(graph.edges.some((e) => e.from === "pairInit" && e.to === "pairScreen"));
   const node = await srv.api("/api/workflow/nodes/relationAnalysis");
   assert.equal(node.step, 5);
@@ -311,6 +311,47 @@ test("Web Control Center manages config, models, prompts, preview, runs, artifac
   assert.equal(rerunStatus.state.status, "completed");
 });
 
+test("default model follows the last saved default after reload and new server start", async (t) => {
+  const mock = await startMockLlmServer();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-web-default-"));
+  const dataDir = path.join(root, "data");
+  fs.mkdirSync(dataDir, { recursive: true });
+  const envBefore = process.env.ECL_DATA_DIR;
+  t.after(async () => {
+    if (envBefore === undefined) delete process.env.ECL_DATA_DIR;
+    else process.env.ECL_DATA_DIR = envBefore;
+    fs.rmSync(root, { recursive: true, force: true });
+    await mock.close();
+  });
+  const first = await startTestServer(root, dataDir, mock);
+  t.after(() => new Promise((resolve) => { first.server.closeAllConnections?.(); first.server.close(resolve); }));
+  const mk = (key) => first.api("/api/models", {
+    method: "POST",
+    body: { key, name: key, provider: "mock", endpoint: mock.url, modelId: "mock-model", apiKey: "mock", contextWindow: 128000, maxOutputTokens: 4096 },
+  });
+  await mk("model-a");
+  await mk("model-b");
+  let current = await first.api("/api/models");
+  assert.ok(current.defaultModel !== "model-b", "adding model-b without the default flag must not switch the default to model-b");
+  await first.api("/api/models/model-b/default", { method: "POST" });
+  current = await first.api("/api/config");
+  assert.equal(current.defaultModel, "model-b");
+  // Saving model-a without the default flag must preserve the last chosen default model-b.
+  await first.api("/api/models/model-a", { method: "PUT", body: { key: "model-a", name: "Model A edited", default: false } });
+  current = await first.api("/api/models");
+  assert.equal(current.defaultModel, "model-b");
+
+  // A brand-new server/service on the same dataDir must reuse the persisted default.
+  const second = await startTestServer(root, dataDir, mock);
+  t.after(() => new Promise((resolve) => { second.server.closeAllConnections?.(); second.server.close(resolve); }));
+  current = await second.api("/api/config");
+  assert.equal(current.defaultModel, "model-b");
+  const listed = await second.api("/api/models");
+  assert.equal(listed.defaultModel, "model-b");
+  const saved = JSON.parse(fs.readFileSync(path.join(dataDir, "models.local.json"), "utf8"));
+  assert.equal(saved.default, "model-b");
+});
+
 test("Web pause/resume and SSE-triggered run remain alive after client disconnect", async (t) => {
   const mock = await startMockLlmServer({ delayMs: 70 });
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-web-pause-"));
@@ -330,7 +371,7 @@ test("Web pause/resume and SSE-triggered run remain alive after client disconnec
   await configureMockModels(srv.api, mock.url);
   await srv.api("/api/config", {
     method: "PUT",
-    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, run: { maxConcurrency: 2 } },
+    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, logicFirst: { enabled: false }, run: { maxConcurrency: 2 } },
   });
   await srv.api("/api/runs", { method: "POST", body: { runId: "pause-web" } });
   await new Promise((resolve) => setTimeout(resolve, 250));

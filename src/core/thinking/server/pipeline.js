@@ -61,6 +61,53 @@ function validateThinkFormat(text) {
   return { valid: issues.length === 0, issues };
 }
 
+/**
+ * Deterministic envelope-only repair for the common model slip: a complete
+ * thinking draft arrives without its outer  thinking wrapper (possibly wrapped
+ * in a stray pair of JSON-object braces), or with only one side of the tag.
+ * Only outer whitespace/tags/braces are touched; scientific content is kept
+ * byte-for-byte. Ambiguous or structurally complex cases return null and fall
+ * back to the LLM format validator.
+ */
+function repairThinkEnvelope(text) {
+  const OPEN = "<" + "think>";
+  const CLOSE = "</" + "think>";
+  const raw = String(text || "").trim();
+  if (!raw) return null;
+  const opens = raw.split(OPEN).length - 1;
+  const closes = raw.split(CLOSE).length - 1;
+  if (opens === 1 && closes === 1) return null; // already has both; let validator decide
+  if (opens > 1 || closes > 1) return null;
+  if (opens === 1 || closes === 1) {
+    if (opens === 1 && closes === 0) {
+      const start = raw.indexOf(OPEN);
+      const outsideBefore = raw.slice(0, start).trim();
+      const inner = raw.slice(start + OPEN.length).trim();
+      if (outsideBefore || !inner || inner.includes(CLOSE)) return null;
+      const fixed = OPEN + "\n" + inner + "\n" + CLOSE;
+      return validateThinkFormat(fixed).valid ? fixed : null;
+    }
+    if (opens === 0 && closes === 1) {
+      const end = raw.lastIndexOf(CLOSE);
+      const inner = raw.slice(0, end).trim();
+      const outsideAfter = raw.slice(end + CLOSE.length).trim();
+      if (outsideAfter || !inner || inner.includes(OPEN)) return null;
+      const fixed = OPEN + "\n" + inner + "\n" + CLOSE;
+      return validateThinkFormat(fixed).valid ? fixed : null;
+    }
+    return null;
+  }
+  // No tags at all: wrap a non-empty draft, first stripping a stray outer JSON
+  // object wrapper written on their own first/last lines by the generator.
+  let inner = raw;
+  if (/^\{\s*\n/.test(inner) && /\n\s*\}$/.test(inner)) {
+    inner = inner.replace(/^\{\s*\n/, "").replace(/\n\s*\}$/, "").trim();
+  }
+  if (!inner || inner.includes(OPEN) || inner.includes(CLOSE)) return null;
+  const fixed = OPEN + "\n" + inner + "\n" + CLOSE;
+  return validateThinkFormat(fixed).valid ? fixed : null;
+}
+
 function createTokenTracker() {
   const empty = () => ({ calls: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0 });
   const stages = {
@@ -343,6 +390,13 @@ async function processFile({ entry, settings, log = () => {}, stop = { stopped: 
         row.thinking = original;
         row.thinkingValidation = { valid: true, issues: [], modified: false, mode: "code_pass_through" };
         stats.validated++;
+      } else if (repairThinkEnvelope(original)) {
+        // Deterministic outer-envelope wrap is safer and cheaper than asking
+        // an LLM to "repair" an otherwise complete reasoning draft.
+        row.thinking = repairThinkEnvelope(original);
+        row.thinkingValidation = { valid: true, issues: fmt.issues, modified: true, mode: "code_minimal_repair" };
+        stats.formatFixed++;
+        stats.validated++;
       } else {
         try {
           const out = await chatCompletion(validateModel, fillTemplate(validateTpl, { thinking: original }), {
@@ -361,7 +415,7 @@ async function processFile({ entry, settings, log = () => {}, stop = { stopped: 
             const issues = [...fmt.issues, ...(Array.isArray(parsed.issues) ? parsed.issues.map(String) : [])];
             if (cFmt.valid) {
               row.thinking = corrected;
-              row.thinkingValidation = { valid: false, issues, modified: corrected !== original, mode: "llm_minimal_repair" };
+              row.thinkingValidation = { valid: true, issues, modified: corrected !== original, mode: "llm_minimal_repair", originalIssues: fmt.issues };
               if (corrected !== original) stats.formatFixed++;
               stats.validated++;
             } else {
@@ -451,4 +505,4 @@ function persistChoice(file, id, chosen, notes) {
   return { ok: true, chosen: row.chosen, notes: row.notes };
 }
 
-module.exports = { processFile, loadWorkRows, persistChoice, createTokenTracker, fmtTokens, md5, hasText, validateThinkFormat, validateThinkingPlan, stageOutputsOf };
+module.exports = { processFile, loadWorkRows, persistChoice, createTokenTracker, fmtTokens, md5, hasText, validateThinkFormat, repairThinkEnvelope, validateThinkingPlan, stageOutputsOf };

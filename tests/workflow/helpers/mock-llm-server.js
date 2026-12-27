@@ -167,6 +167,233 @@ function respond(prompt, system) {
     return JSON.stringify({ groups: [], low_value: [] });
   }
 
+  // ---- logic-first book/chunk framework and question families ----
+  if (p.includes("Book-chunk Role Cartographer")) {
+    const payload = parseFirstJson(p) || { chunk_title_inventory: [] };
+    return JSON.stringify({
+      chunk_roles: (payload.chunk_title_inventory || []).map((row) => ({
+        chunk_id: row.chunkId,
+        order: row.order,
+        title: row.title,
+        chapter: String((row.chapterPath || [])[0] || "Mock chapter"),
+        role_in_chapter: "Develop one necessary reasoning step.",
+        role_in_book: "Contribute to the connected mock explanation.",
+        main_thread: "From problem motivation through mechanism to criterion.",
+      })),
+    });
+  }
+  if (p.includes("Book-level Scientific Framework Architect")) {
+    const payload = parseFirstJson(p) || { chunk_title_inventory: [] };
+    const inventory = payload.chunk_title_inventory || [];
+    const chapters = new Map();
+    for (const row of inventory) {
+      const chapter = String((row.chapterPath || [])[0] || "Mock chapter");
+      if (!chapters.has(chapter)) chapters.set(chapter, []);
+      chapters.get(chapter).push(row.chunkId);
+    }
+    return JSON.stringify({
+      book_purpose: "建立 mock 科学问题的完整动力机制理解。",
+      reader_capability: "能够推导并检验 mock 推理链。",
+      global_logic: [
+        "第一步：建立基本框架\n目的是明确研究对象；为了达成该目的，需要讲解基本概念；因此，第一部分讲述基本框架。",
+        "第二步：推导核心机制\n目的是解释机制；为了达成该目的，需要讲解控制方程；因此，第二部分讲述机制推导。",
+        "第三步：给出判据与应用\n目的是检验理论；为了达成该目的，需要讲解判据与条件；因此，第三部分讲述判据与应用。"
+      ],
+      chapter_framework: [...chapters].map(([chapter, chunkIds], index) => ({
+        chapter,
+        role: `为了讲清楚 mock 主题 ${index + 1}，本章将建立相应推理环节。`,
+        section_logic: chunkIds.map((id, i) => ({ section: `${chapter} · 小节 ${i + 1} (${id})`, logic: "先给出问题设定，再引出本块核心机制。" })),
+        chunk_ids: chunkIds,
+      })),
+    });
+  }
+  if (p.includes("Source-grounded Chunk Narrative Cartographer")) {
+    const payload = parseFirstJson(p) || {};
+    const segments = payload.source_segments || [];
+    return JSON.stringify({
+      chunk_role_confirmed: "本分块实际通过问题设定、机制推导和判据给出完成了章节交给它的叙事任务。",
+      main_theme: "围绕给定主旋律，从物理问题逐步推进到可检验的数学判据。",
+      narrative_chain: ["Step 1：提出问题并给出模型设定", "Step 2：推导控制关系并引入关键变量", "Step 3：得出判据并说明适用条件"],
+      segment_map: segments.map((seg, index) => ({
+        segment_id: seg.segment_id,
+        start_paragraph_id: seg.start_paragraph_id,
+        role: index === 0 ? "承担开篇定位与问题引入，承接章节主旋律。" : "推进主旋律中的推导与解释环节。",
+        summary: `原文本分段围绕主旋律展开了具体论证（mock 概括 ${index + 1}）。`,
+        transition: index === segments.length - 1 ? "收束本块结论并交给后续章节。" : "自然引出下一分段的推导内容。",
+      })),
+      narrative_features: ["推导段落紧随物理假设出现，公式服务于主旋律推进。"],
+    });
+  }
+  if (p.includes("Narrative Four-type Assessment Writer")) {
+    const inputIdx = p.indexOf("## Input");
+    const payload = parseFirstJson(inputIdx >= 0 ? p.slice(inputIdx) : p) || {};
+    const segments = Array.isArray(payload.segments) ? payload.segments : [];
+    const segId = (offset) => (segments.length ? segments[offset % segments.length].segment_id : `S${offset + 1}`);
+    return JSON.stringify({
+      set_summary: "Mock four-type assessment set spanning four stages of the narrative.",
+      items: [
+        {
+          kind: "qa",
+          segment_id: segId(0),
+          question: "How does the controlling parameter determine the stable regime of the discretized diffusion process?",
+          evidence_quotes: [],
+          focus_point: "controlling parameter to stability criterion",
+        },
+        {
+          kind: "trueFalse",
+          segment_id: segId(1),
+          statement: "The stable regime requires the amplification magnitude to stay bounded by unity.",
+          expected_answer: true,
+          rationale: "Bounded amplification keeps modal growth under control.",
+        },
+        {
+          kind: "singleChoice",
+          segment_id: segId(2),
+          question: "Which condition characterizes a marginally stable explicit diffusion step?",
+          options: [
+            { label: "A", text: "The amplification factor reaches $1$ in magnitude for the highest resolved mode." },
+            { label: "B", text: "The amplification factor exceeds $2$ for every mode." },
+            { label: "C", text: "The diffusion coefficient becomes negative." },
+            { label: "D", text: "The time step is independent of grid spacing." },
+          ],
+          correct_option: "A",
+          rationale: "Marginal stability corresponds to unit amplification magnitude.",
+        },
+        {
+          kind: "multiChoice",
+          segment_id: segId(3),
+          question: "Which statements about modal stability analysis of an explicit diffusion scheme are correct?",
+          options: [
+            { label: "A", text: "Stability is assessed through the amplification factor of Fourier modes." },
+            { label: "B", text: "A scheme stable for one time step is unconditionally stable for all time steps." },
+            { label: "C", text: "The largest resolved wavenumber typically imposes the strictest time-step bound." },
+            { label: "D", text: "Stability guarantees that truncation error vanishes." },
+          ],
+          correct_options: ["A", "C"],
+          rationale: "A and C follow the modal analysis; B confuses conditional with unconditional stability and D confuses stability with consistency.",
+        },
+      ],
+    });
+  }
+  if (p.includes("Narrative Four-type Assessment Auditor")) {
+    return JSON.stringify({ passed: true, issues: [], segment_alignment: "aligned", choice_validity: "valid" });
+  }
+
+  // ---- per-segment logic chains and nine-product assessment items ----
+  if (p.includes("Thinking Format / Source-Leakage Check")) {
+    return JSON.stringify({ passed: true, issues: [] });
+  }
+  if (p.includes("Segment Logic-Chain Extractor")) {
+    const payload = parseFirstJson(p) || {};
+    const seg = payload.segment || {};
+    const text = String(seg.text || "Mock segment source text.");
+    return JSON.stringify({
+      segment_id: seg.segment_id || "S1",
+      chain_title: "mock 分段逻辑链",
+      problem: "本段解决如何由控制参数判定离散格式稳定区间的问题。",
+      reasoning_steps: [
+        "先给出离散步与模态试解，明确稳定性要控制每步增长。",
+        "将试解代入离散格式，得到放大因子关于控制参数的表达式。",
+        "由最危险模态要求放大因子模不超过 1，推出参数限制。",
+      ],
+      result: "稳定要求最危险模态的放大因子模不超过 $1$，从而得到控制参数上限。",
+      conditions: ["均匀网格与常系数", "线性纯扩散问题"],
+      importance: "该链条是本段判据推导与后续题目生成的核心。",
+      quick_check: "取最高可分辨模态，检查参数上限处放大因子模是否恰为 $1$。",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Logic-Chain Auditor")) {
+    return JSON.stringify({ passed: true, issues: [] });
+  }
+  if (p.includes("Segment Normal-Question Writer")) {
+    const payload = parseFirstJson(p) || {};
+    const text = String((payload.segment || {}).text || "Mock segment source text.");
+    return JSON.stringify({
+      question: "How does the controlling parameter determine the stable regime of the discretized diffusion process, and why must the most dangerous mode set the bound?",
+      focus_point: "amplification factor to stability bound",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Normal-Question Auditor")) {
+    return JSON.stringify({ passed: true, issues: [] });
+  }
+  if (p.includes("Segment Counterexample-Question Writer")) {
+    const payload = parseFirstJson(p) || {};
+    const text = String((payload.segment || {}).text || "Mock segment source text.");
+    return JSON.stringify({
+      question: "A diffusion scheme uses an amplification factor whose magnitude is allowed to reach $2$ for the highest resolved mode because physical diffusion decays anyway. Analyze the long-time modal behaviour of this scheme.",
+      flaw_type: "false_premise",
+      false_premise: "Amplification magnitude up to $2$ is acceptable for a pure diffusion scheme.",
+      why_false: "Pure diffusion has no physical exponential growth, so stability requires amplification magnitude at most $1$ for every resolved mode.",
+      expected_correction: "The amplification magnitude must satisfy $|\\varrho| \\le 1$ for every resolved mode; allowing $2$ produces numerical instability.",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Counterexample-Construction Auditor")) {
+    return JSON.stringify({ passed: true, issues: [] });
+  }
+  if (p.includes("Segment True/False Item Writer")) {
+    const payload = parseFirstJson(p) || {};
+    const text = String((payload.segment || {}).text || "Mock segment source text.");
+    return JSON.stringify({
+      statement: "For a pure diffusion scheme, stability requires the amplification magnitude of every resolved mode to stay at or below unity.",
+      expected_answer: true,
+      rationale: "Without physical exponential growth, any mode with $|\\varrho|>1$ grows without bound, so $|\\varrho|\\le 1$ is required.",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Single-Choice Item Writer")) {
+    const payload = parseFirstJson(p) || {};
+    const text = String((payload.segment || {}).text || "Mock segment source text.");
+    return JSON.stringify({
+      question: "Which condition characterizes a marginally stable explicit diffusion step?",
+      options: [
+        { label: "A", text: "The amplification factor reaches $1$ in magnitude for the highest resolved mode." },
+        { label: "B", text: "The amplification factor exceeds $2$ for every mode." },
+        { label: "C", text: "The diffusion coefficient becomes negative." },
+        { label: "D", text: "The time step is independent of grid spacing." },
+      ],
+      correct_option: "A",
+      rationale: "Marginal stability corresponds to unit amplification magnitude; B is unstable, C is unphysical and D contradicts the grid-dependent bound.",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Multiple-Choice (multi-select) Item Writer")) {
+    const payload = parseFirstJson(p) || {};
+    const text = String((payload.segment || {}).text || "Mock segment source text.");
+    return JSON.stringify({
+      question: "Which statements about modal stability analysis of an explicit diffusion scheme are correct?",
+      options: [
+        { label: "A", text: "Stability is assessed through the amplification factor of Fourier modes." },
+        { label: "B", text: "A scheme stable for one time step is unconditionally stable for all time steps." },
+        { label: "C", text: "The largest resolved wavenumber typically imposes the strictest time-step bound." },
+        { label: "D", text: "Stability guarantees that truncation error vanishes." },
+      ],
+      correct_options: ["A", "C"],
+      rationale: "A and C follow the modal analysis; B confuses conditional with unconditional stability and D confuses stability with consistency.",
+      evidence_quotes: [text.slice(0, Math.min(80, text.length))],
+    });
+  }
+  if (p.includes("Segment Objective-Item Auditor")) {
+    return JSON.stringify({ passed: true, issues: [] });
+  }
+  if (p.includes("Counterexample Corrective Answer Writer")) {
+    return "Allowing amplification magnitude $2$ would make the highest resolved mode grow by a factor of $2$ each step, so repeated application diverges. The hidden premise is therefore false: a pure diffusion problem has no physical exponential growth, and stability requires $|\\varrho|\\le 1$ for every resolved mode. With that corrected premise, the scheme must keep its controlling parameter below the bound where the most dangerous mode reaches unit amplification. This is a corrected mock answer.";
+  }
+  if (p.includes("Model Evaluation Judge")) {
+    const payload = parseFirstJson(p) || {};
+    const answer = String(payload.model_answer || "");
+    const wrong = /MOCK_WRONG|definitely incorrect answer/i.test(answer);
+    const partial = /MOCK_PARTIAL/i.test(answer);
+    return JSON.stringify({
+      score: wrong ? 0 : partial ? 0.5 : 1,
+      verdict: wrong ? "wrong" : partial ? "partial" : "correct",
+      reason: wrong ? "mock judge: answer misses the reference" : "mock judge: answer matches the reference",
+      detected_premise: payload.kind === "counterexample" ? !wrong : null,
+    });
+  }
+
   // ---- knowledge extraction / knowledge value ----
   if (p.includes("Scientific Content Analysis and Knowledge Mapping Expert")) {
     let windowText = textAfter(p, "## Text to Analyze:");

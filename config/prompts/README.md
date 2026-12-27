@@ -8,6 +8,11 @@ The following prompts are new for the refactored workflow:
 
 | File | Role |
 |---|---|
+| `book-framework.md` | Step 3-1a purpose-driven global logic steps, merged chapter roles and section logic |
+| `book-chunk-roles.md` | Step 3-1b bounded per-chunk role and main-thread batches with exact coverage |
+| `chunk-logic-map.md` | Step 4-1a source-grounded chunk narrative logic over `buildWindows` starting-paragraph segments |
+| `logic-question-family.md` | Step 4-2 narrative four-type set (QA / true-false / single choice / multiple choice) over chunk segments |
+| `logic-question-family-check.md` | Step 4-3 four-type set scientific, construction and leakage audit |
 | `pair-screening.md` | Step 5-1 title-only pair screening |
 | `relation-variables.md` | Step 5-2 relation / variable analysis |
 | `cross-synthesis.md` | Step 5-3 integrated knowledge synthesis |

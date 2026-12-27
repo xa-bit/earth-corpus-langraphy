@@ -319,9 +319,22 @@ async function titleBook(task, ctx) {
   writeJson(path.join(step3, "titles.json"), {
     bookId: book.id,
     runId: ctx.runId,
-    titles: titled.map((c) => ({ chunkId: c.chunkId, title: c.title, titlePath: c.titlePath, titleBasis: c.titleBasis })),
+    titles: titled.map((c) => ({ chunkId: c.chunkId, order: c.order, title: c.title, titlePath: c.titlePath, chapterPath: c.chapterPath, titleBasis: c.titleBasis })),
   });
   logger.success(`assigned titles to ${titled.length} chunks`);
+
+  if (ctx.config.logicFirst?.enabled === true) {
+    const frameworkTask = {
+      id: TASK_IDS.frameworkBook(book.id),
+      type: "frameworkBook",
+      bookId: book.id,
+      spaceId: book.id,
+      payload: { bookId: book.id },
+      deps: [task.id],
+    };
+    ctx.tasks.add(frameworkTask);
+    return { artifacts: { chunks: path.join(step3, "chunks.jsonl") }, stats: { chunks: titled.length, logicFirst: true }, frameworkTaskId: frameworkTask.id };
+  }
 
   const newTasks = [];
   for (const chunk of titled) {
@@ -360,6 +373,10 @@ async function titleBook(task, ctx) {
 }
 
 async function pairInit(task, ctx) {
+  if (ctx.config.logicFirst?.enabled === true) {
+    ctx.logger.withStage("step05-pairing").info("cross-chunk branch is disabled in logic-first single-chunk mode");
+    return { stats: { totalPairs: 0, newPairTasks: 0, chunks: 0, disabled: true, reason: "logic-first" } };
+  }
   const allChunks = [];
   const spaces = ctx.books;
   for (const space of spaces) {

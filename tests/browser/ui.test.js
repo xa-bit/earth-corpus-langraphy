@@ -120,7 +120,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   });
   await api(base, "/api/config", {
     method: "PUT",
-    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, run: { maxConcurrency: 4 } },
+    body: { input: ws.inputFiles, outputRoot: ws.outputRoot, logicFirst: { enabled: false }, run: { maxConcurrency: 4 } },
   });
 
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -168,16 +168,21 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
   await page.waitForFunction(() => {
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
-    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.innerText.includes("工作流子结构");
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("逻辑链前置的单问题族工作流");
   }, null, { timeout: 30000 });
   await page.click('a[href="#/workflow/nodes"]');
   await page.waitForSelector("#nodeInfoList [data-node-info]");
-  assert.equal(await page.locator("#nodeInfoList [data-node-info]").count(), 15);
-  await page.click('[data-node-info="knowledgeChunk"]');
+  assert.equal(await page.locator("#nodeInfoList [data-node-info]").count(), 21);
+  await page.click('[data-node-info="logicChunk"]');
   await page.waitForFunction(() => {
     const text = document.querySelector("#nodeInfoDetail")?.innerText || "";
-    return text.includes("Windowed knowledge extraction") && text.includes("knowledge-extraction") && text.includes("knowledgeGeneration");
+    return text.includes("Source-grounded chunk narrative logic") && text.includes("chunk-logic-map") && text.includes("chunkLogic");
   });
+  await page.click('a[href="#/workflow/logic-preview"]');
+  await page.waitForSelector("#logicPreviewOutputRoot");
+  await page.waitForFunction(() => document.querySelector("#content")?.innerText.includes("Logic Understanding"));
+  await page.click('a[href="#/workflow/nodes"]');
+  await page.waitForSelector('[data-node-info="logicChunk"]');
   await page.click('a[href="#/workflow/runtime-graph"]');
   await page.waitForSelector("#graphCanvas svg");
   assert.ok((await page.locator("g.graph-node").count()) >= 15);
@@ -293,6 +298,12 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   const overviewPage = await overviewView.text();
   assert.match(overviewPage, /<math/);
   assert.equal(overviewPage.includes("Open in VS Code"), false);
+
+  await page.click('a[href="#/workflow/eval"]');
+  await page.waitForSelector("#evalStart", { timeout: 30000 });
+  assert.match(await page.locator("#content").innerText(), /模型测评与错题分析/);
+  assert.ok(await page.locator("#evalAnswerMode").count());
+  assert.ok(await page.locator("#evalTemperature").count());
 
   await page.click('a[href="#/statistics"]');
   await page.waitForSelector(".chart-grid img", { timeout: 30000 });

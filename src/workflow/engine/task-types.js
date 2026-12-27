@@ -9,8 +9,13 @@ const TASK_TYPES = {
   cleanBook: { step: 1, worker: "prepWorker" },
   chunkBook: { step: 2, worker: "prepWorker" },
   titleBook: { step: 3, worker: "prepWorker" },
+  frameworkBook: { step: 3, worker: "knowledgeWorker" },
   pairInit: { step: 5, worker: "prepWorker" },
 
+  logicChunk: { step: 4, worker: "knowledgeWorker" },
+  segmentChainsChunk: { step: 4, worker: "knowledgeWorker" },
+  questionFamilyChunk: { step: 4, worker: "questionWorker" },
+  segmentCounterexampleChunk: { step: 4, worker: "questionWorker" },
   knowledgeChunk: { step: 4, worker: "knowledgeWorker" },
   questionChunk: { step: 4, worker: "questionWorker" },
   basicDedupBook: { step: 4, worker: "questionWorker" },
@@ -24,13 +29,19 @@ const TASK_TYPES = {
   answerQuestion: { step: 7, worker: "qaWorker" },
   thinkingQuestion: { step: 8, worker: "qaWorker" },
   finalStatsQuestion: { step: 10, worker: "qaWorker" },
+  finalFamily: { step: 10, worker: "qaWorker" },
 };
 
 const TASK_IDS = {
   cleanBook: (bookId) => `clean:${bookId}`,
   chunkBook: (bookId) => `chunk:${bookId}`,
   titleBook: (bookId) => `title:${bookId}`,
+  frameworkBook: (bookId) => `framework:${bookId}`,
   pairInit: () => "pairInit",
+  logicChunk: (chunkId) => `logic:${chunkId}`,
+  segmentChainsChunk: (chunkId) => `segmentChains:${chunkId}`,
+  questionFamilyChunk: (chunkId) => `questionFamily:${chunkId}`,
+  segmentCounterexampleChunk: (chunkId) => `segmentCounterexample:${chunkId}`,
   knowledgeChunk: (chunkId) => `knowledge:${chunkId}`,
   questionChunk: (chunkId) => `question:${chunkId}`,
   basicDedupBook: (bookId) => `basicDedup:${bookId}`,
@@ -42,6 +53,7 @@ const TASK_IDS = {
   answerQuestion: (questionId) => `answer:${questionId}`,
   thinkingQuestion: (questionId) => `thinking:${questionId}`,
   finalStatsQuestion: (questionId) => `finalStats:${questionId}`,
+  finalFamily: (familyId) => `finalFamily:${familyId}`,
 };
 
 function taskTypeInfo(type) {

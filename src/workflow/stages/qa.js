@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const artifacts = require("./artifacts");
-const { validateArtifact } = require("../services/validation");
+const { validateArtifact, validateHard } = require("../services/validation");
 const { estimateTokens } = require("../services/llm");
 const { ensureDir, writeJsonlAtomic, appendJsonl, safeFilename } = require("../services/store");
 const { stepFile } = require("../paths");
@@ -30,6 +30,7 @@ function sourceTextForQuestion(question) {
     if (question.knowledgeTargets && question.knowledgeTargets[0]) {
       parts.push(`Knowledge point: ${question.knowledgeTargets[0].proposition}`);
     }
+    if (question.logicContext) parts.push(question.logicContext);
     for (const p of question.sourceParagraphs || []) parts.push(p.text);
   }
   return parts.filter((x) => x !== undefined).join("\n\n");
@@ -247,6 +248,48 @@ async function evaluateCounterexampleAnswer(ctx, question, sourceText, answer, p
   return evaluation;
 }
 
+async function repairCounterexampleAnswer(ctx, question, sourceText, independentAnswer, logger) {
+  const attemptsMax = Math.max(1, Math.min(2, validationAttempts(ctx, "answer")));
+  let candidate = "";
+  let lastIssues = [];
+  for (let attempt = 1; attempt <= attemptsMax; attempt++) {
+    const repaired = await ctx.llm.call({
+      role: "answerGeneration",
+      prompt: ctx.prompts.newPrompt("counterexample-answer-repair", {
+        question: question.question,
+        answer: independentAnswer,
+        counterexample: JSON.stringify(question.counterexample, null, 1),
+        source: sourceText,
+        previous_issues: lastIssues.join("; "),
+      }),
+      meta: { artifact: "counterexample-answer-repair", questionId: question.questionId, attempt },
+    });
+    candidate = String(repaired || "").trim();
+    if (!candidate) {
+      lastIssues = ["corrective answer is empty"];
+      continue;
+    }
+    const validation = await validateArtifact("answer", { question: question.question, answer: candidate }, ctx, {
+      attempt,
+      llmChecks: [
+        {
+          name: "answer-format",
+          role: "answerValidation",
+          parse: (raw) => ctx.prompts.extractJson(raw),
+          prompt: () =>
+            ctx.prompts.newPrompt("answer-format", {
+              payload: JSON.stringify({ question: question.question, answer: candidate, source: sourceText, question_type: question.questionType }, null, 1),
+            }),
+        },
+      ],
+    });
+    if (validation.passed) return candidate;
+    lastIssues = validation.issues || [];
+    logger.warn(`counterexample corrective answer validation failed (attempt ${attempt}): ${lastIssues.join("; ")}`);
+  }
+  throw new Error(`Counterexample corrective answer failed validation for ${question.questionId}: ${lastIssues.join("; ")}`);
+}
+
 async function answerQuestion(task, ctx) {
   const { questionId, spaceId } = task.payload;
   const space = ctx.space(spaceId);
@@ -405,6 +448,22 @@ async function answerQuestion(task, ctx) {
       result,
       logger
     );
+    // The final counterexample answer must rigorously identify and correct the
+    // hidden false premise. If the independent answer missed it, produce a
+    // corrective answer (keeping the independent one for evaluation) and
+    // re-validate its format/leakage before accepting.
+    if (record.counterexampleEvaluation.detectedInAnswer === false) {
+      const repaired = await repairCounterexampleAnswer(ctx, question, sourceText, record.answer, logger);
+      record.independentAnswer = record.answer;
+      record.answer = repaired;
+      record.counterexampleEvaluation.correctiveRepair = { applied: true, at: new Date().toISOString() };
+      if (record.answer_pipeline?.stage_4) {
+        record.answer_pipeline.stage_4.correctiveOutput = repaired;
+      }
+      logger.success(`counterexample corrective answer applied for ${questionId}`);
+    } else {
+      record.counterexampleEvaluation.correctiveRepair = { applied: false };
+    }
   }
   artifacts.append(space, ctx.runId, "answer", record);
   ctx.tasks.add({
@@ -537,7 +596,24 @@ async function thinkingQuestion(task, ctx) {
       thinkingValidation: row.thinkingValidation || null,
       thinking: row.thinking || "",
     };
-    const hard = await validateArtifact("thinking", candidate, ctx, {});
+    const hard = await validateArtifact("thinking", candidate, ctx, {
+      llmChecks: [
+        {
+          name: "thinking-format",
+          role: "thinkingValidation",
+          parse: (raw) => ctx.prompts.extractJson(raw),
+          prompt: () =>
+            ctx.prompts.newPrompt("thinking-format", {
+              payload: JSON.stringify({
+                question: question.question,
+                answer: answer.answer,
+                thinking: candidate.thinking,
+                source: sourceText,
+              }, null, 1),
+            }),
+        },
+      ],
+    });
     const qaRValid = row.thinkingValidation && typeof row.thinkingValidation.valid === "boolean" ? row.thinkingValidation.valid : null;
     const pass = hard.passed && fmt.valid && qaRValid !== false;
     const validationRecord = {
@@ -642,6 +718,8 @@ async function finalStatsQuestion(task, ctx) {
   if (answer.status !== "accepted") throw new Error(`Final statistics requires accepted answer: ${questionId}`);
   if (thinking.status !== "accepted") throw new Error(`Final statistics requires accepted thinking: ${questionId}`);
   const final = buildFinalRecord(question, answer, thinking);
+  const finalHard = validateHard("final-qa", final);
+  if (!finalHard.passed) throw new Error(`Final QA format check failed for ${questionId}: ${finalHard.issues.join("; ")}`);
   artifacts.append(space, ctx.runId, "finalQA", final);
   ctx.outputs?.overview?.refreshForQuestion(final);
   ctx.outputs?.stats?.refreshSpace(spaceId);

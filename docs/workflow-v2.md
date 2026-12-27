@@ -43,7 +43,24 @@ Standalone sources:
 | Web frontend | `src/web/public/` |
 | Shared scheduler state schema | `src/workflow/engine/state.js` |
 
-## 2. Task graph and dependencies
+## 2. Default logic-first branch
+
+`logicFirst.enabled` defaults to `true`. The branch deliberately moves all logic construction upstream of question, answer and thinking generation:
+
+| Task type | Step | Main dependencies | Creates |
+|---|---:|---|---|
+| `frameworkBook` | 3 | `titleBook` and complete title inventory | Global teaching architecture plus validated per-chunk roles; global call and bounded role batches are separate |
+| `logicChunk` | 4 | `frameworkBook` | Title-based hypothesis, full paragraph map, corrected logic network, key chains and chain-knowledge artifacts |
+| `questionFamilyChunk` | 4 | `logicChunk` | Normal, counterexample, true-false and four-option choice variants around each selected chain; no Basic questions |
+| `finalFamily` | 10 | all four variants' `finalStatsQuestion` | Eight-field `logic-families.jsonl`, per-family JSON and `logic-families.md` |
+
+The four variants share `logicContext` and exact supporting paragraphs, but are independently classified, answered and reasoned. Counterexample annotations and judgment/choice answer keys stay in the family blueprint and are not included in the answerer's source. The final Markdown exposes the answer keys only as post-answer review metadata.
+
+`book-framework.md` handles only global architecture. `book-chunk-roles.md` handles bounded batches (default 30 chunks); every batch must cover its assigned IDs exactly once, preventing long-book omissions and truncated all-book role output. `logicChunk` likewise rejects any map that omits or duplicates a source paragraph.
+
+The legacy task graph below remains executable with `logicFirst.enabled=false`. Cross-chunk pairing is skipped in logic-first mode; it is not silently connected to incompatible legacy knowledge tasks.
+
+## 3. Legacy task graph and dependencies
 
 | Task type | Step | Main dependencies | Creates |
 |---|---:|---|---|
@@ -74,7 +91,7 @@ Key semantics:
 
 The coordinator remains the scheduler. `GET /api/runs/:runId/dependency-graph` reads `tasks.json` and returns instance nodes (status, attempts, waiting-on/blocked-by, depth, context) and `dep -> task` edges. The Web graph offers type and instance modes, Space/Step/Status filters, and dashed direct-upstream context nodes when a filter is active. The e2e test aggregates runtime dependency pairs by task type and asserts they are declared in `EDGE_SPECS`, keeping the type-level contract and the executable dependency graph aligned.
 
-## 3. Pipeline semantics
+## 4. Pipeline semantics
 
 ### Steps 1-3: preparation
 
@@ -120,7 +137,7 @@ No similarity embedding pre-filter is used. `cross.enabled`, `cross.sameBook`, `
 9. Thinking validation: qa-r validator plus hard `<think>` structure checks.
 10. Final length statistics, final QA JSONL and statistics/overview refresh.
 
-## 4. Workflow service and run lifecycle
+## 5. Workflow service and run lifecycle
 
 `createWorkflowService()` exposes:
 
@@ -164,7 +181,7 @@ tmp/
 
 `events.jsonl` contains `run.started`, `run.resumed`, `run.paused`, `run.stopped`, `run.completed`, `run.failed`, task events and artifact-update events. The Web SSE endpoint follows this file, so it works for runs started by either CLI or Web.
 
-## 5. Run manifest and configuration snapshot
+## 6. Run manifest and configuration snapshot
 
 The manifest records:
 
@@ -178,7 +195,7 @@ The manifest records:
 
 API keys are supplied through environment variables or local Web storage and are not written to the manifest. The manifest pins prompt/taxonomy/chunk settings for the run. Model credentials themselves are not persisted in the manifest.
 
-## 6. Configuration, models, prompts, taxonomy and cache
+## 7. Configuration, models, prompts, taxonomy and cache
 
 - Model registry: `config/models.json` plus `data/models.local.json`; keys come from `apiKeyEnv`/environment or local write-only storage.
 - Assignments: `config/model-assignments.json` plus `data/model-assignments.local.json`.
@@ -189,7 +206,7 @@ API keys are supplied through environment variables or local Web storage and are
 - Taxonomy defaults: `data/taxonomy/taxonomy-mainstream.json` and `content-types.json`.
 - LLM cache: keyed by role, prompt, model, temperature, max tokens and task-attempt salt. Validation calls bypass the cache.
 
-## 7. Web Control Center
+## 8. Web Control Center
 
 Default startup:
 
@@ -221,7 +238,7 @@ Security:
 - overview HTML is displayed in a sandboxed iframe;
 - errors/logs are redacted.
 
-## 8. Known gaps
+## 9. Known gaps
 
 - Overview files embed stable chunk/pair markers, but refreshes currently rebuild the Markdown file; true section-level in-place replacement is not implemented.
 - Statistics are correct and avoid cross-book double counting, but they recompute from artifacts rather than updating counters incrementally.
