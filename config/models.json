@@ -43,6 +43,18 @@
       "contextWindow": 1048576,
       "maxOutputTokens": 65536,
       "temperature": 0.3
+    },
+    "qwen3.5-9b-local": {
+      "name": "Qwen3.5-9B Q4_K_M (LM Studio · localhost:1235)",
+      "provider": "lmstudio",
+      "endpoint": "http://localhost:1235/v1",
+      "modelId": "qwen3.5-9b",
+      "modelName": "qwen3.5-9b",
+      "contextWindow": 262144,
+      "maxOutputTokens": 65536,
+      "temperature": 0.2,
+      "timeoutMs": 600000,
+      "reasoningId": "effort:none"
     }
   },
   "default": "deepseek-v4.1-flash",

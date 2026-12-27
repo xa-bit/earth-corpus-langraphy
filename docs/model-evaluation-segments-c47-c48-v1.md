@@ -26,16 +26,20 @@
 
 Qwen4 隧道恢复后，使用同一 65 题、同一评判模型（`deepseek-v4.1-flash`）、同一温度 0.2 与 source 模式补测；独立测评 run 为 `segments-c47-c48-v1-qwen4-supplement-v1`，详见 `docs/model-evaluation-segments-c47-c48-v1-qwen4-supplement.md`。
 
+本地 LM Studio（`http://localhost:1235/v1`，模型 ID `qwen3.5-9b`，Q4_K_M）也以同一 65 题、同一评判模型、温度 0.2、source 模式、max output 4096 完成补测；为控制混合推理模型耗尽回答预算，该模型配置 `reasoning_effort: "none"`。独立测评 run 为 `segments-c47-c48-v1-qwen3.5-9b-local-supplement-v1`，详见 `docs/model-evaluation-segments-c47-c48-v1-qwen3.5-9b-local-supplement.md`。
+
 | 模型 | 已答 | 正确 | 部分正确 | 错误 | 异常 | 平均得分 |
 |---|---:|---:|---:|---:|---:|---:|
 | deepseek-v4.1-flash | 65 | 55 | 3 | 7 | 5 | 86.9% |
 | qwen4 | 65 | 52 | 10 | 3 | 2 | 87.7% |
+| qwen3.5-9b-local | 65 | 34 | 12 | 19 | 3 | 61.5% |
 
 - 客观题两模型均 39/39（判断、单选、多选各 13/13）。
 - QA：DeepSeek 80.8%（10 正确 / 1 部分 / 2 错误）；Qwen4 69.2%（5 正确 / 8 部分 / 0 错误）。
 - 反例：DeepSeek 53.8%（6 正确 / 2 部分 / 5 错误）；Qwen4 69.2%（8 正确 / 2 部分 / 3 错误）。
 - Qwen4 的 2 条异常是反例作答为空响应（`c47::S5::ce`、`c48::S6::ce`，4096 输出预算内），按错误计分；其 3 条错误中这 2 条即来自该空响应，另 1 条为评判错误。
 - Qwen4 平均分略高来自 10 条部分正确（每题 0.5 分）；DeepSeek 完全正确题更多（55 vs 52），但反例和 QA 的完全正确率/错误数不同，需按题型分别比较。Hy4.1 仍需在工作区启用 `hy4-flash` 后才能补测。
+- **本地 Qwen3.5-9B（Q4_K_M）**：得分 **61.5%**，明显低于 DeepSeek 与 Qwen4。分类：多选 84.6%（11/13）、单选 92.3%（12/13）、判断 38.5%（5/13）、QA 50%（2 正 / 9 部分 / 2 错）、反例 42.3%（4 正 / 3 部分 / 6 错）。3 条“异常”是评判 JSON 无法解析（`evaluation judge returned invalid score: undefined`），按错误计分；模型作答本身均有返回。说明：9B 小模型在科学推导 QA、反例前提识别和判断题上较弱，客观选择题相对尚可；且本次关闭了 thinking，不能外推 Qwen3.5-9B 开启思考时的表现。
 
 ## 按题型得分
 

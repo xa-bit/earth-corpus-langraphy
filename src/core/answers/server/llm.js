@@ -222,6 +222,7 @@ async function testModel(cfg) {
  * - chat_template_kwargs.enable_thinking：Qwen 混合推理模型（vLLM / llama.cpp）
  */
 const REASONING_PROBES = [
+  { id: "effort:none", label: "none（reasoning_effort）", body: { reasoning_effort: "none" } },
   { id: "effort:minimal", label: "minimal（reasoning_effort）", body: { reasoning_effort: "minimal" } },
   { id: "effort:low", label: "low（reasoning_effort）", body: { reasoning_effort: "low" } },
   { id: "effort:medium", label: "medium（reasoning_effort）", body: { reasoning_effort: "medium" } },
