@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const artifacts = require("../stages/artifacts");
-const { safeFilename, readJson } = require("./store");
+const { safeFilename, readJson, readJsonl } = require("./store");
 const { renderMarkdownWithMath } = require("../../web/server/markdown");
 
 /** Same 8-color review palette as wiki-qa overview preview. */
@@ -730,6 +730,11 @@ const INNER_CSS = `
 function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
   const segments = Array.isArray(innerData?.segments) ? innerData.segments : [];
   const cfg = innerData?.config || {};
+  const method = innerData?.method || cfg.strategy || "smart-inner-segmenter";
+  const atomic = /subsubsection-atomic-pack/i.test(method);
+  const methodNote = atomic
+    ? `本小节含内部小标题；切分沿用旧 chunk 切分的“小节整体进块”经验：以 <strong>15.4.x 这类小小节为原子单位</strong>，整块按 maxChars=${esc(String(cfg.maxChars ?? 16000))} 上限贪心装箱，绝不在小小节中间断开（单个小小节超长时才用语义窗口继续切并修复边界）。因此 15.4.1–15.4.3 合并为第 1 块，15.4.4 为第 2 块；“At superinertial…”与“15.4.3 Finite-amplitude upwelling”及“This set of equations…”均与所在小小节的公式同块，不会出现指向上一块的悬空切口。`
+    : `本小节没有内部小标题；切分复用 <code>buildWindows</code> 语义窗口（interval=${esc(String(cfg.interval ?? 2000))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 16000))}），并加入句级边界修复：回指上一块的引导句（This set of equations… / During… Equation (15.39)… / At superinertial…）前移，尾随续段（Adding to…）整段前移，保持公式与 where 解释在同一块。`;
   const lens = segments.map((x) => x.chars || 0);
   const total = lens.reduce((a, b) => a + b, 0);
   const minLen = lens.length ? Math.min(...lens) : 0;
@@ -753,7 +758,7 @@ function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
 <body><main class="review-shell">
   <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Inner Segmentation Experiment</div><h1>${esc(book.bookId)} — Chunk #${esc(String(chunk.order || ""))}</h1></div><span class="inner-script">Next stage · 小节内切分</span></div>
   <div class="review-meta"><span class="review-badge blue">小节内切分实验</span><span class="review-badge gray">${esc((chunk.sectionPath || [])[0] || chunk.title || "")}</span><span class="review-badge gray">${esc(chunk.chunkId || "")}</span><span>${segments.length} 个交替高亮切分块</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>run ${esc(runId || "")}</span></div>
-  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>下一阶段实验：在每个小节内继续切成语义窗口，生成交替高亮的切分块。</strong><br>这里只展示切分结果，未运行叙事逻辑、知识点、出题、Answer、Thinking 或模型测评。切分沿用 <code>buildWindows</code>：目标 interval=${esc(String(cfg.interval ?? 2000))} 字符、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 16000))}；保持完整段落/公式语义原子，遇到小节内标题或达到目标时在语义边界停下，因此每块实际长度会略大于或小于目标。颜色循环 8 色，用于区分相邻切分块。</div></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>下一阶段实验：小节内智能切分，生成交替高亮的切分块。</strong><br>${methodNote} 颜色循环 8 色，用于区分相邻切分块。${innerData?.processed || innerData?.logicPreview ? "" : "这里只展示切分结果（尚未生成/展示回答与 Thinking）。"}</div></div>
   <div class="inner-summary-grid">
     <div class="inner-stat"><b>${segments.length}</b><span>切分块</span></div>
     <div class="inner-stat"><b>${esc(String(chunk.charLen || total))}</b><span>原文总字符</span></div>
@@ -778,6 +783,131 @@ function skipReasonLabel(reason) {
     "unstructured-appendix": "未分节附录",
     "empty-section": "空小节",
   }[reason] || reason || "仅预览";
+}
+
+const SECTION_QA_CSS = `
+.sec-task { background:#fff; border:1px solid var(--line); border-radius:13px; padding:10px 13px; margin:0 0 12px; box-shadow:0 3px 12px rgba(16,24,40,.035); }
+.sec-task-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:4px; }
+.sec-task-kicker { font-size:9px; font-weight:780; letter-spacing:.12em; text-transform:uppercase; color:#2563eb; }
+.sec-task-title { font-size:12px; font-weight:750; color:#17304f; }
+.sec-task-body { font-size:11.5px; color:#475467; line-height:1.55; }
+.sec-task-body b { color:#344054; }
+.sec-task-src { font-size:10px; color:#8a98aa; margin-top:4px; }
+.sec-panel { background:#fff; border:1px solid var(--line); border-radius:15px; box-shadow:0 6px 22px rgba(16,24,40,.045); overflow:hidden; margin:0 0 14px; }
+.sec-panel-head { display:flex; align-items:center; justify-content:space-between; gap:9px; flex-wrap:wrap; padding:10px 14px; background:linear-gradient(90deg,#f4f9ff,#fff 75%); border-bottom:1px solid #edf1f6; }
+.sec-panel-title { font-size:13.5px; font-weight:750; color:#122033; display:flex; align-items:center; gap:7px; }
+.sec-panel-title .sec-ico { width:23px; height:23px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; background:#eaf2ff; color:#175cd3; font-size:11px; font-weight:800; border:1px solid #c7dcff; }
+.sec-panel-sub { font-size:10.5px; color:#7f8fa4; }
+.sec-chain-body { padding:12px 15px 14px; }
+.sec-chain-title { font-size:16px; font-weight:750; color:#122033; margin:0 0 7px; letter-spacing:-.01em; }
+.sec-chain-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 16px; }
+.sec-field-label { font-size:9.5px; font-weight:760; letter-spacing:.07em; text-transform:uppercase; color:#7f8fa4; margin-bottom:3px; }
+.sec-field-text { font-size:12.5px; line-height:1.65; color:#344054; overflow-wrap:anywhere; }
+.sec-steps { margin:2px 0 0 19px; padding:0; display:grid; gap:5px; font-size:12.5px; line-height:1.65; color:#344054; }
+.sec-steps li { padding-left:2px; } .sec-steps li::marker { color:#2563eb; font-weight:700; }
+.sec-conditions { margin:2px 0 0 17px; padding:0; font-size:12px; color:#475467; line-height:1.6; }
+.sec-steps p, .sec-field-text p, .sec-conditions p { margin:3px 0; }
+.sec-span-2 { grid-column:1 / -1; }
+.sec-q-list { padding:12px 14px 14px; display:grid; gap:10px; }
+.sec-q-card { border:1px solid #e4ebf3; border-radius:12px; overflow:hidden; background:#fff; box-shadow:0 2px 8px rgba(16,24,40,.03); }
+.sec-q-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:7px 11px; background:#fbfcfe; border-bottom:1px solid #eef2f7; }
+.sec-q-num { font-size:10px; font-weight:780; color:#7f8fa4; letter-spacing:.03em; }
+.sec-q-type { display:inline-flex; align-items:center; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:750; border:1px solid transparent; }
+.sec-q-type.qa { background:#eef4ff; color:#175cd3; border-color:#c7dcff; }
+.sec-q-type.counterexample { background:#fff4ed; color:#c4320a; border-color:#f9dbaf; }
+.sec-q-type.trueFalse { background:#ecfdf3; color:#027a48; border-color:#abefc6; }
+.sec-q-type.singleChoice { background:#f4f3ff; color:#5925dc; border-color:#d9d6fe; }
+.sec-q-type.multiChoice { background:#f0f9ff; color:#026aa2; border-color:#b9e6fe; }
+.sec-q-note { margin-left:auto; font-size:10px; color:#98a2b3; }
+.sec-q-body { padding:10px 12px 11px; font-size:13px; line-height:1.68; color:#1d2939; overflow-wrap:anywhere; }
+.sec-q-body p { margin:4px 0; }
+.sec-opts { display:grid; gap:5px; margin-top:7px; }
+.sec-opt { display:flex; gap:7px; align-items:flex-start; border:1px solid #e7edf5; border-radius:8px; padding:5px 8px; background:#fcfdff; }
+.sec-opt-label { flex:0 0 auto; font-weight:750; color:#175cd3; font-size:12px; }
+.sec-opt-text { min-width:0; font-size:12.5px; line-height:1.58; color:#293548; }
+.sec-opt-text p { margin:0; }
+.sec-q-foot { padding:5px 12px 8px; font-size:10px; color:#98a2b3; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.sec-source-details { margin-top:14px; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden; }
+.sec-source-details > summary { cursor:pointer; padding:10px 13px; font-size:12px; font-weight:750; color:#344054; list-style:none; display:flex; align-items:center; gap:7px; background:linear-gradient(180deg,#fff,#fbfcfe); }
+.sec-source-details > summary::-webkit-details-marker { display:none; }
+.sec-source-details > summary::before { content:"▸"; color:#7f8fa4; font-size:10px; }
+.sec-source-details[open] > summary::before { transform:rotate(90deg); }
+.sec-source-details-body { padding:11px 12px 13px; border-top:1px solid #eef2f7; }
+.sec-note { font-size:11px; color:#7f8fa4; line-height:1.6; margin:10px 0 0; }
+@media(max-width:760px){ .sec-chain-grid { grid-template-columns:1fr; } .sec-span-2 { grid-column:auto; } .sec-q-note { width:100%; margin-left:0; } }
+`;
+
+function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null }) {
+  const chain = logic?.chain || {};
+  const task = logic?.task || {};
+  const legacy = task.legacyTask || {};
+  const segs = Array.isArray(innerData?.segments) ? innerData.segments : [];
+  const order = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
+  const typeLabels = { qa: "QA · 正常问题", counterexample: "反问题 · Counterexample", trueFalse: "判断题 · True / False", singleChoice: "单选题 · Single choice", multiChoice: "多选题 · Multiple choice" };
+  const byKind = new Map(questions.map((q) => [q.kind, q]));
+  const renderText = (v) => renderMarkdownWithMath(String(v || ""));
+  const qCards = order.map((kind, i) => {
+    const q = byKind.get(kind);
+    if (!q) return "";
+    const isChoice = kind === "singleChoice" || kind === "multiChoice";
+    const opts = isChoice && Array.isArray(q.options) ? `<div class="sec-opts">${q.options.map((o) => `<div class="sec-opt"><span class="sec-opt-label">${esc(o.label)}.</span><div class="sec-opt-text">${renderText(o.text)}</div></div>`).join("")}</div>` : "";
+    return `<article class="sec-q-card" data-section-question="${esc(kind)}" data-question-id="${esc(q.questionId || "")}">
+      <div class="sec-q-head"><span class="sec-q-num">Q${i + 1}</span><span class="sec-q-type ${kind}">${esc(typeLabels[kind])}</span><span class="sec-q-note">题干 / 选项 · 不生成回答与 Thinking</span></div>
+      <div class="sec-q-body">${renderText(q.question || "")}${opts}</div>
+      <div class="sec-q-foot"><span>答案键、评分依据${kind === "counterexample" ? "与内部反例标注" : ""}已存入内部元数据，供后续答题阶段使用；本题面不展示答案，也不包含模型回答 / Thinking。</span></div>
+    </article>`;
+  }).join("\n");
+  const chainSteps = Array.isArray(chain.reasoningSteps) ? chain.reasoningSteps : [];
+  const conditions = Array.isArray(chain.conditions) ? chain.conditions : [];
+  const blocksHtml = (segs.length ? segs : [{
+    index: 1, paragraphStart: 1, paragraphEnd: chunk.paragraphs?.length || 1, paragraphCount: chunk.paragraphs?.length || 0, chars: chunk.charLen || 0, text: chunk.content || "", heading: (chunk.sectionPath || [])[0] || chunk.title || "",
+  }]).map((seg, i) => {
+    const col = PALETTE[i % PALETTE.length];
+    return `<section class="inner-block" id="sec-source-block-${i + 1}" data-inner-block="${i + 1}" style="--block-bg:${col.bg};--block-fg:${col.fg};--block-accent:${col.fg}">
+      <div class="inner-block-head"><span class="inner-block-no">原文切分块 ${esc(String(i + 1).padStart(2, "0"))} <small>/ ${esc(String(segs.length || 1).padStart(2, "0"))}</small></span><span class="inner-block-meta">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span></div>
+      <div class="inner-block-body source-piece">${renderText(seg.text || "")}</div>
+    </section>`;
+  }).join("\n");
+  const methodNote = /subsubsection-atomic-pack/i.test(innerData?.method || innerData?.config?.strategy || "")
+    ? "内部小标题作为原子单位整体装箱（15.4.1–15.4.3 合为一块、15.4.4 独立成块），不切断小小节。"
+    : "无内部小标题；使用语义窗口＋句级边界修复（回指首句/尾随续段前移）。";
+  return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Section logic & questions — ${esc(book.bookId)} #${esc(String(chunk.order || ""))}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
+<body><main class="review-shell">
+  <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — Chunk #${esc(String(chunk.order || ""))}</h1></div><span class="inner-script">Questions only · answers 0 · Thinking 0</span></div>
+  <div class="review-meta"><span class="review-badge blue">逻辑链 + 五类问题</span><span class="review-badge gray">${esc((chunk.sectionPath || [])[0] || chunk.title || "")}</span><span class="review-badge gray">${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length || 1} 个原文切分块</span><span>run ${esc(runId || "")}</span></div>
+  <div class="review-banner info"><span class="banner-icon">i</span><div><strong>下一阶段已生成：每小节 1 条逻辑链 + 5 类问题（正常 / 反例 / 判断 / 单选 / 多选）。</strong><br>本阶段只生成问题：<strong>不生成模型回答，不生成 Thinking</strong>；没有 Answers / Thinking 产物或任务。全书总逻辑链与各章角色直接复用已有 <code>book-framework</code>（${esc(logic?.frameworkSource || "")}），没有重新提取；旧 chunk 总任务按原文重叠映射为本小节总任务。答案键、评分依据与反例标注只作为内部元数据保存，未在题面展示。</div></div>
+  <div class="sec-task"><div class="sec-task-head"><span class="sec-task-kicker">Reused section task</span><span class="sec-task-title">${esc(legacy.roleInChapter || task.chapterRole || "—")}</span></div>
+    <div class="sec-task-body"><b>主线程：</b>${renderText(legacy.mainThread || "—")}${legacy.roleInBook ? `　<b>全书角色：</b>${renderText(legacy.roleInBook)}` : ""}</div>
+    <div class="sec-task-src">复用来源：旧 run <span class="mono">${esc(logic?.frameworkSource || "")}</span> · ${esc(legacy.chunkId || "")} · ${esc(legacy.title || "")}${legacy.overlapFractionOfOldChunk != null ? ` · 旧块重叠率 ${esc(String(legacy.overlapFractionOfOldChunk))}` : ""} · 总任务/全书逻辑/Role 均为直接复用，未重跑框架提取。</div>
+  </div>
+  <section class="sec-panel" data-section-logic-card="1">
+    <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">L</span>小节逻辑链 <span class="sec-panel-sub">section logic chain</span></div><span class="review-badge green">1 条逻辑链 · accepted</span></div>
+    <div class="sec-chain-body">
+      <div class="sec-chain-title">${renderText(chain.chainTitle || "—")}</div>
+      <div class="sec-chain-grid">
+        <div class="sec-span-2"><div class="sec-field-label">Problem · 解决的问题</div><div class="sec-field-text">${renderText(chain.problem || "—")}</div></div>
+        <div class="sec-span-2"><div class="sec-field-label">Reasoning chain · 推理链</div><ol class="sec-steps">${chainSteps.map((step) => `<li>${renderText(step)}</li>`).join("")}</ol></div>
+        <div class="sec-span-2"><div class="sec-field-label">Result · 结论</div><div class="sec-field-text">${renderText(chain.result || "—")}</div></div>
+        <div><div class="sec-field-label">Conditions · 条件 / 适用范围</div><ul class="sec-conditions">${conditions.map((x) => `<li>${renderText(x)}</li>`).join("")}</ul></div>
+        <div><div class="sec-field-label">Importance · 意义</div><div class="sec-field-text">${renderText(chain.importance || "—")}</div><div class="sec-field-label" style="margin-top:8px">Quick check · 快速自检</div><div class="sec-field-text">${renderText(chain.quickCheck || "—")}</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="sec-panel" data-section-questions-panel="1">
+    <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">Q</span>由逻辑链衍生的问题 <span class="sec-panel-sub">5 items · question only</span></div><span class="review-badge blue">QA · 反例 · 判断 · 单选 · 多选</span></div>
+    <div class="sec-q-list">${qCards}</div>
+  </section>
+  <details class="sec-source-details" open>
+    <summary>原文切分块（智能内切 · ${segs.length || 1} 块，交替高亮） — 点击折叠 / 展开</summary>
+    <div class="sec-source-details-body">
+      <div class="review-banner info" style="margin:0 0 10px"><span class="banner-icon">i</span><div><strong>本次重新切分：</strong>${esc(methodNote)} 下方为 8 色交替高亮原文块；每题均来自本节逻辑链，可在原文中核对。</div></div>
+      ${blocksHtml}
+    </div>
+  </details>
+  <p class="sec-note">本页只展示小节逻辑链、五类问题与原文切分块。本阶段没有生成任何模型回答、参考答案、Thinking、分类统计或模型测评；答案键 / 反例标注为内部元数据，不在此展示。</p>
+</main></body></html>`;
 }
 
 function previewOnlyChunkHtml({ book, runId, chunk }) {
@@ -846,7 +976,7 @@ function sourceOnlyPreviewHtml({ book, runId, chunk }) {
 </main></body></html>`;
 }
 
-function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, narrativeLogic = null, chainsBySegment = new Map(), innerData = null }) {
+function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKnowledge, withinQuestions, crossQuestions, mathTargets = [], answerByQuestion, thinkingByQuestion, knowledgeById, narrativeLogic = null, chainsBySegment = new Map(), innerData = null, sectionArtifacts = null }) {
   const paragraphs = sourceParagraphs(chunk);
   const hasNarrative = Boolean(narrativeLogic && Array.isArray(narrativeLogic.segmentMap) && narrativeLogic.segmentMap.length);
   if (chunk && (chunk.previewOnly === true || chunk.processable === false)) {
@@ -858,6 +988,9 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
     || (crossKnowledge || []).length > 0
     || (crossQuestions || []).length > 0
     || (mathTargets || []).length > 0;
+  if (sectionArtifacts && sectionArtifacts.logic) {
+    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData });
+  }
   if (!hasGeneratedContent) {
     if (innerData && Array.isArray(innerData.segments) && innerData.segments.length) {
       return innerSegmentedPreviewHtml({ book, runId, chunk, innerData });
@@ -1062,6 +1195,15 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   const chainsByChunk = new Map(segmentChainRows.map((row) => [String(row.chunkId), new Map((row.chains || []).map((chain) => [String(chain.segmentId), chain]))]));
   const tasksFile = path.join(path.dirname(path.dirname(book.outputDir)), "earth corpus graphy", "runs", runId, "tasks.json");
   const tasks = readJson(tasksFile, { tasks: [] }).tasks || [];
+  const sectionLogicRows = readJsonl(path.join(book.outputDir, "step 04-knowledge-questions", runId, "section-logic.jsonl"));
+  const sectionQuestionRows = readJsonl(path.join(book.outputDir, "step 04-knowledge-questions", runId, "section-questions.jsonl"));
+  const sectionLogicByChunk = new Map(sectionLogicRows.map((r) => [String(r.chunkId), r]));
+  const sectionQuestionsByChunk = new Map();
+  for (const q of sectionQuestionRows) {
+    const k = String(q.chunkId);
+    if (!sectionQuestionsByChunk.has(k)) sectionQuestionsByChunk.set(k, []);
+    sectionQuestionsByChunk.get(k).push(q);
+  }
 
   function acceptedForTask(type, chunkIdValue, rows, keyField) {
     const task = tasks.find((item) => item.type === type && String(item.payload?.chunkId || "") === String(chunkIdValue));
@@ -1102,6 +1244,8 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
     const innerDir = path.join(book.outputDir, "previews", "inner-segments", runId);
     const innerFile = path.join(innerDir, `${safeFilename(cid)}.json`);
     const innerData = fs.existsSync(innerFile) ? readJson(innerFile, null) : null;
+    const sectionLogic = sectionLogicByChunk.get(String(cid)) || null;
+    const sectionArtifacts = sectionLogic ? { logic: sectionLogic, questions: sectionQuestionsByChunk.get(String(cid)) || [] } : null;
     const html = previewHtml({
       book,
       runId,
@@ -1118,6 +1262,7 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
       narrativeLogic: narrativeLogic && Array.isArray(narrativeLogic.segmentMap) ? narrativeLogic : null,
       chainsBySegment: chainsByChunk.get(String(cid)) || new Map(),
       innerData,
+      sectionArtifacts,
     });
     const file = path.join(outDir, `${safeFilename(cid)}.html`);
     fs.writeFileSync(file, html, "utf8");
@@ -1130,4 +1275,4 @@ function chunkPreviewFile(book, chunkId) {
   return path.join(book.outputDir, "previews", "chunks", `${safeFilename(chunkId)}.html`);
 }
 
-module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, previewOnlyChunkHtml, sourceOnlyPreviewHtml, innerSegmentedPreviewHtml, PALETTE, buildReviewRows };
+module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, previewOnlyChunkHtml, sourceOnlyPreviewHtml, innerSegmentedPreviewHtml, sectionLogicQuestionsPreviewHtml, PALETTE, buildReviewRows };

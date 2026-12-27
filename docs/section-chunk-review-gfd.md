@@ -1,144 +1,115 @@
-# GFD 按小节结构切分 Chunk + 公式短小节合并 + 15.4 小节内切分实验
+# GFD 小节 Chunk、智能内切、逻辑链与五类问题（questions-only）
 
 - 书籍：**Introduction to Geophysical Fluid Dynamics**
-- 提案 run：`section-chunks-review-v1`
-- 状态：**awaiting human preview / chunk_review**；`0` 个模型任务已执行
-- 正式输出（原 `earth corpus graphy`、旧预览、c47/c48 的三模型测评）**未被改写**
-- 隔离预览目录：`/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/`
+- Run：`section-chunks-review-v1`
+- 当前状态：**`questions_generated` / `awaiting-question-review`**；`155` 条小节逻辑链、`775` 道问题
+- **Answers：0；Thinking：0**（没有生成任何回答 / 思考，也没有 Answers / Thinking 文件或任务）
+- 原 `earth corpus graphy`、旧预览、此前三次模型测评 **未被改写**
+- 隔离工作区：`/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/`
 - 人工预览：**http://127.0.0.1:3000/#/workflow/chunk-review**
-- Local Stage Preview：**http://127.0.0.1:3000/#/workflow/local-preview**（默认自动跳到 15.4 内切实验）
-- 156 个 chunk 预览：`earth corpus graphy-section-review/previews/chunks/`
-- 15.4 内切实验产物：`earth corpus graphy-section-review/previews/inner-segments/section-chunks-review-v1/Introduction_to_Geophysical_Fluid_Dynamics_c106.json`
+- Local Stage Preview：**http://127.0.0.1:3000/#/workflow/local-preview**（默认落在 15.4）
+- 15.4 示例页（Local Stage iframe 同款）：`earth corpus graphy-section-review/previews/chunks/Introduction_to_Geophysical_Fluid_Dynamics_c106.html`
 
-## 1. 本次规则
+## 1. Chunk 划分（沿用上一轮规则）
 
-### 1.1 按小节结构切分
+- 每个唯一编号小节 `N.M`（附录 `A.x/B.x/C.x`）一个可处理 chunk；章标题/导语并入首节；`N.M.K` 不单独成块。
+- 重复编号去重（`2.2、9.8、13.8、14.7、16.6、22.6`）。
+- `<1000` 字符短小节：公式扫描 **ON**，含公式则合并入同章最近的前一个可处理小节；其余进入唯一的“仅预览/不处理 chunk”；所有习题始终进入不处理 chunk。
+- 公式合并：`3.6→3.5`（3.5=2,121）、`12.3→12.2`、`12.5→12.2`（12.2=11,865，+2）、`20.4→20.3`（20.3=9,373）；`12.4` 无公式留在 skip。
+- 最终：**156 chunks = 155 可处理 + 1 不处理**；可处理 1,293,127 字符，中位数 6,641、平均 8,343、范围 1,223–38,224；长小节 17 个 >16k 仍整节保留；不处理 `c156` = **59 片段 / 252,222 字符**（47 习题 + 10 不含公式短小节 + 前后置页）。
 
-1. 每个唯一的编号小节 `N.M`（附录 `A.x / B.x / C.x`）一个候选 chunk，按原文顺序排列。
-2. 每章 `Chapter N` 标题、章标题与导语并入该章**第一个小节**。
-3. 小节内的 `N.M.K` 小小节保持在同一 `N.M` 块中，不再单独成块。
-4. 重复编号标题去重：原清洗稿 165 个编号标题中有 6 个重复（`2.2、9.8、13.8、14.7、16.6、22.6`），只保留第一次出现。
-5. 长小节不自动拆：按“每小节一个 chunk”保留，并在预览中标记 `Long section`。
-6. 全书 169 个候选小节（159 章内 + 10 附录）最终生成 **156 个 chunk = 155 个可处理小节 + 1 个仅预览/不处理 chunk**。
+## 2. 智能内切（重新切分）
 
-### 1.2 短小节公式扫描（新增设置 `chunk.shortSectionFormulaMerge`，默认开启）
+新增 `src/workflow/services/inner-segmenter.js`，把旧 chunk 切分的“小节整体进块、原子保护、句子级安全切分”经验引入小节内部：
 
-设置位置：**Chunk Settings → Scan short sections for formulas and merge into the preceding section**，对应 run config：
+1. **有内部小标题的小节**：以 `15.4.1` 这类小小节为原子单位整体装箱，按 `maxChars=16000` 上限贪心装入同一块；**绝不在小小节中间断开**（仅当单个小小节 >16000 时才用语义窗口继续切并修复边界）。共 10 个这种小节。
+2. **没有内部小标题的小节**：复用 `buildWindows`（interval=2000、overlap=0、maxChars=16000，保持语义原子/完整公式），再做**句级边界修复**（可复用旧 `splitSentencesProtected`，不切坏行内公式、小数、缩写）：
+   - 回指上一块的首句前移：`This set of equations …`、`During … Equation (15.39) …`、`At superinertial …`、`If we were now … relation (15.42) …` 等，移到前一块末尾；
+   - 尾随续段整段前移：`Adding to this variability …` 这类最后一块的单段续写，整段并入前一块；
+   - 保持公式与其 `where/上述` 解释不拆（窗口原子已保护，句级规则再兜底）。
+3. 以 `section-chunks-review-v1` 全部 155 个可处理小节回放：共 **622 个原文切分块**；145 个小节使用 `buildWindows+smart-boundary`，10 个使用 `subsubsection-atomic-pack`；每小节块数中位数 3、范围 1–15。全部产物写入 `previews/inner-segments/section-chunks-review-v1/`，`15.4` 为 focus。
 
-```json
-{
-  "chunk": {
-    "splitMode": "section",
-    "skipBelowChars": 1000,
-    "shortSectionFormulaMerge": true
-  }
-}
-```
+### 15.4 Coastal upwelling 重新切分结果
 
-扫描逻辑（`section-chunker.js#containsFormula`）：检查短小节原文是否包含 TeX 行内/行间公式（`$...$`、`$$...$$`、`\(...\)`、`\[...\]`、`equation/align/array` 等环境）或常见数学命令（`\frac`、`\partial`、`\nabla`、`\mathbf`、`\tag` 等）。
+- 原文 16,533 字符 / 65 段落，含 4 个小小节；旧实验的 9 个 ~1.8k 窗口切口已替换为 **2 个智能块**：
 
-处理规则：
-
-- 短小节（`<1000` 字符）**含公式** → 合并入**同章最近的前一个可处理小节**，保留原文顺序（追加在目标小节原文之后，并在目标小节预览中显示“公式短小节已合并入本节”）。
-- 若同章之前没有可处理小节 → 将该短小节保留为独立可处理 chunk（`promotedShortSection:true`），不丢公式。
-- 短小节**不含公式** → 仍归入唯一的“不处理 Chunk”。
-- 所有习题部分即使含公式，也仍然全部归入“不处理 Chunk”，不参与合并。
-- 关闭设置（`shortSectionFormulaMerge:false`）时：所有短小节一律进入“不处理 Chunk”。
-
-本次扫描结果（4 个含公式短小节完成合并）：
-
-| 短小节 | 字符数 | 公式示例 | 合并到 |
-|---|---:|---|---|
-| 3.6 Summary of governing equations | 939 | 行内 `$(u,v,w,p,\rho ,T$` | **3.5**（3.5 → 2,121 字符） |
-| 12.3 Potential vorticity | 584 | 行间 `$$ \zeta = ... $$` | **12.2**（12.2 → 11,865 字符，+2） |
-| 12.5 Wind-induced seiches and resonance in lakes | 216 | 行内 `$(f = 0)$` | **12.2**（同上；12.4 不含公式仍 skip） |
-| 20.4 Western boundary currents | 209 | 行间 `$$ \tau^y = ... $$` | **20.3**（20.3 → 9,373 字符） |
-
-> 12.5 的前一小节 12.4 不含公式且本身 <1000，会被归入不处理 Chunk，因此 12.5 合并到“同章最近的前一个可处理小节”12.2，和 12.3 一起追加；12.4 仍留在不处理 Chunk。这样既保留公式内容，也不把不含公式的短小节混入处理链。
-
-其余 **10 个不含公式的短小节**仍进入不处理 Chunk：
-`12.4 Two-layer models(364)`、`13.7 Nonlinear effects(43)`、`13.8 The Garrett-Munk Spectrum(51)`、`14.7 Penetrative convection(148)`、`15.5 Atmospheric frontogenesis(51)`、`19.6 Cloud parameterizations(953)`、`20.5 Abyssal circulation(73)`、`A.1 Budgets(300)`、`C.2 1D finite difference schemes of various orders(54)`、`C.3 Time stepping algorithms(117)`。
-
-## 2. 最终规模（公式合并后）
-
-### 可处理 chunk：155 个
-
-| 指标 | 数值 |
-|---|---:|
-| chunk 数 | **155** |
-| 字符总量 | **1,293,127** |
-| 平均 | **8,343 字符**（约 2.4k tokens） |
-| 中位数 | **6,641 字符** |
-| 最小 | **1,223 字符**（19.1 Climate versus weather） |
-| 最大 | **38,224 字符**（14.3 Turbulence closure: k-models） |
-| >16,000 字符 | **17** 个 |
-| >20,000 字符 | **8** 个 |
-
-| 字符区间 | chunk 数 |
-|---|---:|
-| 1,000–3,000 | 15 |
-| 3,000–6,000 | 55 |
-| 6,000–10,000 | 45 |
-| 10,000–15,371 | 23 |
-| 15,371–16,000 | 0 |
-| >16,000 | 17 |
-
-合并后的目标块：3.5 = 2,121；12.2 = 11,865（+12.3、+12.5）；20.3 = 9,373。原来的 3.5(1,180) 与 20.4 合并后，可处理最小块变为 19.1 的 1,223。
-
-### 长小节（>16,000 字符，仍按“一节一块”保留）
-
-14.3(38,224)、6.4(31,718)、9.7(23,649)、18.1(22,415)、18.2(22,066)、7.8(21,367)、8.8(21,165)、22.3(21,083)、13.4(19,614)、9.8(19,426)、20.7(19,234)、17.4(19,195)、16.5(17,608)、6.6(17,148)、12.6(16,857)、4.6(16,741)、15.4(16,533)。
-
-### 唯一的“仅预览 / 不处理 Chunk”（`c156`）
-
-- 原始字符：**252,222**；归集 **59 个片段**
-- 原因明细：**47 个习题** + **10 个不含公式短小节** + 前置页 1（23,828 字符） + 后置页 1（58,117 字符）
-- `processable:false`、`previewOnly:true`、`skipReason:"preview_only"`；包含 `skipMembers[]`、`skipCounts`、`formulaMerge` 元数据
-- 预览页明确显示“公式扫描：开启 · 已把 4 个含公式的短小节合并入前一小节（3.6→3.5、12.3→12.2、12.5→12.2、20.4→20.3），因此它们不在本块；其余短小节（不含公式）10 个仍在下方”
-- 所有模型处理阶段（标题派发、logic-first framework/logicChunk、knowledge/question/logic/segment/cross/pair）都显式过滤或拒绝它；后续真实 run 不会处理此块。
-
-覆盖：源文 1,545,776 字符，覆盖区间 1,545,351，剩余 425 字符全部为空行/空白分隔；0 个非空白缺口。`processableChars` 包含合并时追加的 `\n\n` 分隔符，因此与源文字符口径略有差异。
-
-## 3. 下一阶段实验：15.4 Coastal upwelling 小节内切分
-
-已新增脚本 `scripts/plan-inner-segments.js`，复用现有 `buildWindows`（knowledge 窗口切分器）做**确定性**的小节内切分，不调用任何 LLM。`15.4 Coastal upwelling` 实验已生成并显示。
-
-- 目标 chunk：`Introduction to Geophysical Fluid Dynamics::c106`（order 106）
-- 原文：**16,533 字符 / 65 个段落块**（内含 `15.4.1`–`15.4.4` 四个小小节标题）
-- 切分参数：`interval=2000`、`overlap=0`、`maxChars=16000`（沿用 `buildWindows` 的目标/安全上限；按完整段落/公式语义原子微调边界，遇小节内标题在语义边界停下）
-- 结果：**9 个切分块**，全部交替高亮显示，无 LLM 生成内容：
-
-| 块 | 段落范围 | 字符数 | 高亮色 |
+| 块 | 段落 | 字符 | 内容 |
 |---:|---|---:|---|
-| 01 | p1–p5 | 1,707 | yellow `#FFF3B0` |
-| 02 | p6–p11 | 2,187 | green `#D9F2D9` |
-| 03 | p12–p21 | 1,633 | blue `#D9E8FB` |
-| 04 | p22–p31 | 2,364 | purple `#F6DCF3` |
-| 05 | p32–p42 | 2,027 | orange `#FFE3CC` |
-| 06 | p43–p51 | 1,518 | teal `#D6F0F0` |
-| 07 | p52–p62 | 2,025 | brown `#F0E6D6` |
-| 08 | p63–p64 | 1,284 | slate `#E3E3F0` |
-| 09 | p65–p65 | 1,660 | yellow（循环） |
+| 01 | p1–p63 | **14,055** | 15.4 导语 + 15.4.1 + 15.4.2 + **15.4.3 全部** |
+| 02 | p64–p65 | **2,476** | 15.4.4 Variability of the upwelling front |
 
-- 平均 **1,823 字符/块**，最小 1,284、最大 2,364；保留 68 个 MathML 公式元素；块头显示 `切分块 01 / 09`、段落范围、段数与字符数；顶部有 9 个跳转 chip 与 8 色 palette 图例。
-- 该实验**仅展示切分结果**：没有运行叙事逻辑、知识点、问题、Answer、Thinking、统计或测评；run 仍为 `chunk_review`、`0` 个任务；不修改 chunk/question/eval 数据。
-- 显示入口：
-  - **Chunk Review** 默认选中 `#106 · 15.4 Coastal upwelling`，右侧 iframe 直接显示 9 个交替高亮切分块；顶部“实验：15.4 Coastal upwelling · 9 个切分块 → 查看”可随时跳回。
-  - **Local Stage Preview** 默认 run 仍为 `section-chunks-review-v1`，默认 chunk 自动切到 `#106 · 15.4 Coastal upwelling`，iframe 显示同一“Inner Segmentation Experiment”预览；chunk 下拉显示 `内切9块`。
-  - 打开 9 个块的原始 JSON：`previews/inner-segments/section-chunks-review-v1/Introduction_to_Geophysical_Fluid_Dynamics_c106.json`。
-- `scripts/plan-inner-segments.js` 支持 `--section=15.4`（或逗号列表）和 `--all`；本次只生成 15.4 的实验产物。若批准推广，可用 `--all` 为全部 155 个可处理小节生成内切预览。切分参数来自 `buildWindows` 的现有配置；本轮显式使用 `interval=2000 / maxChars=16000`。
+- 用户指出两处切口的处理结果：
+  1. `15.4.3 Finite-amplitude upwelling` 的整段内容（p33–p63，含 “If the wind … full upwelling”）并入前一块（与 15.4.1/15.4.2 同块），不再被切成多个窗口；`15.4.4` 独立一块。`At superinertial frequencies …`（p32）、“full upwelling” 全部在块 01 内。
+  2. `This set of equations contains two independent x-derivatives …`（p22）所在的公式链（15.31–15.33）与后续边界条件/解同属块 01，不再出现指向上一块公式的悬空切口；`During … Equation (15.39)`（p43）等回指句也按规则处理。
+- 验证：块 01 含 `At superinertial frequencies`、`This set of equations contains two independent x-derivatives`、`15.4.3 Finite-amplitude upwelling`、`full upwelling`，且不含 `15.4.4`；块 02 以 `15.4.4` 开头。切块标题/段落范围/字符数在预览页显示。
 
-## 4. 人工预览建议
+## 3. 复用已有全书逻辑链与“每个小节的总任务”
 
-1. 打开 **Chunk Review**，默认直接看到 15.4 内切实验（9 块、交替高亮、MathML 公式正常）。
-2. 搜索 `3.5`、`12.2`、`20.3`，确认合并目标块内追加的公式短小节原文（顶部有绿色“公式短小节已合并入本节”提示），以及 `Merged +1` / `Merged +2` 标记。
-3. 搜索 `12.4` 或点 **Preview only**，查看 `c156` 的 59 个归集片段：47 习题 + 10 不含公式短小节 + 前后置页；公式合并说明在页首。确认 `12.4` 仍在不处理块中（不含公式）。
-4. 如需看其他小节原文：Chunk Review 任意行，或 Local Stage Preview 选择对应 chunk；未做内切实验的块仍为 `source-only · Awaiting Human Review` 预览。
-5. 用 **Mark reviewed** 记录已检查块（进度 `reviewed X / 156`，刷新保留）；**Prev / Next / 搜索 / 过滤** 逐块检查。
-6. 确认后可切换 **Chunk Settings → Chunking mode = Section-first structural chunks** 并开新 run 处理；目前默认仍为 length 模式，未启动任何处理。
+**未重新运行 book-framework / 全书总逻辑链提取。** 复用旧 run `segments-c47-c48-v1` 的 `book-framework`：
 
-## 5. 截图
+- `bookPurpose`、`globalLogic`、`chapterFramework`（chapter role / sectionLogic）原样作为上下文；
+- 旧 `chunkRoles`（158 个旧 chunk 的 `roleInChapter / roleInBook / mainThread`）按**原文 source offset 重叠**映射到新 155 个小节：优先选择被小节最完整覆盖（purity 最高）的旧 chunk；新小节任务映射 **155/155 成功，0 missing**；
+- 15.4 → 旧 **`c108`**（旧块整体落在 15.4 内，overlap fraction = 1.0；总任务：“聚焦海岸上升流机制与表现”，mainThread “继续围绕海岸上升流展开，将前述地转调整与能量学主线落到该过程。”）；
+- 15.3 → 旧 `c107`；其它小节均得到映射后的总任务。
+- 映射保存：`step 04-knowledge-questions/section-chunks-review-v1/section-task-map.json`（含每条新→旧 chunk、重叠率、role、mainThread、chapter sectionLogic）；预览页顶部显示 “Reused section task” 与旧 run / 旧 chunk 来源，注明未重跑框架。
 
-- ![Chunk Review — 15.4 inner segmentation experiment](chunk-review-gfd.png)
-- ![Local Stage Preview — 15.4 inner blocks](local-stage-inner-15-4.png)
+## 4. 每小节逻辑链 + 五类问题（仅问题）
+
+脚本：`scripts/generate-section-logic-questions.js`；提示词：`config/prompts/section-logic-chain.md`、`config/prompts/section-question-family.md`。
+
+- 输入：小节原文、`section_task`（旧框架复用）、`book_purpose/global_logic/chapter_role/section_logic`。
+- **每个小节 1 条逻辑链**（中文；`chain_title / problem / 3–6 reasoning_steps / result / conditions / importance / quick_check / evidence_quotes`），共 **155 条**。
+- **每条逻辑链 1 个五题族**，共 **775 道问题**，每类各 155：
+  - `qa` 正常开放问题（155）
+  - `counterexample` 反问题 / hidden false premise（155）
+  - `trueFalse` 判断题（155）
+  - `singleChoice` 单选题（155）
+  - `multiChoice` 多选题（155）
+- **只生成问题**：`answersGenerated=0`、`thinkingGenerated=0`；没有调用任何 answer/thinking 阶段，没有 `answers.jsonl`、没有 thinking 产物（`step 08-thinking` 若有空目录只是预览读取时创建的，0 个文件），也没有 engine tasks（`tasks.json` 仍为空）。问题记录中**没有** `answer` / `thinking` 字段。
+- 内部元数据：客观题的答案键 / `rationale`、反例题的 `false_premise / why_false / expected_correction` 会保存用于后续评分（不是模型回答）；**预览页不展示这些答案键与 rationale**，只展示题干/选项，并注明“答案键与反例标注已存内部元数据，本阶段未生成回答/Thinking”。`section-questions.jsonl` 内确实不含 `answer`/`thinking` 字段。
+- 模型：`deepseek-v4.1-flash`（`effort:none`，温度 0.2 链 / 0.25 问题族）；并发 4；主生成 15:58:05–16:11:47（约 13m42s），之后对验证失败的 4 个小节（1.1、1.2、5.5、10.4）重试并修正；最终 **155/155 成功、0 failures**。重试原因：3 个问题文本含 “According to the section” 等脚手架词（加强 prompt 后通过）、1 个多选题只有 1 个正确项（重试通过）。
+- 硬验证：5 类各 1 且不重复；单选择 4 个 A–D 唯一正确；多选 4–5 选项、≥2 正确且≥1 错误；TF 布尔 expected_answer；反例无泄漏词、标注完整；题面不得出现 passage/chunk/section/chain/无答案提示；证据引文需为原文逐字子串（匹配失败会重试）。
+- 产物（`earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v1/`）：
+  - `section-logic.jsonl`（155）
+  - `section-questions.jsonl`（775；每小节 5，ID `::q::qa/ce/tf/sc/mc`）
+  - `section-logic/<safeChunkId>.json`、`section-questions/<safeChunkId>.json`
+  - `section-task-map.json`、`section-logic-questions-summary.json`
+  - 旧框架源：`.../earth corpus graphy/step 03-titles/segments-c47-c48-v1/book-framework.jsonl`
+- 状态：`runs/section-chunks-review-v1/manifest.json` 更新 `logicQuestionsGeneration.status=completed`、`answersGenerated=0`、`thinkingGenerated=0`；`run-state.json` = `questions_generated` / `awaiting-question-review`。
+
+### 15.4 生成示例
+
+- 逻辑链标题：**海岸上升流：Ekman辐散、线性响应与有限振幅锋面**
+- 6 步推理链：Ekman 辐散/跨岸环流 → 线性化方程(15.30–15.33) → 周期解(15.34–15.37) 与 $R_\omega$ → 有限振幅冲量 $I$ 与位涡守恒 → 定常调整解/case I/II 临界冲量 $(g'H)^{1/2}$、锋距 $d=I/f-R$ → 15.4.4 沿岸 Kelvin 波与锋面不稳定。
+- 五题覆盖：QA（线性+有限振幅综合推导）、反例（$I>(g'H)^{1/2}$ 与“界面未出露”假设矛盾——hidden false premise）、TF（超惯性频率 $R_\omega$ 为虚数/惯性重力波）、单选（$A$ 与 $d$ 的 case I/II）、多选（15.4.4 Kelvin 波、正压/斜压不稳定、数值耗散要求）。
+- 5 题证据引文均验证为原文逐字；问题中未出现 passage/section/chain 等脚手架词。
+
+## 5. 预览与人工检查
+
+### Local Stage Preview / Chunk Review
+
+- 新增 `sectionLogicQuestionsPreviewHtml`：对已生成的小节显示
+  1. **Reused section task** 卡片（旧 run、旧 chunk、mainThread、重叠率）
+  2. **小节逻辑链**（标题、problem、3–6 步推理链、result、conditions、importance、quick_check；MathML 渲染）
+  3. **五类问题**（QA、反例、判断、单选、多选；题干/选项；不展示答案键/rationale；不生成回答/Thinking）
+  4. **原文智能内切块**（默认展开的 `<details>`；8 色交替高亮；块头显示块号、段落范围、段数、字符数）
+- Local Stage Preview 默认 run=`section-chunks-review-v1`、默认 chunk=`#106 · 15.4 Coastal upwelling`（chunk 下拉显示 `内切2块 · 逻辑✓ · Q5`）；Chunk Review 默认同样选中 15.4，状态卡显示 `Logic chains & questions generated · awaiting review`，KPI 显示 `LOGIC CHAINS 155`、`QUESTIONS GENERATED 775（155 QA · 155 反例 · 155 判断 · 155 单选 · 155 多选 · 0 回答 / 0 Thinking）`；151→155 修复失败后全绿。
+- Chunk Review 行显示 `逻辑✓ · Q5`、`智能内切 N 块`；点击任意小节在右侧 iframe 查看其逻辑链+问题+原文块；`Open in new tab` / Local Stage Preview 同样可用。
+- 当前 run 仍为 `previewOnlyRun`（在 Chunk Review 可选）；tasks 为空；0 model engine tasks；本次脚本调用了 LLM 生成逻辑链与问题（2 类调用），但未运行 answer/Thinking/statistics/evaluation。
+- 预览不展示答案键/rationale 是刻意设计：本阶段“只生成问题”，这些字段只存 JSON 供后续答题/评分阶段；如需查看内部兼容可读 `section-questions.jsonl`。
+
+### 截图
+
+- ![Chunk Review with generated logic/questions](chunk-review-gfd.png)
+- ![Local Stage Preview — 15.4 logic chain, 5 questions, 2 smart source blocks](local-stage-logic-15-4.png)
+- ![15.4 five question cards (questions only, no answers)](section-questions-15-4.png)
 - ![Preview-only bucket after formula merge](chunk-review-gfd-skip.png)
+
+## 6. 下一步（等待人工审阅）
+
+请人工检查：
+
+1. 15.4 的 2 块切分（15.4.1–15.4.3 合并、15.4.4 独立）及两处 cited 切口是否满意；
+2. 其它 154 个小节的智能内切块（尤其内部小小节整块与无小标题的句级修复）；
+3. 每个小节的逻辑链与五类问题是否正确、是否覆盖核心推理、是否有题面泄漏/歧义；
+4. 确认后：不启动回答/Thinking 的前提下可先做去重/分类或继续按需求进入答案阶段。

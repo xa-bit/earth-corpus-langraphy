@@ -1890,30 +1890,36 @@
     const innerExp = data.innerSegmentationExperiment || null;
     const expChunk = innerExp && byId.get(innerExp.chunkId) ? byId.get(innerExp.chunkId) : null;
     const expBlocks = expChunk ? expChunk.innerSegmentCount : 0;
+    const gen = data.logicQuestionsGeneration || null;
+    const hasGen = Boolean(gen && (gen.questions || 0) > 0);
+    const genChains = Number(gen?.logicChains || summary.sectionLogicChains || 0);
+    const genQuestions = Number(gen?.questions || summary.sectionQuestions || 0);
 
     content.innerHTML = `
-      ${pageHead("Chunk Review", `按小节结构切分的 Chunk 提案，先人工逐块预览，再决定是否启动处理。当前为 <strong>Review-only</strong>，没有运行任何 LLM 任务；长小节不自动拆分，所有习题与不含公式的短小节归入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。15.4 Coastal upwelling 已进入小节内切分实验（交替高亮块）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      ${pageHead("Chunk Review", `按小节结构切分 + 智能内切的 Chunk 提案与问题预览。${hasGen ? `已完成 <strong>小节逻辑链与五类问题生成</strong>（只生成问题，<strong>0 回答 / 0 Thinking</strong>），复用已有全书逻辑链与旧小节总任务，未重跑框架提取。` : "当前为 Review-only，没有运行任何 LLM 任务。"}长小节不自动拆分；习题与不含公式的短小节进入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。15.4 Coastal upwelling 使用智能内切（15.4.1–15.4.3 合为一块、15.4.4 独立）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
       <div class="card cr-banner-card">
         <div class="cr-banner-main">
-          <div class="cr-status-dot"></div>
+          <div class="cr-status-dot${hasGen ? " done" : ""}"></div>
           <div>
-            <div class="cr-banner-title">Awaiting human preview · 等待人工预览</div>
-            <div class="cr-banner-sub">Proposal run <span class="mono">${esc(runId)}</span> · ${esc(data.runStatus)} · 0 model tasks executed · output <span class="mono">${esc(data.outputRoot)}</span></div>
+            <div class="cr-banner-title">${hasGen ? "Logic chains & questions generated · awaiting review" : "Awaiting human preview · 等待人工预览"}</div>
+            <div class="cr-banner-sub">Proposal run <span class="mono">${esc(runId)}</span> · ${esc(data.runStatus)} · ${hasGen ? `${fmtNum(genChains)} chains · ${fmtNum(genQuestions)} questions · <strong>0 answers · 0 Thinking</strong>` : "0 model tasks executed"} · output <span class="mono">${esc(data.outputRoot)}</span></div>
           </div>
         </div>
-        <div class="cr-banner-tags"><span class="cr-badge neutral">splitMode: section</span><span class="cr-badge neutral">skipBelow: ${esc(String(data.threshold ?? 1000))} chars</span><span class="cr-badge neutral">N.M + appendix A.x/B.x/C.x</span>${fm.enabled ? `<span class="cr-badge ok">formula merge ON · ${fmtNum(fm.mergedCount)}</span>` : `<span class="cr-badge neutral">formula merge OFF</span>`}${innerExp ? `<span class="cr-badge inner">inner split: ${esc(innerExp.sectionKey || "15.4")} · ${fmtNum(expBlocks)} blocks</span>` : ""}</div>
+        <div class="cr-banner-tags"><span class="cr-badge neutral">splitMode: section</span><span class="cr-badge neutral">skipBelow: ${esc(String(data.threshold ?? 1000))} chars</span><span class="cr-badge neutral">N.M + appendix A.x/B.x/C.x</span>${fm.enabled ? `<span class="cr-badge ok">formula merge ON · ${fmtNum(fm.mergedCount)}</span>` : `<span class="cr-badge neutral">formula merge OFF</span>`}${innerExp ? `<span class="cr-badge inner">smart inner split: ${esc(innerExp.sectionKey || "15.4")} · ${fmtNum(expBlocks)} blocks</span>` : ""}${hasGen ? `<span class="cr-badge ok">questions only · answers 0 · Thinking 0</span>` : ""}</div>
       </div>
       <div class="cr-kpis">
         <div class="cr-kpi"><div class="cr-kpi-label">Processable chunks</div><div class="cr-kpi-value">${fmtNum(summary.processableChunks)}</div><div class="cr-kpi-sub">人工预览通过后才可处理</div></div>
         <div class="cr-kpi"><div class="cr-kpi-label">Preview-only bucket</div><div class="cr-kpi-value">${fmtNum(summary.previewOnlyChunks)}</div><div class="cr-kpi-sub">${fmtNum(summary.skipMembersCount)} 个归集片段 · 永不处理</div></div>
         <div class="cr-kpi"><div class="cr-kpi-label">Section sizes</div><div class="cr-kpi-value">${fmtNum(summary.processableMedian)}<span class="cr-kpi-unit"> median</span></div><div class="cr-kpi-sub">min ${fmtNum(summary.processableMin)} · max ${fmtNum(summary.processableMax)} chars</div></div>
         <div class="cr-kpi"><div class="cr-kpi-label">Grouped as preview-only</div><div class="cr-kpi-value">${fmtNum(summary.previewOnlyOriginalChars)}<span class="cr-kpi-unit"> chars</span></div><div class="cr-kpi-sub">${fmtNum(skipCounts["short-section"] || 0)} 短小节 · ${fmtNum(skipCounts.exercise || 0)} 习题 · 前后置页</div></div>
+        ${hasGen ? `<div class="cr-kpi"><div class="cr-kpi-label">Logic chains</div><div class="cr-kpi-value">${fmtNum(genChains)}</div><div class="cr-kpi-sub">复用既有全书框架 + 旧小节总任务</div></div><div class="cr-kpi"><div class="cr-kpi-label">Questions generated</div><div class="cr-kpi-value">${fmtNum(genQuestions)}</div><div class="cr-kpi-sub">${fmtNum(gen?.questionsByKind?.qa || 0)} QA · ${fmtNum(gen?.questionsByKind?.counterexample || 0)} 反例 · ${fmtNum(gen?.questionsByKind?.trueFalse || 0)} 判断 · ${fmtNum(gen?.questionsByKind?.singleChoice || 0)} 单选 · ${fmtNum(gen?.questionsByKind?.multiChoice || 0)} 多选 · 0 回答 / 0 Thinking</div></div>` : ""}
       </div>
       <div class="cr-note-strip">
         <span>${esc(String(summary.processableChunks))} 个可处理小节：每个编号小节一个 chunk，章导语并入第一节，习题已移出。</span>
         <span><strong>公式扫描 ${fm.enabled ? "ON" : "OFF"}</strong>：${fm.mergedCount ? `已把 ${fmtNum(fm.mergedCount)} 个含公式短小节合并入前节（${esc(fmList)}）；` : ""}其余不含公式的短小节 ${fmtNum(skipCounts["short-section"] || 0)} 个留在不处理 Chunk。</span>
         <span class="cr-warn-inline">${esc(String(summary.longSectionsOver16000))} 个长小节 &gt; 16,000 字符${summary.longSectionsOver20000 ? `（其中 ${esc(String(summary.longSectionsOver20000))} 个 &gt; 20,000）` : ""} — 按“每小节一块”原样保留，已在预览中标注；如需拆分请在预览后提出。</span>
-        ${expChunk ? `<button type="button" class="cr-exp-jump" id="crExpJump">实验：${esc(innerExp.sectionTitle || expChunk.sectionPath?.[0] || "15.4 Coastal upwelling")} · ${fmtNum(expBlocks)} 个切分块 → 查看</button>` : ""}
+        ${expChunk ? `<button type="button" class="cr-exp-jump" id="crExpJump">智能内切：${esc(innerExp.sectionTitle || expChunk.sectionPath?.[0] || "15.4 Coastal upwelling")} · ${fmtNum(expBlocks)} 个切分块 → 查看</button>` : ""}
+        ${hasGen ? `<span><strong>已生成问题：</strong>${fmtNum(genQuestions)} 道（QA / 反例 / 判断 / 单选 / 多选各 ${fmtNum(gen?.questionsByKind?.qa || 0)}）；<strong>未生成回答、未生成 Thinking</strong>，Answers/Thinking 文件不存在。</span>` : ""}
       </div>
       <div class="cr-layout">
         <section class="card cr-list-card">
@@ -1965,7 +1971,7 @@
       if (!c) return;
       $("#crStageTitle").textContent = c.previewOnly ? chunkLabel(c) : `#${c.order} · ${chunkLabel(c)}`;
       const mergedNow = (c.mergedSections || []).map((m) => `${m.sectionKey}→${m.mergedInto}`).join(", ");
-      $("#crStageSub").innerHTML = `${chunkBadge(c)} ${c.previewOnly ? `<span class="cr-badge neutral">${fmtNum(c.skipMembersCount)} pieces</span>` : ""}${mergedNow ? `<span class="cr-badge merge">Merged ${esc(mergedNow)}</span>` : ""}${c.innerSegmentCount ? `<span class="cr-badge inner">Inner split ${c.innerSegmentCount} blocks</span>` : ""}${c.chars > 16000 ? `<span class="cr-badge long">${fmtNum(c.chars)} chars</span>` : `<span class="cr-badge neutral">${fmtNum(c.chars)} chars</span>`}<span class="cr-stage-chapter">${esc(chunkChapter(c))}</span>`;
+      $("#crStageSub").innerHTML = `${chunkBadge(c)} ${c.previewOnly ? `<span class="cr-badge neutral">${fmtNum(c.skipMembersCount)} pieces</span>` : ""}${mergedNow ? `<span class="cr-badge merge">Merged ${esc(mergedNow)}</span>` : ""}${c.innerSegmentCount ? `<span class="cr-badge inner">Smart inner split ${c.innerSegmentCount} blocks</span>` : ""}${c.hasSectionLogic ? `<span class="cr-badge ok">Logic chain + Q${fmtNum(c.sectionQuestionCount)}</span>` : ""}${c.chars > 16000 ? `<span class="cr-badge long">${fmtNum(c.chars)} chars</span>` : `<span class="cr-badge neutral">${fmtNum(c.chars)} chars</span>`}<span class="cr-stage-chapter">${esc(chunkChapter(c))}</span>`;
       const url = previewUrl(c.chunkId);
       const frame = $("#crFrame");
       if (frame.getAttribute("data-src") !== url) {
@@ -1995,7 +2001,7 @@
           const mergedTxt = (c.mergedSections || []).map((m) => m.sectionKey).join(", ");
           const sub = c.previewOnly
             ? `${fmtNum(c.skipMembersCount)} 个片段：短小节 ${fmtNum((c.skipCounts || {})["short-section"] || 0)} · 习题 ${fmtNum((c.skipCounts || {}).exercise || 0)} · 前后置页 ${fmtNum(((c.skipCounts || {})["front-matter"] || 0) + ((c.skipCounts || {})["back-matter"] || 0))}`
-            : `${chunkChapter(c)} · ${fmtNum(c.chars)} chars${c.chars > 16000 ? " · 长小节" : ""}${mergedTxt ? ` · merged +${mergedTxt}` : ""}${c.innerSegmentCount ? ` · 内切 ${c.innerSegmentCount} 块实验` : ""}`;
+            : `${chunkChapter(c)} · ${fmtNum(c.chars)} chars${c.chars > 16000 ? " · 长小节" : ""}${mergedTxt ? ` · merged +${mergedTxt}` : ""}${c.innerSegmentCount ? ` · 智能内切 ${c.innerSegmentCount} 块` : ""}${c.hasSectionLogic ? ` · 逻辑✓ · Q${fmtNum(c.sectionQuestionCount)}` : ""}`;
           return `<button type="button" class="cr-row${active ? " active" : ""}${c.previewOnly ? " is-skip" : ""}" data-cr-select="${esc(c.chunkId)}" aria-pressed="${active}">
             <span class="cr-order">${c.previewOnly ? "⌁" : String(c.order).padStart(2, "0")}</span>
             <span class="cr-row-main"><span class="cr-row-title">${esc(title)}</span><span class="cr-row-sub">${esc(sub)}</span></span>
@@ -2233,13 +2239,13 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `原文优先的上下折叠预览：每一节先显示原文（按起分段落或知识点分组，交替高亮，公式渲染为 MathML），生成内容默认收起在原文下方；点击每节右下角的“展开生成内容”查看该节的叙事分工、逻辑链、问题、Thinking 与 Answer，再次点击收起。顶部“Chunk 叙事总览”可单独展开，并支持展开全部 / 收起全部。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签。若某小节已有“小节内切分实验”产物（如 15.4 Coastal upwelling），预览会显示交替高亮的切分块。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>小节逻辑链 + 问题生成（questions-only）</strong> run 会显示：小节总任务（复用旧框架）、1 条小节逻辑链、5 类问题（QA / 反例 / 判断 / 单选 / 多选）以及智能内切的交替高亮原文块；<strong>不显示回答与 Thinking（未生成）</strong>。默认落在 15.4 Coastal upwelling：15.4.1–15.4.3 合为一块、15.4.4 独立，原悬挂切口已归并。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
           <div class="field" style="min-width:280px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
           <div class="field" style="min-width:250px"><label for="localPreviewRun">Run</label><select id="localPreviewRun" ${(book.runs || []).length ? "" : "disabled"}>${(book.runs || []).map((r) => `<option value="${esc(r.runId)}" ${r.runId === book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
-          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.innerSegmentCount ? `内切${c.innerSegmentCount}块 · ` : ""}${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
+          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.innerSegmentCount ? `内切${c.innerSegmentCount}块 · ` : ""}${c.hasSectionLogic ? `逻辑✓ · Q${fmtNum(c.sectionQuestionCount)} · ` : ""}${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
         </div>
         <div class="small muted" style="margin-top:10px">${book.runId ? `Run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
       </div>

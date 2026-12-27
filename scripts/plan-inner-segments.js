@@ -19,7 +19,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { buildWindows } = require("../src/workflow/stages/knowledge");
+const { buildInnerSegments } = require("../src/workflow/services/inner-segmenter");
 const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { runsDir, runDir } = require("../src/workflow/workspace");
@@ -36,6 +36,7 @@ const bookId = arg("book", "Introduction to Geophysical Fluid Dynamics");
 const runId = arg("run-id", "section-chunks-review-v1");
 const sectionArg = arg("section", "15.4");
 const allSections = process.argv.includes("--all");
+const focusSectionArg = arg("focus", allSections ? "15.4" : "");
 const interval = Math.max(200, Number(arg("interval", "2000")) || 2000);
 const maxChars = Math.max(interval, Number(arg("max-chars", "16000")) || 16000);
 const overlap = 0;
@@ -61,17 +62,18 @@ fs.mkdirSync(innerDir, { recursive: true });
 const now = new Date().toISOString();
 const summaries = [];
 for (const chunk of targets) {
-  const windows = buildWindows(chunk, interval, overlap, maxChars);
-  const segments = windows.map((w, i) => ({
+  const inner = buildInnerSegments(chunk, { maxChars, interval });
+  const segments = inner.segments.map((w, i) => ({
     index: i + 1,
     id: `B${i + 1}`,
-    paragraphStart: Number(w.sourceParagraphs[0]?.order || w.paragraphStartIndex + 1),
-    paragraphEnd: Number(w.sourceParagraphs[w.sourceParagraphs.length - 1]?.order || w.paragraphEndIndex + 1),
-    paragraphCount: Number(w.paragraphCount || w.sourceParagraphs.length),
-    chars: Number(w.charLen || w.text.length),
-    startOffset: w.startOffset,
-    endOffset: w.endOffset,
-    windowId: w.windowId,
+    heading: w.heading || "",
+    reason: w.reason || "",
+    paragraphStart: Number(w.paragraphStart || 1),
+    paragraphEnd: Number(w.paragraphEnd || 1),
+    paragraphCount: Number(w.paragraphCount || 0),
+    chars: Number(w.chars || w.text.length),
+    startOffset: w.paragraphs?.[0]?.startOffset,
+    endOffset: w.paragraphs?.[w.paragraphs.length - 1]?.endOffset,
     text: w.text,
   }));
   const record = {
@@ -88,7 +90,9 @@ for (const chunk of targets) {
     generatedAt: now,
     previewOnlyExperiment: true,
     processed: false,
-    config: { strategy: "buildWindows", interval, overlap, maxChars, note: "Semantic-atom windows from the existing knowledge window splitter; no LLM call. Alternating palette is presentation-only." },
+    method: inner.method,
+    config: { ...inner.config, interval, overlap, maxChars, note: "Smart inner segmentation: leading internal sub-subsections are kept atomic and packed whole up to maxChars (old chunk splitter lesson); sections without internal headings use semantic windows with sentence-level look-back / formula continuity boundary repair. No LLM call. Alternating palette is presentation-only." },
+    stats: inner.stats,
     segments,
   };
   const file = path.join(innerDir, `${safeFilename(chunk.chunkId)}.json`);
@@ -104,7 +108,7 @@ for (const target of targets) {
 
 // Point Local Stage Preview at the experiment by default, and record it on
 // the review manifest without changing run status or creating tasks.
-const primary = targets[0];
+const primary = (focusSectionArg && targets.find((c) => String(c.sectionKey) === focusSectionArg)) || targets[0];
 manifest.focusChunkId = primary.chunkId;
 manifest.innerSegmentationExperiment = {
   status: "passed-preview",
@@ -112,7 +116,7 @@ manifest.innerSegmentationExperiment = {
   sectionTitle: (primary.sectionPath || [])[0] || primary.title || "",
   chunkId: primary.chunkId,
   chunkOrder: primary.order,
-  config: { strategy: "buildWindows", interval, overlap, maxChars },
+  config: { strategy: "smart-inner-segmenter (subsubsection-atomic-pack / buildWindows+smart-boundary)", interval, overlap, maxChars },
   chunks: summaries.length,
   files: summaries.map((x) => path.relative(outputDir, x.file)),
   generatedAt: now,

@@ -253,6 +253,15 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
   }
   const allChunkLogic = artifacts.readChunkLogic(space, runId);
   const logicByChunk = new Map(allChunkLogic.map((row) => [String(row.chunkId), row]));
+  const sectionLogicRows = readJsonl(path.join(outputDir, "step 04-knowledge-questions", runId, "section-logic.jsonl"));
+  const sectionQuestionRows = readJsonl(path.join(outputDir, "step 04-knowledge-questions", runId, "section-questions.jsonl"));
+  const sectionLogicByChunk = new Map(sectionLogicRows.map((row) => [String(row.chunkId), row]));
+  const sectionQuestionsByChunk = new Map();
+  for (const row of sectionQuestionRows) {
+    const key = String(row.chunkId);
+    if (!sectionQuestionsByChunk.has(key)) sectionQuestionsByChunk.set(key, []);
+    sectionQuestionsByChunk.get(key).push(row);
+  }
   const knowledgeForChunk = (cid) =>
     acceptedRowsForChunk({ tasks, type: "knowledgeChunk", chunkId: cid, rows: knowledgeByChunk.get(String(cid)) || [], key: "knowledgeId" });
   // Logic-first runs create questions from questionFamilyChunk rather than the
@@ -281,8 +290,10 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
     charLen: chunk.charLen || (chunk.content || "").length,
     titlePath: chunk.titlePath || [],
     knowledgeCount: knowledgeForChunk(chunk.chunkId).length,
-    questionCount: questionsForChunk(chunk.chunkId).length,
+    questionCount: questionsForChunk(chunk.chunkId).length + (sectionQuestionsByChunk.get(String(chunk.chunkId)) || []).length,
     hasChunkLogic: logicByChunk.has(String(chunk.chunkId)),
+    hasSectionLogic: sectionLogicByChunk.has(String(chunk.chunkId)),
+    sectionQuestionCount: (sectionQuestionsByChunk.get(String(chunk.chunkId)) || []).length,
     processable: chunk.processable !== false,
     previewOnly: chunk.previewOnly === true,
     skipReasons: Array.isArray(chunk.skipReasons) ? chunk.skipReasons : [],
@@ -294,8 +305,8 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
   // On first open, land on a chunk that already has node results instead of
   // the first (often empty) chunk. A remembered client selection still wins.
   const focusChunkId = String(run?.manifest?.focusChunkId || run?.manifest?.innerSegmentationExperiment?.chunkId || "");
-  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount || chunk.hasChunkLogic)
-    || chunks.find((chunk) => focusChunkId && String(chunk.chunkId) === focusChunkId)
+  const preferredChunk = (focusChunkId && chunks.find((chunk) => String(chunk.chunkId) === focusChunkId))
+    || chunks.find((chunk) => chunk.knowledgeCount || chunk.hasChunkLogic)
     || chunks[0] || null;
   let selectedChunkId = chunkId ? String(chunkId) : preferredChunk?.chunkId || "";
   if (/^\d+$/.test(selectedChunkId)) selectedChunkId = `${chosenBook.bookId}::c${selectedChunkId}`;
@@ -351,10 +362,14 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
       }
     : null;
 
+  const sectionLogic = selectedChunkRow ? sectionLogicByChunk.get(String(selectedChunkRow.chunkId)) || null : null;
+  const sectionQuestions = selectedChunkRow ? sectionQuestionsByChunk.get(String(selectedChunkRow.chunkId)) || [] : [];
   const chunk = selectedChunkRow
     ? {
         ...selectedChunkRow,
         narrativeLogic,
+        sectionLogic,
+        sectionQuestions,
         knowledge,
         questions,
         classifications,

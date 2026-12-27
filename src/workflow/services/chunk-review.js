@@ -85,6 +85,15 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
   if (!chunks.length) chunks = readJsonl(path.join(step2, "chunks-raw.jsonl"));
   const manifest = readIf(path.join(step2, "chunk-manifest.json"), null);
   const innerDir = path.join(outDir, "previews", "inner-segments", run.runId);
+  const sectionLogicRows = readJsonl(path.join(outDir, "step 04-knowledge-questions", run.runId, "section-logic.jsonl"));
+  const sectionQuestionRows = readJsonl(path.join(outDir, "step 04-knowledge-questions", run.runId, "section-questions.jsonl"));
+  const sectionLogicByChunk = new Map(sectionLogicRows.map((row) => [String(row.chunkId), row]));
+  const sectionQuestionsByChunk = new Map();
+  for (const row of sectionQuestionRows) {
+    const key = String(row.chunkId);
+    if (!sectionQuestionsByChunk.has(key)) sectionQuestionsByChunk.set(key, []);
+    sectionQuestionsByChunk.get(key).push(row);
+  }
   const mapped = chunks.map((c) => {
     let innerSegmentCount = 0;
     let innerExperiment = false;
@@ -122,6 +131,11 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
       promotedShortSection: c.promotedShortSection === true,
       innerSegmentCount,
       innerExperiment,
+      hasSectionLogic: sectionLogicByChunk.has(String(c.chunkId)),
+      sectionQuestionCount: (sectionQuestionsByChunk.get(String(c.chunkId)) || []).length,
+      sectionLogicTitle: sectionLogicByChunk.get(String(c.chunkId))?.chain?.chainTitle || "",
+      answersGenerated: 0,
+      thinkingGenerated: 0,
       warnings,
       sourceStartOffset: c.sourceStartOffset ?? null,
       sourceEndOffset: c.sourceEndOffset ?? null,
@@ -153,9 +167,14 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
     skipMembersCount: previewOnly ? previewOnly.skipMembersCount : 0,
     formulaMerge,
     innerSegmentedChunks: mapped.filter((c) => c.innerExperiment).length,
+    sectionLogicChains: mapped.filter((c) => c.hasSectionLogic).length,
+    sectionQuestions: mapped.reduce((n, c) => n + (c.sectionQuestionCount || 0), 0),
+    answersGenerated: 0,
+    thinkingGenerated: 0,
   };
   const innerExperiment = run.manifest.innerSegmentationExperiment || null;
   const focusChunkId = run.manifest.focusChunkId || innerExperiment?.chunkId || "";
+  const logicQuestionsGeneration = run.manifest.logicQuestionsGeneration || run.manifest.sectionLogicQuestions || null;
   return {
     ...base,
     available: true,
@@ -165,6 +184,8 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
     manifest,
     focusChunkId,
     innerSegmentationExperiment: innerExperiment,
+    logicQuestionsGeneration,
+    generationStatus: logicQuestionsGeneration ? (logicQuestionsGeneration.failures ? "partial" : "completed") : null,
     threshold: manifest?.settings?.skipBelowChars ?? manifest?.stats?.skipBelowChars ?? 1000,
   };
 }
