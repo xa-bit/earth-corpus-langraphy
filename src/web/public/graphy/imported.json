@@ -1,5 +1,5 @@
 {
-  "source": "local graphy project (static import)",
+  "source": "local graphy project (static import) + locally authored block-QA overlay",
   "sourceCommit": "d3bdb4a",
   "importedAt": "2026-12-25T06:10:18.132Z",
   "files": [
@@ -8,7 +8,19 @@
     "output/workflow-within.png",
     "output/workflow-cross.html",
     "output/workflow-cross.png",
+    "output/workflow-logic-first.html",
+    "output/workflow-logic-first.png",
+    "output/workflow-block-qa.html",
+    "output/workflow-block-qa.png",
     "README.md"
   ],
+  "localAuthored": {
+    "page": "output/workflow-block-qa.html",
+    "png": "output/workflow-block-qa.png",
+    "selector": "output/workflow.html",
+    "readme": "README.md",
+    "builder": "scripts/render-block-qa-graphy.js",
+    "note": "The block-QA page and the current selector are authored/rebuilt in this repository for the Chapter 14–15 block-based QA round. Legacy workflow-logic-first, workflow-within and workflow-cross pages remain the imported/local upstream snapshot."
+  },
   "runtimeDependency": false
 }

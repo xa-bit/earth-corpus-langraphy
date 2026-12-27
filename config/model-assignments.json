@@ -22,7 +22,7 @@
   "crossNecessityJudge": "deepseek-v4.1-flash",
   "basicQuestionDedup": "deepseek-v4.1-flash",
   "answerGeneration": "deepseek-v4.1-flash",
-  "answerValidation": "deepseek-v4.1-flash",
+  "answerValidation": "qwen4",
   "thinkingGeneration": "deepseek-v4.1-flash",
   "thinkingValidation": "deepseek-v4.1-flash",
   "disciplineClassification": "qwen4"

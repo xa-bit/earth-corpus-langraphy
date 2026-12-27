@@ -91,6 +91,8 @@ function modelToPublic(key, model, statusByKey) {
     key,
     name: model.name || key,
     provider: model.provider || null,
+    transport: model.transport || (model.provider === "opencode-cli" ? "opencode-cli" : null),
+    cliModel: model.cliModel || null,
     endpoint: model.endpoint || null,
     modelId: model.modelId || model.modelName || null,
     modelName: model.modelName || model.modelId || null,
@@ -151,6 +153,10 @@ function saveModel(input) {
   const fields = [
     "name",
     "provider",
+    "transport",
+    "cliModel",
+    "cliPath",
+    "cliStandalone",
     "endpoint",
     "modelId",
     "modelName",
@@ -170,8 +176,9 @@ function saveModel(input) {
   }
   if (input.clearApiKey === true) delete next.apiKey;
   else if (typeof input.apiKey === "string" && input.apiKey !== "") next.apiKey = input.apiKey;
-  if (!next.endpoint) throw new Error("Model endpoint is required.");
-  if (!next.modelId && !next.modelName) throw new Error("Model id is required.");
+  const cliTransport = next.transport === "opencode-cli" || next.provider === "opencode-cli";
+  if (!next.endpoint && !cliTransport) throw new Error("Model endpoint is required.");
+  if (!next.modelId && !next.modelName && !next.cliModel) throw new Error("Model id is required.");
   if (input.apiKeyEnv && !next.apiKeyEnv) next.apiKeyEnv = input.apiKeyEnv;
   next.source = "local";
   local.models[key] = next;

@@ -1,0 +1,586 @@
+#!/usr/bin/env node
+"use strict";
+
+/**
+ * Chapters 14–15 block-based QA round.
+ *
+ * Pipeline per chunk:
+ *   section chain (audited against source) → per-inner-block logic
+ *   (assigned section-chain steps + block small chain) → per block:
+ *   1 base QA (question form, covers the block's whole small chain)
+ *   + exactly 1 trap QA, 1 true/false, 1 single choice, 1 multiple choice
+ *   (same knowledge point).
+ *
+ * Artifacts written:
+ *   step 04-knowledge-questions/<run>/block-logic.jsonl
+ *   step 04-knowledge-questions/<run>/section-questions.jsonl  (rows for 14/15 replaced)
+ *   step 04-knowledge-questions/<run>/section-questions/<chunk>.json
+ *   step 07-answer/<run>/answers.jsonl + step 08-thinking/<run>/thinking.jsonl (trap QA refs for 14/15)
+ */
+
+const fs = require("fs");
+const path = require("path");
+const { getRawModel } = require("../src/workflow/services/config-store");
+const { getPrompt } = require("../src/workflow/services/prompt-registry");
+const { chatCompletion } = require("../src/core/answers/server/llm");
+const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
+const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
+const { extractJson, validateChain, evidenceMatches } = require("./generate-section-logic-questions");
+
+const BOOK = "Introduction to Geophysical Fluid Dynamics";
+const RUN = "section-chunks-review-v1";
+const ROUND = "chapter14-15-block-qa-round";
+const VERSION = "block-qa-v1";
+const TARGET_PREFIXES = ["14.", "15."];
+const BASE_QA_PER_BLOCK = 1;
+
+function arg(name, fallback = "") {
+  const pre = `--${name}=`;
+  const hit = process.argv.find((x) => x.startsWith(pre));
+  return hit ? hit.slice(pre.length) : fallback;
+}
+const str = (v) => String(v == null ? "" : v).trim();
+const list = (v) => (Array.isArray(v) ? v : []);
+const unique = (v) => [...new Set(v.filter((x) => x !== null && x !== undefined && x !== ""))];
+const normSpace = (s) => str(s).replace(/\s+/g, " ");
+const log = (...a) => console.log(...a);
+const lower = (s) => normSpace(s).toLowerCase();
+function seedFrom(s) { const h = require("crypto").createHash("sha1").update(String(s)).digest(); return h.readUInt32BE(0); }
+function seededShuffle(arr, seedStr) { const a = arr.slice(); let s = seedFrom(seedStr); for (let i = a.length - 1; i > 0; i--) { s = (s * 1664525 + 1013904223) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+const HINT_RE = /\b(if not|if any|whether|is (?:this|it|the (?:statement|claim|assertion)) (?:correct|true|valid)|do you agree|check whether|identify (?:the )?(?:error|mistake|issue|problem|flaw)|what is wrong|what is the (?:error|problem|mistake)|comment on|spot the error|false premise|counterexample|trap|explain why or why not|is it possible that|can (?:this|these|the) .* (?:exist|hold|coexist))\b/i;
+const META_RE = /\b(according to (?:the )?(?:passage|text|source|section|chunk|block|excerpt)|in this (?:passage|chunk|section|block|excerpt)|the (?:passage|chunk|source|section|block|excerpt) (?:states|explains|mentions|provides)|from the (?:passage|section|text|chunk|block)|logic (?:chain|network)|main thread|master thread)\b/i;
+const QUESTION_START_RE = /^(Explain|Derive|Determine|What|Why|How|Which|Show|Compute|Calculate|Describe|Discuss|State|Find|Give|Identify|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Prove|Use|Using|Consider|Suppose|Assume|In |For |Given |Starting |Take |Begin |Write |Express |Estimate |Obtain |Solve |Outline |Summarize)\b/i;
+
+function cleanPublic(text, label, { allowQuestion = true, allowStatement = true } = {}) {
+  const v = str(text);
+  if (!v) throw new Error(`${label} is empty`);
+  if (META_RE.test(v)) throw new Error(`${label} refers to source/chunk/chain scaffolding`);
+  return v;
+}
+function assertEvidence(blockTextOrSection, quotes, label) {
+  const qs = list(quotes).map(str).filter(Boolean);
+  if (!qs.length || !evidenceMatches(blockTextOrSection, qs).length) throw new Error(`${label}: at least one verbatim block evidence quote is required`);
+  return qs;
+}
+function isQuestionForm(question) {
+  const q = str(question);
+  return /\?/.test(q) || QUESTION_START_RE.test(q);
+}
+
+// ---------- block logic ----------
+function validateBlockLogic(raw, { chain, blockText, sectionKey, blockIndex }) {
+  const o = raw && typeof raw === "object" ? raw : {};
+  const nSteps = chain.reasoningSteps.length;
+  const idx = unique(list(o.step_indices).map((x) => Number(x)).filter((x) => Number.isInteger(x) && x >= 0 && x < nSteps)).sort((a, b) => a - b);
+  if (!idx.length) throw new Error(`block ${blockIndex}: step_indices must contain at least one valid section-chain step index (0..${nSteps - 1})`);
+  const role = str(o.role);
+  if (role.length < 20) throw new Error(`block ${blockIndex}: role is too short / empty`);
+  const scRaw = o.small_chain || o.smallChain || {};
+  const steps = list(scRaw.steps).map(str).filter(Boolean);
+  if (steps.length < 2 || steps.length > 4) throw new Error(`block ${blockIndex}: small_chain.steps must contain 2-4 steps (got ${steps.length})`);
+  const smallChain = {
+    chainTitle: str(scRaw.chain_title || scRaw.chainTitle),
+    problem: str(scRaw.problem),
+    steps,
+    result: str(scRaw.result),
+    conditions: list(scRaw.conditions).map(str).filter(Boolean),
+    evidenceQuotes: list(scRaw.evidence_quotes || scRaw.evidenceQuotes).map(str).filter(Boolean),
+  };
+  if (!smallChain.chainTitle || !smallChain.problem || !smallChain.result) throw new Error(`block ${blockIndex}: small_chain requires chain_title, problem, result`);
+  if (!smallChain.conditions.length) throw new Error(`block ${blockIndex}: small_chain.conditions is empty`);
+  assertEvidence(blockText, smallChain.evidenceQuotes, `block ${blockIndex} small_chain`);
+  const quotes = assertEvidence(blockText, o.evidence_quotes || o.evidenceQuotes, `block ${blockIndex}`);
+  return { stepIndices: idx, role: role.slice(0, 1200), smallChain, evidenceQuotes: quotes };
+}
+
+// ---------- question set validation ----------
+function checkAssumptions(text, sectionKey) {
+  const t = String(text || "");
+  const sec = String(sectionKey || "");
+  const out = [];
+  const hasDensityRelation = /thermal[- ]wind|\\\\partial v\/\\\\partial z|density gradient|\\\\rho_0|hydrostatic|geostrophic balance|reduced gravity|g'/i.test(t) || /density gradient/i.test(t);
+  if ((sec === "15.1" || sec === "15.2" || sec === "15.3") && hasDensityRelation) {
+    if (!/Boussinesq|constant reference density|reference density/i.test(t)) out.push("state the Boussinesq approximation / constant reference density ρ0 explicitly");
+  }
+  if ((sec === "15.1" || sec === "15.2" || sec === "15.3") && /\bf\b|Coriolis/i.test(t) && /thermal[- ]wind|\\\\partial v\/\\\\partial z|shear|geostroph/i.test(t)) {
+    if (!/Northern Hemisphere|Southern Hemisphere|f\s*[<>]\s*0|f>0|f<0/i.test(t)) out.push("state the hemisphere / sign of f explicitly (e.g. Northern Hemisphere, f>0)");
+  }
+  // Deformation radius must carry the sqrt; catch literal R=g'H/f / v=-g'H patterns.
+  if (/R\s*=\s*g'H\s*\/\s*f|v\s*=\s*-\s*g'H|\bR\s*=\s*\\?frac\{g'H\}/.test(t)) out.push("deformation radius / amplitude must use sqrt(g'H): R=sqrt(g'H)/f, |v|=sqrt(g'H)");
+  if ((sec === "15.2" || sec === "15.3") && /deformation radius|R\s*=|R\b/.test(t) && /g'H/.test(t) && !/\\\\sqrt\{g'H\}|sqrt\{g'H\}|sqrt\(g'H\)|√/.test(t)) out.push("include the square root in R = sqrt(g'H)/f where R is used");
+  return out;
+}
+
+function repairPublicSetup(publicText, sectionKey, assumptions, isQuestion) {
+  let pub = str(publicText);
+  const asm = list(assumptions).map(str).filter(Boolean);
+  const sec = String(sectionKey || "");
+  const combined = [pub, ...asm].join("\n");
+  const add = [];
+  const densityTrigger = /thermal[- ]wind|\\partial v\/\\partial z|density gradient|\\rho_0|hydrostatic|geostrophic balance|reduced gravity|\bg'/i.test(combined) || /density gradient/i.test(combined);
+  if ((sec === "15.1" || sec === "15.2" || sec === "15.3") && densityTrigger && !/Boussinesq|constant reference density|reference density/i.test(combined)) {
+    pub = "Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). " + pub;
+    add.push("Boussinesq approximation; constant reference density $\\rho_0$");
+  }
+  const signTrigger = /\bf\b|Coriolis/i.test(combined) && /thermal[- ]wind|\\partial v\/\\partial z|shear|geostroph/i.test(combined);
+  if ((sec === "15.1" || sec === "15.2" || sec === "15.3") && signTrigger && !/Northern Hemisphere|Southern Hemisphere|f\s*[<>]\s*0|f>0|f<0/i.test(combined)) {
+    pub = "Take the Northern Hemisphere ($f>0$, on an $f$-plane). " + pub;
+    add.push("Northern Hemisphere, $f>0$ (f-plane)");
+  }
+  return { text: pub, assumptions: [...asm, ...add] };
+}
+
+function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex }) {
+  const o = raw && typeof raw === "object" ? raw : {};
+  const b = o.base_qa || o.baseQa;
+  if (!b) throw new Error(`block ${blockIndex}: missing base_qa`);
+  let baseQuestion = cleanPublic(b.question, "base_qa.question");
+  const baseAssumptionsPre = list(b.assumptions).map(str).filter(Boolean);
+  if (!baseAssumptionsPre.length) throw new Error("base_qa.assumptions is required");
+  const baseRepaired = repairPublicSetup(baseQuestion, sectionKey, baseAssumptionsPre, true);
+  baseQuestion = baseRepaired.text;
+  if (!isQuestionForm(baseQuestion)) throw new Error("base_qa.question must be in question form (ends with ? or starts with Explain/Derive/Determine/...)");
+  if (baseQuestion.length < 20) throw new Error("base_qa.question is too short");
+  const n = Number(smallChainStepCount);
+  const allSteps = Array.from({ length: n }, (_, i) => i);
+  const baseSteps = unique(list(b.chain_step_ids || b.chainStepIds).map(Number)).sort((x, y) => x - y);
+  if (!baseSteps.length || baseSteps.some((x) => !allSteps.includes(x))) throw new Error(`base_qa.chain_step_ids must be valid small-chain step indices 0..${n - 1} (got ${JSON.stringify(baseSteps)})`);
+  // One base QA must cover the block's causal chain. Step 0 is often pure setup/definitions;
+  // allow omitting it, but the base QA must cover at least n-1 steps and the final result step.
+  const minCover = Math.max(1, n - 1);
+  if (baseSteps.length < minCover || !baseSteps.includes(n - 1)) throw new Error(`base_qa.chain_step_ids must cover the causal small-chain ({Math.max(1, n - 1)}..${n - 1} of ${n} steps), including the result step ${n - 1} (got ${JSON.stringify(baseSteps)})`);
+  const baseAssumptions = baseRepaired.assumptions;
+  const baseRef = str(b.reference_answer || b.referenceAnswer);
+  if (baseRef.length < 30) throw new Error("base_qa.reference_answer is required");
+  const baseFocus = str(b.focus_point || b.focusPoint);
+  if (!baseFocus) throw new Error("base_qa.focus_point is required");
+  const baseEvidence = assertEvidence(blockText, b.evidence_quotes || b.evidenceQuotes, "base_qa");
+  const asmBase = checkAssumptions([baseQuestion, ...baseAssumptions].join("\n"), sectionKey);
+  if (asmBase.length) throw new Error(`base_qa assumptions incomplete: ${asmBase.join("; ")}`);
+
+  const d = o.derived || {};
+  const need = ["trap_qa", "true_false", "single_choice", "multi_choice"];
+  for (const k of need) if (!d[k] || typeof d[k] !== "object") throw new Error(`derived.${k} is required`);
+
+  const common = (x, label, publicText) => {
+    const asmPre = list(x.assumptions).map(str).filter(Boolean);
+    if (!asmPre.length) throw new Error(`${label}.assumptions is required`);
+    const repaired = repairPublicSetup(publicText, sectionKey, asmPre, false);
+    const asm = repaired.assumptions;
+    const focus = str(x.focus_point || x.focusPoint);
+    if (!focus) throw new Error(`${label}.focus_point is required`);
+    const steps = unique(list(x.chain_step_ids || x.chainStepIds).map(Number)).filter((i) => i >= 0 && i < n).sort((a, b2) => a - b2);
+    if (!steps.length) throw new Error(`${label}.chain_step_ids is required (valid small-chain indices)`);
+    let evidence = [];
+    try { evidence = assertEvidence(blockText, x.evidence_quotes || x.evidenceQuotes, label); }
+    catch { evidence = list(x.evidence_quotes || x.evidenceQuotes).map(str).filter(Boolean).slice(0, 3); }
+    const asmIssues = checkAssumptions([repaired.text, ...asm].join("\n"), sectionKey);
+    if (asmIssues.length) throw new Error(`${label} assumptions incomplete: ${asmIssues.join("; ")}`);
+    return { assumptions: asm, focusPoint: focus, chainStepIds: steps, evidenceQuotes: evidence, publicText: repaired.text };
+  };
+
+  // trap QA
+  const t = d.trap_qa;
+  let tq = cleanPublic(t.question, "trap_qa.question");
+  if (HINT_RE.test(tq)) throw new Error(`trap_qa contains a hint phrase: ${(tq.match(HINT_RE) || [""])[0]}`);
+  const tRepaired = repairPublicSetup(tq, sectionKey, list(t.assumptions).map(str).filter(Boolean), /\?/.test(tq));
+  tq = tRepaired.text;
+  const tfRaw = str(t.trap_form || t.trapForm).toLowerCase();
+  const effectiveTrapForm = ["statement", "question"].includes(tfRaw) ? tfRaw : (/\?/.test(tq) ? "question" : "statement");
+  if (effectiveTrapForm === "statement") {
+    if (/\?/.test(tq)) throw new Error("trap_qa statement form must not contain a question mark");
+    if (/^(Explain|Derive|Determine|Find|Compute|Calculate|Which|What|Why|How|Show|Discuss|Evaluate|Identify|State|Comment|Check|Please)\b/i.test(tq)) throw new Error("trap_qa statement form must be declarative");
+  } else {
+    if (!isQuestionForm(tq)) throw new Error("trap_qa question form must read as a question/problem");
+  }
+  const ce = t.counterexample || {};
+  const falsePremise = str(ce.false_premise || ce.falsePremise);
+  const whyFalse = str(ce.why_false || ce.whyFalse);
+  const expectedCorrection = str(ce.expected_correction || ce.expectedCorrection);
+  if (!falsePremise || !whyFalse || !expectedCorrection) throw new Error("trap_qa.counterexample requires false_premise, why_false, expected_correction");
+  const tRef = str(t.reference_answer || t.referenceAnswer);
+  if (!tRef) throw new Error("trap_qa.reference_answer is required");
+  if (effectiveTrapForm === "statement" && !/\b(false|incorrect|invalid|wrong|not correct|contradict|error|inconsistent|violat|not true)\b/i.test(tRef)) throw new Error("statement-form trap_qa reference answer must point out the problem");
+  const tThink = str(t.thinking);
+  if (tThink.length < 40) throw new Error("trap_qa.thinking is required");
+  const tCommon = common(t, "trap_qa", tq);
+  tq = tCommon.publicText;
+
+  // true/false
+  const tfv = d.true_false;
+  let tfStmt = cleanPublic(tfv.statement, "true_false.statement");
+  if (/\?/.test(tfStmt)) throw new Error("true_false.statement must not be a question");
+  tfStmt = repairPublicSetup(tfStmt, sectionKey, list(tfv.assumptions).map(str).filter(Boolean), false).text;
+  if (typeof tfv.expected_answer !== "boolean" && typeof tfv.expectedAnswer !== "boolean") throw new Error("true_false.expected_answer must be boolean");
+  const tfExp = tfv.expected_answer !== undefined ? tfv.expected_answer : tfv.expectedAnswer;
+  const tfRat = str(tfv.rationale);
+  if (!tfRat) throw new Error("true_false.rationale is required");
+  const tfCommon = common(tfv, "true_false", tfStmt);
+
+  // single choice
+  const scv = d.single_choice;
+  let scQ = cleanPublic(scv.question, "single_choice.question");
+  scQ = repairPublicSetup(scQ, sectionKey, list(scv.assumptions).map(str).filter(Boolean), true).text;
+  if (!isQuestionForm(scQ)) throw new Error("single_choice.question must read as a question");
+  const scOpts = list(scv.options).map((x) => ({ label: str(x && x.label).toUpperCase(), text: str(x && x.text) }));
+  if (scOpts.length !== 4 || unique(scOpts.map((x) => x.label)).sort().join("") !== "ABCD" || scOpts.some((x) => !x.text)) throw new Error("single_choice needs exactly 4 options A-D with text");
+  const scCorrect = str(scv.correct_option || scv.correctOption).toUpperCase();
+  if (!scOpts.some((x) => x.label === scCorrect)) throw new Error("single_choice.correct_option invalid");
+  const scRat = str(scv.rationale);
+  if (!scRat) throw new Error("single_choice.rationale is required");
+  const scCommon = common(scv, "single_choice", [scQ, ...scOpts.map((x) => x.text)].join("\n"));
+
+  // multiple choice
+  const mcv = d.multi_choice;
+  let mcQ = cleanPublic(mcv.question, "multi_choice.question");
+  mcQ = repairPublicSetup(mcQ, sectionKey, list(mcv.assumptions).map(str).filter(Boolean), true).text;
+  if (!isQuestionForm(mcQ)) throw new Error("multi_choice.question must read as a question");
+  const mcOpts = list(mcv.options).map((x) => ({ label: str(x && x.label).toUpperCase(), text: str(x && x.text) }));
+  if (mcOpts.length !== 4 || unique(mcOpts.map((x) => x.label)).sort().join("") !== "ABCD" || mcOpts.some((x) => !x.text)) throw new Error("multi_choice needs exactly 4 options A-D with text");
+  const mcCorrect = unique(list(mcv.correct_options || mcv.correctOptions).map((x) => str(x).toUpperCase()));
+  if (mcCorrect.length !== 2 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error("multi_choice must have exactly 2 correct options among A-D");
+  const mcRat = str(mcv.rationale);
+  if (!mcRat) throw new Error("multi_choice.rationale is required");
+  const mcCommon = common(mcv, "multi_choice", [mcQ, ...mcOpts.map((x) => x.text)].join("\n"));
+
+  return {
+    baseQa: { question: baseQuestion, referenceAnswer: baseRef, assumptions: baseAssumptions, chainStepIds: baseSteps, focusPoint: baseFocus, evidenceQuotes: baseEvidence },
+    trapQa: { question: tq, trapForm: effectiveTrapForm, falsePremise, whyFalse, expectedCorrection, referenceAnswer: tRef, thinking: tThink, ...tCommon },
+    trueFalse: { statement: tfStmt, expectedAnswer: tfExp, rationale: tfRat, ...tfCommon },
+    singleChoice: { question: scQ, options: scOpts, correctOption: scCorrect, rationale: scRat, ...scCommon },
+    multiChoice: { question: mcQ, options: mcOpts, correctOptions: mcCorrect, rationale: mcRat, ...mcCommon },
+  };
+}
+
+async function main() {
+  const outputRoot = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
+  const modelKey = arg("model", "deepseek-v4.1-flash");
+  const concurrency = Math.max(1, Math.min(6, Number(arg("concurrency", "4")) || 4));
+  const wanted = new Set(str(arg("sections", "")).split(",").map((x) => x.trim()).filter(Boolean));
+  const skipChainAudit = arg("skip-chain-audit", "") === "1";
+  const onlyBlocks = arg("only-blocks", "") === "1";
+  const runDir = path.join(outputRoot, "earth corpus graphy", "runs", RUN);
+  const manifest = readJson(path.join(runDir, "manifest.json"), null);
+  if (!manifest) throw new Error("missing manifest");
+  const book = (manifest.books || []).find((b) => b.bookId === BOOK) || manifest.books[0];
+  const out = book.outputDir;
+  const chunks = readJsonl(path.join(out, "step 03-titles", RUN, "chunks.jsonl"));
+  let targets = chunks.filter((c) => c.processable !== false && c.previewOnly !== true && TARGET_PREFIXES.some((p) => String(c.sectionKey || "").startsWith(p)));
+  if (wanted.size) targets = targets.filter((c) => wanted.has(String(c.sectionKey || "")));
+  const step4 = path.join(out, "step 04-knowledge-questions", RUN);
+  const logicFile = path.join(step4, "section-logic.jsonl");
+  const questionsFile = path.join(step4, "section-questions.jsonl");
+  const blockLogicFile = path.join(step4, "block-logic.jsonl");
+  const cacheDir = path.join(step4, "chapter14-15-block-cache");
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const logicRows = readJsonl(logicFile);
+  const logicByChunk = new Map(logicRows.map((r) => [String(r.chunkId), r]));
+  const oldQuestions = readJsonl(questionsFile);
+  const oldAnswers = readJsonl(path.join(out, "step 07-answer", RUN, "answers.jsonl")).filter((r) => !targets.some((c) => c.chunkId === r.chunkId));
+  const oldThinking = readJsonl(path.join(out, "step 08-thinking", RUN, "thinking.jsonl")).filter((r) => !targets.some((c) => c.chunkId === r.chunkId));
+  const modelCfg = getRawModel(modelKey);
+  if (!modelCfg) throw new Error("model config missing");
+
+  const logCall = async (promptId, payload, { maxTokens = 16384, temperature = 0.2, timeoutMs = 600000 } = {}) => {
+    const p = getPrompt(promptId);
+    if (!p) throw new Error(`prompt missing ${promptId}`);
+    const prompt = p.currentText.replace(/\{\{payload\}\}/g, () => JSON.stringify(payload, null, 1));
+    let err = null;
+    for (let a = 1; a <= 3; a++) {
+      try {
+        const raw = await chatCompletion({ ...modelCfg, reasoningId: "effort:none", temperature, maxTokens }, prompt, { timeoutMs, retries: 0 });
+        return extractJson(raw);
+      } catch (e) { err = e; await new Promise((r) => setTimeout(r, 1200 * a)); }
+    }
+    throw err;
+  };
+
+  async function pool(items, limit, fn) {
+    const out = new Array(items.length); let next = 0;
+    async function worker() { while (true) { const i = next++; if (i >= items.length) return; try { out[i] = await fn(items[i], i); } catch (e) { out[i] = { __error: e.message }; } } }
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return out;
+  }
+
+  console.log(`ROUND ${ROUND}: ${targets.length} chunks (${targets.map((c) => c.sectionKey).join(", ")})`);
+
+  // ---- load blocks ----
+  const chunkData = [];
+  for (const chunk of targets) {
+    const innerFile = path.join(out, "previews", "inner-segments", RUN, `${safeFilename(chunk.chunkId)}.json`);
+    const inner = readJson(innerFile, null);
+    const segs = Array.isArray(inner?.segments) ? inner.segments : [{ index: 1, heading: "", text: chunk.content || "" }];
+    const lr = logicByChunk.get(String(chunk.chunkId));
+    if (!lr?.chain) throw new Error(`missing logic for ${chunk.sectionKey}`);
+    chunkData.push({ chunk, chain: lr.chain, logicRow: lr, segs });
+  }
+
+  // ---- Phase 0: chain audit (all target chunks) + optional chain repair ----
+  const chainAuditResults = new Map();
+  if (!skipChainAudit) {
+    const audit = await pool(chunkData, 4, async (cd) => {
+      const raw = await logCall("section-chain-source-audit", {
+        section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title, text: cd.chunk.content },
+        logic_chain: cd.chain,
+      }, { maxTokens: 8192, temperature: 0 });
+      const verdict = str(raw.verdict).toLowerCase();
+      const issues = list(raw.issues).map(str).filter(Boolean);
+      if (verdict !== "ok") log(`chain audit ${cd.chunk.sectionKey}: needs_fix: ${issues.slice(0, 4).join(" | ")}`);
+      else log(`chain audit ${cd.chunk.sectionKey}: ok (${cd.chain.reasoningSteps.length} steps)`);
+      return { verdict, issues, raw };
+    });
+    for (let i = 0; i < chunkData.length; i++) {
+      const cd = chunkData[i], r = audit[i];
+      chainAuditResults.set(cd.chunk.chunkId, r);
+      if (r && r.verdict === "ok") { cd.chainAudit = { verdict: "ok", at: new Date().toISOString() }; continue; }
+      // Repair: regenerate the chain with audit issues as feedback; validate; use new chain if valid.
+      let fixed = null, lastErr = null;
+      for (let a = 1; a <= 3 && !fixed; a++) {
+        try {
+          const raw = await logCall("section-logic-chain", {
+            book_purpose: "", global_logic: [],
+            chapter_role: "", section_logic: "",
+            section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title, text: cd.chunk.content },
+            section_task: cd.logicRow.task || {},
+            review_feedback: { failures: r?.issues || ["chain audit failed"], instruction: "Rewrite the section logic chain so every step is exactly supported by the source; fix all flagged issues." },
+          }, { maxTokens: 12288, temperature: 0.2 });
+          fixed = validateChain(raw, cd.chunk.content).chain;
+        } catch (e) { lastErr = e.message; }
+      }
+      if (fixed) {
+        cd.chain = fixed; cd.logicRow = { ...cd.logicRow, chain: fixed, chainAudit: { verdict: "repaired", issues: r?.issues || [], repairedAt: new Date().toISOString() }, validation: { evidenceQuotes: fixed.evidenceQuotes?.length || 0, dimensionalChecks: fixed.dimensionalChecks?.length || 0 } };
+        logicByChunk.set(String(cd.chunk.chunkId), cd.logicRow);
+        log(`chain audit ${cd.chunk.sectionKey}: repaired (${fixed.reasoningSteps.length} steps)`);
+      } else {
+        cd.chainAudit = { verdict: "needs_fix", issues: r?.issues || [], repairError: lastErr };
+        log(`chain audit ${cd.chunk.sectionKey}: repair failed: ${lastErr}`);
+      }
+    }
+  }
+
+  // ---- Phase 1: block logic ----
+  const blockRows = [];
+  const blockLogicCache = new Map();
+  for (const cd of chunkData) {
+    const tasks = cd.segs.map((seg, i) => ({ cd, seg, blockIndex: i + 1 }));
+    const results = await pool(tasks, concurrency, async ({ cd, seg, blockIndex }) => {
+      const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}.json`);
+      if (fs.existsSync(cacheFile)) {
+        const hit = readJson(cacheFile, null);
+        if (hit && hit.version === VERSION) return hit.data;
+      }
+      let feedback = null;
+      for (let a = 1; a <= 4; a++) {
+        try {
+          const raw = await logCall("block-logic", {
+            section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
+            section_chain: cd.chain,
+            block: { block_index: blockIndex, heading: seg.heading || `${cd.chunk.sectionKey} block ${blockIndex}`, text: seg.text || "" },
+          }, { maxTokens: 12288, temperature: 0.2 });
+          const v = validateBlockLogic(raw, { chain: cd.chain, blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, blockIndex });
+          const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "" };
+          writeJson(cacheFile, { version: VERSION, data, at: new Date().toISOString() });
+          return data;
+        } catch (e) { feedback = e.message; }
+      }
+      throw new Error(`block ${cd.chunk.sectionKey}#${blockIndex} logic failed: ${feedback}`);
+    });
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r && r.__error) { console.error(`FAILED block-logic ${cd.chunk.sectionKey}#${i + 1}: ${r.__error}`); continue; }
+      blockRows.push(r);
+    }
+  }
+  // Ensure every chunk-chain step is assigned to at least one block (lexical fallback for any gap).
+  for (const cd of chunkData) {
+    const rows = blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex);
+    if (!rows.length) { console.warn(`no block logic rows for ${cd.chunk.sectionKey}`); continue; }
+    const covered = new Set(rows.flatMap((r) => r.stepIndices));
+    const n = cd.chain.reasoningSteps.length;
+    for (let i = 0; i < n; i++) {
+      if (covered.has(i)) continue;
+      const stepText = lower(cd.chain.reasoningSteps[i]);
+      let best = rows[0], bestScore = -1;
+      for (const r of rows) {
+        const seg = cd.segs[r.blockIndex - 1] || {};
+        const words = unique(stepText.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 4));
+        const score = words.filter((w) => lower(seg.text).includes(w)).length;
+        if (score > bestScore) { bestScore = score; best = r; }
+      }
+      const updated = { ...best, stepIndices: unique([...best.stepIndices, i]).sort((a, b) => a - b), stepIndicesFallback: unique([...(best.stepIndicesFallback || []), i]) };
+      const at = blockRows.findIndex((b) => b === best);
+      if (at >= 0) blockRows[at] = updated;
+      covered.add(i);
+      console.log(`coverage fallback: step ${i} assigned to ${cd.chunk.sectionKey} block ${best.blockIndex}`);
+    }
+    rows.splice(0, rows.length, ...blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex));
+  }
+
+  // ---- Phase 2: per-block question set ----
+  const questionRows = [];
+  const answersRows = [];
+  const thinkingRows = [];
+  const qCacheDir = path.join(cacheDir, "qa");
+  fs.mkdirSync(qCacheDir, { recursive: true });
+  for (const cd of chunkData) {
+    const rows = blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex);
+    const results = await pool(rows, concurrency, async (bl) => {
+      const seg = cd.segs[bl.blockIndex - 1] || {};
+      const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}.json`);
+      if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION) return hit.data; }
+      const forms = seededShuffle(["statement", "question"], `${cd.chunk.chunkId}|block${bl.blockIndex}|trap`);
+      const trapForm = forms[0];
+      let feedback = null;
+      for (let a = 1; a <= 5; a++) {
+        try {
+          const raw = await logCall("block-qa-set", {
+            section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
+            block: { block_index: bl.blockIndex, heading: seg.heading || bl.heading || "", text: seg.text || "" },
+            section_chain: cd.chain,
+            assigned_section_steps: bl.stepIndices.map((i) => ({ index: i, text: cd.chain.reasoningSteps[i] })),
+            small_chain: bl.smallChain,
+            base_qa_count: BASE_QA_PER_BLOCK,
+            trap_form: trapForm,
+            base_qa_id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::base`,
+          }, { maxTokens: 16384, temperature: 0.25 });
+          const v = validateQuestionSet(raw, { blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, smallChainStepCount: bl.smallChain.steps.length, trapForm, blockIndex: bl.blockIndex });
+          writeJson(cacheFile, { version: VERSION, data: v, at: new Date().toISOString() });
+          return v;
+        } catch (e) { feedback = e.message; }
+      }
+      throw new Error(`block ${cd.chunk.sectionKey}#${bl.blockIndex} questions failed: ${feedback}`);
+    });
+    for (let i = 0; i < results.length; i++) {
+      const bl = rows[i], v = results[i];
+      if (!v || v.__error) { console.error(`FAILED block-qa ${cd.chunk.sectionKey}#${bl.blockIndex}: ${v?.__error || "empty"}`); continue; }
+      const baseId = `${cd.chunk.chunkId}::qb${bl.blockIndex}::base`;
+      const common = {
+        runId: RUN, bookId: BOOK, chunkId: cd.chunk.chunkId, chunkTitle: cd.chunk.title || "", sectionKey: cd.chunk.sectionKey || "",
+        sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "", blockId: `${cd.chunk.chunkId}::block:${bl.blockIndex}`, blockIndex: bl.blockIndex,
+        blockHeading: bl.heading || "", questionSetVersion: VERSION, generationType: ROUND, baseQaCount: BASE_QA_PER_BLOCK,
+        status: "generated", qualityStatus: "source+assumption-checked", createdAt: new Date().toISOString(),
+      };
+      const baseRow = {
+        ...common, questionId: baseId, id: baseId, sequence: 1, baseQuestionId: baseId, variant: "base_qa", kind: "qa", assessmentKind: "qa", questionType: "single",
+        question: v.baseQa.question, referenceAnswer: v.baseQa.referenceAnswer, answer: v.baseQa.referenceAnswer, assumptions: v.baseQa.assumptions,
+        chainStepIds: v.baseQa.chainStepIds, focusPoint: v.baseQa.focusPoint, evidenceQuotes: v.baseQa.evidenceQuotes,
+        assessmentMeta: { stem: v.baseQa.question }, answerStatus: "reference-answer", thinkingStatus: "not-generated",
+      };
+      const mkDerived = (suffix, variant, kind, extra) => ({
+        ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::${suffix}`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::${suffix}`, sequence: extra.sequence,
+        baseQuestionId: baseId, variant, kind, assessmentKind: kind, ...extra.fields,
+      });
+      questionRows.push(baseRow);
+      questionRows.push(mkDerived("trap", "trap_qa", "counterexample", {
+        sequence: 2, fields: {
+          question: v.trapQa.question, trapForm: v.trapQa.trapForm, counterexample: { flawType: "false_premise", falsePremise: v.trapQa.falsePremise, whyFalse: v.trapQa.whyFalse, expectedCorrection: v.trapQa.expectedCorrection },
+          referenceAnswer: v.trapQa.referenceAnswer, answer: v.trapQa.referenceAnswer, thinking: v.trapQa.thinking, assumptions: v.trapQa.assumptions,
+          chainStepIds: v.trapQa.chainStepIds, focusPoint: v.trapQa.focusPoint, evidenceQuotes: v.trapQa.evidenceQuotes,
+          assessmentMeta: { stem: v.trapQa.question, options: [], form: v.trapQa.trapForm },
+          answerStatus: "generated", thinkingStatus: "generated",
+        },
+      }));
+      questionRows.push(mkDerived("tf", "true_false", "trueFalse", {
+        sequence: 3, fields: {
+          question: `Determine whether the following statement is true or false, and explain why: ${v.trueFalse.statement}`, statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer,
+          rationale: v.trueFalse.rationale, assumptions: v.trueFalse.assumptions, chainStepIds: v.trueFalse.chainStepIds, focusPoint: v.trueFalse.focusPoint, evidenceQuotes: v.trueFalse.evidenceQuotes,
+          assessmentMeta: { statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer },
+        },
+      }));
+      questionRows.push(mkDerived("sc", "single_choice", "singleChoice", {
+        sequence: 4, fields: {
+          question: v.singleChoice.question, stem: v.singleChoice.question, options: v.singleChoice.options, correctOption: v.singleChoice.correctOption, rationale: v.singleChoice.rationale,
+          assumptions: v.singleChoice.assumptions, chainStepIds: v.singleChoice.chainStepIds, focusPoint: v.singleChoice.focusPoint, evidenceQuotes: v.singleChoice.evidenceQuotes,
+          assessmentMeta: { stem: v.singleChoice.question, options: v.singleChoice.options, correctOption: v.singleChoice.correctOption },
+        },
+      }));
+      questionRows.push(mkDerived("mc", "multi_choice", "multiChoice", {
+        sequence: 5, fields: {
+          question: v.multiChoice.question, stem: v.multiChoice.question, options: v.multiChoice.options, correctOptions: v.multiChoice.correctOptions, rationale: v.multiChoice.rationale,
+          assumptions: v.multiChoice.assumptions, chainStepIds: v.multiChoice.chainStepIds, focusPoint: v.multiChoice.focusPoint, evidenceQuotes: v.multiChoice.evidenceQuotes,
+          assessmentMeta: { stem: v.multiChoice.question, options: v.multiChoice.options, correctOptions: v.multiChoice.correctOptions },
+        },
+      }));
+      answersRows.push({ ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, question: v.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: v.trapQa.trapForm, baseQuestionId: baseId, answer: v.trapQa.referenceAnswer, thinking: v.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+      thinkingRows.push({ ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, question: v.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: v.trapQa.trapForm, baseQuestionId: baseId, thinking: v.trapQa.thinking, model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+    }
+    log(`questions ${cd.chunk.sectionKey}: ${results.filter((x) => x && !x.__error).length}/${rows.length} blocks`);
+  }
+
+  if (onlyBlocks) { console.log("only-blocks mode; not writing question rows"); }
+  if (!questionRows.length) throw new Error("no question rows generated");
+  const expectedBlocks = chunkData.reduce((n, cd) => n + cd.segs.length, 0);
+  const gotBlocks = new Set(questionRows.filter((q) => q.variant === "base_qa").map((q) => `${q.chunkId}#${q.blockIndex}`)).size;
+  if (gotBlocks !== expectedBlocks) console.error(`WARNING: generated base QA for ${gotBlocks}/${expectedBlocks} blocks; missing blocks must be rerun`);
+
+  // ---- merge artifacts ----
+  const targetIds = new Set(targets.map((c) => String(c.chunkId)));
+  const finalQuestions = [];
+  for (const c of chunks.slice().sort((a, b) => Number(a.order) - Number(b.order))) {
+    if (targetIds.has(String(c.chunkId))) {
+      finalQuestions.push(...questionRows.filter((q) => q.chunkId === c.chunkId).sort((a, b) => Number(a.blockIndex) - Number(b.blockIndex) || Number(a.sequence) - Number(b.sequence)));
+    } else {
+      finalQuestions.push(...oldQuestions.filter((q) => q.chunkId === c.chunkId));
+    }
+  }
+  writeJsonlAtomic(questionsFile, finalQuestions);
+  // block logic: replace all rows for target chunks
+  let existingBlock = readJsonl(blockLogicFile);
+  existingBlock = existingBlock.filter((r) => !targetIds.has(String(r.chunkId)));
+  const newBlockRows = blockRows.map((b) => ({
+    runId: RUN, bookId: BOOK, chunkId: b.chunkId, sectionKey: b.sectionKey, sectionTitle: b.sectionTitle, order: Number(chunks.find((c) => c.chunkId === b.chunkId)?.order || 0),
+    blockIndex: b.blockIndex, blockId: `${b.chunkId}::block:${b.blockIndex}`, heading: b.heading, stepIndices: b.stepIndices,
+    stepIndicesFallback: b.stepIndicesFallback || [], role: b.role, smallChain: b.smallChain, evidenceQuotes: b.evidenceQuotes,
+  }));
+  writeJsonlAtomic(blockLogicFile, [...existingBlock, ...newBlockRows].sort((a, b) => Number(a.order) - Number(b.order) || a.blockIndex - b.blockIndex));
+  // logic rows: update chain where repaired; write
+  const finalLogic = logicRows.map((r) => targetIds.has(String(r.chunkId)) ? (chunkData.find((cd) => cd.chunk.chunkId === r.chunkId)?.logicRow || r) : r);
+  writeJsonlAtomic(logicFile, finalLogic);
+  for (const cd of chunkData) {
+    writeJson(path.join(step4, "section-questions", `${safeFilename(cd.chunk.chunkId)}.json`), {
+      chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey || "", sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "",
+      questionSetVersion: VERSION, generationType: ROUND, baseQaPerBlock: BASE_QA_PER_BLOCK, blockCount: cd.segs.length,
+      counts: { blocks: cd.segs.length, baseQa: cd.segs.length, derivedPerBase: 4, total: cd.segs.length * 5 },
+      answersGenerated: cd.segs.length, thinkingGenerated: cd.segs.length, items: questionRows.filter((q) => q.chunkId === cd.chunk.chunkId),
+    });
+  }
+  const answers = [...oldAnswers, ...answersRows];
+  const thinking = [...oldThinking, ...thinkingRows];
+  fs.mkdirSync(path.dirname(path.join(out, "step 07-answer", RUN, "answers.jsonl")), { recursive: true });
+  fs.mkdirSync(path.dirname(path.join(out, "step 08-thinking", RUN, "thinking.jsonl")), { recursive: true });
+  writeJsonlAtomic(path.join(out, "step 07-answer", RUN, "answers.jsonl"), answers);
+  writeJsonlAtomic(path.join(out, "step 08-thinking", RUN, "thinking.jsonl"), thinking);
+
+  // ---- summaries ----
+  const byKind = {};
+  for (const q of finalQuestions) byKind[q.kind] = (byKind[q.kind] || 0) + 1;
+  const ch1415 = questionRows;
+  const summary = {
+    round: ROUND, version: VERSION, generatedAt: new Date().toISOString(),
+    sections: targets.map((c) => c.sectionKey), chunks: targets.length, innerBlocks: newBlockRows.length,
+    baseQaPerBlock: BASE_QA_PER_BLOCK, baseQaTotal: ch1415.filter((q) => q.variant === "base_qa").length,
+    derivedPerBase: 4, trapQaTotal: ch1415.filter((q) => q.variant === "trap_qa").length,
+    trueFalseTotal: ch1415.filter((q) => q.kind === "trueFalse").length, singleChoiceTotal: ch1415.filter((q) => q.kind === "singleChoice").length, multipleChoiceTotal: ch1415.filter((q) => q.kind === "multiChoice").length,
+    chapter1415Questions: ch1415.length, runQuestions: finalQuestions.length, questionsByKind: byKind,
+    trapForms: { statement: ch1415.filter((q) => q.variant === "trap_qa" && q.trapForm === "statement").length, question: ch1415.filter((q) => q.variant === "trap_qa" && q.trapForm === "question").length },
+    chainAudits: [...chainAuditResults.values()].map((r) => ({ verdict: r?.verdict, issues: r?.issues || [] })), repairedChains: chunkData.filter((cd) => cd.logicRow.chainAudit?.verdict === "repaired").map((cd) => cd.chunk.sectionKey),
+    coverage: Object.fromEntries(chunkData.map((cd) => [cd.chunk.sectionKey, { steps: cd.chain.reasoningSteps.length, assigned: unique(blockRows.filter((b) => b.chunkId === cd.chunk.chunkId).flatMap((b) => b.stepIndices)).length }])),
+  };
+  writeJson(path.join(step4, "chapter14-15-block-qa-summary.json"), summary);
+  const oldGen = manifest.logicQuestionsGeneration || {};
+  const gen = { ...oldGen, questions: finalQuestions.length, questionsByKind: byKind, answersGenerated: answers.length, thinkingGenerated: thinking.length, chapter1415BlockRound: summary, note: "Chapter 14–15 replaced by block-based QA round: 1 base QA per inner block + 4 derived (trap QA / TF / SC / MC); block logic + per-block section-chain roles in block-logic.jsonl; legacy 143 sections unchanged." };
+  manifest.logicQuestionsGeneration = gen; manifest.sectionLogicQuestions = gen; manifest.chapter1415BlockRound = summary;
+  manifest.reviewStatus = "chapter14-15-block-qa-generated-awaiting-eval";
+  writeJson(path.join(runDir, "manifest.json"), manifest);
+  const st = readJson(path.join(runDir, "run-state.json"), {}) || {};
+  writeJson(path.join(runDir, "run-state.json"), { ...st, status: "chapter14-15-block-qa-generated", phase: "awaiting-model-eval", updatedAt: new Date().toISOString(), chapter1415BlockRound: summary, logicQuestionsGeneration: gen });
+  let previews = [];
+  if (arg("no-previews", "") !== "1") {
+    try { previews = writeChunkPreviews({ book: { bookId: BOOK, outputDir: out }, runId: RUN }); }
+    catch (e) { console.error("preview rebuild failed:", e.message); }
+  }
+  console.log(JSON.stringify({ summary: { sections: summary.sections, blocks: summary.innerBlocks, questions1415: summary.chapter1415Questions, runQuestions: summary.runQuestions, byKind, trapForms: summary.trapForms, chainAudits: summary.chainAudits.map((x) => x.verdict), repaired: summary.repairedChains, coverage: summary.coverage }, previews: previews.length }, null, 2));
+}
+
+main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

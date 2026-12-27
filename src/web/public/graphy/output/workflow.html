@@ -5,58 +5,68 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workflow Subgraph · Workflow Graph Route Selection</title>
 <style>
-:root { --ink:#122033; --muted:#667085; --line:#DCE5EE; --navy:#17304F; --soft:#F4F7FB; }
-* { box-sizing:border-box; }
-html, body { margin:0; height:100%; background:var(--soft); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif; }
-body { display:flex; flex-direction:column; overflow:hidden; }
-header { flex:0 0 auto; background:#fff; border-bottom:1px solid var(--line); padding:12px 22px 10px; box-shadow:0 4px 18px rgba(23,48,79,.06); z-index:2; }
-.eyebrow { font-size:10px; font-weight:700; letter-spacing:.14em; color:#7D8A9B; }
-.head-row { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
-h1 { margin:3px 0 2px; font-family:Georgia,"Songti SC",serif; font-size:25px; letter-spacing:-.01em; }
-.subtitle { margin:0; color:#667085; font-size:12px; }
-.tabs { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.route-tab { border:1px solid #C9D5E4; background:#F8FAFC; color:#17304F; border-radius:999px; padding:8px 14px; font-weight:700; font-size:13px; cursor:pointer; }
-.route-tab:hover { background:#EEF5FC; }
-.route-tab.active { background:#17304F; border-color:#17304F; color:#fff; }
-.open-links { margin-left:4px; display:flex; gap:8px; }
-.open-links a { color:#526174; font-size:12px; }
-main { flex:1 1 auto; min-height:0; position:relative; }
-.route-panel { position:absolute; inset:0; }
-.route-panel[hidden] { display:none; }
-.route-panel iframe { display:block; width:100%; height:100%; border:0; background:#fff; }
-@media(max-width:760px) { .route-tab { padding:7px 10px; font-size:12px; } h1 { font-size:21px; } }
+:root { --ink:#122033; --muted:#667085; --line:#DCE5EE; --navy:#17304F; --soft:#F4F7FB; --teal:#0F766E; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--soft); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+header { flex: 0 0 auto; background: #fff; border-bottom: 1px solid var(--line); padding: 13px 22px 11px; box-shadow: 0 4px 18px rgba(23,48,79,.06); z-index: 2; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #7D8A9B; text-transform: uppercase; }
+.topline { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-top: 2px; flex-wrap: wrap; }
+h1 { margin: 0 0 3px; font-family: Georgia, "Times New Roman", serif; font-size: 25px; letter-spacing: -.01em; line-height: 1.15; }
+.subtitle { margin: 0; color: #667085; font-size: 12px; line-height: 1.5; max-width: 980px; }
+.subtitle b { color: #46576d; font-weight: 650; }
+.open-links { display: flex; gap: 12px; align-items: center; white-space: nowrap; font-size: 11.5px; padding-bottom: 2px; }
+.open-links a { color: #526174; font-weight: 600; text-underline-offset: 2px; }
+.open-links a:hover { color: #17304F; }
+.tabs { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.route-tab { border: 1px solid #C9D5E4; background: #F8FAFC; color: #17304F; border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 12px; cursor: pointer; line-height: 1.2; font-family: inherit; }
+.route-tab:hover { background: #EEF5FC; }
+.route-tab.active { background: #17304F; border-color: #17304F; color: #fff; }
+.route-tab .tag { display: inline-block; margin-left: 6px; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 2px 6px; background: #E7F6F2; color: #0B5F59; border: 1px solid #B7D9D2; vertical-align: 1px; }
+.route-tab.active .tag { background: rgba(255,255,255,.14); color: #d8f5ef; border-color: rgba(255,255,255,.28); }
+.route-tab .tag.legacy { background: #F1F5F9; color: #66758a; border-color: #DCE5EE; }
+.route-tab.active .tag.legacy { background: rgba(255,255,255,.1); color: #d7e2ef; border-color: rgba(255,255,255,.22); }
+main { flex: 1 1 auto; min-height: 0; position: relative; }
+.route-panel { position: absolute; inset: 0; }
+.route-panel[hidden] { display: none; }
+.route-panel iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+@media(max-width: 900px) { h1 { font-size: 21px; } .route-tab { padding: 6px 10px; font-size: 11px; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="eyebrow">WORKFLOW GRAPH · LOGIC-FIRST + LEGACY ROUTES</div>
-  <div class="head-row">
+  <div class="eyebrow">Workflow Graph · Chapter 14–15 block-based QA + historical routes</div>
+  <div class="topline">
     <div>
-      <h1>Workflow · Logic Chain Prepend and Legacy Routes</h1>
-      <p class="subtitle">By default shows "Whole-book main logic → Chapter role and section logic → Chunk narrative logic → QA / value check / single-choice / multiple-choice → Per-question Thinking and Answer"; legacy Basic / Single and cross-chunk routes are kept for comparison.</p>
+      <h1>Workflow · Block-Based QA and Legacy Routes</h1>
+      <p class="subtitle">The current default is the <b>Chapter 14–15 block-based QA round</b>: whole-book framework → numbered section chunks → source-audited section chain → inner blocks → one base QA per block → four derived forms → verification → closed-book objective evaluation → English DeepSeek wrong-answer report. This replaces the earlier <b>Logic Chain Prepend and Legacy Routes</b> view. The previous <b>Logic-chain-first single-question-family workflow</b> and the Basic/Single and cross-chunk routes are kept as historical references.</p>
     </div>
-    <div class="tabs" role="tablist" aria-label="Workflow routes">
-      <button type="button" class="route-tab active" data-route="logic" role="tab" aria-selected="true">Default · Four Narrative Question Types</button>
-      <button type="button" class="route-tab" data-route="within" role="tab" aria-selected="false">Legacy Route A · Basic / Single</button>
-      <button type="button" class="route-tab" data-route="cross" role="tab" aria-selected="false">Legacy Route B · Cross-Chunk Questions</button>
-      <span class="open-links" id="routeOpenLinks"></span>
-    </div>
+    <div class="open-links" id="routeOpenLinks"></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Workflow routes">
+      <button type="button" class="route-tab active" data-route="block" role="tab" aria-selected="true">Current · Block-Based QA · Ch 14–15<span class="tag">current</span></button>
+      <button type="button" class="route-tab" data-route="logic" role="tab" aria-selected="false">Previous · Logic-Chain-First<span class="tag legacy">history</span></button>
+      <button type="button" class="route-tab" data-route="within" role="tab" aria-selected="false">Route A · Basic / Single<span class="tag legacy">history</span></button>
+      <button type="button" class="route-tab" data-route="cross" role="tab" aria-selected="false">Route B · Cross-Chunk<span class="tag legacy">history</span></button>
   </div>
 </header>
 <main>
-  <section class="route-panel" data-route-panel="logic">
-        <iframe title="Single Question-Family Workflow with Logic Chain Prepend" src="workflow-logic-first.html"></iframe>
-      </section>
-      <section class="route-panel" data-route-panel="within" hidden>
-        <iframe title="Legacy Route A · Within-Chunk Basic / Single Questions" src="workflow-within.html"></iframe>
-      </section>
-      <section class="route-panel" data-route-panel="cross" hidden>
-        <iframe title="Route B · Cross-Chunk Question Generation" src="workflow-cross.html"></iframe>
-      </section>
+    <section class="route-panel" data-route-panel="block">
+      <iframe title="Block-Based QA Pipeline · Chapter 14–15" src="workflow-block-qa.html"></iframe>
+    </section>
+    <section class="route-panel" data-route-panel="logic" hidden>
+      <iframe title="Logic-chain-first single-question-family workflow" src="workflow-logic-first.html"></iframe>
+    </section>
+    <section class="route-panel" data-route-panel="within" hidden>
+      <iframe title="Legacy Route A · Within-Chunk Basic / Single Questions" src="workflow-within.html"></iframe>
+    </section>
+    <section class="route-panel" data-route-panel="cross" hidden>
+      <iframe title="Route B · Cross-Chunk Question Generation" src="workflow-cross.html"></iframe>
+    </section>
 </main>
 <script>
 (() => {
-  const routes = [{"id":"logic","label":"Logic Chain Question Family","tabLabel":"Default · Four Narrative Question Types","fileName":"workflow-logic-first","title":"Single Question-Family Workflow with Logic Chain Prepend","subtitle":"Whole-book framework, chunk title hypotheses, and source-text logic network are prepended; normal questions, counterexample questions, true/false questions, and multiple-choice questions are derived along the same chain, finally aggregating eight artifacts.","htmlFile":"workflow-logic-first.html","pngFile":"workflow-logic-first.png","boxCount":12,"substepCount":28,"edgeCount":18},{"id":"within","label":"Within-Chunk Basic / Single Questions","tabLabel":"Route A · Within-Chunk Basic / Single","fileName":"workflow-within","title":"Route A · Within-Chunk Basic / Single Questions","subtitle":"From textbook cleaning, chunking, and chunk knowledge points to Basic / Single question generation and per-question QA; this graph does not show the cross-chunk question generation route.","htmlFile":"workflow-within.html","pngFile":"workflow-within.png","boxCount":9,"substepCount":17,"edgeCount":23},{"id":"cross","label":"Cross-Chunk Question Generation","tabLabel":"Route B · Cross-Chunk Questions","fileName":"workflow-cross","title":"Route B · Cross-Chunk Question Generation","subtitle":"From textbook chunking and chunk knowledge points, through pair initial screening, relation analysis, and cross-chunk synthesis to cross-chunk questions and per-question QA; this graph does not show the within-chunk Basic / Single route.","htmlFile":"workflow-cross.html","pngFile":"workflow-cross.png","boxCount":12,"substepCount":23,"edgeCount":30}];
+  const routes = [{"id":"block","html":"workflow-block-qa.html","png":"workflow-block-qa.png"},{"id":"logic","html":"workflow-logic-first.html","png":"workflow-logic-first.png"},{"id":"within","html":"workflow-within.html","png":"workflow-within.png"},{"id":"cross","html":"workflow-cross.html","png":"workflow-cross.png"}];
   const tabs = [...document.querySelectorAll('.route-tab')];
   const panels = [...document.querySelectorAll('[data-route-panel]')];
   const openLinks = document.getElementById('routeOpenLinks');
@@ -69,7 +79,8 @@ main { flex:1 1 auto; min-height:0; position:relative; }
     for (const panel of panels) panel.hidden = panel.dataset.routePanel !== id;
     const route = routes.find((r) => r.id === id);
     if (route) {
-      openLinks.innerHTML = '<a target="_blank" rel="noopener" href="' + route.htmlFile + '">Open Full Page</a><a target="_blank" rel="noopener" href="' + route.pngFile + '">PNG</a>';
+      const png = route.png ? '<a target="_blank" rel="noopener" href="' + route.png + '">PNG</a>' : '';
+      openLinks.innerHTML = '<a target="_blank" rel="noopener" href="' + route.html + '">Open Full Page</a>' + png;
     }
   }
   for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.route));

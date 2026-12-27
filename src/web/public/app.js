@@ -1726,7 +1726,7 @@
   // ---------------------------------------------------------------------------
   async function pageGraphy(content) {
     setTitle("Workflow Graph");
-    content.innerHTML = `${pageHead("Workflow Graph", "Project-specific graphy view. The two question-generation routes are now completely separated: Route A covers chunk-local Basic/Single questions; Route B covers cross-chunk question generation. Use the tabs inside the selector page (or the dedicated links below) to browse either standalone graph, its structure details and evidence. Run-backed task status lives in the separate Runtime DAG view.", `<a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow-within.html">Route A · Within-Chunk Questions</a><a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow-cross.html">Route B · Cross-Chunk Questions</a><a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open selector</a><a class="btn" href="#/workflow/nodes">Node Info</a><a class="btn" href="#/workflow/runtime-graph">Run Instance DAG</a>`)}
+    content.innerHTML = `${pageHead("Workflow Graph", "Project-specific graphy view. The current default is the Chapter 14–15 block-based QA round: source-grounded section chain → inner-block role + small chain → one base QA per block → derived trap QA, true/false, single choice and multiple choice → verification → closed-book objective evaluation → English DeepSeek wrong-answer report. The earlier logic-first, within-chunk Basic/Single and cross-chunk graphs are retained as historical routes. Run-backed task status lives in the separate Runtime DAG view.", `<a class="btn primary" target="_blank" rel="noopener" href="/graphy/output/workflow-block-qa.html">Current · Block-Based QA</a><a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow.html">Open selector</a><a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow-within.html">Legacy · Within-Chunk Basic/Single</a><a class="btn" target="_blank" rel="noopener" href="/graphy/output/workflow-cross.html">Legacy · Cross-Chunk</a><a class="btn" href="#/workflow/nodes">Node Info</a><a class="btn" href="#/workflow/runtime-graph">Run Instance DAG</a>`)}
       <div class="card" style="padding:0;overflow:hidden">
         <iframe title="Workflow Graph (graphy view)" src="/graphy/output/workflow.html" style="display:block;width:100%;height:calc(100vh - 190px);min-height:760px;border:0;background:#fff"></iframe>
       </div>`;
@@ -1899,7 +1899,7 @@
     const genArtifactNote = (genAnswers || genThinking) ? `${fmtNum(genAnswers)} 陷阱题参考 Answer / ${fmtNum(genThinking)} 陷阱题参考 Thinking（内部）` : "0 回答 / 0 Thinking";
 
     content.innerHTML = `
-      ${pageHead("Chunk Review", `按小节结构切分 + 智能内切的 Chunk 提案与问题预览。${hasGen ? `已完成 <strong>小节逻辑链与问题集生成</strong>（${fmtNum(genChains)} 条链 / ${fmtNum(genQuestions)} 道题；已完成 <strong>Chapter 15 目标题轮</strong>：<strong>6 节 ×（6 基础判断/选择 + 6 一对一陷阱题）</strong>；基础题按答案键，陷阱题附参考 Thinking / Answer（<strong>${fmtNum(genAnswers)} 参考 Answer / ${fmtNum(genThinking)} 参考 Thinking</strong>，仅内部）；其余 149 节仍为 v1。` : "当前为 Review-only，没有运行任何 LLM 任务。"}长小节不自动拆分；习题与不含公式的短小节进入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。全部 155 节已按<strong>小小节边界优先</strong>重切：块不跨 N.M.K 小小节，仅过短（<900 字符）小小节才并回前块；15.4 为 <strong>9 块</strong>（15.4.1→2、15.4.2→3、15.4.3→3、15.4.4→1；947–2,476 字符）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      ${pageHead("Chunk Review", `按小节结构切分 + 智能内切的 Chunk 提案与问题预览。${hasGen ? `已完成 <strong>小节逻辑链与问题集生成</strong>（${fmtNum(genChains)} 条链 / ${fmtNum(genQuestions)} 道题；<strong>Chapter 14–15 分块题轮</strong>：12 节 / 75 个内切小节，每块 1 基础 QA + 1 陷阱 QA + 1 判断 + 1 单选 + 1 多选；<strong>${fmtNum(genAnswers)} 参考 Answer / ${fmtNum(genThinking)} 参考 Thinking</strong> 仅内部）；其余 143 节仍为 v1。` : "当前为 Review-only，没有运行任何 LLM 任务。"}长小节不自动拆分；习题与不含公式的短小节进入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。全部 155 节已按<strong>小小节边界优先</strong>重切：块不跨 N.M.K 小小节，仅过短（<900 字符）小小节才并回前块；15.4 为 <strong>9 块</strong>（15.4.1→2、15.4.2→3、15.4.3→3、15.4.4→1；947–2,476 字符）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
       <div class="card cr-banner-card">
         <div class="cr-banner-main">
           <div class="cr-status-dot${hasGen ? " done" : ""}"></div>
@@ -2242,7 +2242,7 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>Chapter 15 目标题轮（questions-only + 陷阱题参考 Thinking/Answer）</strong> run 会显示：小节总任务（复用旧框架）、1 条小节逻辑链、以及智能内切的交替高亮原文块。15 章 6 节（15.1 / 15.2 / 15.3 / 15.4 / 15.6 / 15.7）每节生成 <strong>6 道基础判断/选择 + 6 道一对一陷阱题</strong>（一半陈述句、一半问句；陷阱题附参考 Thinking + Answer，存 step 07/08，不在题面展示）。基础题按答案键，经源文核对 + 盲答审计；陷阱题经 trap audit。其余 149 节仍为 v1 5 题；模型作答/Eval 在 Model Eval 页。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>Chapter 14–15 分块题轮（questions-only + 陷阱题参考 Thinking/Answer）</strong>：色条顶部只显示一次小节总任务与整节逻辑链；每个内切小节显示其负责的整节链部分 + 本小节小逻辑链 + 本块题目（1 道基础 QA、1 道陷阱 QA、1 道判断、1 道单选、1 道多选）。陷阱题附参考 Thinking + Answer，存 step 07/08，不在题面展示。其余 143 节仍为 v1 5 题；模型作答/Eval 在 Model Eval 页。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
@@ -3023,19 +3023,34 @@
     multiChoice: "Multi choice",
   };
   const EVAL_KIND_ORDER = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
+  // Model Eval defaults to objective questions (judgement + choice). QA and
+  // counterexample question types remain available as opt-in console filters.
+  const EVAL_DEFAULT_KINDS = ["trueFalse", "singleChoice", "multiChoice"];
   const EVAL_KIND_COLORS = { qa: "#2563eb", counterexample: "#f97316", trueFalse: "#12b76a", singleChoice: "#8b5cf6", multiChoice: "#0ea5e9" };
   const EVAL_FOCUS_LABELS = { all: "All", unfilled: "With gaps", missed: "Missed", evaluated: "Evaluated" };
   const EVAL_MODEL_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#6366f1", "#ef4444"];
   const EVAL_VIEW_STORAGE = "eclModelEvalConsoleV2";
+  const EVAL_VIEW_VERSION = 3;
 
   function evalSavedView() {
-    try { return JSON.parse(localStorage.getItem(EVAL_VIEW_STORAGE) || "null"); } catch { return null; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(EVAL_VIEW_STORAGE) || "null");
+      if (!saved || typeof saved !== "object") return null;
+      // Views saved before the objective-only default carry no version. Keep
+      // their books, models, display and cell preferences, but reset the
+      // question types so an old "all kinds" snapshot cannot override the
+      // new judgement/choice default.
+      if (saved.version !== EVAL_VIEW_VERSION && saved.view && typeof saved.view === "object") {
+        return { ...saved, view: { ...saved.view, kinds: [...EVAL_DEFAULT_KINDS] } };
+      }
+      return saved;
+    } catch { return null; }
   }
   function evalStoreView(root, view) {
-    try { localStorage.setItem(EVAL_VIEW_STORAGE, JSON.stringify({ root, view, savedAt: new Date().toISOString() })); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(EVAL_VIEW_STORAGE, JSON.stringify({ version: EVAL_VIEW_VERSION, root, view, savedAt: new Date().toISOString() })); } catch { /* storage unavailable */ }
   }
   function evalDefaultView(root) {
-    return { root, books: null, kinds: [...EVAL_KIND_ORDER], models: null, display: "combined", groupBy: "book", focus: "all", search: "", cell: null };
+    return { root, books: null, kinds: [...EVAL_DEFAULT_KINDS], models: null, display: "combined", groupBy: "book", focus: "all", search: "", cell: null };
   }
   function evalNormalizeView(raw, root) {
     const base = evalDefaultView(root);
@@ -3044,7 +3059,7 @@
     return {
       root,
       books: Array.isArray(raw.books) ? raw.books.filter(Boolean) : null,
-      kinds: kinds.length ? [...new Set(kinds)] : [...EVAL_KIND_ORDER],
+      kinds: kinds.length ? [...new Set(kinds)] : [...EVAL_DEFAULT_KINDS],
       models: Array.isArray(raw.models) ? [...new Set(raw.models.filter(Boolean))] : null,
       display: raw.display === "separated" ? "separated" : "combined",
       groupBy: raw.groupBy === "kind" ? "kind" : "book",
@@ -3079,6 +3094,73 @@
     if (!row) return "Not evaluated";
     return row.verdict === "correct" ? "Correct" : row.verdict === "partial" ? "Partial" : "Wrong";
   }
+  // Older evaluation artifacts can contain system-generated Chinese judge
+  // rationales and error prefixes (deterministic objective-key checks, judge
+  // failures, LLM client failures). Translate those known templates at display
+  // time so Model Eval is English without rewriting stored artifacts or the
+  // backend. Free-form model/judge prose is passed through untouched.
+  function evalLocalizeReason(value) {
+    const raw = String(value ?? "");
+    if (!raw || !/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/.test(raw)) return raw;
+    let text = raw;
+    const templates = [
+      [/^客观键精确比对：模型 ([\s\S]*?)；参考 ([\s\S]*?)。$/, "Objective key comparison: model $1; reference $2."],
+      [/^无法从模型回答解析客观键（要求以 True\/False 或 Answer: X 开头）。$/, "Could not parse an objective key from the model answer (it must start with True/False or Answer: X)."],
+      [/^评判调用失败，无法判定题目还是模型问题。$/, "The judge call failed, so it is unclear whether the question or the model is at fault."],
+      [/^模型\/接口作答调用失败（连接或生成失败），不是题目缺陷。$/, "The model/API answer call failed (connection or generation failure); this is not a question defect."],
+      [/^评判失败：/, "Judging failed: "],
+      [/^评判生成失败：/, "Judge generation failed: "],
+      [/^作答连接／生成失败：/, "Answer connection/generation failed: "],
+      [/^作答失败：/, "Answer failed: "],
+      [/^归因生成失败：/, "Error attribution failed: "],
+      [/^生成失败：/, "Generation failed: "],
+      [/^请求失败：/, "Request failed: "],
+      [/^连接失败：/, "Connection failed: "],
+      [/^解析失败：/, "Parsing failed: "],
+      [/^校验失败：/, "Validation failed: "],
+      [/^失败：/, "Failed: "],
+      [/^错误：/, "Error: "],
+      [/^异常：/, "Error: "],
+      [/^原因：/, "Reason: "],
+    ];
+    for (const [pattern, replacement] of templates) text = text.replace(pattern, replacement);
+    // Known Chinese detail phrases produced by the LLM client / evaluation
+    // service inside otherwise system-generated error messages. Longest forms first.
+    const phrases = [
+      ["OpenCode CLI 模型未配置", "OpenCode CLI model is not configured"],
+      ["OpenCode CLI 调用超时", "OpenCode CLI call timed out"],
+      ["OpenCode CLI 空响应", "OpenCode CLI empty response"],
+      ["OpenCode CLI 错误", "OpenCode CLI error"],
+      ["OpenCode CLI 失败", "OpenCode CLI failed"],
+      ["未找到 OpenCode CLI", "OpenCode CLI not found"],
+      ["LLM 调用超时", "LLM call timed out"],
+      ["LLM 调用失败", "LLM call failed"],
+      ["模型未配置接口地址", "Model endpoint is not configured"],
+      ["未填写接口地址", "Endpoint is not configured"],
+      ["无法识别的响应", "Unrecognized response"],
+      ["无可用接口地址形态", "No usable endpoint URL form found"],
+      ["全部候选均无 HTTP 响应", "No HTTP response from any candidate URL"],
+      ["连接接口失败", "Could not connect to the endpoint"],
+      ["连接失败", "Connection failed"],
+      ["空响应", "Empty response"],
+      ["未知错误", "Unknown error"],
+      ["（例如 ", " (e.g. "],
+    ];
+    for (const [from, to] of phrases) text = text.split(from).join(to);
+    if (text === raw) return raw;
+    // Clean up full-width punctuation left in translated system error details.
+    return text
+      .replace(/：/g, ": ")
+      .replace(/；/g, "; ")
+      .replace(/，/g, ", ")
+      .replace(/。/g, ". ")
+      .replace(/、/g, ", ")
+      .replace(/（/g, " (")
+      .replace(/）/g, ") ")
+      .replace(/／/g, "/")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
   function evalDashboardParams(view) {
     const params = { outputRoot: view.root };
     if (Array.isArray(view.books) && view.books.length) params.bookIds = view.books.join(",");
@@ -3096,8 +3178,14 @@
       view.books = view.books.filter((id) => catalog.includes(id));
       if (!view.books.length) view.books = [...catalog];
     }
-    const validKinds = (dash.kinds || EVAL_KIND_ORDER).filter((k) => view.kinds.includes(k));
-    view.kinds = validKinds.length ? validKinds : [...EVAL_KIND_ORDER];
+    const allowedKinds = (Array.isArray(dash.kinds) && dash.kinds.length ? dash.kinds : EVAL_KIND_ORDER).filter((k) => EVAL_KIND_ORDER.includes(k));
+    const validKinds = allowedKinds.filter((k) => view.kinds.includes(k));
+    if (validKinds.length) {
+      view.kinds = validKinds;
+    } else {
+      const defaultKinds = EVAL_DEFAULT_KINDS.filter((k) => allowedKinds.includes(k));
+      view.kinds = defaultKinds.length ? defaultKinds : [...allowedKinds];
+    }
     const options = evalModelOptions(dash);
     // Every configured model is a possible column from the start. Cells for
     // pairs that have not been evaluated stay blank until a run fills them.
@@ -3168,15 +3256,15 @@
     const referenceHtml = first.referenceAnswerHtml || `<p>${esc(first.referenceAnswer || question.referenceAnswer || "")}</p>`;
     const optionHtml = Array.isArray(first.optionHtml) ? first.optionHtml : [];
     const optionsBlock = optionHtml.length
-      ? `<div class="eval-wrong-field"><div class="eval-wrong-label good">选项 <span class="eval-wrong-legend-inline"><i class="eval-mini-dot correct"></i>正确 <i class="eval-mini-dot wrong"></i>错误</span></div><div class="eval-wrong-options">${optionHtml.map((o) => `<div class="eval-wrong-option ${o.correct ? "correct" : "incorrect"}"><span class="eval-wrong-option-mark" aria-hidden="true">${o.correct ? "✓" : "✗"}</span><span class="eval-wrong-option-label">${esc(o.label)}.</span><div class="eval-wrong-option-text eval-math-text">${o.html || ""}</div></div>`).join("")}</div></div>`
+      ? `<div class="eval-wrong-field"><div class="eval-wrong-label good">Options <span class="eval-wrong-legend-inline"><i class="eval-mini-dot correct"></i>Correct <i class="eval-mini-dot wrong"></i>Incorrect</span></div><div class="eval-wrong-options">${optionHtml.map((o) => `<div class="eval-wrong-option ${o.correct ? "correct" : "incorrect"}"><span class="eval-wrong-option-mark" aria-hidden="true">${o.correct ? "✓" : "✗"}</span><span class="eval-wrong-option-label">${esc(o.label)}.</span><div class="eval-wrong-option-text eval-math-text">${o.html || ""}</div></div>`).join("")}</div></div>`
       : "";
     const location = `#${question.chunkOrder ?? "—"} · ${question.chunkTitle || question.segmentId || question.bookId || ""}`;
     const modelCount = models.length;
     const evaluatedCount = models.filter((m) => (dash.latest?.[question.questionId] || {})[m]).length;
     const allWrong = modelCount > 0 && wrong.length === modelCount;
     const wrongBadge = allWrong
-      ? `全部测评模型答错 · ${wrong.length} 条错误回答`
-      : `${wrong.length}/${modelCount} 测评模型错误 · ${wrong.length} 条错误回答${evaluatedCount < modelCount ? ` · ${evaluatedCount} 已评` : ""}`;
+      ? `All evaluated models wrong · ${wrong.length} wrong answers`
+      : `${wrong.length}/${modelCount} models wrong · ${wrong.length} wrong answers${evaluatedCount < modelCount ? ` · ${evaluatedCount} evaluated` : ""}`;
     const answers = wrong.map(({ modelKey, row }) => {
       const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
       const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
@@ -3184,9 +3272,9 @@
       const judgeMeta = [row.judgeModelKey ? `judge: ${evalModelShort(row.judgeModelKey)}` : "", row.gradingMethod || ""].filter(Boolean).join(" · ");
       return `<div class="eval-wrong-modelanswer">
         <div class="eval-wrong-modelhead"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelLabel(modelKey))}</strong><span class="eval-wrong-verdict ${verdictClass}">${verdictText}</span><span class="eval-wrong-score">score ${esc(evalScoreText(row.score))} / 1</span></div>
-        <div class="eval-wrong-label bad">模型回答（错误）</div>
+        <div class="eval-wrong-label bad">Model answer (wrong)</div>
         <div class="eval-math-text eval-wrong-answer">${answerHtml}</div>
-        <div class="eval-wrong-judgment"><div class="eval-wrong-label">判断</div><div class="eval-wrong-reason">${esc(row.reason || "No judge rationale recorded.")}</div>${judgeMeta ? `<div class="eval-wrong-judge-meta">${esc(judgeMeta)}</div>` : ""}</div>
+        <div class="eval-wrong-judgment"><div class="eval-wrong-label">Judgment</div><div class="eval-wrong-reason">${esc(evalLocalizeReason(row.reason) || "No judge rationale recorded.")}</div>${judgeMeta ? `<div class="eval-wrong-judge-meta">${esc(judgeMeta)}</div>` : ""}</div>
       </div>`;
     }).join("");
     return `<article class="eval-wrong-card" data-eval-wrong-question="${esc(question.questionId)}">
@@ -3195,9 +3283,9 @@
         <span class="eval-wrong-loc">${esc(location)}</span>
         <span class="eval-wrong-count${allWrong ? " all" : ""}">${esc(wrongBadge)}</span>
       </div>
-      <div class="eval-wrong-field"><div class="eval-wrong-label">题目</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
+      <div class="eval-wrong-field"><div class="eval-wrong-label">Question</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
       ${optionsBlock}
-      <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">正确答案</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
+      <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">Correct answer</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
       <div class="eval-wrong-answers">${answers}</div>
     </article>`;
   }
@@ -3371,7 +3459,7 @@
     return `<section class="eval-console" aria-label="Evaluation console">
       <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div><div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · ${fmtNum(dash.evaluationRunCount)} historical run${dash.evaluationRunCount === 1 ? "" : "s"} merged</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Books <span>Select one or more</span></div><div class="eval-console-options">${bookChips}</div></div>
-      <div class="eval-console-row"><div class="eval-console-label">Question types <span>Multi-select</span></div><div class="eval-console-options">${kindChips}</div></div>
+      <div class="eval-console-row"><div class="eval-console-label">Question types <span>Multi-select · judgement &amp; choice by default</span></div><div class="eval-console-options">${kindChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Models <span>Display columns</span></div><div class="eval-console-options">${modelChips}</div></div>
       <div class="eval-console-controls">
         <div class="eval-console-group"><span class="eval-console-label small-label">Display</span><div class="eval-segmented">${seg("combined", view.display, "eval-display", "Merged")}${seg("separated", view.display, "eval-display", "Separated")}</div></div>
@@ -3400,11 +3488,11 @@
         ${questionHtml}`;
     }
     const badgeClass = row.verdict === "correct" ? "correct" : row.verdict === "partial" ? "partial" : "wrong";
-    const errorHtml = row.error ? `<div class="eval-inspector-error"><strong>Run error</strong><br>${esc(row.error)}</div>` : "";
+    const errorHtml = row.error ? `<div class="eval-inspector-error"><strong>Run error</strong><br>${esc(evalLocalizeReason(row.error))}</div>` : "";
     return `<div class="eval-inspector-head"><div><div class="eval-inspector-kicker">Selected result</div><div class="eval-inspector-title">${esc(evalModelLabel(modelKey))}</div></div><span class="eval-score-pill ${badgeClass}">${esc(evalScoreText(row.score))} · ${esc(evalVerdictLabel(row))}</span></div>
       <div class="eval-inspector-meta"><span class="eval-model-dot" style="background:${color}"></span>${esc(modelKey)} <span class="muted">· ${esc(row.gradingMethod || "evaluated")}${row.latencyMs != null ? ` · ${fmtNum(row.latencyMs)} ms` : ""}</span></div>
       ${errorHtml}
-      <div class="eval-inspector-section"><div class="eval-inspector-label">Judge rationale</div><div class="eval-rationale">${esc(row.reason || "No rationale recorded.")}</div></div>
+      <div class="eval-inspector-section"><div class="eval-inspector-label">Judge rationale</div><div class="eval-rationale">${esc(evalLocalizeReason(row.reason) || "No rationale recorded.")}</div></div>
       ${questionHtml}
       <div class="eval-inspector-section"><div class="eval-inspector-label">Model answer</div><div class="eval-answer-text">${esc(row.modelAnswer || "Empty response")}</div></div>
       <div class="eval-inspector-section"><div class="eval-inspector-label">Reference answer</div><div class="eval-reference-text">${esc(row.referenceAnswer || question.referenceAnswer || "")}</div></div>
@@ -3698,7 +3786,7 @@
     const actions = `<div class="eval-head-actions"><span class="eval-head-pill">${fmtNum(dash.evaluationRunCount)} run${dash.evaluationRunCount === 1 ? "" : "s"} merged</span>${runningCount ? `<span class="eval-head-pill running"><span class="eval-spinner"></span>${fmtNum(runningCount)} running</span>` : `<span class="eval-head-pill live"><span class="eval-live-dot"></span>Latest results</span>`}</div>`;
     const matrixScroll = $(".eval-matrix-wrap")?.scrollTop || 0;
     const scrollY = window.scrollY;
-    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
+    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
       <div class="eval-page-stack">
         <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>

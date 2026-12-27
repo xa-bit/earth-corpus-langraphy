@@ -10,6 +10,11 @@
  * English and injects a small SVG fitter so longer English words stay inside
  * the original node rectangles. It is idempotent and used both by
  * import-local-graphy.js and render-workflow-diagram.js.
+ *
+ * The authored block-QA pages are already English. They are included in the
+ * default target list so the same pass also guards them against a regression;
+ * workflow-block-qa.html marks its native, verified SVG layout with
+ * data-graphy-en-fit="native", which skips the legacy auto-shrink fitter.
  */
 
 const fs = require("fs");
@@ -94,6 +99,6 @@ module.exports = { localizeHtml, localizeGraphyFiles };
 
 if (require.main === module) {
   const target = path.resolve(process.argv[2] || path.join(__dirname, "..", "src", "web", "public", "graphy", "output"));
-  const files = ["workflow.html", "workflow-within.html", "workflow-cross.html", "workflow-logic-first.html"].map((f) => path.join(target, f));
+  const files = ["workflow.html", "workflow-within.html", "workflow-cross.html", "workflow-logic-first.html", "workflow-block-qa.html"].map((f) => path.join(target, f));
   console.log(`Localized ${localizeGraphyFiles(files)} graphy file(s) in ${target}`);
 }

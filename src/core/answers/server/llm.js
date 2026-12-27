@@ -1,5 +1,16 @@
 "use strict";
 
+const { execFile } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+
+// OpenCode Zen 的免费模型只能经 OpenCode 客户端调用（用 API key 直接走 HTTP 会 429
+// FreeUsageLimitError）。默认使用 macOS 安装包内置 CLI；可用 OPENCODE_CLI_PATH 或模型配置
+// 里的 cliPath 覆盖。更慢的 --standalone 模式可用 cliStandalone: true 开启。
+const OPENCODE_CLI_DEFAULT_PATH = "/Applications/OpenCode.app/Contents/Resources/opencode-cli";
+const OPENCODE_CLI_DEFAULT_TIMEOUT_MS = 90000;
+const OPENCODE_CLI_MAX_BUFFER = 32 * 1024 * 1024;
+
 // OpenCode Go's OpenAI-compatible gateway requires a routing session header.
 const OPENCODE_SESSION_ID = (() => {
   try { return require("node:crypto").randomUUID(); } catch { return `ecl-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
@@ -130,6 +141,169 @@ function extractUsage(json) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// OpenCode CLI transport（provider / transport = "opencode-cli"）
+// 把 prompt 从 stdin 交给 `opencode run --format json -m <cliModel>`，解析 JSONL 事件里
+// 的 text 片段。参数以数组传入、不经过 shell；prompt 走 stdin 也不受命令行长度限制。
+// ---------------------------------------------------------------------------
+
+function isCliTransport(cfg) {
+  return !!(cfg && (cfg.transport === "opencode-cli" || cfg.provider === "opencode-cli"));
+}
+
+function resolveOpencodeCliPath(cfg) {
+  const candidates = [cfg && cfg.cliPath, process.env.OPENCODE_CLI_PATH, OPENCODE_CLI_DEFAULT_PATH].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      if (fs.statSync(candidate).isFile()) return candidate;
+    } catch {
+      /* try next candidate */
+    }
+  }
+  return "opencode"; // 交给 PATH 查找；找不到时 execFile 会报 ENOENT，下面给出明确提示
+}
+
+/** 解析 `opencode run --format json` 的 JSONL 输出：拼接 text 片段，忽略 step 事件。 */
+function parseOpencodeCliOutput(stdout) {
+  const result = { text: "", errors: [], usage: null, finishReason: null };
+  const texts = [];
+  for (const rawLine of String(stdout || "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line.startsWith("{")) continue;
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!event || typeof event !== "object") continue;
+    if (event.type === "error") {
+      const err = event.error || {};
+      const detail = err.message || (err.data && err.data.message) || err.type || JSON.stringify(err);
+      result.errors.push(String(detail));
+      continue;
+    }
+    if (event.type === "text" && event.part && typeof event.part.text === "string") {
+      texts.push(event.part.text);
+      continue;
+    }
+    if (event.type === "step_finish" && event.part) {
+      const tokens = event.part.tokens;
+      if (tokens && (tokens.input != null || tokens.output != null)) {
+        const promptTokens = Number(tokens.input) || 0;
+        const completionTokens = Number(tokens.output) || 0;
+        result.usage = {
+          promptTokens,
+          completionTokens,
+          totalTokens: promptTokens + completionTokens,
+        };
+      }
+      if (event.part.reason) result.finishReason = String(event.part.reason);
+    }
+  }
+  result.text = texts.join("").trim();
+  return result;
+}
+
+function opencodeCliArgs(cfg) {
+  const cliModel = String((cfg && cfg.cliModel) || "").trim();
+  if (!cliModel) throw new Error("OpenCode CLI 模型未配置 cliModel（例如 opencode/hy4-flash-free）");
+  const args = ["run", "--format", "json", "-m", cliModel];
+  if (cfg.cliStandalone === true) args.push("--standalone");
+  return args;
+}
+
+function opencodeCliInput(prompt, system) {
+  const body = String(prompt == null ? "" : prompt);
+  const sys = String(system == null ? "" : system).trim();
+  return sys ? `${sys}\n\n${body}` : body;
+}
+
+function runOpencodeCli(cfg, prompt, { timeoutMs, system }) {
+  return new Promise((resolve) => {
+    const bin = resolveOpencodeCliPath(cfg);
+    const finish = (error, stdout, stderr) => {
+      resolve({ error, stdout: String(stdout || ""), stderr: String(stderr || ""), timeoutMs, bin });
+    };
+    let child;
+    try {
+      child = execFile(
+        bin,
+        opencodeCliArgs(cfg),
+        {
+          timeout: timeoutMs,
+          maxBuffer: OPENCODE_CLI_MAX_BUFFER,
+          cwd: os.tmpdir(),
+          windowsHide: true,
+          encoding: "utf8",
+        },
+        finish
+      );
+    } catch (error) {
+      resolve({ error, stdout: "", stderr: "", timeoutMs, bin });
+      return;
+    }
+    if (child && child.stdin) {
+      child.stdin.on("error", () => {}); // CLI 提前退出时忽略 EPIPE
+      child.stdin.end(opencodeCliInput(prompt, system), "utf8");
+    }
+  });
+}
+
+async function chatCompletionViaCli(
+  cfg,
+  prompt,
+  { timeoutMs = OPENCODE_CLI_DEFAULT_TIMEOUT_MS, retries = 1, system, onUsage, onReasoning, onFinishReason } = {}
+) {
+  const effectiveTimeout = Number(timeoutMs) > 0 ? Number(timeoutMs) : OPENCODE_CLI_DEFAULT_TIMEOUT_MS;
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const run = await runOpencodeCli(cfg, prompt, { timeoutMs: effectiveTimeout, system });
+    const parsed = parseOpencodeCliOutput(run.stdout);
+    const cliError = parsed.errors[0] || "";
+    const stderr = String(run.stderr || "").trim();
+    if (parsed.text && !run.error && !cliError) {
+      if (onUsage) {
+        try {
+          onUsage(parsed.usage);
+        } catch {
+          /* 用量回调失败不影响调用本身 */
+        }
+      }
+      if (onReasoning) {
+        try {
+          onReasoning("");
+        } catch {
+          /* 思考过程回调失败不影响调用本身 */
+        }
+      }
+      if (onFinishReason) {
+        try {
+          onFinishReason(parsed.finishReason);
+        } catch {
+          /* 结束原因回调失败不影响调用本身 */
+        }
+      }
+      return parsed.text;
+    }
+    if (run.error && run.error.code === "ENOENT") {
+      lastErr = new Error(`未找到 OpenCode CLI（${run.bin}）；请安装 OpenCode 或设置 OPENCODE_CLI_PATH`);
+    } else if (run.error && run.error.killed) {
+      lastErr = new Error(`OpenCode CLI 调用超时（${effectiveTimeout}ms）${cliError ? `: ${clip(cliError, 200)}` : ""}`);
+    } else if (cliError) {
+      lastErr = new Error(`OpenCode CLI 错误: ${clip(cliError, 300)}`);
+    } else if (run.error) {
+      lastErr = new Error(
+        `OpenCode CLI 失败${run.error.code != null ? ` (exit ${run.error.code})` : ""}: ${clip(stderr || run.error.message || "unknown", 300)}`
+      );
+    } else {
+      lastErr = new Error(`OpenCode CLI 空响应: ${clip(stderr || run.stdout, 300)}`);
+    }
+    if (attempt < retries) await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
+  }
+  throw new Error(`LLM 调用失败 (${cfg.cliModel || cfg.modelId || "opencode-cli"}): ${lastErr?.message || "unknown"}`);
+}
+
 /**
  * 单轮对话补全。
  * @param {Object} cfg {endpoint, apiKey, modelId|modelName, temperature, maxTokens}
@@ -140,7 +314,9 @@ function extractUsage(json) {
  *                        模型未开启思考时回调空串）；onFinishReason(finishReason) 回调结束原因（"stop"/"length"，
  *                        length 表示输出被 max_tokens 截断）
  */
-async function chatCompletion(cfg, prompt, { timeoutMs = 600000, retries = 1, system, onUsage, onReasoning, onFinishReason } = {}) {
+async function chatCompletion(cfg, prompt, opts = {}) {
+  if (isCliTransport(cfg)) return chatCompletionViaCli(cfg, prompt, opts);
+  const { timeoutMs = 600000, retries = 1, system, onUsage, onReasoning, onFinishReason } = opts;
   if (!cfg || !cfg.endpoint) throw new Error("模型未配置接口地址 (endpoint)");
   const urls = chatUrls(cfg.endpoint);
   let lastErr = null;
@@ -204,7 +380,9 @@ async function chatCompletion(cfg, prompt, { timeoutMs = 600000, retries = 1, sy
 /** 连通性测试：返回 {ok, detail} */
 async function testModel(cfg) {
   try {
-    const out = await chatCompletion({ ...cfg, maxTokens: 2048 }, "Reply with exactly: OK", { timeoutMs: 60000, retries: 0 });
+    // 免费模型只能经 OpenCode CLI 调用，冷启动/排队较慢，预检放宽到 90s（HTTP 仍为 60s）。
+    const timeoutMs = isCliTransport(cfg) ? Math.max(OPENCODE_CLI_DEFAULT_TIMEOUT_MS, Number(cfg.timeoutMs) || 0) : 60000;
+    const out = await chatCompletion({ ...cfg, maxTokens: 2048 }, "Reply with exactly: OK", { timeoutMs, retries: 0 });
     return { ok: /ok/i.test(out) || out.length > 0, detail: clip(out, 80) };
   } catch (e) {
     return { ok: false, detail: e.message };
@@ -326,4 +504,9 @@ module.exports = {
   REASONING_PROBES,
   reasoningBodyFor,
   scanReasoningLevels,
+  isCliTransport,
+  parseOpencodeCliOutput,
+  resolveOpencodeCliPath,
+  OPENCODE_CLI_DEFAULT_PATH,
+  OPENCODE_CLI_DEFAULT_TIMEOUT_MS,
 };
