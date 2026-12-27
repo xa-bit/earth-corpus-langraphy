@@ -190,6 +190,7 @@
 `#/workflow/eval` 的 Results board 已改为“只显示当前控制板筛选后的错题”：
 
 - 在 Results board 标题右侧新增 **Refresh** 按钮（`#evalBoardRefresh`）；点击后重新拉取 `/api/eval/dashboard`，不刷新整页。
+- **排序**：错题按“答错的测评模型数量”从多到少显示——**全部测评模型都错的题优先**，然后依次减少；错误模型数量相同则保持默认顺序（book / chunk / 题型 / questionId）。当前 Chapter 15 + DeepSeek + Qwen4：15 道 2/2 全错题在前、22 道 1/2 错题在后；37 条卡片实测顺序与期望逐项一致。15.1 筛选下顺序为：T01、T03（2/2 全错）→ B01、B03（1/2，保持默认顺序）。卡片右上角显示 `全部测评模型答错`（红底）或 `1/2 测评模型错误`。
 - 控制板筛选（books / kinds / models / focus / search）先通过 `evalVisibleQuestions` 生效，再只保留**至少一个已选模型的最新 verdict ≠ correct** 的题（wrong + partial）。当前 Chapter 15 过滤（15 题搜索、DeepSeek + Qwen4）下为 **37 题 / 52 条错误回答**。
 - 一题一张卡，按顺序显示：**题目** → **选项（绿=正确 / 红=错误，含 ✓/✗ 与图例）** → **正确答案** → 每个错误模型的**模型回答（错误）** + 模型名 / Wrong|Partial / score → **判断（judge rationale）**。不再显示 matrix、inspector。
 - 公式服务端渲染：`getEvaluationDashboard` 对非 correct 的 latest row 增加 `questionHtml / referenceAnswerHtml / modelAnswerHtml`，复用 `src/web/server/markdown.js` 的 Markdown + KaTeX→MathML 管线；卡片用 MathML 直接展示（实测 15.1 卡片 1987 个 math 节点）。CSS 追加 `.eval-wrong-*` / `.eval-math-text`。

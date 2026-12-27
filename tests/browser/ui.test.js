@@ -389,6 +389,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok(await page.locator(".eval-console").count());
   assert.ok(await page.locator("#evalBoardRefresh").count(), "Results board has its own Refresh button");
   assert.match(evalText, /wrong answers only/i);
+  assert.match(evalText, /ordered by the number of wrong models/i);
   assert.ok(await page.locator(".eval-wrong-card").count() === 0, "correct-only mock board is empty (wrong-answer cards only)");
   assert.ok(await page.locator("#evalSearch").count());
   assert.ok(await page.locator("#evalAnswerMode").count());

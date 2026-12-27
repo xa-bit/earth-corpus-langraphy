@@ -844,3 +844,12 @@ Input was copied into `data/regression-input/intro-gfd-resources/`; all output w
 - `src/web/public/styles.css`: green/red option rows (`.eval-wrong-option.correct/.incorrect`), option legend, judgment box styles.
 - Verified by Playwright (15.1 filter, DS+Qwen4): 4 cards; one singleChoice card shows 4 options with 1 green / 3 red; every wrong answer block has 判断 (6 blocks). Checked legacy rows as well: old `Correct option(s)` references derive labels correctly (`c47::S3::sc` → C; `c47::S5::mc` → A,C,D). Screenshots: `docs/chapter15-wrong-options-card.png`, `docs/chapter15-wrong-board-detail.png`.
 - Tests: `npm test` 71/71; `npm run test:browser` 1/1. Server restarted, PID 70322.
+
+
+## 48. Results board ordering: all-models-wrong first, then by wrong-model count (2026-12-27)
+
+- User request: prioritize questions where all evaluated models are wrong; then show by number of wrong evaluation models; ties keep default display order.
+- `evalWrongQuestions()` now tags each filtered question with `wrongCount = evalWrongCells(...).length` (non-correct = wrong + partial), sorts `wrongCount` descending, and uses the original filtered index as stable tie-break (default order: book/chunk/kind/questionId). Cards are grouped after sorting so both Merged and Separated views inherit it.
+- Card badge now shows `全部测评模型答错 · N 条错误回答` when every selected display model is wrong (red solid badge), otherwise `N/M 测评模型错误 · N 条错误回答` (with `· K 已评` if some selected models lack results). Denominator = selected display models (`view.models`).
+- Verified with real workspace (Ch15 filter, models DeepSeek + Qwen4): 37 wrong questions = **15 all-wrong + 22 one-wrong**; first 15 cards all show `全部测评模型答错`; actual card order exactly equals computed expected order (count desc, stable default order). 15.1 view order `T01, T03, B01, B03` = two 2/2 then two 1/2 in default order. No page errors. Screenshots refreshed: `docs/chapter15-wrong-board.png`, `docs/chapter15-wrong-board-detail.png`, `docs/chapter15-wrong-options-card.png`.
+- Tests: `npm test` 71/71; `npm run test:browser` 1/1. Server running PID 70322.

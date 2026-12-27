@@ -3149,7 +3149,15 @@
   function evalWrongQuestions(view, dash) {
     const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
     const latest = dash.latest || {};
-    return evalVisibleQuestions(view, dash).filter((q) => evalWrongCells(q, models, latest).length > 0);
+    const filtered = evalVisibleQuestions(view, dash);
+    const rank = (question) => evalWrongCells(question, models, latest).length;
+    return filtered
+      .map((question, index) => ({ question, index, wrongCount: rank(question) }))
+      .filter((entry) => entry.wrongCount > 0)
+      // Priority: more wrong models first (all models wrong at the top).
+      // Explicit index tie-break keeps the default display order for equal counts.
+      .sort((a, b) => b.wrongCount - a.wrongCount || a.index - b.index)
+      .map((entry) => entry.question);
   }
   function evalWrongCardHtml(question, models, dash) {
     const wrong = evalWrongCells(question, models, dash.latest || {});
@@ -3163,6 +3171,12 @@
       ? `<div class="eval-wrong-field"><div class="eval-wrong-label good">选项 <span class="eval-wrong-legend-inline"><i class="eval-mini-dot correct"></i>正确 <i class="eval-mini-dot wrong"></i>错误</span></div><div class="eval-wrong-options">${optionHtml.map((o) => `<div class="eval-wrong-option ${o.correct ? "correct" : "incorrect"}"><span class="eval-wrong-option-mark" aria-hidden="true">${o.correct ? "✓" : "✗"}</span><span class="eval-wrong-option-label">${esc(o.label)}.</span><div class="eval-wrong-option-text eval-math-text">${o.html || ""}</div></div>`).join("")}</div></div>`
       : "";
     const location = `#${question.chunkOrder ?? "—"} · ${question.chunkTitle || question.segmentId || question.bookId || ""}`;
+    const modelCount = models.length;
+    const evaluatedCount = models.filter((m) => (dash.latest?.[question.questionId] || {})[m]).length;
+    const allWrong = modelCount > 0 && wrong.length === modelCount;
+    const wrongBadge = allWrong
+      ? `全部测评模型答错 · ${wrong.length} 条错误回答`
+      : `${wrong.length}/${modelCount} 测评模型错误 · ${wrong.length} 条错误回答${evaluatedCount < modelCount ? ` · ${evaluatedCount} 已评` : ""}`;
     const answers = wrong.map(({ modelKey, row }) => {
       const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
       const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
@@ -3179,7 +3193,7 @@
       <div class="eval-wrong-head">
         <label class="eval-wrong-pick"><input type="checkbox" data-eval-pick="${esc(question.questionId)}" ${selected ? "checked" : ""} aria-label="Select question ${esc(question.questionId)}" /><span class="eval-kind-pill kind-${esc(question.kind)}">${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</span></label>
         <span class="eval-wrong-loc">${esc(location)}</span>
-        <span class="eval-wrong-count">${wrong.length} 条错误回答</span>
+        <span class="eval-wrong-count${allWrong ? " all" : ""}">${esc(wrongBadge)}</span>
       </div>
       <div class="eval-wrong-field"><div class="eval-wrong-label">题目</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
       ${optionsBlock}
@@ -3450,8 +3464,8 @@
       </section>`;
     }).join("");
     return `<section class="eval-board" aria-label="Latest evaluation results">
-      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions with a non-correct model answer (wrong or partial) under the current console filters are shown. Each card contains the question, the correct answer, and the model's wrong answer; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
-        <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot partial"></i>Partial</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm primary" id="evalBoardRefresh" type="button">Refresh</button><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div><div class="eval-board-counts">${fmtNum(visible.length)} wrong questions · ${fmtNum(wrongCellCount)} wrong answers</div></div></div>
+      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions with a non-correct model answer (wrong or partial) under the current console filters are shown, ordered by the number of wrong models: questions where all evaluated models are wrong come first, then fewer wrong models; ties keep the default order. Each card contains the question, red/green options, the correct answer, the model's wrong answer and the judgment; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
+        <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot partial"></i>Partial</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm primary" id="evalBoardRefresh" type="button">Refresh</button><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div><div class="eval-board-counts">${fmtNum(visible.length)} wrong questions · ${fmtNum(wrongCellCount)} wrong answers · sorted by wrong-model count</div></div></div>
       <div class="eval-results-main" id="evalResultsMain">${sections || `<div class="empty eval-board-empty">No wrong answers match this view. Adjust the console filters or click Refresh.</div>`}</div>
     </section>`;
   }
