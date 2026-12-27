@@ -618,3 +618,18 @@ summary { cursor: pointer; color: var(--accent); font-size: 12px; }
 .eval-wrong-verdict.partial { background: #fffaeb; color: #b54708; border: 1px solid #fedf89; }
 .eval-wrong-score { font-size: 10px; color: #667085; }
 .eval-wrong-answer { background: #fffbfa; border: 1px solid #fde2dd; border-radius: 10px; padding: 9px 11px; }
+
+/* Wrong-answer card: colored options + judge rationale */
+.eval-wrong-legend-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; letter-spacing: 0; text-transform: none; color: #667085; font-weight: 600; margin-left: 6px; }
+.eval-wrong-options { display: grid; gap: 6px; }
+.eval-wrong-option { display: flex; align-items: flex-start; gap: 8px; border: 1px solid #e4eaf2; border-radius: 10px; padding: 7px 10px; }
+.eval-wrong-option.correct { background: #f6fef9; border-color: #abefc6; }
+.eval-wrong-option.incorrect { background: #fffbfa; border-color: #fecdca; }
+.eval-wrong-option-mark { flex: 0 0 auto; font-size: 12px; font-weight: 850; line-height: 1.6; }
+.eval-wrong-option.correct .eval-wrong-option-mark { color: #067647; }
+.eval-wrong-option.incorrect .eval-wrong-option-mark { color: #b42318; }
+.eval-wrong-option-label { flex: 0 0 auto; font-size: 12px; font-weight: 750; color: #344054; line-height: 1.6; }
+.eval-wrong-option-text { flex: 1 1 auto; min-width: 0; }
+.eval-wrong-judgment { margin-top: 9px; background: #f8fafc; border: 1px solid #e4eaf2; border-radius: 10px; padding: 9px 11px; }
+.eval-wrong-reason { font-size: 12px; line-height: 1.6; color: #344054; white-space: pre-wrap; overflow-wrap: anywhere; }
+.eval-wrong-judge-meta { font-size: 10px; color: #98a2b3; margin-top: 4px; }

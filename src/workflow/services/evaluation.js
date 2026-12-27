@@ -29,6 +29,34 @@ function renderEvalRich(value) {
   }
 }
 
+// Remove the options block that generated question texts append after the stem
+// (new Chapter 15 rows and legacy rows both embed options in `question`).
+function evalQuestionStem(question, options) {
+  const src = String(question || "");
+  const opts = Array.isArray(options) ? options : [];
+  if (!src || !opts.length) return src;
+  const firstText = text(opts[0] && opts[0].text);
+  if (!firstText) return src;
+  const idx = src.lastIndexOf(firstText);
+  if (idx <= 0) return src;
+  let cut = idx;
+  const before = src.slice(0, cut);
+  const marker = before.match(/\n\s*[A-E][.)]\s*$/);
+  if (marker) cut = before.length - marker[0].length;
+  return src.slice(0, cut).replace(/\s+$/, "");
+}
+
+// Derive the correct option letters from a reference answer string. Handles
+// legacy ("Correct option: B", "Correct options: A, B, C") and Chapter 15
+// ("Answer: B. …", "Answer: A, C. …") formats.
+function evalCorrectOptionLabels(kind, referenceAnswer) {
+  if (kind !== "singleChoice" && kind !== "multiChoice") return [];
+  const s = text(referenceAnswer);
+  const m = s.match(/\b(?:Correct options?|Answer)\s*[:：-]?\s*([A-E](?:\s*(?:,|，|、|\/|and|&)\s*[A-E])*)/i);
+  if (!m) return [];
+  return [...new Set((m[1].toUpperCase().match(/[A-E]/g) || []))].sort();
+}
+
 function text(value) {
   return String(value == null ? "" : value).trim();
 }
@@ -461,13 +489,26 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
           questionMap.set(row.questionId, synthetic);
         }
         latest[row.questionId] = latest[row.questionId] || {};
-        const richFields = row.verdict && row.verdict !== "correct"
-          ? {
-              questionHtml: rich(row.question || questionMap.get(row.questionId)?.question || ""),
-              referenceAnswerHtml: rich(row.referenceAnswer || ""),
-              modelAnswerHtml: rich(row.modelAnswer || ""),
-            }
-          : {};
+        const sourceQuestion = questionMap.get(row.questionId) || {};
+        const richOptions = (Array.isArray(row.options) && row.options.length ? row.options : (sourceQuestion.options || []));
+        let richFields = {};
+        if (row.verdict && row.verdict !== "correct") {
+          const fullQuestion = row.question || sourceQuestion.question || "";
+          const stem = evalQuestionStem(fullQuestion, richOptions);
+          const correctLabels = evalCorrectOptionLabels(row.kind, row.referenceAnswer || "");
+          richFields = {
+            questionHtml: rich(fullQuestion),
+            stemHtml: rich(stem),
+            referenceAnswerHtml: rich(row.referenceAnswer || ""),
+            modelAnswerHtml: rich(row.modelAnswer || ""),
+            correctOptionLabels: correctLabels,
+            optionHtml: richOptions.map((o) => ({
+              label: text(o && o.label),
+              html: rich(o && o.text),
+              correct: correctLabels.includes(text(o && o.label).toUpperCase()),
+            })),
+          };
+        }
         latest[row.questionId][row.modelKey] = {
           ...row,
           ...richFields,
@@ -622,4 +663,6 @@ module.exports = {
   parseObjectiveKey,
   expectedObjectiveKey,
   evaluateOne,
+  evalCorrectOptionLabels,
+  evalQuestionStem,
 };

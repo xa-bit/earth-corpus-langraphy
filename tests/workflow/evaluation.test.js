@@ -16,6 +16,8 @@ const {
   listEvaluationRuns,
   answerPrompt,
   parseObjectiveKey,
+  evalCorrectOptionLabels,
+  evalQuestionStem,
 } = require("../../src/workflow/services/evaluation");
 
 function seedAssessment(book, runId) {
@@ -74,6 +76,14 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.equal(parseObjectiveKey("trueFalse", "False. It grows."), false);
   assert.equal(parseObjectiveKey("singleChoice", "Answer: A. Because…"), "A");
   assert.deepEqual(parseObjectiveKey("multiChoice", "Answer: A, B. Because…"), ["A", "B"]);
+  assert.deepEqual(evalCorrectOptionLabels("singleChoice", "Correct option: B — because …"), ["B"]);
+  assert.deepEqual(evalCorrectOptionLabels("multiChoice", "Correct options: A, B, C\n\nA is correct"), ["A", "B", "C"]);
+  assert.deepEqual(evalCorrectOptionLabels("multiChoice", "Answer: A, C. A is correct"), ["A", "C"]);
+  assert.deepEqual(evalCorrectOptionLabels("trueFalse", "True. Because…"), []);
+  assert.equal(
+    evalQuestionStem("Which relation holds?\n\nA. one\nB. two", [{ label: "A", text: "one" }, { label: "B", text: "two" }]),
+    "Which relation holds?"
+  );
 
   const modelResolver = () => ({ endpoint: mock.url, modelId: "mock-eval", apiKey: "mock", timeoutMs: 30000 });
   const result = await runEvaluation({

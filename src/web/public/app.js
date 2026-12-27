@@ -3156,17 +3156,23 @@
     if (!wrong.length) return "";
     const first = wrong[0].row;
     const selected = state.evalSelection.has(question.questionId);
-    const questionHtml = first.questionHtml || `<p>${esc(question.question || "")}</p>`;
+    const questionHtml = first.stemHtml || first.questionHtml || `<p>${esc(question.question || "")}</p>`;
     const referenceHtml = first.referenceAnswerHtml || `<p>${esc(first.referenceAnswer || question.referenceAnswer || "")}</p>`;
+    const optionHtml = Array.isArray(first.optionHtml) ? first.optionHtml : [];
+    const optionsBlock = optionHtml.length
+      ? `<div class="eval-wrong-field"><div class="eval-wrong-label good">选项 <span class="eval-wrong-legend-inline"><i class="eval-mini-dot correct"></i>正确 <i class="eval-mini-dot wrong"></i>错误</span></div><div class="eval-wrong-options">${optionHtml.map((o) => `<div class="eval-wrong-option ${o.correct ? "correct" : "incorrect"}"><span class="eval-wrong-option-mark" aria-hidden="true">${o.correct ? "✓" : "✗"}</span><span class="eval-wrong-option-label">${esc(o.label)}.</span><div class="eval-wrong-option-text eval-math-text">${o.html || ""}</div></div>`).join("")}</div></div>`
+      : "";
     const location = `#${question.chunkOrder ?? "—"} · ${question.chunkTitle || question.segmentId || question.bookId || ""}`;
     const answers = wrong.map(({ modelKey, row }) => {
       const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
       const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
       const answerHtml = row.modelAnswerHtml || `<p>${esc(row.modelAnswer || "Empty response")}</p>`;
+      const judgeMeta = [row.judgeModelKey ? `judge: ${evalModelShort(row.judgeModelKey)}` : "", row.gradingMethod || ""].filter(Boolean).join(" · ");
       return `<div class="eval-wrong-modelanswer">
         <div class="eval-wrong-modelhead"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelLabel(modelKey))}</strong><span class="eval-wrong-verdict ${verdictClass}">${verdictText}</span><span class="eval-wrong-score">score ${esc(evalScoreText(row.score))} / 1</span></div>
         <div class="eval-wrong-label bad">模型回答（错误）</div>
         <div class="eval-math-text eval-wrong-answer">${answerHtml}</div>
+        <div class="eval-wrong-judgment"><div class="eval-wrong-label">判断</div><div class="eval-wrong-reason">${esc(row.reason || "No judge rationale recorded.")}</div>${judgeMeta ? `<div class="eval-wrong-judge-meta">${esc(judgeMeta)}</div>` : ""}</div>
       </div>`;
     }).join("");
     return `<article class="eval-wrong-card" data-eval-wrong-question="${esc(question.questionId)}">
@@ -3176,6 +3182,7 @@
         <span class="eval-wrong-count">${wrong.length} 条错误回答</span>
       </div>
       <div class="eval-wrong-field"><div class="eval-wrong-label">题目</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
+      ${optionsBlock}
       <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">正确答案</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
       <div class="eval-wrong-answers">${answers}</div>
     </article>`;

@@ -191,8 +191,9 @@
 
 - 在 Results board 标题右侧新增 **Refresh** 按钮（`#evalBoardRefresh`）；点击后重新拉取 `/api/eval/dashboard`，不刷新整页。
 - 控制板筛选（books / kinds / models / focus / search）先通过 `evalVisibleQuestions` 生效，再只保留**至少一个已选模型的最新 verdict ≠ correct** 的题（wrong + partial）。当前 Chapter 15 过滤（15 题搜索、DeepSeek + Qwen4）下为 **37 题 / 52 条错误回答**。
-- 一题一张卡，卡片只包含：**题目**、**正确答案**、每个错误模型的**模型回答（错误）** + 模型名 / Wrong|Partial / score。不再显示 matrix、inspector、judge rationale。
+- 一题一张卡，按顺序显示：**题目** → **选项（绿=正确 / 红=错误，含 ✓/✗ 与图例）** → **正确答案** → 每个错误模型的**模型回答（错误）** + 模型名 / Wrong|Partial / score → **判断（judge rationale）**。不再显示 matrix、inspector。
 - 公式服务端渲染：`getEvaluationDashboard` 对非 correct 的 latest row 增加 `questionHtml / referenceAnswerHtml / modelAnswerHtml`，复用 `src/web/server/markdown.js` 的 Markdown + KaTeX→MathML 管线；卡片用 MathML 直接展示（实测 15.1 卡片 1987 个 math 节点）。CSS 追加 `.eval-wrong-*` / `.eval-math-text`。
 - 选中 checkbox 仍用于“Run settings”的 question selection（默认选中当前错题板全部题目：37）。控制板无匹配时显示 “No wrong answers match this view…”。
-- 截图：`docs/chapter15-wrong-board.png`（整页）、`docs/chapter15-wrong-board-detail.png`（15.1 错题板）、`docs/chapter15-wrong-card-zoom.png`（单卡公式渲染）。
+- 选项来自 `optionHtml` + `correctOptionLabels`（服务端由 reference answer 解析出正确项，兼容新 `Answer: B.` 与旧 `Correct option: B` 格式）；题干用 `stemHtml`（从 `question` 尾部剥离选项块），选项文本同样走 MathML。
+- 截图：`docs/chapter15-wrong-board.png`（页面视角）、`docs/chapter15-wrong-board-detail.png`（15.1 错题板）、`docs/chapter15-wrong-options-card.png`（单卡：题目 + 红绿选项 + 正确答案 + 模型错误回答 + 判断）。
 - 测试：`tests/workflow/evaluation.test.js` 增加 wrong row rendered-HTML 断言；`tests/browser/ui.test.js` 增加 `#evalBoardRefresh` / “wrong answers only” 断言。`npm test` 71/71；`npm run test:browser` 1/1。
