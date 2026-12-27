@@ -42,6 +42,8 @@ const bookId = arg("book", "Introduction to Geophysical Fluid Dynamics");
 const runId = arg("run-id", "section-chunks-review-v1");
 const cleanRun = arg("clean-run", "intro-gfd-resources");
 const skipBelowChars = Math.max(1, Number(arg("skip-below", "1000")) || 1000);
+const formulaMergeArg = arg("short-formula-merge", "1").toLowerCase();
+const shortSectionFormulaMerge = !["0", "false", "off", "no"].includes(formulaMergeArg);
 const bookDir = path.join(outputRoot, bookId);
 if (!fs.existsSync(bookDir)) fail(`Book folder not found: ${bookDir}`);
 
@@ -67,7 +69,7 @@ clean.sourceCleanRun = cleanRun;
 writeJson(cleanFile, clean);
 
 const sourceText = fs.readFileSync(cleanMd, "utf8");
-const result = buildSectionChunks({ bookId, cleanedPath: cleanMd, sourceText, skipBelowChars });
+const result = buildSectionChunks({ bookId, cleanedPath: cleanMd, sourceText, skipBelowChars, shortSectionFormulaMerge });
 if (!result.chunks.length) fail("Section chunker produced zero chunks");
 
 // Attach the same titles titleBook would assign; keep the preview-only title.
@@ -122,6 +124,7 @@ const manifest = {
     ...(srcManifest?.chunk || {}),
     splitMode: "section",
     skipBelowChars,
+    shortSectionFormulaMerge,
     targetChunkSize: null,
     minChunkSize: null,
     maxChunkSize: null,
@@ -156,8 +159,9 @@ const chunkManifest = {
   settings: {
     splitMode: "section",
     skipBelowChars,
+    shortSectionFormulaMerge,
     chunkSizeUnit: "characters",
-    note: "One chunk per unique numbered section (N.M, A.x, B.x, C.x). Chapter intro joins the first section. Sections shorter than skipBelowChars, all exercise blocks, and front/back matter are grouped into exactly one preview-only chunk (processable=false), which is never dispatched to model tasks.",
+    note: "One chunk per unique numbered section (N.M, A.x, B.x, C.x). Chapter intro joins the first section. Sections shorter than skipBelowChars, all exercise blocks, and front/back matter are grouped into exactly one preview-only chunk (processable=false), which is never dispatched to model tasks. With shortSectionFormulaMerge, formula-bearing short sections merge into the nearest preceding processable section of the same chapter/appendix instead of the skip bucket.",
   },
   chunkCount: titled.length,
   processableCount: titled.filter((c) => c.processable !== false).length,

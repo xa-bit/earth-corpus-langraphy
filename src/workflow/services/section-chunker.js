@@ -28,6 +28,22 @@ const { hashText } = require("./store");
 
 const EXERCISE_TITLE_RE = /^(Analytical Problems|Numerical Exercises|Computer Exercises|Problems|Exercises)\b/i;
 const BACK_MATTER_TITLE_RE = /^(REFERENCES|References|Bibliography|Index|Symbols|Glossary|Notes)\b/;
+const FORMULA_PATTERNS = [
+  /\$\$[\s\S]*?\$\$/,
+  /(?<!\\)\$[^$\n]+?\$/,
+  /\\\[[\s\S]*?\\\]/,
+  /\\\([\s\S]*?\\\)/,
+  /\\begin\{(?:equation|align|gather|multline|array|matrix|pmatrix|bmatrix|vmatrix|cases|split)\*?\}/,
+  /\\(?:frac|dfrac|tfrac|sum|prod|int|oint|partial|nabla|cdot|times|pi|rho|theta|omega|Delta|sigma|epsilon|lambda|mu|nu|tau|phi|psi|zeta|eta|alpha|beta|gamma|delta|kappa|chi|ell|hbar|mathrm|mathbf|mathcal|mathbb|text|left|right|tag)\b/,
+  /\\(?:simeq|approx|equiv|propto|rightarrow|Rightarrow|leftarrow|leq|geq|neq|infty|forall|exists)\b/,
+];
+
+/** Formula scan used by the short-section policy: TeX delimiters, environments or common math commands. */
+function containsFormula(text) {
+  const value = String(text || "");
+  if (!value.trim()) return false;
+  return FORMULA_PATTERNS.some((re) => re.test(value));
+}
 
 function splitParagraphs(content, chunkStartOffset, chunkIdValue) {
   const text = String(content || "");
@@ -141,7 +157,7 @@ function findChapterStarts(heads) {
     .filter(Boolean);
 }
 
-function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skipBelowChars = 1000 } = {}) {
+function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skipBelowChars = 1000, shortSectionFormulaMerge = true } = {}) {
   if (!bookId) throw new Error("section-chunker requires bookId");
   const sourceText = givenSource != null ? String(givenSource) : fs.readFileSync(cleanedPath, "utf8");
   if (!sourceText.trim()) throw new Error("section-chunker received empty cleaned Markdown");
@@ -293,13 +309,57 @@ function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skip
     if (back.text) skippedMembers.push({ reason: "back-matter", title: "Back matter (references, symbols, index)", chapter: "", ...back });
   }
 
-  // Split candidates by the <threshold rule. Short sections go to the one
-  // preview-only bucket; sections at/above the threshold stay processable.
+  // Short-section policy. Sections below the threshold normally go to the one
+  // preview-only bucket. With the formula-scan setting enabled, a short section
+  // containing a formula is instead appended to the nearest preceding
+  // processable section of the same chapter/appendix, so its formulas remain
+  // part of the readable/pedagogical flow. If there is no earlier processable
+  // section in that chapter/appendix it is promoted to its own chunk.
+  candidates.sort((a, b) => a.start - b.start);
   const processableCandidates = [];
   const shortSections = [];
+  const formulaMerged = [];
+  const lastProcessableByGroup = new Map();
   for (const item of candidates) {
-    if (item.chars < threshold) shortSections.push(item);
-    else processableCandidates.push(item);
+    const group = item.chapterNumber != null
+      ? `chapter:${item.chapterNumber}`
+      : `appendix:${String(item.titlePath?.[0] || "").replace(/^Appendix\s+/i, "").trim() || "?"}`;
+    const isShort = item.chars < threshold;
+    const hasFormula = containsFormula(item.text);
+    if (!isShort) {
+      processableCandidates.push(item);
+      lastProcessableByGroup.set(group, item);
+      continue;
+    }
+    if (shortSectionFormulaMerge && hasFormula) {
+      const prev = lastProcessableByGroup.get(group);
+      if (prev) {
+        const originalChars = item.chars;
+        const merged = {
+          sectionKey: item.canonical,
+          title: item.title,
+          chars: originalChars,
+          reason: "short-section-formula",
+          mergedInto: prev.canonical,
+        };
+        const mergedText = `${prev.text}\n\n${item.text}`;
+        prev.text = mergedText;
+        prev.chars = mergedText.length;
+        prev.end = item.end;
+        prev.endOffset = item.end;
+        prev.mergedSections = [...(prev.mergedSections || []), merged];
+        formulaMerged.push({ ...merged, mergedIntoTitle: prev.title });
+        continue;
+      }
+      // No preceding processable section in this chapter/appendix: keep the
+      // formula-bearing section as its own chunk rather than lose it to skip.
+      item.promotedShortSection = true;
+      item.processableReason = "formula-short-section-no-previous";
+      processableCandidates.push(item);
+      lastProcessableByGroup.set(group, item);
+      continue;
+    }
+    shortSections.push({ ...item, formulaScan: hasFormula });
   }
   for (const item of shortSections) {
     skippedMembers.push({
@@ -348,6 +408,9 @@ function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skip
       previewOnly: false,
       skipReason: null,
       skipReasons: [],
+      mergedSections: item.mergedSections || [],
+      promotedShortSection: item.promotedShortSection === true,
+      formulaScan: { shortSectionFormulaMerge: Boolean(shortSectionFormulaMerge), hasFormula: containsFormula(item.text) },
       role: null,
       premise: null,
       premiseRefs: null,
@@ -400,6 +463,11 @@ function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skip
       skipReason: "preview_only",
       skipReasons: Object.keys(skippedCounts),
       skipCounts: skippedCounts,
+      formulaMerge: {
+        enabled: Boolean(shortSectionFormulaMerge),
+        mergedCount: formulaMerged.length,
+        merged: formulaMerged,
+      },
       skipMembers: skippedMembers.map((m) => ({
         reason: m.reason,
         title: m.title,
@@ -435,7 +503,11 @@ function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skip
     "processableChars": processableLens.reduce((a, b) => a + b, 0),
     "previewOnlyOriginalChars": skippedMembers.reduce((sum, m) => sum + m.chars, 0),
     "candidateSections": candidates.length,
-    "shortSectionCount": shortSections.length,
+    "shortSectionCount": shortSections.length + formulaMerged.length,
+    "shortSectionsSkipped": shortSections.length,
+    "formulaMergedSections": formulaMerged.length,
+    "formulaMerged": formulaMerged,
+    "shortSectionFormulaMerge": Boolean(shortSectionFormulaMerge),
     "processableMin": processableLens[0] || 0,
     "processableMax": processableLens[processableLens.length - 1] || 0,
     "processableMedian": processableLens.length ? processableLens[Math.floor((processableLens.length - 1) / 2)] : 0,
@@ -450,9 +522,15 @@ function buildSectionChunks({ bookId, cleanedPath, sourceText: givenSource, skip
     coverage,
     stats,
     threshold,
+    formulaMerged,
+    formulaMerge: {
+      enabled: Boolean(shortSectionFormulaMerge),
+      mergedCount: formulaMerged.length,
+      merged: formulaMerged,
+    },
     sourceChars: sourceText.length,
     sourceHash: hashText(sourceText),
   };
 }
 
-module.exports = { buildSectionChunks, parseHeadings, splitParagraphs, coverageFromSpans, EXERCISE_TITLE_RE };
+module.exports = { buildSectionChunks, containsFormula, parseHeadings, splitParagraphs, coverageFromSpans, EXERCISE_TITLE_RE, FORMULA_PATTERNS };

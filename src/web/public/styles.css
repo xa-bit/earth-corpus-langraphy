@@ -578,3 +578,9 @@ summary { cursor: pointer; color: var(--accent); font-size: 12px; }
   .cr-stage-head { padding:10px; }
   .cr-stage-body iframe { min-height:480px; }
 }
+
+/* Chunk Review — formula merge + inner split experiment badges */
+.cr-badge.merge { background:#ecfdf3; color:#027a48; border-color:#abefc6; }
+.cr-badge.inner { background:#eef4ff; color:#175cd3; border-color:#c7dcff; }
+.cr-exp-jump { border:1px solid #b9d4ff; background:linear-gradient(90deg,#eff6ff,#f8fbff); color:#175cd3; border-radius:999px; padding:4px 10px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; transition:all .14s; }
+.cr-exp-jump:hover { border-color:#84adff; background:#eaf3ff; box-shadow:0 3px 10px rgba(37,99,235,.10); }

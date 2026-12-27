@@ -264,7 +264,17 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
     }
     return acceptedRowsForChunk({ tasks, type: "questionChunk", chunkId: cid, rows, key: "questionId" });
   };
-  const chunks = chunksAll.map((chunk) => ({
+  const innerDir = path.join(outputDir, "previews", "inner-segments", runId);
+  const chunks = chunksAll.map((chunk) => {
+    let innerSegmentCount = 0;
+    try {
+      const innerFile = path.join(innerDir, `${String(chunk.chunkId).replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 160) || "unknown"}.json`);
+      if (fs.existsSync(innerFile)) {
+        const inner = JSON.parse(fs.readFileSync(innerFile, "utf8"));
+        innerSegmentCount = Array.isArray(inner.segments) ? inner.segments.length : 0;
+      }
+    } catch { /* optional experiment artifact */ }
+    return {
     chunkId: chunk.chunkId,
     order: chunk.order,
     title: chunk.title || "",
@@ -277,11 +287,16 @@ function getLocalPreview({ outputRoot, bookId = "", runId: requestedRunId = "", 
     previewOnly: chunk.previewOnly === true,
     skipReasons: Array.isArray(chunk.skipReasons) ? chunk.skipReasons : [],
     skipMembersCount: Array.isArray(chunk.skipMembers) ? chunk.skipMembers.length : 0,
-  }));
+    innerSegmentCount,
+    };
+  });
 
   // On first open, land on a chunk that already has node results instead of
   // the first (often empty) chunk. A remembered client selection still wins.
-  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount || chunk.hasChunkLogic) || chunks[0] || null;
+  const focusChunkId = String(run?.manifest?.focusChunkId || run?.manifest?.innerSegmentationExperiment?.chunkId || "");
+  const preferredChunk = chunks.find((chunk) => chunk.knowledgeCount || chunk.questionCount || chunk.hasChunkLogic)
+    || chunks.find((chunk) => focusChunkId && String(chunk.chunkId) === focusChunkId)
+    || chunks[0] || null;
   let selectedChunkId = chunkId ? String(chunkId) : preferredChunk?.chunkId || "";
   if (/^\d+$/.test(selectedChunkId)) selectedChunkId = `${chosenBook.bookId}::c${selectedChunkId}`;
   const selectedChunkRow = chunksAll.find((c) => String(c.chunkId) === selectedChunkId)

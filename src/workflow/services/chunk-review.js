@@ -84,7 +84,18 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
   let chunks = readJsonl(path.join(step3, "chunks.jsonl"));
   if (!chunks.length) chunks = readJsonl(path.join(step2, "chunks-raw.jsonl"));
   const manifest = readIf(path.join(step2, "chunk-manifest.json"), null);
+  const innerDir = path.join(outDir, "previews", "inner-segments", run.runId);
   const mapped = chunks.map((c) => {
+    let innerSegmentCount = 0;
+    let innerExperiment = false;
+    try {
+      const innerFile = path.join(innerDir, `${String(c.chunkId).replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 160) || "unknown"}.json`);
+      if (fs.existsSync(innerFile)) {
+        const inner = readIf(innerFile, null);
+        innerSegmentCount = Array.isArray(inner?.segments) ? inner.segments.length : 0;
+        innerExperiment = innerSegmentCount > 0;
+      }
+    } catch { /* preview-only experiment is optional */ }
     const chars = Number(c.charLen || (c.content || "").length || 0);
     const previewOnly = c.previewOnly === true || c.processable === false;
     const skipCounts = c.skipCounts || {};
@@ -107,6 +118,10 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
       skipReasons: Array.isArray(c.skipReasons) ? c.skipReasons : [],
       skipCounts,
       skipMembersCount,
+      mergedSections: Array.isArray(c.mergedSections) ? c.mergedSections : [],
+      promotedShortSection: c.promotedShortSection === true,
+      innerSegmentCount,
+      innerExperiment,
       warnings,
       sourceStartOffset: c.sourceStartOffset ?? null,
       sourceEndOffset: c.sourceEndOffset ?? null,
@@ -117,6 +132,12 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
   const previewOnly = previewOnlyChunks[0] || null;
   const lens = processable.map((c) => c.chars).sort((a, b) => a - b);
   const median = lens.length ? (lens.length % 2 ? lens[(lens.length - 1) / 2] : Math.round((lens[lens.length / 2 - 1] + lens[lens.length / 2]) / 2)) : 0;
+  const mergedFormula = mapped.flatMap((c) => (c.mergedSections || []).map((m) => ({ ...m, mergedIntoChunkId: c.chunkId, mergedIntoTitle: c.title, mergedIntoSection: c.sectionKey })));
+  const formulaMerge = {
+    enabled: manifest?.settings?.shortSectionFormulaMerge !== false && manifest?.stats?.shortSectionFormulaMerge !== false,
+    mergedCount: mergedFormula.length,
+    merged: mergedFormula,
+  };
   const summary = {
     totalChunks: mapped.length,
     processableChunks: processable.length,
@@ -130,7 +151,11 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
     longSectionsOver20000: processable.filter((c) => c.chars > 20000).length,
     skipCounts: previewOnly ? previewOnly.skipCounts : {},
     skipMembersCount: previewOnly ? previewOnly.skipMembersCount : 0,
+    formulaMerge,
+    innerSegmentedChunks: mapped.filter((c) => c.innerExperiment).length,
   };
+  const innerExperiment = run.manifest.innerSegmentationExperiment || null;
+  const focusChunkId = run.manifest.focusChunkId || innerExperiment?.chunkId || "";
   return {
     ...base,
     available: true,
@@ -138,6 +163,8 @@ function getChunkReview({ outputRoot, runId = "", bookId = "" } = {}) {
     chunks: mapped,
     summary,
     manifest,
+    focusChunkId,
+    innerSegmentationExperiment: innerExperiment,
     threshold: manifest?.settings?.skipBelowChars ?? manifest?.stats?.skipBelowChars ?? 1000,
   };
 }

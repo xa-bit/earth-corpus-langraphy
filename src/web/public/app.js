@@ -574,6 +574,7 @@
         <div class="form-grid">
           <div class="field"><label for="chunkSplitMode">Chunking mode</label><select id="chunkSplitMode"><option value="length" ${(c.splitMode || "length") !== "section" ? "selected" : ""}>Length-based chapter packing (md-chunks-factual)</option><option value="section" ${(c.splitMode || "length") === "section" ? "selected" : ""}>Section-first structural chunks (one chunk per numbered section)</option></select><div class="hint">Section mode ignores target/min/max: each N.M (and appendix A.x/B.x/C.x) is one chunk; chapter intro joins its first section.</div></div>
           ${field("Preview-only threshold (chars)", "chunkSkipBelow", "number", c.skipBelowChars ?? 1000, "Section mode only: sections shorter than this are grouped into the single preview-only chunk (never processed).")}
+          <div class="field full">${check("chunkFormulaMerge", "Scan short sections for formulas and merge into the preceding section", c.shortSectionFormulaMerge !== false, "Section mode only. ON: a short (< threshold) section containing a formula is appended to the nearest preceding processable section of the same chapter/appendix; if none exists it is kept as its own chunk. OFF: all short sections go to the preview-only chunk.")}</div>
           ${field("Target chunk size", "chunkTarget", "number", c.targetChunkSize ?? 3000, "Length mode guide. Ignored by section mode.")}
           ${field("Maximum chunk size", "chunkMax", "number", c.maxChunkSize ?? 4500, "Length mode upper bound. Ignored by section mode (long sections are kept whole and flagged for review).")}
           ${field("Minimum chunk size", "chunkMin", "number", c.minChunkSize ?? 1500, "Length mode lower target. Ignored by section mode.")}
@@ -590,6 +591,7 @@
           chunk: {
             splitMode: $("#chunkSplitMode").value,
             skipBelowChars: numberValue("chunkSkipBelow"),
+            shortSectionFormulaMerge: $("#chunkFormulaMerge").checked,
             targetChunkSize: numberValue("chunkTarget"),
             maxChunkSize: numberValue("chunkMax"),
             minChunkSize: numberValue("chunkMin"),
@@ -1874,7 +1876,8 @@
       try { localStorage.setItem("eclChunkReviewSelectedV1", JSON.stringify(state.chunkReviewSelectedByRun)); } catch {}
     };
     const byId = new Map(data.chunks.map((c) => [c.chunkId, c]));
-    if (!state.chunkReviewSelected || !byId.has(state.chunkReviewSelected)) state.chunkReviewSelected = data.chunks[0].chunkId;
+    const focusChunkId = data.focusChunkId && byId.has(data.focusChunkId) ? data.focusChunkId : "";
+    if (!state.chunkReviewSelected || !byId.has(state.chunkReviewSelected)) state.chunkReviewSelected = focusChunkId || data.chunks[0].chunkId;
     const previewParams = (chunkId) => qs({ outputRoot: data.outputRoot, book: data.bookId, runId, chunk: chunkId, token: state.token });
     const previewUrl = (chunkId) => `/api/local-preview/chunk-preview?${previewParams(chunkId)}`;
     const chunkLabel = (c) => c.previewOnly ? "不处理 Chunk（短小节 / 习题 / 前后置页）" : (c.sectionPath[0] || c.title || c.chunkId);
@@ -1882,9 +1885,14 @@
     const chunkBadge = (c) => c.previewOnly ? `<span class="cr-badge skip">Preview only</span>` : (c.chars > 16000 ? `<span class="cr-badge long">Long section</span>` : `<span class="cr-badge ok">Processable</span>`);
     const summary = data.summary;
     const skipCounts = summary.skipCounts || {};
+    const fm = summary.formulaMerge || { enabled: false, mergedCount: 0, merged: [] };
+    const fmList = (fm.merged || []).map((m) => `${m.sectionKey}→${m.mergedInto}`).join("、");
+    const innerExp = data.innerSegmentationExperiment || null;
+    const expChunk = innerExp && byId.get(innerExp.chunkId) ? byId.get(innerExp.chunkId) : null;
+    const expBlocks = expChunk ? expChunk.innerSegmentCount : 0;
 
     content.innerHTML = `
-      ${pageHead("Chunk Review", `按小节结构切分的 Chunk 提案，先人工逐块预览，再决定是否启动处理。当前为 <strong>Review-only</strong>，没有运行任何 LLM 任务；长小节不自动拆分，短小节与全部习题归入唯一的“不处理 Chunk”。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
+      ${pageHead("Chunk Review", `按小节结构切分的 Chunk 提案，先人工逐块预览，再决定是否启动处理。当前为 <strong>Review-only</strong>，没有运行任何 LLM 任务；长小节不自动拆分，所有习题与不含公式的短小节归入唯一的“不处理 Chunk”，含公式短小节自动合并回前一小节。15.4 Coastal upwelling 已进入小节内切分实验（交替高亮块）。`, `<button class="btn" id="chunkReviewRefresh">Refresh</button><a class="btn" href="#/workflow/local-preview">Local Stage Preview</a>`)}
       <div class="card cr-banner-card">
         <div class="cr-banner-main">
           <div class="cr-status-dot"></div>
@@ -1893,7 +1901,7 @@
             <div class="cr-banner-sub">Proposal run <span class="mono">${esc(runId)}</span> · ${esc(data.runStatus)} · 0 model tasks executed · output <span class="mono">${esc(data.outputRoot)}</span></div>
           </div>
         </div>
-        <div class="cr-banner-tags"><span class="cr-badge neutral">splitMode: section</span><span class="cr-badge neutral">skipBelow: ${esc(String(data.threshold ?? 1000))} chars</span><span class="cr-badge neutral">N.M + appendix A.x/B.x/C.x</span></div>
+        <div class="cr-banner-tags"><span class="cr-badge neutral">splitMode: section</span><span class="cr-badge neutral">skipBelow: ${esc(String(data.threshold ?? 1000))} chars</span><span class="cr-badge neutral">N.M + appendix A.x/B.x/C.x</span>${fm.enabled ? `<span class="cr-badge ok">formula merge ON · ${fmtNum(fm.mergedCount)}</span>` : `<span class="cr-badge neutral">formula merge OFF</span>`}${innerExp ? `<span class="cr-badge inner">inner split: ${esc(innerExp.sectionKey || "15.4")} · ${fmtNum(expBlocks)} blocks</span>` : ""}</div>
       </div>
       <div class="cr-kpis">
         <div class="cr-kpi"><div class="cr-kpi-label">Processable chunks</div><div class="cr-kpi-value">${fmtNum(summary.processableChunks)}</div><div class="cr-kpi-sub">人工预览通过后才可处理</div></div>
@@ -1903,7 +1911,9 @@
       </div>
       <div class="cr-note-strip">
         <span>${esc(String(summary.processableChunks))} 个可处理小节：每个编号小节一个 chunk，章导语并入第一节，习题已移出。</span>
+        <span><strong>公式扫描 ${fm.enabled ? "ON" : "OFF"}</strong>：${fm.mergedCount ? `已把 ${fmtNum(fm.mergedCount)} 个含公式短小节合并入前节（${esc(fmList)}）；` : ""}其余不含公式的短小节 ${fmtNum(skipCounts["short-section"] || 0)} 个留在不处理 Chunk。</span>
         <span class="cr-warn-inline">${esc(String(summary.longSectionsOver16000))} 个长小节 &gt; 16,000 字符${summary.longSectionsOver20000 ? `（其中 ${esc(String(summary.longSectionsOver20000))} 个 &gt; 20,000）` : ""} — 按“每小节一块”原样保留，已在预览中标注；如需拆分请在预览后提出。</span>
+        ${expChunk ? `<button type="button" class="cr-exp-jump" id="crExpJump">实验：${esc(innerExp.sectionTitle || expChunk.sectionPath?.[0] || "15.4 Coastal upwelling")} · ${fmtNum(expBlocks)} 个切分块 → 查看</button>` : ""}
       </div>
       <div class="cr-layout">
         <section class="card cr-list-card">
@@ -1954,7 +1964,8 @@
       const c = byId.get(state.chunkReviewSelected);
       if (!c) return;
       $("#crStageTitle").textContent = c.previewOnly ? chunkLabel(c) : `#${c.order} · ${chunkLabel(c)}`;
-      $("#crStageSub").innerHTML = `${chunkBadge(c)} ${c.previewOnly ? `<span class="cr-badge neutral">${fmtNum(c.skipMembersCount)} pieces</span>` : ""}${c.chars > 16000 ? `<span class="cr-badge long">${fmtNum(c.chars)} chars</span>` : `<span class="cr-badge neutral">${fmtNum(c.chars)} chars</span>`}<span class="cr-stage-chapter">${esc(chunkChapter(c))}</span>`;
+      const mergedNow = (c.mergedSections || []).map((m) => `${m.sectionKey}→${m.mergedInto}`).join(", ");
+      $("#crStageSub").innerHTML = `${chunkBadge(c)} ${c.previewOnly ? `<span class="cr-badge neutral">${fmtNum(c.skipMembersCount)} pieces</span>` : ""}${mergedNow ? `<span class="cr-badge merge">Merged ${esc(mergedNow)}</span>` : ""}${c.innerSegmentCount ? `<span class="cr-badge inner">Inner split ${c.innerSegmentCount} blocks</span>` : ""}${c.chars > 16000 ? `<span class="cr-badge long">${fmtNum(c.chars)} chars</span>` : `<span class="cr-badge neutral">${fmtNum(c.chars)} chars</span>`}<span class="cr-stage-chapter">${esc(chunkChapter(c))}</span>`;
       const url = previewUrl(c.chunkId);
       const frame = $("#crFrame");
       if (frame.getAttribute("data-src") !== url) {
@@ -1981,13 +1992,14 @@
           const active = c.chunkId === state.chunkReviewSelected;
           const done = Boolean(reviewed[c.chunkId]);
           const title = chunkLabel(c);
+          const mergedTxt = (c.mergedSections || []).map((m) => m.sectionKey).join(", ");
           const sub = c.previewOnly
             ? `${fmtNum(c.skipMembersCount)} 个片段：短小节 ${fmtNum((c.skipCounts || {})["short-section"] || 0)} · 习题 ${fmtNum((c.skipCounts || {}).exercise || 0)} · 前后置页 ${fmtNum(((c.skipCounts || {})["front-matter"] || 0) + ((c.skipCounts || {})["back-matter"] || 0))}`
-            : `${chunkChapter(c)} · ${fmtNum(c.chars)} chars${c.chars > 16000 ? " · 长小节" : ""}`;
+            : `${chunkChapter(c)} · ${fmtNum(c.chars)} chars${c.chars > 16000 ? " · 长小节" : ""}${mergedTxt ? ` · merged +${mergedTxt}` : ""}${c.innerSegmentCount ? ` · 内切 ${c.innerSegmentCount} 块实验` : ""}`;
           return `<button type="button" class="cr-row${active ? " active" : ""}${c.previewOnly ? " is-skip" : ""}" data-cr-select="${esc(c.chunkId)}" aria-pressed="${active}">
             <span class="cr-order">${c.previewOnly ? "⌁" : String(c.order).padStart(2, "0")}</span>
             <span class="cr-row-main"><span class="cr-row-title">${esc(title)}</span><span class="cr-row-sub">${esc(sub)}</span></span>
-            <span class="cr-row-side">${c.previewOnly ? `<span class="cr-badge skip">Preview only</span>` : c.chars > 16000 ? `<span class="cr-badge long">Long</span>` : `<span class="cr-badge ok">Section</span>`}<span class="cr-reviewed ${done ? "done" : ""}" title="${done ? "Reviewed" : "Not reviewed"}">${done ? "✓" : "○"}</span></span>
+            <span class="cr-row-side">${c.previewOnly ? `<span class="cr-badge skip">Preview only</span>` : c.innerSegmentCount ? `<span class="cr-badge inner">Inner ×${c.innerSegmentCount}</span>` : mergedTxt ? `<span class="cr-badge merge">Merged +${(c.mergedSections || []).length}</span>` : c.chars > 16000 ? `<span class="cr-badge long">Long</span>` : `<span class="cr-badge ok">Section</span>`}<span class="cr-reviewed ${done ? "done" : ""}" title="${done ? "Reviewed" : "Not reviewed"}">${done ? "✓" : "○"}</span></span>
           </button>`;
         }).join("");
       }
@@ -2035,6 +2047,18 @@
       });
       $("#crSearch").value = state.chunkReviewSearch;
       $("#crSearch").addEventListener("input", (e) => { state.chunkReviewSearch = e.target.value; renderList(); });
+      $("#crExpJump")?.addEventListener("click", () => {
+        if (!expChunk) return;
+        state.chunkReviewSelected = expChunk.chunkId;
+        state.chunkReviewFilter = "all";
+        state.chunkReviewSearch = "";
+        document.querySelectorAll("[data-cr-filter]").forEach((b) => b.classList.toggle("active", b.dataset.crFilter === "all"));
+        $("#crSearch").value = "";
+        persistSelected();
+        renderList();
+        renderStage();
+        document.querySelector(".cr-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     }
     bindPage();
     document.querySelectorAll("[data-cr-filter]").forEach((b) => b.classList.toggle("active", b.dataset.crFilter === state.chunkReviewFilter));
@@ -2209,13 +2233,13 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `原文优先的上下折叠预览：每一节先显示原文（按起分段落或知识点分组，交替高亮，公式渲染为 MathML），生成内容默认收起在原文下方；点击每节右下角的“展开生成内容”查看该节的叙事分工、逻辑链、问题、Thinking 与 Answer，再次点击收起。顶部“Chunk 叙事总览”可单独展开，并支持展开全部 / 收起全部。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `原文优先的上下折叠预览：每一节先显示原文（按起分段落或知识点分组，交替高亮，公式渲染为 MathML），生成内容默认收起在原文下方；点击每节右下角的“展开生成内容”查看该节的叙事分工、逻辑链、问题、Thinking 与 Answer，再次点击收起。顶部“Chunk 叙事总览”可单独展开，并支持展开全部 / 收起全部。有 <strong>Chunk 内问题</strong> 和 <strong>跨 chunk 问题</strong> 两个页签。若某小节已有“小节内切分实验”产物（如 15.4 Coastal upwelling），预览会显示交替高亮的切分块。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
           <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
           <div class="field" style="min-width:280px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
           <div class="field" style="min-width:250px"><label for="localPreviewRun">Run</label><select id="localPreviewRun" ${(book.runs || []).length ? "" : "disabled"}>${(book.runs || []).map((r) => `<option value="${esc(r.runId)}" ${r.runId === book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
-          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
+          <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.innerSegmentCount ? `内切${c.innerSegmentCount}块 · ` : ""}${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
         </div>
         <div class="small muted" style="margin-top:10px">${book.runId ? `Run <span class="mono">${esc(book.runId)}</span> · ${badge(book.runStatus || "unknown")} · ${esc(fmtDate(book.updatedAt))}` : "No local run for this book yet — all stages are placeholders."} · Output <span class="mono">${esc(book.outputDir)}</span></div>
       </div>

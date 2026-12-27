@@ -17,6 +17,7 @@
     "chunkSizeUnit": "characters",
     "splitMode": "length",
     "skipBelowChars": 1000,
+    "shortSectionFormulaMerge": true,
     "allowCrossSmallChapters": false,
     "allowCrossLargeChapters": false,
     "preserveChapterStructure": true
