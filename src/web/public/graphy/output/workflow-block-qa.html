@@ -3,815 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Workflow · Chapter 14–15 Block-Based QA · Workflow Graph</title>
+<title>Block-based QA · From section chain to fault verdict</title>
 <style>
-:root {
-  --ink:#122033; --ink2:#334155; --muted:#667085; --faint:#7D8A9B; --line:#DCE5EE;
-  --navy:#17304F; --blue:#2563A9; --teal:#0F766E; --green:#1E7A54; --amber:#B45309;
-  --indigo:#4B3FA8; --rose:#9A3412; --paper:#fff; --soft:#F4F7FB;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0; color: var(--ink); line-height: 1.55;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  background:
-    radial-gradient(1100px 520px at 90% -8%, rgba(37,99,169,.09), transparent 62%),
-    radial-gradient(900px 460px at 0% 0%, rgba(15,118,110,.07), transparent 58%),
-    #f3f6fa;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: #1D4ED8; text-underline-offset: 2px; }
-a:hover { color: #0B3B9E; }
-.skip-link { position: absolute; left: -999px; top: 0; background: #fff; color: var(--navy); padding: 10px 16px; z-index: 20; border-radius: 0 0 10px 0; }
-.skip-link:focus { left: 0; }
-
-/* ---- hero ---- */
-.hero { position: relative; overflow: hidden; color: #e9f1fa; background: linear-gradient(132deg, #0e2035 0%, #17304f 48%, #1d3d62 100%); border-bottom: 1px solid rgba(255,255,255,.08); }
-.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-  background-size: 46px 46px; mask-image: linear-gradient(180deg, #000 0%, transparent 92%); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 92%);
-}
-.hero::after { content: ""; position: absolute; right: -150px; top: -220px; width: 620px; height: 620px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(88,170,255,.26), rgba(88,170,255,0) 66%);
-}
-.hero-inner { position: relative; z-index: 1; max-width: 1520px; margin: 0 auto; padding: 30px 28px 28px; }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: .17em; color: #9fc3e8; text-transform: uppercase; }
-.hero-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(160,205,255,.34); background: rgba(255,255,255,.07); color: #dcebff; border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 650; letter-spacing: .01em; }
-.hero-pill .pulse { width: 7px; height: 7px; border-radius: 50%; background: #6ee7b7; box-shadow: 0 0 0 3px rgba(110,231,183,.18); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 38px; align-items: end; margin-top: 18px; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: clamp(34px, 3.25vw, 48px); line-height: 1.07; letter-spacing: -.022em; margin: 0 0 14px; color: #fff; }
-h1 em { font-weight: 400; font-style: italic; color: #a9d4ff; }
-.hero-lead { margin: 0 0 18px; max-width: 920px; font-size: 14.5px; line-height: 1.68; color: #c6d6e8; }
-.hero-lead strong { color: #fff; font-weight: 650; }
-.hero-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.btn { display: inline-flex; align-items: center; gap: 7px; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 650; text-decoration: none; border: 1px solid transparent; cursor: pointer; line-height: 1.2; white-space: nowrap; }
-.btn.primary { background: #fff; color: #12263f; }
-.btn.primary:hover { background: #eaf3ff; color: #12263f; }
-.btn.ghost { border-color: rgba(255,255,255,.26); background: rgba(255,255,255,.06); color: #e9f1fa; font-family: inherit; }
-.btn.ghost:hover { background: rgba(255,255,255,.13); color: #fff; }
-.hero-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.fact { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.055); border-radius: 12px; padding: 9px 12px 10px; min-height: 68px; }
-.fact b { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.12; font-weight: 700; color: #fff; letter-spacing: -.01em; }
-.fact span { display: block; margin-top: 3px; font-size: 10.1px; line-height: 1.38; color: #a9bdd3; }
-
-/* ---- page body ---- */
-.page-main { max-width: 1520px; margin: 0 auto; padding: 28px 28px 70px; }
-.section { margin-top: 34px; }
-.section:first-child { margin-top: 0; }
-.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 26px; margin: 0 4px 16px; flex-wrap: wrap; }
-.kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #7D8A9B; }
-.kicker::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: #B45309; }
-h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 2.35vw, 32px); line-height: 1.14; letter-spacing: -.018em; margin: 6px 0 0; color: var(--ink); }
-.section-lead { margin: 0; max-width: 760px; color: #5b6b7f; font-size: 13.4px; line-height: 1.62; }
-.panel-kicker { display: block; font-size: 9.8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8A97A6; margin-bottom: 5px; }
-
-/* ---- pipeline diagram card ---- */
-.diagram-card { background: #fff; border: 1px solid #dbe4ee; border-radius: 24px; padding: 16px 16px 12px; box-shadow: 0 20px 54px rgba(23,48,79,.09); }
-.diagram-card svg { display: block; width: 100%; height: auto; }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 13px 5px 0; font-size: 11.6px; color: #56657a; }
-.legend-item { display: inline-flex; align-items: center; gap: 7px; }
-.legend-line { display: inline-block; width: 28px; height: 0; border-top: 2px solid #64748B; }
-.legend-line.dashed { border-top: 2px dashed #B45309; }
-.legend-gate { display: inline-block; width: 24px; height: 13px; border-radius: 4px; border: 1px solid #E8D3A5; background: #FFF7E8; }
-.legend-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: #EEF4FB; border: 1px solid #D5E1EF; color: #17304F; font-size: 9.6px; font-weight: 700; letter-spacing: .03em; }
-.legend-tail { margin-left: auto; color: #8492a3; font-size: 10.6px; }
-
-/* ---- two column panels ---- */
-.two-col { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 16px; align-items: stretch; }
-.panel { background: #fff; border: 1px solid #dbe4ee; border-radius: 18px; padding: 20px 22px; box-shadow: 0 10px 30px rgba(23,48,79,.055); }
-.panel h3 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 1.22; letter-spacing: -.01em; color: var(--ink); }
-.panel p { margin: 0 0 10px; color: #4f6076; font-size: 12.8px; }
-.panel p:last-child { margin-bottom: 0; }
-.panel-sub { color: #5b6b7f; }
-.panel-rule { height: 1px; background: #EEF2F7; margin: 13px 0; }
-.panel-note { font-size: 11.7px !important; color: #66758a !important; line-height: 1.55; }
-.tick-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
-.tick-list li { position: relative; padding-left: 24px; font-size: 12.8px; line-height: 1.56; color: #46576d; }
-.tick-list li::before { content: ""; position: absolute; left: 1px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #E7F6EE; border: 1px solid #9ED8BC; }
-.tick-list li::after { content: ""; position: absolute; left: 4.5px; top: 7px; width: 5px; height: 2.6px; border-left: 1.5px solid #1E7A54; border-bottom: 1.5px solid #1E7A54; transform: rotate(-45deg); }
-.tick-list b { color: var(--ink); font-weight: 650; }
-.callout { background: #FFFBF2; border: 1px solid #F0DDB8; border-left: 3px solid #D99A3D; border-radius: 10px; padding: 11px 13px; font-size: 12.2px; line-height: 1.58; color: #6b4a20; }
-.callout b { color: #7C3D08; }
-
-/* ---- mock preview ---- */
-.mock-panel { background: linear-gradient(180deg, #fbfdff 0%, #f4f8fc 100%); }
-.mock-shell { border: 1px solid #D5E0EB; border-radius: 16px; background: #fff; padding: 14px 14px 10px; box-shadow: 0 6px 18px rgba(23,48,79,.055); }
-.mock-topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #EDF1F6; }
-.mock-no { display: inline-flex; align-items: center; justify-content: center; background: #17304F; color: #fff; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; margin-right: 5px; letter-spacing: .02em; }
-.mock-title { font-family: Georgia, "Times New Roman", serif; font-size: 17px; font-weight: 700; color: var(--ink); }
-.mock-pill { font-size: 9.6px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0B5F59; background: #E7F6F2; border: 1px solid #B7D9D2; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-.mock-chain { margin-top: 11px; border: 1px solid #B7D9D2; background: linear-gradient(180deg, #f4fbf9, #eef8f5); border-radius: 12px; padding: 10px 12px 11px; }
-.mock-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.mock-label b { font-size: 11.4px; font-weight: 750; color: #0B5F59; letter-spacing: .02em; }
-.mock-label span { font-size: 9.6px; font-weight: 700; letter-spacing: .06em; color: #0F766E; text-transform: uppercase; }
-.mock-steps { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-.mock-steps span { font-size: 10.6px; font-weight: 600; color: #14532d; background: #fff; border: 1px solid #B7D9D2; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
-.mock-steps i { font-style: normal; font-size: 10px; color: #6a9b93; }
-.mock-block { margin-top: 8px; border: 1px solid #D5E0EB; border-radius: 11px; padding: 8px 11px 9px; background: #fff; }
-.mock-block-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.mock-block-head b { font-size: 12.4px; font-weight: 700; color: var(--ink); }
-.mock-part { font-size: 10.8px; font-weight: 700; color: #1D4ED8; background: #EEF4FF; border: 1px solid #C7DAFB; border-radius: 6px; padding: 2px 7px; }
-.mock-small { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 5px; font-size: 11.2px; color: #46576d; }
-.mock-small b { font-size: 9.8px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: #0F766E; }
-.mock-qa { display: inline-block; margin-top: 6px; font-size: 9.8px; font-weight: 700; color: #1D4ED8; background: #F1F6FF; border-radius: 6px; padding: 2px 7px; }
-.mock-caption { margin-top: 8px; text-align: right; font-size: 9.6px; color: #8A97A6; }
-
-/* ---- question family ---- */
-.family-grid { display: grid; grid-template-columns: 1.12fr repeat(4, minmax(0, 1fr)); gap: 12px; }
-.family-card { background: #fff; border: 1px solid #dbe4ee; border-radius: 16px; padding: 16px 15px 14px; box-shadow: 0 8px 24px rgba(23,48,79,.045); position: relative; overflow: hidden; }
-.family-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #B45309; }
-.family-card.base::before { background: #2563A9; }
-.family-card.trap::before { background: #B45309; }
-.family-card.tf::before { background: #1E7A54; }
-.family-card.sc::before { background: #6D28D9; }
-.family-card.mc::before { background: #2563A9; }
-.family-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.type-tile { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; border-radius: 8px; color: #fff; font-size: 10.2px; font-weight: 750; letter-spacing: .02em; }
-.type-tile.base { background: #2563A9; }
-.type-tile.trap { background: #B45309; }
-.type-tile.tf { background: #1E7A54; }
-.type-tile.sc { background: #6D28D9; }
-.type-tile.mc { background: #2563A9; }
-.family-meta { font-size: 9.6px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: #7D8A9B; text-align: right; }
-.family-card h3 { margin: 0 0 5px; font-family: Georgia, "Times New Roman", serif; font-size: 19.5px; line-height: 1.16; letter-spacing: -.01em; color: var(--ink); }
-.family-one { margin: 0 0 9px; font-size: 11.8px; line-height: 1.5; color: #56657a; min-height: 54px; }
-.family-card.base .family-one { min-height: 54px; }
-.family-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
-.family-card li { position: relative; padding-left: 12px; font-size: 11.3px; line-height: 1.5; color: #46576d; }
-.family-card li::before { content: ""; position: absolute; left: 1px; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #B9C5D3; }
-.family-foot { margin: 11px 5px 0; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; font-size: 11.8px; color: #56657a; }
-.family-foot b { color: var(--ink); }
-.family-foot .muted { color: #8A97A6; font-size: 10.8px; }
-
-/* ---- evaluation ---- */
-.eval-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
-.eval-grid .panel { padding: 18px 20px 17px; }
-.eval-grid .panel h3 { font-size: 20px; }
-.scope-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
-.scope-list li { display: flex; align-items: center; gap: 8px; font-size: 12.4px; font-weight: 600; color: var(--ink); border: 1px solid #DFE7F0; border-radius: 9px; padding: 6px 9px; background: #FBFDFF; }
-.scope-check { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #E7F6EE; border: 1px solid #9ED8BC; color: #1E7A54; font-size: 10px; font-weight: 800; flex: 0 0 auto; }
-.tag-mini { margin-left: auto; font-size: 9.3px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #66758a; background: #F1F5F9; border-radius: 5px; padding: 2px 6px; white-space: nowrap; }
-.model-list { list-style: none; margin: 9px 0 11px; padding: 0; display: grid; gap: 0; }
-.model-list li { display: flex; flex-direction: column; gap: 0; padding: 5px 0 5px 14px; position: relative; border-bottom: 1px solid #F0F3F7; }
-.model-list li:last-child { border-bottom: 0; }
-.model-list li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: #4B3FA8; }
-.model-list b { font-size: 12.2px; font-weight: 650; color: var(--ink); line-height: 1.35; }
-.model-list span { font-size: 10.6px; color: #78869a; line-height: 1.38; }
-.callout.warm { background: #FFFBF2; border-color: #F0DDB8; border-left-color: #D99A3D; color: #6b4a20; font-size: 11.3px; padding: 9px 11px; }
-.fault-list { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; gap: 9px; }
-.fault-list li { display: flex; gap: 9px; align-items: flex-start; }
-.fault-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: 0 0 auto; }
-.fault-dot.model { background: #B42318; }
-.fault-dot.question { background: #B45309; }
-.fault-dot.both { background: #4B3FA8; }
-.fault-dot.uncertain { background: #98A2B3; }
-.fault-list b { display: block; font-size: 12.3px; font-weight: 650; color: var(--ink); line-height: 1.3; }
-.fault-list span { display: block; font-size: 11.2px; color: #66758a; line-height: 1.42; }
-.report-banner { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 24px; align-items: center; background: linear-gradient(120deg, #fffaf6, #fff 56%, #f7f9ff); border: 1px solid #EAD9D1; border-radius: 18px; padding: 18px 22px; box-shadow: 0 10px 30px rgba(23,48,79,.045); }
-.report-copy h3 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; font-size: 21px; letter-spacing: -.01em; color: var(--ink); }
-.report-copy p { margin: 0; font-size: 12.5px; line-height: 1.6; color: #56657a; max-width: 780px; }
-.report-lang { display: inline-block; vertical-align: middle; margin-left: 6px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 9.4px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: #8F2F22; background: #FCEFE9; border: 1px solid #E3C3BC; border-radius: 999px; padding: 2px 8px; }
-.report-file { display: flex; flex-direction: column; gap: 5px; border-left: 1px solid #EAD9D1; padding-left: 20px; }
-.report-file > span:first-child { font-size: 9.6px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: #8A97A6; }
-.report-file code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.2px; color: #334155; background: #fff; border: 1px solid #E4E9EF; border-radius: 6px; padding: 4px 7px; display: inline-block; word-break: break-all; }
-.report-meta { font-size: 10.2px; line-height: 1.55; color: #8492a3; }
-.report-meta code { font-size: 9.8px; padding: 1px 4px; border-radius: 4px; border-color: #E9EDF2; }
-
-/* ---- what changed ---- */
-.changed-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 16px; align-items: start; }
-.compare-wrap { background: #fff; border: 1px solid #dbe4ee; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px rgba(23,48,79,.055); }
-table.compare { width: 100%; border-collapse: collapse; font-size: 11.8px; line-height: 1.52; }
-table.compare th { text-align: left; vertical-align: bottom; font-size: 9.8px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: #7D8A9B; background: #F8FAFC; padding: 11px 14px 9px; border-bottom: 1px solid #E5EBF2; }
-table.compare th.new { color: #0B5F59; }
-table.compare td { padding: 10px 14px; border-bottom: 1px solid #EEF2F7; vertical-align: top; color: #46576d; }
-table.compare tr:last-child td { border-bottom: 0; }
-table.compare td:first-child { color: var(--ink); font-weight: 650; white-space: nowrap; width: 104px; }
-table.compare td.new { background: #F6FCFA; color: #1f3d38; }
-table.compare td.old { color: #78869a; }
-.history-rail { display: flex; flex-direction: column; gap: 12px; }
-.history-card { display: block; text-decoration: none; color: inherit; background: #fff; border: 1px solid #dbe4ee; border-radius: 14px; padding: 13px 15px; box-shadow: 0 6px 18px rgba(23,48,79,.04); transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
-.history-card:hover { border-color: #B7CCE6; box-shadow: 0 10px 24px rgba(23,48,79,.08); transform: translateY(-1px); }
-.history-card .h-tag { display: inline-block; font-size: 9.2px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #7D8A9B; margin-bottom: 4px; }
-.history-card h3 { margin: 0 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 17.5px; line-height: 1.22; color: var(--ink); }
-.history-card p { margin: 0 0 6px; font-size: 11.3px; line-height: 1.5; color: #66758a; }
-.history-card .h-link { font-size: 10.8px; font-weight: 700; color: #1D4ED8; }
-.changed-note { margin: 11px 5px 0; font-size: 11.4px; color: #78869a; }
-
-/* ---- artifacts ---- */
-.artifact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.artifact-card { background: #fff; border: 1px solid #dbe4ee; border-radius: 14px; padding: 14px 16px 13px; box-shadow: 0 6px 18px rgba(23,48,79,.04); }
-.artifact-card .a-kicker { display: block; font-size: 9.4px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: #8A97A6; margin-bottom: 5px; }
-.artifact-card code { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.8px; line-height: 1.5; color: #17304F; background: #F4F8FC; border: 1px solid #E4EBF2; border-radius: 6px; padding: 3px 6px; margin-bottom: 7px; word-break: break-word; }
-.artifact-card p { margin: 0; font-size: 11.4px; line-height: 1.55; color: #5b6b7f; }
-
-/* ---- footer ---- */
-.page-foot { max-width: 1520px; margin: 0 auto; padding: 0 28px 40px; }
-.foot-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-top: 1px solid #DDE5EE; padding-top: 16px; font-size: 10.8px; color: #8492a3; }
-.foot-inner b { color: #56657a; font-weight: 650; }
-.foot-links { display: flex; gap: 14px; flex-wrap: wrap; }
-.foot-links a { color: #56657a; text-decoration: none; }
-.foot-links a:hover { color: #17304F; text-decoration: underline; }
-
-/* ---- responsive ---- */
-@media (max-width: 1360px) {
-  .diagram-card { overflow-x: auto; }
-  .diagram-card svg { min-width: 1260px; }
-}
-@media (max-width: 1220px) {
-  .hero-grid { grid-template-columns: 1fr; gap: 22px; }
-  .hero-facts { max-width: 640px; }
-  .family-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .family-card.base { grid-column: span 1; }
-  .changed-grid { grid-template-columns: 1fr; }
-  .history-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 980px) {
-  .two-col { grid-template-columns: 1fr; }
-  .eval-grid { grid-template-columns: 1fr; }
-  .report-banner { grid-template-columns: 1fr; }
-  .report-file { border-left: 0; padding-left: 0; border-top: 1px solid #EAD9D1; padding-top: 12px; }
-  .artifact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .history-rail { grid-template-columns: 1fr; }
-}
-@media (max-width: 780px) {
-  .hero-inner { padding: 24px 18px 22px; }
-  .page-main { padding: 22px 16px 52px; }
-  .page-foot { padding: 0 16px 32px; }
-  .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .family-grid { grid-template-columns: 1fr 1fr; }
-  .artifact-grid { grid-template-columns: 1fr; }
-  .diagram-card { padding: 10px 8px 8px; border-radius: 18px; overflow-x: auto; }
-  .legend-tail { margin-left: 0; width: 100%; }
-}
-@media print {
-  body { background: #fff; }
-  .hero { background: #fff !important; color: #122033; border-bottom: 1px solid #DCE5EE; }
-  .hero::before, .hero::after { display: none; }
-  .eyebrow, .hero-pill, .hero-lead, .hero-lead strong { color: #334155; }
-  h1 { color: #122033; }
-  h1 em { color: #1D4ED8; }
-  .hero-actions, .skip-link { display: none; }
-  .btn.ghost { color: #334155; border-color: #CBD5E1; background: #fff; }
-  .fact { border-color: #DCE5EE; background: #F8FAFC; }
-  .fact b { color: #17304F; }
-  .fact span { color: #667085; }
-  .diagram-card, .panel, .family-card, .compare-wrap, .artifact-card, .report-banner, .history-card { box-shadow: none; }
-  .section { break-inside: avoid; }
-  a { color: inherit; text-decoration: none; }
-}
+  :root{
+    --ink:#16253a; --body:#34455b; --muted:#68788d; --rule:#d8e0ea; --paper:#fbfcfd;
+    --navy:#25476b; --teal:#0f766e; --ochre:#a16207; --violet:#6d28d9; --blue:#0369a1; --rose:#be123c;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  .sheet{width:1740px;max-width:100%;margin:0 auto;padding:50px 60px 38px;background:var(--paper)}
+  .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:40px;padding-bottom:28px;border-bottom:1px solid var(--rule)}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:13px}
+  h1{font-family:var(--serif);font-weight:400;font-size:64px;line-height:1.06;letter-spacing:-.022em;margin:0 0 15px;color:#122033}
+  h1 em{font-style:italic;color:#25476b}
+  .dek{font-size:21px;line-height:1.55;color:var(--body);max-width:900px;margin:0}
+  .dek b{color:var(--ink);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(2,176px);gap:1px;background:var(--rule);border:1px solid var(--rule);flex:0 0 auto;margin-top:2px}
+  .stat{background:#fff;padding:15px 18px 14px}
+  .stat b{display:block;font-family:var(--serif);font-weight:400;font-size:44px;line-height:1;letter-spacing:-.02em;color:#122033}
+  .stat span{display:block;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+  .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;align-items:stretch;margin-top:38px}
+  .stage{position:relative;background:#fff;border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:3px;padding:19px 17px 17px;display:flex;flex-direction:column;min-height:286px}
+  .stage:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:46%;font-family:Georgia,serif;font-size:17px;line-height:1;color:#9fb0c2}
+  .stage-head{display:flex;align-items:baseline;gap:9px;margin-bottom:11px}
+  .num{font-family:var(--serif);font-size:18px;letter-spacing:.03em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .stage h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1;letter-spacing:-.01em;margin:0;color:#122033}
+  .role{font-size:13.5px;font-weight:700;letter-spacing:.075em;text-transform:uppercase;color:var(--accent);margin:0 0 17px;line-height:1.4}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+  li{position:relative;padding-left:17px;font-size:21px;line-height:1.36;color:var(--body)}
+  li::before{content:"";position:absolute;left:0;top:.57em;width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.85}
+  .metric{margin-top:auto;padding-top:15px;border-top:1px solid #edf1f5;font-size:19px;font-weight:700;letter-spacing:.015em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .metric small{display:block;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-size:12px;margin-bottom:5px}
+  .loop{display:flex;align-items:center;gap:14px;margin:22px 0 0 2px;color:var(--muted);font-size:15px;letter-spacing:.015em}
+  .loop .dash{flex:1;height:1px;background:repeating-linear-gradient(90deg,#a9b8c9 0 5px,transparent 5px 10px)}
+  .loop b{font-weight:700;color:#455a72;letter-spacing:.055em;text-transform:uppercase;font-size:13px}
+  .results{display:grid;grid-template-columns:1.05fr 1fr 1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:32px}
+  .res{background:#fff;padding:19px 20px 17px;min-height:112px}
+  .res .k{font-size:12.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .res .v{font-family:var(--serif);font-size:43px;line-height:1;letter-spacing:-.015em;color:#122033;font-variant-numeric:tabular-nums}
+  .res .v small{font-family:var(--sans);font-size:17px;letter-spacing:0;color:var(--muted);margin-left:5px}
+  .res .s{font-size:16.5px;line-height:1.42;color:var(--body);margin-top:8px}
+  .foot{display:flex;align-items:flex-start;justify-content:space-between;gap:36px;margin-top:20px;padding-top:15px;border-top:1px solid var(--rule)}
+  .foot p{margin:0;font-size:14.5px;line-height:1.5;color:var(--muted);letter-spacing:.01em}
+  .foot .right{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .foot code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:13px;color:#4e6077}
+  @media print{html,body{background:#fff}.sheet{padding-top:28px}}
 </style>
 </head>
 <body>
-<a class="skip-link" href="#pipeline">Skip to the pipeline</a>
-<header class="hero">
-  <div class="hero-inner">
-    <div class="hero-top">
-      <span class="eyebrow">Workflow Graph · Current round · Chapter 14–15</span>
-      <span class="hero-pill"><span class="pulse" aria-hidden="true"></span>Current default · Block-based QA</span>
+<main class="sheet">
+  <header class="hero">
+    <div>
+      <div class="kicker">Workflow · Chapters 15–16 · Block-based QA</div>
+      <h1>From section chain to <em>fault verdict</em></h1>
+      <p class="dek">A reproducible pipeline that grows a question family from source-grounded logic, audits every item, evaluates closed-book, and attributes each model error to the model or the question. <b>Each node has one job.</b></p>
     </div>
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <h1>Block-based QA: <em>from section chain to fault verdict.</em></h1>
-        <p class="hero-lead">The Chapter 14–15 block-based QA round rebuilds the question pipeline around <strong>numbered section chunks</strong>, <strong>inner blocks</strong> and <strong>one base QA per block</strong>. A section chain is shown once at the top of its chunk; each block panel then carries only its assigned part of that chain plus its own small chain. One base QA seeds four derived forms on the same knowledge point, and closed-book model evaluation defaults to judgement and choice questions.</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#pipeline">View the pipeline <span aria-hidden="true">↓</span></a>
-          <a class="btn ghost" href="workflow.html">Graph selector</a>
-          <a class="btn ghost" href="workflow-block-qa.png">PNG</a>
-          <button class="btn ghost" type="button" onclick="window.print()">Print / PDF</button>
-        </div>
-      </div>
-      <div class="hero-facts" aria-label="Round at a glance">
-        <div class="fact"><b>155</b><span>numbered section chunks in the book index</span></div>
-        <div class="fact"><b>12</b><span>sections in this round · Chapters 14–15</span></div>
-        <div class="fact"><b>75</b><span>inner blocks in scope</span></div>
-        <div class="fact"><b>1 + 4</b><span>base QA + derived forms per block</span></div>
-        <div class="fact"><b>7</b><span>configured models · 4 full results</span></div>
-        <div class="fact"><b>EN</b><span>wrong-answer attribution report</span></div>
-      </div>
+    <div class="stats">
+      <div class="stat"><b>64</b><span>inner blocks</span></div>
+      <div class="stat"><b>109</b><span>base QAs</span></div>
+      <div class="stat"><b>545</b><span>items generated</span></div>
+      <div class="stat"><b>327</b><span>objective items</span></div>
     </div>
-  </div>
-</header>
-<main class="page-main">
-  <section class="section" id="pipeline">
-    <div class="section-head">
-      <div>
-        <span class="kicker">The current pipeline</span>
-        <h2>One section chain, many blocks, one question family each</h2>
-      </div>
-      <p class="section-lead">Read left to right: frame the book, derive the logic, compose each block's question family, pass the verification gates, evaluate closed-book, then attribute every DeepSeek miss. The block-based route is the current default; the old graphs sit under Historical routes.</p>
-    </div>
-    <div class="diagram-card">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1088" width="1480" height="1088" role="img" aria-labelledby="diagram-title diagram-desc" data-graphy-en-fit="native">
-<title id="diagram-title">Chapter 14–15 block-based QA workflow: whole-book framework → numbered section chunks → source-audited section chain → inner blocks with assigned chain parts and small chains → one base QA per block → trap QA, true/false, single choice and multiple choice derived from the same base QA → verification gates → closed-book objective model evaluation → English DeepSeek wrong-answer attribution report.</title>
-<desc id="diagram-desc">Six colour-coded stages in two rows with a full-width verification band between them. Stage 01 frames the book and creates 155 numbered section chunks. Stage 02 builds one source-audited section chain per chunk and splits the chunk into sub-subsection-aware inner blocks, each with an assigned part of the chunk chain and its own small chain. Stage 03 turns each block's whole small chain into one base QA, then four derived forms: trap QA, true/false, single choice and multiple choice, all on the same knowledge point. Stage 04 audits chain and block logic against source and verifies source and assumptions for the question set, with a revise loop. Stage 05 evaluates closed-book, defaulting to true/false, single choice and multiple choice only, across DeepSeek V4.1 Flash, Hy4.1 Flash, OpenCode free CLI models, local Qwen4 and LM Studio Qwen3.5-9B. Stage 06 runs DeepSeek wrong-answer analysis and writes an English fault-attribution report that separates model faults from question faults.</desc>
-<defs>
-  <filter id="laneShadow" x="-4%" y="-4%" width="108%" height="112%">
-    <feDropShadow dx="0" dy="7" stdDeviation="10" flood-color="#17304F" flood-opacity="0.075"/>
-  </filter>
-  <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="7.6" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#64748B"/></marker>
-  <marker id="arrowSmall" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" viewBox="0 0 10 10" refX="7.6" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#64748B"/></marker>
-  <marker id="arrowAmber" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" viewBox="0 0 10 10" refX="7.6" refY="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#B45309"/></marker>
-</defs>
-<g>
-<rect x="20" y="20" width="468" height="514" rx="20" fill="#F8FAFD" stroke="#D6E0EA" stroke-width="1.4" filter="url(#laneShadow)"/>
-<circle cx="50" cy="50" r="13" fill="#17304F"/><text x="50" y="54.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">01</text><text x="72" y="47" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#17304F" letter-spacing="1.35">FRAME &amp; CHUNK</text><text x="72" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Whole book → numbered sections</text>
-<rect x="42" y="88" width="424" height="76" rx="12" fill="#fff" stroke="#C9D6E4" stroke-width="1"/>
-<text x="58" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Cleaned source &amp; headings</text>
-<g><rect x="395" y="102" width="55" height="19" rx="9.5" fill="#EEF4FA" stroke="#C9D6E4" stroke-width="1"/><text x="422.5" y="115.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#17304F" text-anchor="middle" letter-spacing="0.35">INPUT</text></g>
-<text x="58" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#334155">Markdown book + deterministic heading tree</text>
-<text x="58" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#334155">Whole-book directory · Chapters 14–15 in focus</text>
-<path d="M 260 166 L 260 186" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="42" y="188" width="424" height="124" rx="12" fill="#fff" stroke="#C9D6E4" stroke-width="1"/>
-<text x="58" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Whole-book framework</text>
-<g><rect x="344" y="202" width="106" height="19" rx="9.5" fill="#EEF4FA" stroke="#C9D6E4" stroke-width="1"/><text x="397" y="215.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#17304F" text-anchor="middle" letter-spacing="0.35">ONCE PER BOOK</text></g>
-<text x="58" y="238" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#334155">Book purpose and global logic</text>
-<text x="58" y="256" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#334155">Chapter roles and section map</text>
-<text x="58" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" fill="#334155">What each numbered section must deliver</text>
-<text x="58" y="294" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">The frame every section chain inherits</text>
-<path d="M 260 314 L 260 334" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="42" y="336" width="424" height="124" rx="12" fill="#fff" stroke="#C9D6E4" stroke-width="1"/>
-<text x="58" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Numbered section chunks</text>
-<g><rect x="362" y="350" width="88" height="19" rx="9.5" fill="#EEF4FA" stroke="#C9D6E4" stroke-width="1"/><text x="406" y="363.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#17304F" text-anchor="middle" letter-spacing="0.35">155 CHUNKS</text></g>
-<text x="58" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#334155">One chunk per numbered section (e.g. 15.4)</text>
-<text x="58" y="404" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#334155">Identity = the section path, not a sliding window</text>
-<text x="58" y="422" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#334155">No length packing; preview-only exercises stay out</text>
-<text x="58" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Chapters 14–15 · 12 sections · 75 inner blocks</text>
-<rect x="42" y="474" width="424" height="40" rx="10" fill="#EEF4FB" stroke="#D5E1EF" stroke-width="1"/>
-<text x="108" y="491" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="700" fill="#17304F" text-anchor="middle">155</text><text x="108" y="505" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.3" font-weight="700" fill="#7D8A9B" text-anchor="middle" letter-spacing="0.7">SECTION CHUNKS</text>
-<text x="248" y="491" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="700" fill="#17304F" text-anchor="middle">12</text><text x="248" y="505" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.3" font-weight="700" fill="#7D8A9B" text-anchor="middle" letter-spacing="0.7">SECTIONS IN SCOPE</text>
-<text x="388" y="491" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.2" font-weight="700" fill="#17304F" text-anchor="middle">75</text><text x="388" y="505" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.3" font-weight="700" fill="#7D8A9B" text-anchor="middle" letter-spacing="0.7">INNER BLOCKS</text>
-<line x1="180" y1="483" x2="180" y2="505" stroke="#D5E1EF" stroke-width="1"/>
-<line x1="320" y1="483" x2="320" y2="505" stroke="#D5E1EF" stroke-width="1"/>
-<rect x="506" y="20" width="468" height="514" rx="20" fill="#F5FBF9" stroke="#CDE4DF" stroke-width="1.4" filter="url(#laneShadow)"/>
-<circle cx="536" cy="50" r="13" fill="#0F766E"/><text x="536" y="54.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">02</text><text x="558" y="47" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#0F766E" letter-spacing="1.35">LOGIC &amp; BLOCKS</text><text x="558" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">One chunk chain → many inner blocks</text>
-<rect x="528" y="88" width="424" height="166" rx="12" fill="#fff" stroke="#B7D9D2" stroke-width="1"/>
-<text x="544" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Section chain</text>
-<g><rect x="817" y="102" width="119" height="19" rx="9.5" fill="#E7F6F2" stroke="#B7D9D2" stroke-width="1"/><text x="876.5" y="115.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="0.35">SOURCE-AUDITED</text></g>
-<text x="544" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#334155">Chunk-level logic chain: setup → mechanism → result</text>
-<text x="544" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.3" font-weight="400" fill="#334155">One chain per numbered section chunk</text>
-<text x="544" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="600" fill="#0F766E">Shown once at the top of the chunk preview —</text>
-<text x="544" y="194" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="600" fill="#0F766E">not repeated inside block panels</text>
-<text x="544" y="214" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Source-audited; revise and re-audit on failure</text>
-<path d="M 740 254 L 740 278" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="528" y="280" width="424" height="238" rx="12" fill="#fff" stroke="#B7D9D2" stroke-width="1"/>
-<text x="544" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Inner blocks</text>
-<g><rect x="774" y="294" width="162" height="19" rx="9.5" fill="#E7F6F2" stroke="#B7D9D2" stroke-width="1"/><text x="855" y="307.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#0F766E" text-anchor="middle" letter-spacing="0.35">SUB-SUBSECTION-AWARE</text></g>
-<text x="544" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.1" font-weight="400" fill="#334155">Each block gets a chunk-chain part and its own small chain</text>
-<rect x="542" y="336" width="396" height="68" rx="10" fill="#FBFFFE" stroke="#C5E2DC" stroke-width="1"/>
-<rect x="542" y="346" width="3" height="48" rx="1.5" fill="#0F766E"/>
-<text x="556" y="356" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#122033">Block 01</text>
-<text x="556" y="375" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#334155">Assigned chunk-chain part: steps 1–2</text>
-<text x="556" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#334155">Block small chain: 2–4 local steps → local result</text>
-<rect x="542" y="412" width="396" height="68" rx="10" fill="#FBFFFE" stroke="#C5E2DC" stroke-width="1"/>
-<rect x="542" y="422" width="3" height="48" rx="1.5" fill="#0F766E"/>
-<text x="556" y="432" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#122033">Block 02</text>
-<text x="556" y="451" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#334155">Assigned chunk-chain part: steps 3–4</text>
-<text x="556" y="468" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#334155">Block small chain: its own local reasoning</text>
-<text x="544" y="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#667085">Each block = assigned chain part + block small chain.</text>
-<rect x="992" y="20" width="468" height="514" rx="20" fill="#F5F9FE" stroke="#CBD9EB" stroke-width="1.4" filter="url(#laneShadow)"/>
-<circle cx="1022" cy="50" r="13" fill="#2563A9"/><text x="1022" y="54.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">03</text><text x="1044" y="47" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#2563A9" letter-spacing="1.35">COMPOSE</text><text x="1044" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">1 base QA → 4 derived forms per block</text>
-<rect x="1014" y="88" width="424" height="142" rx="12" fill="#fff" stroke="#B7CCE6" stroke-width="1"/>
-<text x="1030" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.5" font-weight="700" fill="#122033">Base QA</text>
-<g><rect x="1347" y="102" width="75" height="19" rx="9.5" fill="#E8F1FC" stroke="#B7CCE6" stroke-width="1"/><text x="1384.5" y="115.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#2563A9" text-anchor="middle" letter-spacing="0.35">1 × BLOCK</text></g>
-<text x="1030" y="140" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#334155">Question form — a real question, not a claim</text>
-<text x="1030" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#334155">Covers every step of the block small chain</text>
-<text x="1030" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#334155">Reference answer + explicit assumptions</text>
-<text x="1030" y="194" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.4" font-weight="400" fill="#334155">Sets the knowledge point for four derived forms</text>
-<text x="1030" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Anchors the block's five-question family</text>
-<path d="M 1226 230 L 1226 240 L 1026 240 L 1026 429" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 1026 273 L 1044 273" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowSmall)"/>
-<circle cx="1026" cy="273" r="2.6" fill="#64748B"/>
-<path d="M 1026 325 L 1044 325" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowSmall)"/>
-<circle cx="1026" cy="325" r="2.6" fill="#64748B"/>
-<path d="M 1026 377 L 1044 377" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowSmall)"/>
-<circle cx="1026" cy="377" r="2.6" fill="#64748B"/>
-<path d="M 1026 429 L 1044 429" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowSmall)"/>
-<circle cx="1026" cy="429" r="2.6" fill="#64748B"/>
-<rect x="1046" y="250" width="392" height="46" rx="10" fill="#fff" stroke="#EBCB9A" stroke-width="1"/>
-<rect x="1058" y="260" width="26" height="26" rx="7" fill="#B45309"/><text x="1071" y="277.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="700" fill="#fff" text-anchor="middle">T</text>
-<text x="1094" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#122033">Trap QA</text>
-<text x="1094" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Statement form · one explicit false premise · same knowledge point</text>
-<rect x="1046" y="302" width="392" height="46" rx="10" fill="#fff" stroke="#B7DFCC" stroke-width="1"/>
-<rect x="1058" y="312" width="26" height="26" rx="7" fill="#1E7A54"/><text x="1071" y="329.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.1" font-weight="700" fill="#fff" text-anchor="middle">TF</text>
-<text x="1094" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#122033">True / False</text>
-<text x="1094" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Declarative claim · one expected true/false answer</text>
-<rect x="1046" y="354" width="392" height="46" rx="10" fill="#fff" stroke="#CFC4F0" stroke-width="1"/>
-<rect x="1058" y="364" width="26" height="26" rx="7" fill="#6D28D9"/><text x="1071" y="381.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.1" font-weight="700" fill="#fff" text-anchor="middle">SC</text>
-<text x="1094" y="374" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#122033">Single choice</text>
-<text x="1094" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">A–D options · exactly one correct</text>
-<rect x="1046" y="406" width="392" height="46" rx="10" fill="#fff" stroke="#B7CFE9" stroke-width="1"/>
-<rect x="1058" y="416" width="26" height="26" rx="7" fill="#2563A9"/><text x="1071" y="433.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.1" font-weight="700" fill="#fff" text-anchor="middle">MC</text>
-<text x="1094" y="426" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#122033">Multiple choice</text>
-<text x="1094" y="442" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">A–D options · exactly two correct</text>
-<text x="1014" y="480" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="400" fill="#667085">Derived forms test the same knowledge point as the base QA.</text>
-<rect x="1014" y="490" width="424" height="32" rx="10" fill="#EEF4FB" stroke="#D5E1EF" stroke-width="1"/>
-<text x="1030" y="511" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="600" fill="#17304F">Per block · 5 questions: 1 base QA + 4 derived forms</text>
-<rect x="20" y="574" width="1440" height="146" rx="20" fill="#FFFCF5" stroke="#E8D3A5" stroke-width="1.4" filter="url(#laneShadow)"/>
-<rect x="20" y="594" width="5" height="106" rx="2.5" fill="#D9A24A"/>
-<circle cx="56" cy="606" r="13" fill="#B45309"/>
-<text x="56" y="610.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">04</text>
-<text x="78" y="603" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#8A4A0A" letter-spacing="1.35">VERIFY</text>
-<text x="78" y="624" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#7A5326">Source &amp; assumption gates</text>
-<text x="78" y="642" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Revise on failure; re-audit before eval</text>
-<rect x="344" y="590" width="540" height="112" rx="12" fill="#fff" stroke="#E9C98F" stroke-width="1"/>
-<text x="362" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#7C3D08">Gate A · Section-chain &amp; block-logic audit</text>
-<text x="362" y="634" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Every section-chain step is checked against the chunk's exact source text.</text>
-<text x="362" y="652" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Each block's assigned chain part and small chain must trace back to its source.</text>
-<text x="362" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Every chain step is assigned to at least one block; missing or invented links fail.</text>
-<text x="362" y="688" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#7C3D08">Verdict: ok / needs_fix → revise, repair and re-audit.</text>
-<rect x="900" y="590" width="540" height="112" rx="12" fill="#fff" stroke="#E9C98F" stroke-width="1"/>
-<text x="918" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#7C3D08">Gate B · Source &amp; assumption verification</text>
-<text x="918" y="634" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Base QA covers the whole small chain and stays in question form.</text>
-<text x="918" y="652" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Trap QA: one explicit false premise, no hints; derived forms share the point.</text>
-<text x="918" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Keys, options, rationales, verbatim quotes and stated assumptions are checked.</text>
-<text x="918" y="688" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#7C3D08">On failure the block's question set is regenerated; up to five attempts.</text>
-<rect x="20" y="744" width="711" height="324" rx="20" fill="#F8F7FF" stroke="#D4CEEE" stroke-width="1.4" filter="url(#laneShadow)"/>
-<circle cx="50" cy="774" r="13" fill="#4B3FA8"/><text x="50" y="778.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">05</text><text x="72" y="771" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#4B3FA8" letter-spacing="1.35">EVALUATE</text><text x="72" y="790" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Closed-book · judgement &amp; choice only by default</text>
-<rect x="42" y="802" width="330" height="172" rx="12" fill="#fff" stroke="#C5BDEB" stroke-width="1"/>
-<text x="58" y="828" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" fill="#122033">Default evaluation scope</text>
-<g><rect x="287" y="816" width="69" height="19" rx="9.5" fill="#EFECFF" stroke="#C5BDEB" stroke-width="1"/><text x="321.5" y="829.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#4B3FA8" text-anchor="middle" letter-spacing="0.35">DEFAULT</text></g>
-<text x="58" y="852" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400" fill="#334155">Closed-book — no source text is shown.</text>
-<circle cx="67" cy="878" r="8" fill="#E7F6EE" stroke="#9ED8BC" stroke-width="1.3"/><path d="M 63.5 878 l 2.5 2.5 l 4.6 -5" fill="none" stroke="#1E7A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="82" y="882.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="600" fill="#122033">True / False</text>
-<circle cx="67" cy="902" r="8" fill="#E7F6EE" stroke="#9ED8BC" stroke-width="1.3"/><path d="M 63.5 902 l 2.5 2.5 l 4.6 -5" fill="none" stroke="#1E7A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="82" y="906.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="600" fill="#122033">Single choice</text>
-<circle cx="67" cy="926" r="8" fill="#E7F6EE" stroke="#9ED8BC" stroke-width="1.3"/><path d="M 63.5 926 l 2.5 2.5 l 4.6 -5" fill="none" stroke="#1E7A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="82" y="930.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.8" font-weight="600" fill="#122033">Multiple choice</text>
-<line x1="58" y1="944" x2="356" y2="944" stroke="#E8E6F5" stroke-width="1"/>
-<text x="58" y="960" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.2" font-weight="400" fill="#667085">225 current items · old question sets discarded.</text>
-<rect x="42" y="986" width="330" height="62" rx="12" fill="#fff" stroke="#C5BDEB" stroke-width="1"/>
-<text x="58" y="1008" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">Scoring</text>
-<text x="58" y="1024" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.3" font-weight="400" fill="#334155">Objective answers are matched to the answer key.</text>
-<text x="58" y="1040" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.3" font-weight="400" fill="#334155">Wrong answers feed attribution.</text>
-<rect x="386" y="802" width="345" height="246" rx="12" fill="#fff" stroke="#C5BDEB" stroke-width="1"/>
-<text x="402" y="828" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" fill="#122033">Models under evaluation</text>
-<g><rect x="574" y="816" width="102" height="19" rx="9.5" fill="#EFECFF" stroke="#C5BDEB" stroke-width="1"/><text x="625" y="829.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#4B3FA8" text-anchor="middle" letter-spacing="0.35">7 CONFIGURED</text></g>
-<circle cx="409" cy="846" r="3.2" fill="#4B3FA8"/>
-<text x="420" y="847" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">DeepSeek V4.1 Flash</text>
-<text x="420" y="858" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">OpenCode Go gateway · full 225</text>
-<circle cx="409" cy="867" r="3.2" fill="#B45309"/>
-<text x="420" y="868" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">Qwen4 35B-A3B</text>
-<text x="420" y="879" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">local vLLM tunnel · full 225</text>
-<circle cx="409" cy="888" r="3.2" fill="#9A3412"/>
-<text x="420" y="889" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">Qwen3.5-9B</text>
-<text x="420" y="900" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">LM Studio · full 225</text>
-<circle cx="409" cy="909" r="3.2" fill="#2563A9"/>
-<text x="420" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">Hy4.1 Flash</text>
-<text x="420" y="921" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">OpenCode CLI · restored · full 225</text>
-<circle cx="409" cy="930" r="3.2" fill="#0F766E"/>
-<text x="420" y="931" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">Beam Contributor</text>
-<text x="420" y="942" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">Go free contributor · 403 / 0 results</text>
-<circle cx="409" cy="951" r="3.2" fill="#0F766E"/>
-<text x="420" y="952" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">Iceman Contributor Free</text>
-<text x="420" y="963" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">Go free contributor · 403 / 0 results</text>
-<circle cx="409" cy="972" r="3.2" fill="#64748B"/>
-<text x="420" y="973" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="600" fill="#122033">DeepSeek Flash</text>
-<text x="420" y="984" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">official API · 0 results</text>
-<text x="402" y="1002" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">Free roster = Beam Contributor + Iceman Contributor Free only.</text>
-<text x="402" y="1016" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">Hy4.1 Flash restored as a normal CLI model (full 225). Both free</text>
-<text x="402" y="1030" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#667085">contributors are Go-only, 403-disabled → 0 results; old sets excluded.</text>
-<rect x="749" y="744" width="711" height="324" rx="20" fill="#FEF9F7" stroke="#EAD3CE" stroke-width="1.4" filter="url(#laneShadow)"/>
-<circle cx="779" cy="774" r="13" fill="#9A3412"/><text x="779" y="778.6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="700" fill="#fff" text-anchor="middle">06</text><text x="801" y="771" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.4" font-weight="700" fill="#9A3412" letter-spacing="1.35">ATTRIBUTE</text><text x="801" y="790" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.8" font-weight="400" fill="#667085">Wrong answers → fault → English report</text>
-<rect x="771" y="802" width="202" height="190" rx="12" fill="#fff" stroke="#E3C3BC" stroke-width="1"/>
-<g><rect x="880" y="814" width="77" height="19" rx="9.5" fill="#FCEFE9" stroke="#E3C3BC" stroke-width="1"/><text x="918.5" y="827.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#9A3412" text-anchor="middle" letter-spacing="0.35">DEEPSEEK</text></g>
-<text x="787" y="852" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">DeepSeek wrong-answer</text>
-<text x="787" y="870" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">analysis</text>
-<text x="787" y="892" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Every non-correct answer</text>
-<text x="787" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Question + key + model answer</text>
-<text x="787" y="928" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Source evidence attached</text>
-<text x="787" y="948" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Feeds the English report</text>
-<text x="787" y="966" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Runs after scoring</text>
-<rect x="991" y="802" width="214" height="190" rx="12" fill="#fff" stroke="#E3C3BC" stroke-width="1"/>
-<text x="1007" y="828" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">Fault classification</text>
-<circle cx="1012" cy="849" r="3.6" fill="#B42318"/>
-<text x="1023" y="853" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#122033">model</text>
-<text x="1023" y="867" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="400" fill="#667085">reasoning, sign or reading</text>
-<circle cx="1012" cy="883" r="3.6" fill="#B45309"/>
-<text x="1023" y="887" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#122033">question</text>
-<text x="1023" y="901" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="400" fill="#667085">stem, key or assumption</text>
-<circle cx="1012" cy="917" r="3.6" fill="#4B3FA8"/>
-<text x="1023" y="921" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#122033">both</text>
-<text x="1023" y="935" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="400" fill="#667085">question and model</text>
-<circle cx="1012" cy="951" r="3.6" fill="#7D8A9B"/>
-<text x="1023" y="955" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="600" fill="#122033">unclassified</text>
-<text x="1023" y="969" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.6" font-weight="400" fill="#667085">not resolved</text>
-<rect x="1223" y="802" width="209" height="190" rx="12" fill="#fff" stroke="#E3C3BC" stroke-width="1"/>
-<g><rect x="1347" y="814" width="69" height="19" rx="9.5" fill="#FCEFE9" stroke="#E3C3BC" stroke-width="1"/><text x="1381.5" y="827.1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="700" fill="#9A3412" text-anchor="middle" letter-spacing="0.35">ENGLISH</text></g>
-<text x="1239" y="852" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">English wrong-answer</text>
-<text x="1239" y="870" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.2" font-weight="700" fill="#122033">report</text>
-<text x="1239" y="892" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Per model and question type</text>
-<text x="1239" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Fault verdict + confidence</text>
-<text x="1239" y="928" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.9" font-weight="400" fill="#334155">Evidence and short diagnosis</text>
-<text x="1239" y="948" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.4" font-weight="400" fill="#667085">Saved with the evaluation run</text>
-<text x="1239" y="966" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.1" font-weight="400" fill="#667085">Open the wrong-answer board</text>
-<path d="M 975 897 L 989 897" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 1207 897 L 1221 897" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="771" y="1004" width="661" height="44" rx="10" fill="#fff" stroke="#E3C3BC" stroke-width="1"/>
-<text x="787" y="1021" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="9.6" font-weight="700" fill="#7D8A9B" letter-spacing="0.8">REPORT ARTIFACT</text>
-<text x="787" y="1038" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11.3" font-weight="400" fill="#334155">docs/chapter14-15-ds-error-analysis.md</text>
-<text x="1416" y="1025" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.8" font-weight="700" fill="#8F2F22" text-anchor="end">Question vs model</text>
-<text x="1416" y="1039" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="400" fill="#667085" text-anchor="end">English-only report</text>
-<path d="M 490 300 L 504 300" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 976 300 L 990 300" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 740 536 L 740 572" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 1226 536 L 1226 572" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 920 572 L 920 538" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" marker-end="url(#arrowAmber)"/>
-<text x="929" y="560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="600" fill="#B45309">revise</text>
-<path d="M 1408 572 L 1408 538" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" marker-end="url(#arrowAmber)"/>
-<text x="1417" y="560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.2" font-weight="600" fill="#B45309">revise</text>
-<path d="M 375 722 L 375 742" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M 733 900 L 747 900" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-</g>
-</svg>
-    </div>
-    <div class="legend" aria-label="Diagram legend">
-      <span class="legend-item"><span class="legend-line" aria-hidden="true"></span>Main flow</span>
-      <span class="legend-item"><span class="legend-line dashed" aria-hidden="true"></span>Revise / re-audit loop</span>
-      <span class="legend-item"><span class="legend-gate" aria-hidden="true"></span>Verification gate before evaluation</span>
-      <span class="legend-item"><span class="legend-chip">1 ×</span>counts are per unit named on the card</span>
-      <span class="legend-item legend-tail">Hand-laid-out SVG · all labels are text · verified at 1400–1600 px</span>
-    </div>
+  </header>
+
+  <section class="flow" aria-label="Block-based QA workflow in six stages">
+    <article class="stage" style="--accent:#25476b">
+      <div class="stage-head"><span class="num">01</span><h2>Frame</h2></div>
+      <p class="role">Book → section chunks</p>
+      <ul><li>155 section chunks</li><li>One per section</li></ul>
+      <div class="metric"><small>current snapshot</small>155 sections</div>
+    </article>
+    <article class="stage" style="--accent:#0f766e">
+      <div class="stage-head"><span class="num">02</span><h2>Logic</h2></div>
+      <p class="role">Chains → inner blocks</p>
+      <ul><li>Audited chain</li><li>Block + small chain</li></ul>
+      <div class="metric"><small>current snapshot</small>64 blocks · Ch 15–16</div>
+    </article>
+    <article class="stage" style="--accent:#a16207">
+      <div class="stage-head"><span class="num">03</span><h2>Compose</h2></div>
+      <p class="role">Base-anchored family</p>
+      <ul><li>≥1 base QA / block</li><li>4 derived per base</li></ul>
+      <div class="metric"><small>current snapshot</small>109 base QAs</div>
+    </article>
+    <article class="stage" style="--accent:#6d28d9">
+      <div class="stage-head"><span class="num">04</span><h2>Verify</h2></div>
+      <p class="role">Source + quality gates</p>
+      <ul><li>Source audit</li><li>Item audit + critic</li></ul>
+      <div class="metric"><small>current snapshot</small>545 / 545 valid</div>
+    </article>
+    <article class="stage" style="--accent:#0369a1">
+      <div class="stage-head"><span class="num">05</span><h2>Evaluate</h2></div>
+      <p class="role">Closed-book objectives</p>
+      <ul><li>Exact-key TF/SC/MC</li><li>DeepSeek + Qwen4</li></ul>
+      <div class="metric"><small>current snapshot</small>327 objective items</div>
+    </article>
+    <article class="stage" style="--accent:#be123c">
+      <div class="stage-head"><span class="num">06</span><h2>Attribute</h2></div>
+      <p class="role">Model or question?</p>
+      <ul><li>Blind question audit</li><li>Answer audit + arbitration</li></ul>
+      <div class="metric"><small>current snapshot</small>89 wrong → model 89</div>
+    </article>
   </section>
 
-  <section class="section" id="preview">
-    <div class="section-head">
-      <div>
-        <span class="kicker">Display contract</span>
-        <h2>One chunk chain, shown once</h2>
-      </div>
-      <p class="section-lead">The section chain is shared chunk context, not block-level boilerplate. Chunk Review and Local Stage Preview both render it once at the top of the chunk; every block panel then shows its assigned part and its own small chain.</p>
-    </div>
-    <div class="two-col">
-      <div class="panel mock-panel">
-        <span class="panel-kicker">Chunk Review · Local Stage Preview</span>
-        <div class="mock-shell" role="group" aria-label="Schematic preview: the section chain appears once at the top of the chunk; below it, each block panel shows its assigned chunk-chain part and its own small chain.">
-  <div class="mock-topline">
-    <div><span class="mock-no">15.4</span><span class="mock-title">Coastal upwelling</span></div>
-    <span class="mock-pill">Section chunk</span>
-  </div>
-  <div class="mock-chain">
-    <div class="mock-label"><b>Section chain</b><span>shown once · top of chunk</span></div>
-    <div class="mock-steps"><span>Step 1</span><i>→</i><span>Step 2</span><i>→</i><span>Step 3</span><i>→</i><span>…</span><i>→</i><span>Step N</span></div>
-  </div>
-  <div class="mock-block">
-    <div class="mock-block-head"><b>Block 01</b><span class="mock-part">Assigned chain part · steps 1–2</span></div>
-    <div class="mock-small"><b>Block small chain</b><span>local step → local step → local result</span></div>
-    <div class="mock-qa">1 base QA + 4 derived forms</div>
-  </div>
-  <div class="mock-block">
-    <div class="mock-block-head"><b>Block 02</b><span class="mock-part">Assigned chain part · steps 3–4</span></div>
-    <div class="mock-small"><b>Block small chain</b><span>local step → local step → local result</span></div>
-    <div class="mock-qa">1 base QA + 4 derived forms</div>
-  </div>
-  <div class="mock-caption">Schematic layout only — not real section chain text.</div>
-</div>
-      </div>
-      <div class="panel note-panel">
-        <span class="panel-kicker">Block panel anatomy</span>
-        <h3>What each block shows — and what it does not</h3>
-        <ul class="tick-list">
-          <li><b>Chunk chain once.</b> The section chain sits at the top of the chunk and is not repeated in block panels.</li>
-          <li><b>Assigned part first.</b> The block panel opens with the chunk-chain steps this block owns.</li>
-          <li><b>Small chain next.</b> Then comes the block's own 2–4 step logic chain, local result and conditions.</li>
-          <li><b>Question family per block.</b> One base QA covers the whole small chain; four derived forms share its knowledge point.</li>
-        </ul>
-        <div class="callout"><b>The chain above the block is the chunk's, not the block's.</b> A block panel reads: assigned chain part → block small chain → its five questions.</div>
-      </div>
-    </div>
+  <div class="loop"><span class="dash"></span><b>QA defect → repair or regenerate → re-audit → re-evaluate</b><span class="dash"></span></div>
+
+  <section class="results" aria-label="Final iteration results">
+    <div class="res"><div class="k">Quality gate · all items</div><div class="v">545<small>/ 545 valid</small></div><div class="s">Blind audit + adversarial critic, independent of DS answers.</div></div>
+    <div class="res"><div class="k">Closed-book objective set</div><div class="v">327<small>items · 0 errors</small></div><div class="s">TF · SC · MC; exact set, no partial credit.</div></div>
+    <div class="res"><div class="k">DeepSeek V4.1 Flash</div><div class="v">238<small>/ 327 · 72.8%</small></div><div class="s">Post-analysis: model 89 · question 0 · both 0.</div></div>
+    <div class="res"><div class="k">Qwen4 35B-A3B</div><div class="v">210<small>/ 327 · 64.2%</small></div><div class="s">Same 327 items and exact-key grading.</div></div>
   </section>
 
-  <section class="section" id="family">
-    <div class="section-head">
-      <div>
-        <span class="kicker">Question family</span>
-        <h2>One base QA, four derived forms</h2>
-      </div>
-      <p class="section-lead">Each inner block produces exactly one question family. The base QA is the anchor; the derived items come from it, not from the section chain at large, and stay on the same knowledge point.</p>
-    </div>
-    <div class="family-grid">
-      <article class="family-card base">
-        <div class="family-top"><span class="type-tile base">QA</span><span class="family-meta">1 per block · anchor</span></div>
-        <h3>Base QA</h3>
-        <p class="family-one">Open question in question form. It covers the block's whole small chain and sets the knowledge point.</p>
-        <ul>
-          <li>Real question, not a declarative claim</li>
-          <li>Covers every step of the block small chain</li>
-          <li>Reference answer, explicit assumptions, verbatim evidence</li>
-          <li>Anchors the point for all four derived forms</li>
-        </ul>
-      </article>
-      <article class="family-card trap">
-        <div class="family-top"><span class="type-tile trap">T</span><span class="family-meta">1 per base QA</span></div>
-        <h3>Trap QA</h3>
-        <p class="family-one">Statement form. One explicit false premise built into the public text.</p>
-        <ul>
-          <li>Statement form only (no question-form traps in the flow)</li>
-          <li>Exactly one explicit false premise — no hint language</li>
-          <li>Reference answer names the flaw and the correction</li>
-          <li>Same knowledge point as its base QA</li>
-        </ul>
-      </article>
-      <article class="family-card tf">
-        <div class="family-top"><span class="type-tile tf">TF</span><span class="family-meta">1 per base QA</span></div>
-        <h3>True / False</h3>
-        <p class="family-one">A substantive declarative claim; the model answers only True or False (no explanation).</p>
-        <ul>
-          <li>Declarative claim; no “true or false?” prompt inside it</li>
-          <li>Answer-only: choose True / False; internal rationale stays in the key</li>
-          <li>Same knowledge point as its base QA</li>
-        </ul>
-      </article>
-      <article class="family-card sc">
-        <div class="family-top"><span class="type-tile sc">SC</span><span class="family-meta">1 per base QA</span></div>
-        <h3>Single choice</h3>
-        <p class="family-one">A self-contained stem with four options and exactly one correct choice.</p>
-        <ul>
-          <li>Stem + options A–D</li>
-          <li>Exactly one correct option</li>
-          <li>Plausible conceptual distractors; rationale explains each</li>
-        </ul>
-      </article>
-      <article class="family-card mc">
-        <div class="family-top"><span class="type-tile mc">MC</span><span class="family-meta">1 per base QA</span></div>
-        <h3>Multiple choice</h3>
-        <p class="family-one">A self-contained stem with four options and exactly two correct choices.</p>
-        <ul>
-          <li>Stem + options A–D</li>
-          <li>Exactly two correct options</li>
-          <li>Same knowledge point as its base QA</li>
-        </ul>
-      </article>
-    </div>
-    <div class="family-foot"><span>One of each derived form per base QA → <b>5 questions per block</b>.</span><span class="muted">Base, trap and derived items are source-grounded and assumption-checked before evaluation.</span></div>
-  </section>
-
-  <section class="section" id="evaluation">
-    <div class="section-head">
-      <div>
-        <span class="kicker">Evaluation &amp; attribution</span>
-        <h2>Closed-book, judgement and choice by default</h2>
-      </div>
-      <p class="section-lead">The default evaluation filter excludes open-ended forms: it runs true/false, single choice and multiple choice only. DeepSeek's wrong answers then enter a separate English wrong-answer analysis that separates a model miss from a question fault.</p>
-    </div>
-    <div class="eval-grid">
-      <div class="panel">
-        <span class="panel-kicker">Default mode</span>
-        <h3>Evaluation scope</h3>
-        <p class="panel-sub">Closed-book: models answer without seeing the source text.</p>
-        <ul class="scope-list">
-          <li><span class="scope-check" aria-hidden="true">✓</span><span>True / False</span><span class="tag-mini">key match</span></li>
-          <li><span class="scope-check" aria-hidden="true">✓</span><span>Single choice</span><span class="tag-mini">key match</span></li>
-          <li><span class="scope-check" aria-hidden="true">✓</span><span>Multiple choice</span><span class="tag-mini">exact set</span></li>
-        </ul>
-        <div class="panel-rule"></div>
-        <p class="panel-note">Base QA and Trap QA stay outside this evaluation set: the block-round eval selects judgement and choice items only.</p>
-        <p class="panel-note"><b>Current scope:</b> 225 judgement/choice items from the Chapter 14–15 round only; earlier question sets for the same chunks are excluded. With several models checked, only questions tested by <b>every</b> selected model are counted and shown.</p>
-        <p class="panel-note">Objective answers are scored by key match: true/false is answer-only (no explanation); multiple choice is exact-set (missing or extra selections are wrong; no partial credit). Wrong answers feed attribution.</p>
-      </div>
-      <div class="panel">
-        <span class="panel-kicker">Current model roster</span>
-        <h3>Models under evaluation</h3>
-        <ul class="model-list">
-          <li><b>DeepSeek V4.1 Flash</b><span>OpenCode Go gateway · full 225</span></li>
-          <li><b>Qwen4 35B-A3B</b><span>local vLLM tunnel · full 225</span></li>
-          <li><b>Qwen3.5-9B</b><span>LM Studio · full 225</span></li>
-          <li><b>Hy4.1 Flash</b><span>OpenCode CLI · restored as normal model · full 225</span></li>
-          <li><b>Beam Contributor</b><span>Go free contributor (501B) · access disabled · 0 results</span></li>
-          <li><b>Iceman Contributor Free</b><span>Go free contributor (size undisclosed) · access disabled · 0 results</span></li>
-          <li><b>DeepSeek Flash</b><span>official API · 0 results</span></li>
-        </ul>
-        <div class="callout warm"><b>Hy4.1 Flash restored.</b> <b>Hy4.1 Flash</b> is registered again as a normal model via the OpenCode CLI (<code>opencode/hy4-flash-free</code>) and now has full 225-item results. The free roster stays narrowed to <b>Beam Contributor</b> and <b>Iceman Contributor Free</b> only: both are Go-only contributor models and currently return HTTP 403 “Model access is disabled in this workspace” (0 results). Old question sets stay excluded; models failing preflight are recorded, not silently dropped.</div>
-      </div>
-      <div class="panel">
-        <span class="panel-kicker">After scoring</span>
-        <h3>Question-vs-model fault</h3>
-        <ul class="fault-list">
-          <li><span class="fault-dot model" aria-hidden="true"></span><div><b>Model</b><span>Reasoning, sign, reading or output error on a sound item.</span></div></li>
-          <li><span class="fault-dot question" aria-hidden="true"></span><div><b>Question</b><span>Missing assumption, ambiguous stem, wrong key or weak option.</span></div></li>
-          <li><span class="fault-dot both" aria-hidden="true"></span><div><b>Both</b><span>A real question weakness and an independent model error.</span></div></li>
-          <li><span class="fault-dot uncertain" aria-hidden="true"></span><div><b>Unclassified</b><span>Evidence does not resolve a fault class.</span></div></li>
-        </ul>
-        <p class="panel-note">Attribution re-derives the key from the block source, then checks the literal public question and its stated assumptions.</p>
-      </div>
-    </div>
-    <div class="report-banner">
-      <div class="report-copy">
-        <span class="panel-kicker">Report</span>
-        <h3>DeepSeek wrong-answer analysis <span class="report-lang">English</span></h3>
-        <p>Every non-correct DeepSeek answer — wrong or unparsed — is read with its question, answer key, model answer and source evidence. The report assigns <b>model</b>, <b>question</b>, <b>both</b> or <b>unclassified</b>, keeps confidence and a short evidence-based diagnosis, and is written in English for review.</p>
-      </div>
-      <div class="report-file">
-        <span>Output file</span>
-        <code>docs/chapter14-15-ds-error-analysis.md</code>
-        <span class="report-meta">Run with <code>scripts/evaluate-block-round.js</code> · eval id <code>section-ch14-15-block-qa-eval-v1</code></span>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="changed">
-    <div class="section-head">
-      <div>
-        <span class="kicker">What changed vs the old graph</span>
-        <h2>From narrative segments to block-based QA</h2>
-      </div>
-      <p class="section-lead">This graph replaces the previous default, the <b>Logic Chain Prepend and Legacy Routes</b> view and its <b>Logic-chain-first single-question-family workflow</b>. The differences are structural, not cosmetic.</p>
-    </div>
-    <div class="changed-grid">
-      <div class="compare-wrap">
-        <table class="compare">
-          <thead>
-            <tr><th>Phase</th><th>Previous default · narrative logic-first</th><th class="new">Current · Chapter 14–15 block-based QA</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Logic unit</td><td class="old">One logic chain per narrative segment.</td><td class="new">One source-audited section chain per numbered section chunk, plus one small chain per inner block.</td></tr>
-            <tr><td>Chain display</td><td class="old">Chain carried with each narrative segment panel.</td><td class="new">Chunk chain shown once at the top of the chunk; each block panel shows its assigned chain part + its own small chain.</td></tr>
-            <tr><td>Question set</td><td class="old">Normal QA, counterexample, true/false, single choice and multiple choice derived separately from the chain.</td><td class="new">One base QA per block, then one of each derived form per base QA: trap QA, true/false, single choice, multiple choice — same knowledge point.</td></tr>
-            <tr><td>Coverage</td><td class="old">Mixed chain-level and fact-level questions.</td><td class="new">Base QA covers the block's whole small chain; derived forms test the same knowledge point.</td></tr>
-            <tr><td>Verification</td><td class="old">Per-question-family review loops.</td><td class="new">Section-chain source audit; source + assumption verification of the whole five-question set; revise and regenerate on failure.</td></tr>
-            <tr><td>Evaluation default</td><td class="old">All five forms scored; open QA and traps judged, objectives keyed.</td><td class="new">Closed-book judgement and choice only: true/false, single choice, multiple choice; key match.</td></tr>
-            <tr><td>Failure analysis</td><td class="old">Error attribution for prior objective / narrative rounds.</td><td class="new">English DeepSeek wrong-answer report: model vs question vs both vs unclassified, with confidence and evidence.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="history-rail" aria-label="Historical graphs">
-        <a class="history-card" href="workflow-logic-first.html">
-          <span class="h-tag">Previous default · historical</span>
-          <h3>Logic-chain-first single-question-family workflow</h3>
-          <p>Narrative segments, one chain per segment, nine artifacts per segment. Kept for comparison.</p>
-          <span class="h-link">Open historical graph →</span>
-        </a>
-        <a class="history-card" href="workflow-within.html">
-          <span class="h-tag">Historical · Route A</span>
-          <h3>Within-chunk Basic / Single questions</h3>
-          <p>Earlier chunk-local Basic and Single generation route.</p>
-          <span class="h-link">Open historical graph →</span>
-        </a>
-        <a class="history-card" href="workflow-cross.html">
-          <span class="h-tag">Historical · Route B</span>
-          <h3>Cross-chunk question generation</h3>
-          <p>Earlier pair screening, relation analysis and cross-chunk synthesis route.</p>
-          <span class="h-link">Open historical graph →</span>
-        </a>
-      </div>
-    </div>
-    <p class="changed-note">All three earlier graphs remain reachable from the <a href="workflow.html">graph selector</a> and are labelled historical. The current page is the default shown inside <code>#/workflow/graph</code>.</p>
-  </section>
-
-  <section class="section" id="artifacts">
-    <div class="section-head">
-      <div>
-        <span class="kicker">Source of truth</span>
-        <h2>Round artifacts and where to find them</h2>
-      </div>
-      <p class="section-lead">The block round is reproducible from scripts and stored under the section-chunks review run. Paths below are relative to the repository or to <code>earth corpus graphy-section-review</code> as marked.</p>
-    </div>
-    <div class="artifact-grid">
-      <article class="artifact-card">
-        <span class="a-kicker">Logic</span>
-        <code>block-logic.jsonl</code>
-        <p>Per inner block: assigned section-chain step indices, its role in the chunk, and the block small chain with steps, result, conditions and source evidence.</p>
-      </article>
-      <article class="artifact-card">
-        <span class="a-kicker">Question set</span>
-        <code>section-questions.jsonl</code>
-        <p>Per block: 1 base QA + 4 derived forms (trap QA, true/false, single choice, multiple choice), stored beside the existing section logic under <code>step 04-knowledge-questions/section-chunks-review-v1/</code>.</p>
-      </article>
-      <article class="artifact-card">
-        <span class="a-kicker">Generation script</span>
-        <code>scripts/generate-chapter14-15-block-questions.js</code>
-        <p>Chain audit and repair → block logic → per-block question family → trap reference answer and reasoning → previews.</p>
-      </article>
-      <article class="artifact-card">
-        <span class="a-kicker">Evaluation script</span>
-        <code>scripts/evaluate-block-round.js</code>
-        <p>Closed-book objective evaluation, eval id <code>section-ch14-15-block-qa-eval-v1</code>, then the DeepSeek wrong-answer attribution pass.</p>
-      </article>
-      <article class="artifact-card">
-        <span class="a-kicker">Attribution report</span>
-        <code>docs/chapter14-15-ds-error-analysis.md</code>
-        <p>English wrong-answer analysis: per-item fault class, confidence, evidence, missing assumptions, model error and suggested question fix.</p>
-      </article>
-      <article class="artifact-card">
-        <span class="a-kicker">Round write-up</span>
-        <code>docs/chapter14-15-block-qa-round.md</code>
-        <p>Design decisions, counts, verification results and limitations of the current block-based QA round.</p>
-      </article>
-    </div>
-  </section>
+  <footer class="foot">
+    <p>Process invariants: trap QA is always statement form · multi-choice key contains all and only the true options (2–3) · stale rows require re-evaluation · every claim is grounded in the block text.</p>
+    <p class="right">Snapshot <code>section-ch15-16-block-qa-final-v2</code><br>545/545 items audited valid · 89 DS wrongs attributed · 28 Dec 2026</p>
+  </footer>
 </main>
-<footer class="page-foot">
-  <div class="foot-inner">
-    <div><b>Workflow Graph · Block-Based QA</b> · current round · static, self-contained, English-only · updated 2026-12-27</div>
-    <div class="foot-links">
-      <a href="workflow.html">Graph selector</a>
-      <a href="workflow-logic-first.html">Previous default</a>
-      <a href="workflow-within.html">Route A</a>
-      <a href="workflow-cross.html">Route B</a>
-      <a href="#pipeline">Back to pipeline</a>
-    </div>
-  </div>
-</footer>
 </body>
 </html>

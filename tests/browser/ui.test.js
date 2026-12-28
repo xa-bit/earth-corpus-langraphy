@@ -168,7 +168,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
   await page.waitForFunction(() => {
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
-    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Logic Chain Prepend and Legacy Routes");
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Chapters 15–16 block-based QA round");
   }, null, { timeout: 30000 });
   const graphTexts = await page.evaluate(() => {
     const root = document.querySelector('iframe[title="Workflow Graph (graphy view)"]')?.contentDocument;
