@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const artifacts = require("../stages/artifacts");
 const { sourceTextForQuestion } = require("../stages/qa");
 const { listLocalBooks, listRunRecords } = require("./local-preview");
-const { getRawModel, getDefaultModel } = require("./config-store");
+const { getRawModel, getDefaultModel, getRawModels } = require("./config-store");
 const { createPromptService } = require("./prompts");
 const { loadPromptOverrides } = require("./prompt-registry");
 const { chatCompletion } = require("../../core/answers/server/llm.js");
@@ -382,10 +382,20 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
   const catalog = [];
   const bookMeta = new Map();
 
+  const allowedModelKeys = new Set(Object.keys(getRawModels()));
   for (const book of baseBooks) {
     const runs = availableRuns(root, book.bookId);
     const space = bookSpace(root, book.bookId);
     const evalRuns = listEvaluationRuns({ outputRoot: root, bookId: book.bookId });
+    // A run may declare itself the active, current-question-set evaluation.
+    // When present, Model Eval shows ONLY that round's question set/results:
+    // old questions generated for the same chunks (and older segment-form
+    // questions) are discarded from the dashboard, and results from models no
+    // longer in the configured registry are hidden.
+    const scopedRun = [...evalRuns]
+      .filter((run) => run.evaluationScope === "current-question-set" && Array.isArray(run.questionIds) && run.questionIds.length)
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")))
+      .at(-1) || null;
     const hasChains = (runId) => fs.existsSync(
       path.join(space.outputDir, "step 04-knowledge-questions", runId, "segment-chains.jsonl")
     );
@@ -395,7 +405,36 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
     const ordered = [...runs.filter((run) => hasChains(run.runId)), ...runs.filter((run) => !hasChains(run.runId))];
     let sourceRun = "";
     let questions = [];
-    for (const run of ordered) {
+    if (scopedRun) {
+      const sdir = evaluationDir(space, scopedRun.evalId);
+      const scfg = readJson(path.join(sdir, "config.json"), {});
+      const srows = readJsonl(path.join(sdir, "results.jsonl"));
+      const scopeIds = new Set(scopedRun.questionIds.map(String));
+      const qmap = new Map();
+      for (const row of srows) {
+        if (!scopeIds.has(String(row.questionId)) || !allowedModelKeys.has(row.modelKey) || !KINDS.includes(row.kind)) continue;
+        if (!qmap.has(String(row.questionId))) {
+          qmap.set(String(row.questionId), {
+            bookId: book.bookId,
+            questionId: row.questionId,
+            runId: scfg.runId || scopedRun.runId || "",
+            sourceRun: scfg.runId || scopedRun.runId || "",
+            chunkId: row.chunkId || "",
+            chunkOrder: row.chunkOrder ?? 0,
+            chunkTitle: row.chunkTitle || "",
+            segmentId: row.segmentId || (row.blockIndex != null ? `block ${row.blockIndex}` : ""),
+            kind: row.kind,
+            question: row.question,
+            options: Array.isArray(row.options) ? row.options : [],
+            referenceAnswer: row.referenceAnswer || "",
+            round: scfg.generationType || "",
+          });
+        }
+      }
+      questions = [...qmap.values()];
+      sourceRun = scfg.runId || scopedRun.runId || "";
+    }
+    if (!scopedRun) for (const run of ordered) {
       if (!hasChains(run.runId) && evalRuns.length === 0 && !runs.some((r) => hasChains(r.runId))) {
         // Legacy books without segment runs have no evaluable five-form set.
         continue;
@@ -407,7 +446,7 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
         break;
       }
     }
-    if (!sourceRun && runs.length && (evalRuns.length || runs.some((r) => hasChains(r.runId)))) {
+    if (!scopedRun && !sourceRun && runs.length && (evalRuns.length || runs.some((r) => hasChains(r.runId)))) {
       // Try all remaining runs (legacy/no segment-chains seeds).
       for (const run of runs) {
         const selection = collectEvaluationQuestions({ outputRoot: root, bookId: book.bookId, runId: run.runId });
@@ -421,13 +460,21 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
     if (!questions.length && !evalRuns.length) continue;
     const counts = {};
     for (const kind of KINDS) counts[kind] = questions.filter((q) => q.kind === kind).length;
+    const evalRunsShown = scopedRun ? [scopedRun] : evalRuns;
     const meta = {
       bookId: book.bookId,
       sourceRun,
       total: questions.length,
       counts,
       questions,
-      evalRuns: evalRuns.map((run) => ({
+      scope: scopedRun ? {
+        evaluationScope: "current-question-set",
+        evalId: scopedRun.evalId,
+        questionSetVersion: scopedRun.questionSetVersion || null,
+        questionIds: scopedRun.questionIds.map(String),
+        questionCount: scopedRun.questionIds.length,
+      } : null,
+      evalRuns: evalRunsShown.map((run) => ({
         evalId: run.evalId,
         runId: run.runId,
         status: run.status,
@@ -470,6 +517,10 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
       const rows = readJsonl(path.join(dir, "results.jsonl"));
       for (const row of rows) {
         if (!wantedKinds.has(row.kind)) continue;
+        if (meta.scope) {
+          if (!meta.scope.questionIds.includes(String(row.questionId))) continue;
+          if (!allowedModelKeys.has(row.modelKey)) continue;
+        }
         if (!questionMap.has(row.questionId)) {
           const synthetic = {
             bookId,

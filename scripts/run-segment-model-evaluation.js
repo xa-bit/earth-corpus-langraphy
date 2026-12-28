@@ -13,7 +13,7 @@ const arg = (name, fallback) => process.argv.find((item) => item.startsWith(`--$
 const OUTPUT_ROOT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
 const RUN_ID = arg("run-id", "segments-c47-c48-v1");
 const EVAL_ID = arg("eval-id", `${RUN_ID}-three-model-score-v1`);
-const MODELS = arg("models", "deepseek-v4.1-flash,hy4-flash,qwen4").split(",").map((v) => v.trim()).filter(Boolean);
+const MODELS = arg("models", "deepseek-v4.1-flash,qwen4,qwen3.5-9b-local").split(",").map((v) => v.trim()).filter(Boolean);
 const JUDGE = arg("judge", "deepseek-v4.1-flash");
 const TEMPERATURE = Number(arg("temperature", "0.2"));
 const REPORT = path.resolve(arg("report", path.join(ROOT, "docs", `model-evaluation-${RUN_ID}.md`)));

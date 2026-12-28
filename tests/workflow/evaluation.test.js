@@ -131,3 +131,47 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.equal(secondDash.latest[secondDash.questions[0].questionId]["mock-eval"].evalId, "latest-eval-override");
   assert.equal(secondDash.latest[secondDash.questions[0].questionId]["some-unrun-model"], undefined);
 });
+
+test("dashboard scopes to a current-question-set eval run and hides old question rows/models", async (t) => {
+  const mock = await startMockLlmServer({
+    customRespond(prompt, system, fallback) {
+      if (prompt.includes("Start with exactly 'True' or 'False'")) return "False. Amplification above one grows.";
+      if (prompt.includes("Start with exactly 'Answer: X'")) return "Answer: A. Unit amplification is stable.";
+      return fallback(prompt, system);
+    },
+  });
+  t.after(() => mock.close());
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ecl-scope-eval-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const ws = createWorkspace(root);
+  fs.writeFileSync(path.join(ws.outputRoot, "Book A", "Book A.md"), "# Book A\n", "utf8");
+  const book = { id: "Book A", bookId: "Book A", outputDir: path.join(ws.outputRoot, "Book A", "earth corpus graphy") };
+  seedAssessment(book, "segments-v1");
+  const modelResolver = () => ({ endpoint: mock.url, modelId: "mock", apiKey: "mock", timeoutMs: 30000 });
+  const result = await runEvaluation({
+    outputRoot: ws.outputRoot, bookId: "Book A", runId: "segments-v1", models: ["deepseek-v4.1-flash"], judgeModel: "mock-judge",
+    temperature: 0.3, answerMode: "source", modelResolver, wait: true, evalId: "scoped-eval",
+  });
+  const evalDir = path.join(book.outputDir, "evaluations", "scoped-eval");
+  const cfgPath = path.join(evalDir, "config.json");
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  const ids = cfg.questionIds.filter((id) => /::(trueFalse|singleChoice)$/.test(id));
+  assert.equal(ids.length, 2);
+  Object.assign(cfg, { evaluationScope: "current-question-set", questionSetVersion: "scope-test-v1", questionIds: ids });
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  // A result from a model no longer in the configured registry must be hidden.
+  fs.appendFileSync(path.join(evalDir, "results.jsonl"), JSON.stringify({ modelKey: "removed-free-model", questionId: ids[0], kind: "trueFalse", verdict: "wrong", score: 0, question: "old", referenceAnswer: "True", modelAnswer: "x" }) + "\n");
+
+  const dash = getEvaluationDashboard({ outputRoot: ws.outputRoot, bookIds: ["Book A"], kinds: ["trueFalse", "singleChoice"] });
+  assert.equal(dash.questions.length, 2, "only the scoped questionIds are exposed");
+  assert.equal(dash.books[0].total, 2);
+  assert.deepEqual(dash.books[0].counts.trueFalse, 1);
+  assert.deepEqual(dash.books[0].counts.singleChoice, 1);
+  assert.equal(dash.books[0].scope.evalId, "scoped-eval");
+  assert.equal(dash.evaluationRunCount, 1, "historical runs are not merged while a current scope exists");
+  assert.ok(dash.modelsWithResults.includes("deepseek-v4.1-flash"));
+  assert.ok(!dash.modelsWithResults.includes("removed-free-model"), "removed models are filtered out");
+  assert.equal(dash.latest[ids[0]]["removed-free-model"], undefined);
+  assert.equal(dash.latest[ids[0]]["deepseek-v4.1-flash"].evalId, "scoped-eval");
+  assert.equal(dash.questions.some((q) => q.questionId.endsWith("::multiChoice")), false, "old non-scoped questions are excluded");
+});

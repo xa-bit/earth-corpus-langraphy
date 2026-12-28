@@ -284,7 +284,7 @@ async function main() {
 
   const rawModels = getRawModels();
   const freeKeys = Object.keys(rawModels).filter((k) => k.startsWith("free-")).sort();
-  const defaultModels = ["deepseek-v4.1-flash", "hy4-flash", "qwen4", "qwen3.5-9b-local", ...freeKeys];
+  const defaultModels = ["deepseek-v4.1-flash", "qwen4", "qwen3.5-9b-local", "beam-contributor", "iceman-contributor-free", ...freeKeys];
   const modelKeys = uniq((arg("models", "") ? arg("models", "").split(",") : defaultModels).map(str)).filter((k) => rawModels[k] || k === "deepseek-v4.1-flash");
   const models = modelKeys.map((k) => rawModels[k] || getRawModel(k)).filter(Boolean);
   if (!models.length) throw new Error("No models selected");
@@ -317,9 +317,11 @@ async function main() {
     }
     writeJson(path.join(evalDir, "preflight.json"), { checkedAt: now(), models: preflight });
   }
+  const skippedModels = Object.entries(preflight).filter(([, v]) => v && v.ok === false).map(([key]) => key);
 
   const config = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: "running", outputRoot, bookId: BOOK, runId: RUN, sourceRunId: RUN,
+    evaluationScope: "current-question-set", scopeNote: "Current Chapter 14–15 block round only: objective questions of this round; previous question sets for the same chunks are discarded from the dashboard.",
     questionSetVersion: "block-qa-v1", generationType: ROUND,
     questionIds: questions.map((q) => q.questionId),
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
@@ -338,6 +340,10 @@ async function main() {
   const failures = [];
   for (const m of models) {
     const concurrency = Number(arg("concurrency", "0")) || (isCliModel(m) ? 3 : (/qwen4|vllm-local/.test(m.key + m.provider) ? 2 : 4));
+    if (preflight[m.key] && preflight[m.key].ok === false) {
+      log(`skip ${m.key}: preflight failed (${preflight[m.key].detail || "unreachable"})`);
+      continue;
+    }
     const isCli = isCliModel(m);
     const scopeQuestions = isCli && !fullCli ? cliSample : questions;
     const scope = isCli && !fullCli ? `sample-${cliSample.length}` : "full";
@@ -392,7 +398,7 @@ async function main() {
   const summary = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: failures.length ? "completed-with-errors" : "completed",
     questionCount: questions.length, kinds: OBJECTIVE_KINDS, modelCount: models.length, models: byModel, byKind,
-    deepseek: dsModel, failures: failures.slice(0, 100), failureCount: failures.length,
+    deepseek: dsModel, skippedModels, failures: failures.slice(0, 100), failureCount: failures.length,
     completedAt: now(), createdAt: startedAt,
   };
   config.completedAt = summary.completedAt; config.status = summary.status;
@@ -467,7 +473,7 @@ async function main() {
     `- Questions: ${questions.length} generated judgement/choice items (true/false, single choice, multiple choice) from the Chapter 14–15 block-based QA round; QA and trap-QA are excluded from this default objective evaluation.`,
     `- Grading: deterministic objective-key comparison (true/false exact; single choice exact; multiple choice exact set; a proper subset of a multi-choice key is recorded as partial).`,
     `- Models: ${models.map((m) => m.key).join(", ")}.`,
-    `- Scope: ${fullCli ? "all models on all questions" : "HTTP models on all 225 objective items; OpenCode CLI models (Hy4.1 Flash + free models) on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC) because CLI generation is much slower. Sample and full accuracies are not directly comparable."}.`,
+    `- Scope: ${fullCli ? "all reachable models on all objective items" : "HTTP models on all objective items; any reachable OpenCode CLI models on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC). Models failing preflight are skipped and listed under skippedModels. Sample and full accuracies are not directly comparable."}.`,
     `- DeepSeek non-correct answers: ${dsWrong.length}; attributed: ${analysis.length}.`,
     `- Attribution: model \`deepseek-v4.1-flash\` re-reads the exact block text and the public question, checks all assumptions/formulas, then classifies each error as \`model\`, \`question\`, or \`both\`.`,
     ``,

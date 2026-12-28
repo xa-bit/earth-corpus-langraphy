@@ -3027,10 +3027,10 @@
   // counterexample question types remain available as opt-in console filters.
   const EVAL_DEFAULT_KINDS = ["trueFalse", "singleChoice", "multiChoice"];
   const EVAL_KIND_COLORS = { qa: "#2563eb", counterexample: "#f97316", trueFalse: "#12b76a", singleChoice: "#8b5cf6", multiChoice: "#0ea5e9" };
-  const EVAL_FOCUS_LABELS = { all: "All", unfilled: "With gaps", missed: "Missed", evaluated: "Evaluated" };
+  const EVAL_FOCUS_LABELS = { all: "All", missed: "Missed" };
   const EVAL_MODEL_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#6366f1", "#ef4444"];
   const EVAL_VIEW_STORAGE = "eclModelEvalConsoleV2";
-  const EVAL_VIEW_VERSION = 3;
+  const EVAL_VIEW_VERSION = 4;
 
   function evalSavedView() {
     try {
@@ -3041,7 +3041,12 @@
       // question types so an old "all kinds" snapshot cannot override the
       // new judgement/choice default.
       if (saved.version !== EVAL_VIEW_VERSION && saved.view && typeof saved.view === "object") {
-        return { ...saved, view: { ...saved.view, kinds: [...EVAL_DEFAULT_KINDS] } };
+        const view = { ...saved.view, kinds: [...EVAL_DEFAULT_KINDS] };
+        // v4: the active Model Eval scope is the current question set and the
+        // default columns are the models that actually have results there.
+        // Drop old model subscriptions (removed free models, 0-result columns).
+        if (Number(saved.version || 0) < 4) view.models = null;
+        return { ...saved, view };
       }
       return saved;
     } catch { return null; }
@@ -3189,11 +3194,12 @@
     const options = evalModelOptions(dash);
     // Every configured model is a possible column from the start. Cells for
     // pairs that have not been evaluated stay blank until a run fills them.
+    const withData = options.filter((key) => ((dash && dash.modelsWithResults) || []).includes(key));
     if (view.models === null) {
-      view.models = [...options];
+      view.models = withData.length ? withData : [...options];
     } else {
       const kept = view.models.filter((k) => options.includes(k));
-      view.models = kept.length ? kept : [...options];
+      view.models = kept.length ? kept : (withData.length ? withData : [...options]);
     }
     return view;
   }
@@ -3208,17 +3214,25 @@
     return dash;
   }
 
+  // Requirement: when several models are checked, results only count/show
+  // questions that were tested by EVERY selected model (intersection, not union).
+  function evalCommonQuestions(view, dash) {
+    const latest = dash.latest || {};
+    const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
+    if (!models.length) return [];
+    return (dash.questions || []).filter((question) => {
+      const cells = latest[question.questionId] || {};
+      return models.every((m) => Boolean(cells[m]));
+    });
+  }
   function evalVisibleQuestions(view, dash) {
     const latest = dash.latest || {};
     const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
     const query = String(view.search || "").trim().toLowerCase();
-    return (dash.questions || []).filter((question) => {
+    return evalCommonQuestions(view, dash).filter((question) => {
       if (!view.books.includes(question.bookId) || !view.kinds.includes(question.kind)) return false;
       const cells = latest[question.questionId] || {};
-      const filled = models.filter((m) => cells[m]).length;
-      if (view.focus === "unfilled" && filled >= models.length) return false;
-      if (view.focus === "missed" && !(filled > 0 && models.some((m) => cells[m] && cells[m].verdict !== "correct"))) return false;
-      if (view.focus === "evaluated" && filled === 0) return false;
+      if (view.focus === "missed" && !models.some((m) => cells[m] && cells[m].verdict !== "correct")) return false;
       if (query) {
         const hay = [question.question, question.questionId, question.bookId, question.chunkTitle, question.segmentId, EVAL_KIND_LABELS[question.kind] || question.kind].join(" ").toLowerCase();
         if (!hay.includes(query)) return false;
@@ -3423,14 +3437,14 @@
     if (!(view.models || []).length) {
       return `<div class="card eval-chart-empty"><div class="eval-empty-title">No models selected</div><div class="eval-empty-copy">Pick at least one model in the console to draw charts and compare results.</div></div>`;
     }
-    const all = dash.questions || [];
+    const all = evalVisibleQuestions(view, dash);
     if (!all.length) {
-      return `<div class="card eval-chart-empty"><div class="eval-empty-title">No evaluable questions yet</div><div class="eval-empty-copy">Select a book and question type in the console. Charts will fill as accepted results appear.</div></div>`;
+      return `<div class="card eval-chart-empty"><div class="eval-empty-title">No common tested questions</div><div class="eval-empty-copy">Every selected model must have a result for a question for it to be counted. Select fewer models or wait for missing evaluations to finish.</div></div>`;
     }
     const group = {
       label: "Portfolio overview",
       kicker: "Current selection",
-      subtitle: `${view.books.length} book${view.books.length === 1 ? "" : "s"} · ${view.kinds.length} question type${view.kinds.length === 1 ? "" : "s"} · aggregate across the current console selection`,
+      subtitle: `${view.books.length} book${view.books.length === 1 ? "" : "s"} · ${view.kinds.length} question type${view.kinds.length === 1 ? "" : "s"} · common to every selected model`,
       questions: all,
     };
     return `<div class="eval-analytics-top"><div class="eval-section-title-row"><div><h2 class="eval-section-h">Analytics</h2><div class="eval-section-p">Scores use the latest result for each question × model pair. Switch the console to <strong>Separated</strong> to split the result board by book or question type while keeping this overview aggregate.</div></div><div class="eval-top-actions"><button class="btn sm" id="evalReloadButton">Refresh</button></div></div>${evalAnalyticsBlock(group, view, dash, { compact: false })}</div>`;
@@ -3456,8 +3470,9 @@
       return `<button type="button" class="eval-chip ${active ? "active" : ""}" data-eval-model-col="${esc(key)}" aria-pressed="${active}"><span class="eval-chip-dot" style="background:${color}"></span><span>${esc(evalModelShort(key))}</span><span class="eval-chip-count">${fmtNum(count)}</span></button>`;
     }).join("") : `<span class="eval-console-empty">No models configured.</span>`;
     const seg = (value, current, attr, label) => `<button type="button" class="eval-seg ${value === current ? "active" : ""}" data-${attr}="${esc(value)}">${esc(label)}</button>`;
+    const commonCount = evalVisibleQuestions(view, dash).length;
     return `<section class="eval-console" aria-label="Evaluation console">
-      <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div><div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · ${fmtNum(dash.evaluationRunCount)} historical run${dash.evaluationRunCount === 1 ? "" : "s"} merged</div></div>
+      <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div><div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · current question set · <strong id="evalCommonCount">${fmtNum(commonCount)}</strong> questions tested by all selected models</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Books <span>Select one or more</span></div><div class="eval-console-options">${bookChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Question types <span>Multi-select · judgement &amp; choice by default</span></div><div class="eval-console-options">${kindChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Models <span>Display columns</span></div><div class="eval-console-options">${modelChips}</div></div>
@@ -3552,7 +3567,7 @@
       </section>`;
     }).join("");
     return `<section class="eval-board" aria-label="Latest evaluation results">
-      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions with a non-correct model answer (wrong or partial) under the current console filters are shown, ordered by the number of wrong models: questions where all evaluated models are wrong come first, then fewer wrong models; ties keep the default order. Each card contains the question, red/green options, the correct answer, the model's wrong answer and the judgment; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
+      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions tested by every selected model with a non-correct model answer (wrong or partial) under the current console filters are shown, ordered by the number of wrong models: questions where all evaluated models are wrong come first, then fewer wrong models; ties keep the default order. Each card contains the question, red/green options, the correct answer, the model's wrong answer and the judgment; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
         <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot partial"></i>Partial</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm primary" id="evalBoardRefresh" type="button">Refresh</button><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div><div class="eval-board-counts">${fmtNum(visible.length)} wrong questions · ${fmtNum(wrongCellCount)} wrong answers · sorted by wrong-model count</div></div></div>
       <div class="eval-results-main" id="evalResultsMain">${sections || `<div class="empty eval-board-empty">No wrong answers match this view. Adjust the console filters or click Refresh.</div>`}</div>
     </section>`;
@@ -3786,7 +3801,7 @@
     const actions = `<div class="eval-head-actions"><span class="eval-head-pill">${fmtNum(dash.evaluationRunCount)} run${dash.evaluationRunCount === 1 ? "" : "s"} merged</span>${runningCount ? `<span class="eval-head-pill running"><span class="eval-spinner"></span>${fmtNum(runningCount)} running</span>` : `<span class="eval-head-pill live"><span class="eval-live-dot"></span>Latest results</span>`}</div>`;
     const matrixScroll = $(".eval-matrix-wrap")?.scrollTop || 0;
     const scrollY = window.scrollY;
-    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
+    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model for the current generation round only. When several models are selected, only questions tested by all of them are counted and shown. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
       <div class="eval-page-stack">
         <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>

@@ -1,3 +1,5 @@
+> **2026-12-28 roster update (current state):** the 9 Zen `free-*` models and `hy4-flash` described below were **removed** from the model registry per user instruction. Only two free models remain: **Beam Contributor** and **Iceman Contributor Free** (both `opencode-go`, Go-only contributor models; access currently disabled → HTTP 403, not evaluated). The CLI transport remains in the codebase for future use. See the current-state write-up in [model-eval-scope-and-free-roster.md](model-eval-scope-and-free-roster.md). The rest of this file is retained as the historical 2026-12-27 implementation record.
+
 # Model routing: OpenCode CLI free models and qwen4-first simple roles
 
 Date: 2026-12-27. Scope: requirements 6, 7 and 9 (model config, CLI transport, qwen4 fallback).

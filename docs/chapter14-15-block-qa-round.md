@@ -1,3 +1,5 @@
+> **2026-12-28 Model Eval cleanup:** the dashboard now shows only the **225 judgement/choice questions** of this round for the **3 HTTP models** (DSF / Qwen4 / Qwen3.5-9B); the old 75 questions previously merged (39 c47/c48 segment + 36 old Ch15 base) and the 12-item Hy4/free CLI sample are excluded from the current dashboard. Free roster is pruned to Beam Contributor + Iceman Contributor Free (both 403-disabled, 0 results). Multi-model views count only questions tested by **every** selected model. See [model-eval-scope-and-free-roster.md](model-eval-scope-and-free-roster.md). The eval numbers below remain the complete historical run record.
+
 # Chapter 14–15 block-based QA round (2026-12-27/28)
 
 **Status:** content generated for all 12 processable Chapter 14–15 sections · model evaluation + DeepSeek wrong-answer analysis in progress/completed (see §7) · UI/preview, English Model Eval and graphy updated.

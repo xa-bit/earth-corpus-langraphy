@@ -31,6 +31,7 @@ const MODELS = {
     { key: "alpha", name: "Alpha Model", modelId: "alpha-model" },
     { key: "beta", name: "Beta Model", modelId: "beta-model" },
     { key: "gamma", name: "Gamma Model", modelId: "gamma-model" },
+    { key: "delta", name: "Delta Model", modelId: "delta-model" },
   ],
   defaultModel: "alpha",
 };
@@ -215,7 +216,7 @@ async function waitForStoredKinds(page, expectedKinds) {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         return Boolean(
           saved &&
-            saved.version === 3 &&
+            saved.version === 4 &&
             Array.isArray(saved.view?.kinds) &&
             JSON.stringify([...saved.view.kinds].sort()) === JSON.stringify([...expected].sort())
         );
@@ -228,7 +229,7 @@ async function waitForStoredKinds(page, expectedKinds) {
   );
 }
 
-test("browser: Model Eval defaults to objective questions, English labels and localized reasons", async (t) => {
+test("browser: Model Eval defaults to objective questions, scopes to common tested sets, and localizes labels", async (t) => {
   if (!CHROME) {
     t.skip("Chrome/Chromium is not available for browser tests");
     return;
@@ -274,14 +275,24 @@ test("browser: Model Eval defaults to objective questions, English labels and lo
   await page.goto(`${base}/#/workflow/eval`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
 
-  // 1. Fresh profile: judgement + choice questions only, all English.
+  // 0. Fresh profile: objective-only; default columns are the models with data
+  // (delta has no results and is not selected); with alpha+beta+gamma checked,
+  // only the question tested by ALL three (q-tf-all) counts and is shown.
   assert.deepEqual(await activeKinds(page), OBJECTIVE_KINDS, "fresh Model Eval selects true/false, single choice and multi choice by default");
-  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one"], "default board shows only objective wrong answers, sorted by wrong-model count");
-  assert.deepEqual((await cardKinds(page)).sort(), ["singleChoice", "trueFalse"], "QA and counterexample questions stay out of the default board");
+  assert.deepEqual(await activeModels(page), ["alpha", "beta", "gamma"], "default columns are models with results in the current scoped dashboard; a 0-result model is not auto-selected");
+  assert.deepEqual(await cardIds(page), ["q-tf-all"], "default board shows only questions tested by every selected model");
+  assert.equal((await page.locator("#evalCommonCount").innerText()).trim(), "2", "common-tested question counter is 2 for alpha+beta+gamma (q-tf-all + correct-only q-mc-correct)");
+  assert.deepEqual(await cardBadges(page), ["All evaluated models wrong · 3 wrong answers"]);
   assert.deepEqual(dashboardRequests[0].kinds, OBJECTIVE_KINDS, "first dashboard request asks only for objective question kinds");
-  assert.deepEqual((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY)).view.kinds, OBJECTIVE_KINDS);
+  assert.equal((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY)).view.kinds.join(","), OBJECTIVE_KINDS.join(","));
 
-  const evalText = await page.locator("#content").innerText();
+  const chips = await page.$$eval(".eval-console [data-eval-model-col]", (els) => Object.fromEntries(els.map((el) => [el.dataset.evalModelCol, el.innerText.replace(/\s+/g, " ").trim()])));
+  assert.match(chips.alpha, /^Alpha Model 4$/, "model column count is its tested count in the scoped question set");
+  assert.match(chips.beta, /^Beta Model 3$/);
+  assert.match(chips.gamma, /^Gamma Model 2$/);
+  assert.match(chips.delta, /^Delta Model 0$/);
+
+  let evalText = await page.locator("#content").innerText();
   assert.equal(CJK.test(evalText), false, "fresh default Model Eval page contains no Chinese characters");
   for (const expected of [
     "Results Console",
@@ -291,6 +302,7 @@ test("browser: Model Eval defaults to objective questions, English labels and lo
     "ordered by the number of wrong models",
     "judgement and choice questions only",
     "Multi-select · judgement & choice by default",
+    "tested by all selected models",
     "All evaluated models wrong",
     "models wrong",
     "wrong answers",
@@ -299,44 +311,79 @@ test("browser: Model Eval defaults to objective questions, English labels and lo
     assert.ok(evalText.toLowerCase().includes(expected.toLowerCase()), `Model Eval page shows "${expected}"`);
   }
 
+  // 1. Intersection, not union: drop gamma -> alpha+beta must show their two
+  // common questions (not alpha's unique q-sc-one); drop beta -> alpha alone
+  // shows all four objective questions and the rich wrong-answer cards.
+  await page.click('.eval-console [data-eval-model-col="gamma"]');
+  await waitForCommon(page, "3");
+  assert.deepEqual(await activeModels(page), ["alpha", "beta"]);
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two"], "alpha+beta counts only their common tested questions; alpha-only q-sc-one is excluded from the union");
   assert.deepEqual(await cardBadges(page), [
-    "All evaluated models wrong · 3 wrong answers",
-    "2/3 models wrong · 2 wrong answers · 2 evaluated",
-    "1/3 models wrong · 1 wrong answers · 1 evaluated",
-  ], "wrong-answer badges use the English all-wrong / X-of-Y wording");
+    "All evaluated models wrong · 2 wrong answers",
+    "All evaluated models wrong · 2 wrong answers",
+  ], "badges only consider the selected two models");
 
+  await page.click('.eval-console [data-eval-model-col="beta"]');
+  await waitForCommon(page, "4");
+  assert.deepEqual(await activeModels(page), ["alpha"]);
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one"], "alpha alone shows all wrong objective questions tested by alpha");
+  assert.deepEqual(await cardBadges(page), [
+    "All evaluated models wrong · 1 wrong answers",
+    "All evaluated models wrong · 1 wrong answers",
+    "All evaluated models wrong · 1 wrong answers",
+  ], "single-model badges use the selected model count");
+
+  evalText = await page.locator("#content").innerText();
+  assert.ok(!CJK.test(evalText), "default board remains English");
   const scCard = page.locator('.eval-wrong-card[data-eval-wrong-question="q-sc-one"]');
   const scText = await scCard.innerText();
   for (const label of ["Question", "Options", "Correct", "Incorrect", "Correct answer", "Model answer (wrong)", "Judgment"]) {
     assert.ok(scText.toLowerCase().includes(label.toLowerCase()), `wrong-answer card shows the "${label}" label`);
   }
   assert.ok(scText.includes('Objective key comparison: model "A"; reference "B".'), "legacy deterministic rationale is localized for display");
-  assert.equal(CJK.test(await page.locator("#content").innerText()), false, "legacy Chinese deterministic rationales no longer appear on the default board");
   assert.equal(await scCard.locator(".eval-wrong-option.correct").count(), 1, "correct option keeps its green state");
   assert.equal(await scCard.locator(".eval-wrong-option.incorrect").count(), 1, "incorrect option keeps its red state");
   assert.match(scText, /Correct\s+Incorrect/i, "option legend renders in English next to red/green options");
 
-  // 2. A legacy, unversioned saved view with all five kinds must not override
-  // the new objective default; other saved preferences survive.
+  // 2. A 0-result model can be checked explicitly, but then the common set is
+  // empty: nothing may be counted/displayed (no fallback to union).
+  await page.click('.eval-console [data-eval-model-col="delta"]');
+  await waitForCommon(page, "0");
+  assert.deepEqual(await activeModels(page).then((a) => a.sort()), ["alpha", "delta"]);
+  assert.equal(await page.locator(".eval-wrong-card").count(), 0, "with a 0-result model selected, intersection is empty");
+  evalText = await page.locator("#content").innerText();
+  assert.ok(evalText.includes("No common tested questions"), "empty analytics explain the common-tested scope");
+  assert.ok(!evalText.includes("q-sc-one"), "no union fallback leaks questions while a 0-result model is selected");
+  await page.click('.eval-console [data-eval-model-col="delta"]');
+  await waitForCommon(page, "4");
+  assert.deepEqual(await activeModels(page), ["alpha"]);
+
+  // 3. A legacy, unversioned saved view with all five kinds and old model
+  // columns must migrate: objective kinds only + default data models
+  // (alpha+beta+gamma), so the intersection is again the one common question.
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
-  assert.equal(saved.version, 3);
+  assert.equal(saved.version, 4);
   const legacy = {
     root: saved.root,
     savedAt: "2026-12-01T00:00:00.000Z",
-    view: { ...saved.view, kinds: ALL_KINDS, display: "combined", groupBy: "book", focus: "all", search: "", cell: null },
+    view: { ...saved.view, kinds: ALL_KINDS, models: ["alpha", "beta", "gamma", "delta"], display: "combined", groupBy: "book", focus: "all", search: "", cell: null },
   };
   await page.evaluate(([key, payload]) => localStorage.setItem(key, JSON.stringify(payload)), [STORAGE_KEY, legacy]);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
   await waitForStoredKinds(page, OBJECTIVE_KINDS);
   assert.deepEqual(await activeKinds(page), OBJECTIVE_KINDS, "legacy all-kinds saved view migrates to the objective default");
-  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one"], "legacy saved view no longer brings QA/counterexample questions back by default");
+  assert.deepEqual(await activeModels(page), ["alpha", "beta", "gamma"], "pre-v4 saved model columns are dropped and replaced by models with results");
+  assert.deepEqual(await cardIds(page), ["q-tf-all"], "legacy saved view cannot bypass the common-tested intersection");
   assert.deepEqual(dashboardRequests.at(-1).kinds, OBJECTIVE_KINDS);
   assert.equal(CJK.test(await page.locator("#content").innerText()), false);
 
-  // 3. QA/counterexample stay available as explicit opt-ins, and their legacy
-  // Chinese system rationales/errors are localized while model-written Chinese
-  // answers are left exactly as produced.
+  // 4. QA/counterexample remain explicit opt-ins with alpha only; localized
+  // system text, literal model-written Chinese answers preserved.
+  await page.click('.eval-console [data-eval-model-col="beta"]');
+  await page.click('.eval-console [data-eval-model-col="gamma"]');
+  await waitForCommon(page, "4");
+  assert.deepEqual(await activeModels(page), ["alpha"]);
   await page.click('.eval-console [data-eval-kind="qa"]');
   await page.waitForSelector('.eval-wrong-card[data-eval-wrong-question="q-qa-one"]', { timeout: 20000 });
   assert.deepEqual((await activeKinds(page)).sort(), ["multiChoice", "qa", "singleChoice", "trueFalse"], "QA joins the selection when clicked");
@@ -349,17 +396,35 @@ test("browser: Model Eval defaults to objective questions, English labels and lo
 
   await page.click('.eval-console [data-eval-kind="counterexample"]');
   await page.waitForSelector('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]', { timeout: 20000 });
-  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "all wrong answers stay sorted by wrong-model count");
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "all wrong answers tested by the single selected model stay sorted by wrong-model count");
   const ceText = await page.locator('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]').innerText();
   assert.ok(ceText.includes("Answer connection/generation failed: LLM call failed (mock-provider): Empty response: upstream"), "legacy connection/generation failure prefix and nested LLM error phrases are localized");
   assert.ok(!CJK.test(ceText), "counterexample card shows no remaining Chinese system text");
 
-  // Explicit opt-ins are saved with the new view version and survive a reload.
+  // Explicit opt-ins and the chosen single model are saved with version 4.
   await waitForStoredKinds(page, ALL_KINDS);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
   assert.deepEqual((await activeKinds(page)).sort(), [...ALL_KINDS].sort(), "explicitly enabled QA/counterexample selection persists across reloads");
-  assert.deepEqual((await cardKinds(page)).sort(), ["counterexample", "qa", "singleChoice", "trueFalse"], "persisted opt-in board still shows the chosen question types");
+  assert.deepEqual(await activeModels(page), ["alpha"], "explicit single-model display choice persists");
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "persisted opt-in board stays on the single-model common set");
+  assert.deepEqual(await pageEvaluate(page), { version: 4 });
 
   assert.deepEqual(pageErrors, [], "no browser page errors");
 });
+
+async function activeModels(page) {
+  return page.$$eval(".eval-console [data-eval-model-col].active", (els) => els.map((el) => el.dataset.evalModelCol));
+}
+async function waitForCommon(page, expected) {
+  await page.waitForFunction((n) => {
+    const el = document.querySelector("#evalCommonCount");
+    return el && el.textContent.trim() === String(n);
+  }, expected, { timeout: 20000 });
+}
+async function pageEvaluate(page) {
+  return page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    return { version: saved && saved.version };
+  }, STORAGE_KEY);
+}

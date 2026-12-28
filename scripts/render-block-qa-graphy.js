@@ -365,7 +365,7 @@ function evaluateLane() {
   out.push(checkBadge(67, 926));
   out.push(text(82, 930.5, "Multiple choice", { size: 12.8, weight: 600, fill: C.ink }));
   out.push(`<line x1="58" y1="944" x2="356" y2="944" stroke="#E8E6F5" stroke-width="1"/>`);
-  out.push(text(58, 960, "Base QA and Trap QA stay outside the default filter.", { size: 11.2, fill: C.muted }));
+  out.push(text(58, 960, "225 current items · old question sets discarded.", { size: 11.2, fill: C.muted }));
 
   // Scoring card
   out.push(rect(42, 986, 330, 62, { stroke: st.card }));
@@ -376,23 +376,24 @@ function evaluateLane() {
   // Models card
   out.push(rect(386, 802, 345, 246, { stroke: st.card }));
   out.push(text(402, 828, "Models under evaluation", { size: 15.2, weight: 700, fill: C.ink }));
-  out.push(tag(715, 816, "5 FAMILIES", { color: st.color, bg: st.tagBg, border: st.card }));
+  out.push(tag(690, 816, "CURRENT ROSTER", { color: st.color, bg: st.tagBg, border: st.card }));
   const models = [
-    ["DeepSeek V4.1 Flash", "OpenCode Go gateway", "#4B3FA8"],
-    ["Hy4.1 Flash", "OpenCode CLI · hy4-flash-free", "#2563A9"],
-    ["OpenCode free CLI models", "free tier · deepseek-v4.1-flash-free, big-pickle, …", "#0F766E"],
-    ["Local Qwen4", "local vLLM tunnel", "#B45309"],
-    ["LM Studio Qwen3.5-9B", "LM Studio · local", "#9A3412"],
+    ["DeepSeek V4.1 Flash", "OpenCode Go gateway · full 225", "#4B3FA8"],
+    ["Qwen4 35B-A3B", "local vLLM tunnel · full 225", "#B45309"],
+    ["Qwen3.5-9B", "LM Studio · full 225", "#9A3412"],
+    ["Beam Contributor", "Go free contributor · 403 / 0 results", "#0F766E"],
+    ["Iceman Contributor Free", "Go free contributor · 403 / 0 results", "#0F766E"],
+    ["DeepSeek Flash", "official API · 0 results", "#64748B"],
   ];
   models.forEach((m, i) => {
-    const top = 842 + i * 30;
-    out.push(`<circle cx="409" cy="${top + 12}" r="3.4" fill="${m[2]}"/>`);
-    out.push(text(420, top + 13, m[0], { size: 12.2, weight: 600, fill: C.ink }));
-    out.push(text(420, top + 27, m[1], { size: 10.4, fill: C.muted }));
+    const top = 838 + i * 24;
+    out.push(`<circle cx="409" cy="${top + 11}" r="3.4" fill="${m[2]}"/>`);
+    out.push(text(420, top + 12, m[0], { size: 12.2, weight: 600, fill: C.ink }));
+    out.push(text(420, top + 24, m[1], { size: 10.4, fill: C.muted }));
   });
-  out.push(text(402, 1002, "Free-tier models are callable only inside the OpenCode CLI;", { size: 10.6, fill: C.muted }));
-  out.push(text(402, 1016, "their API returns 429. Models unavailable at preflight", { size: 10.6, fill: C.muted }));
-  out.push(text(402, 1030, "are recorded in the run.", { size: 10.6, fill: C.muted }));
+  out.push(text(402, 1002, "Free roster = Beam Contributor + Iceman Contributor Free only.", { size: 10.2, fill: C.muted }));
+  out.push(text(402, 1016, "Both are Go-only; workspace access is disabled (HTTP 403) → 0 results.", { size: 10.2, fill: C.muted }));
+  out.push(text(402, 1030, "Hy4 / Zen free-CLI rows are removed; old question sets are discarded.", { size: 10.2, fill: C.muted }));
 
   return out.join("\n");
 }
@@ -953,19 +954,21 @@ function blockPageBody(svg) {
         </ul>
         <div class="panel-rule"></div>
         <p class="panel-note">Base QA and Trap QA stay outside this evaluation set: the block-round eval selects judgement and choice items only.</p>
+        <p class="panel-note"><b>Current scope:</b> 225 judgement/choice items from the Chapter 14–15 round only; earlier question sets for the same chunks are excluded. With several models checked, only questions tested by <b>every</b> selected model are counted and shown.</p>
         <p class="panel-note">Objective answers are scored by key match; wrong and partial answers feed attribution.</p>
       </div>
       <div class="panel">
-        <span class="panel-kicker">Five model families</span>
+        <span class="panel-kicker">Current model roster</span>
         <h3>Models under evaluation</h3>
         <ul class="model-list">
-          <li><b>DeepSeek V4.1 Flash</b><span>OpenCode Go gateway</span></li>
-          <li><b>Hy4.1 Flash</b><span>OpenCode CLI · hy4-flash-free</span></li>
-          <li><b>OpenCode free CLI models</b><span>free tier · e.g. deepseek-v4.1-flash-free, big-pickle, …</span></li>
-          <li><b>Local Qwen4</b><span>local vLLM tunnel</span></li>
-          <li><b>LM Studio Qwen3.5-9B</b><span>LM Studio · local</span></li>
+          <li><b>DeepSeek V4.1 Flash</b><span>OpenCode Go gateway · full 225</span></li>
+          <li><b>Qwen4 35B-A3B</b><span>local vLLM tunnel · full 225</span></li>
+          <li><b>Qwen3.5-9B</b><span>LM Studio · full 225</span></li>
+          <li><b>Beam Contributor</b><span>Go free contributor (501B) · access disabled · 0 results</span></li>
+          <li><b>Iceman Contributor Free</b><span>Go free contributor (size undisclosed) · access disabled · 0 results</span></li>
+          <li><b>DeepSeek Flash</b><span>official API · 0 results</span></li>
         </ul>
-        <div class="callout warm"><b>CLI-only free tier.</b> Free-tier models are callable only inside the OpenCode CLI; their direct API returns 429. Models that are unavailable at preflight are recorded in the run, not silently dropped.</div>
+        <div class="callout warm"><b>Free roster narrowed.</b> Only <b>Beam Contributor</b> and <b>Iceman Contributor Free</b> remain as free models; both are Go-only contributor models and currently return HTTP 403 “Model access is disabled in this workspace”, so they are not evaluated (0 results). Hy4.1 Flash Free and the former Zen free-CLI models were removed. Models failing preflight are recorded, not silently dropped.</div>
       </div>
       <div class="panel">
         <span class="panel-kicker">After scoring</span>
