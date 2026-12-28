@@ -23,6 +23,7 @@ const { getPrompt } = require("../src/workflow/services/prompt-registry");
 const { chatCompletion, testModel } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { extractJson } = require("./generate-section-logic-questions");
+const { runDsErrorAnalysis } = require("../src/workflow/services/ds-error-analysis");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
@@ -431,122 +432,25 @@ async function main() {
     return;
   }
 
-  // ---- DS wrong-answer analysis (default pipeline step) ----
-  const dsWrong = rows.filter((r) => r.modelKey === "deepseek-v4.1-flash" && r.verdict !== "correct");
-  log(`DS analysis: ${dsWrong.length} non-correct DS answers`);
-  const dsConfig = getRawModel("deepseek-v4.1-flash");
-  const attrPrompt = getPrompt("block-ds-error-attribution");
-  const analysis = [];
-  const analyzeOne = async (r) => {
-    const q = questions.find((x) => x.questionId === r.questionId);
-    const bl = blockMap.get(`${r.chunkId}#${r.blockIndex}`) || {};
-    const blockText = blockTextMap.get(`${r.chunkId}#${r.blockIndex}`) || "";
-    const payload = {
-      section_key: r.sectionKey, section_title: r.sectionTitle, block_heading: r.blockHeading,
-      block_text: blockText.slice(0, 14000),
-      small_chain: bl.smallChain || null,
-      item: {
-        questionId: r.questionId, kind: q.kind, variant: q.variant, question: q.question, statement: q.statement || undefined,
-        options: publicOptions(q), expectedAnswer: q.expectedAnswer, correctOption: q.correctOption, correctOptions: q.correctOptions,
-        rationale: q.rationale || "", referenceAnswer: referenceAnswerText(q), assumptions: q.assumptions || [], focusPoint: q.focusPoint || "", chainStepIds: q.chainStepIds || [],
-      },
-      assumption_contract: q.assumptions || [],
-      model_answer: r.modelAnswer, model_reason: r.modelReason || "", verdict: r.verdict, score: r.score, grading_reason: r.reason,
-    };
-    let parsed = null, raw = "", err = null;
-    for (let a = 1; a <= 3 && !parsed; a++) {
-      try {
-        raw = await chatCompletion({ ...callCfg(dsConfig), temperature: 0, maxTokens: 1400, reasoningId: "effort:none" }, attrPrompt.currentText.replace(/\{\{payload\}\}/g, () => JSON.stringify(payload, null, 1)), { timeoutMs: 300000, retries: 2 });
-        parsed = extractStructured(raw, false);
-        if (parsed && !parsed.fault) parsed = null;
-      } catch (e) { err = String(e.message || e); }
-    }
-    const fault = parsed && ["model", "question", "both"].includes(str(parsed.fault).toLowerCase()) ? str(parsed.fault).toLowerCase() : "unclassified";
-    return {
-      questionId: r.questionId, chunkId: r.chunkId, sectionKey: r.sectionKey, blockIndex: r.blockIndex, blockHeading: r.blockHeading,
-      kind: r.kind, question: r.question, options: r.options, referenceAnswer: r.referenceAnswer, expectedKey: r.expectedKey,
-      modelAnswer: r.modelAnswer, modelReason: r.modelReason || "", verdict: r.verdict, score: r.score,
-      fault, confidence: parsed?.confidence || null, reason: parsed?.reason || "",
-      missingAssumptions: list(parsed?.missing_assumptions || parsed?.missingAssumptions).map(str).filter(Boolean),
-      modelError: str(parsed?.model_error || parsed?.modelError), questionDefect: str(parsed?.question_defect || parsed?.questionDefect),
-      suggestedQuestionFix: str(parsed?.suggested_question_fix || parsed?.suggestedQuestionFix),
-      attributionRaw: raw || null, attributionError: err, analyzedAt: now(),
-    };
-  };
-  const analyzed = await pool(dsWrong, 4, analyzeOne);
-  for (const x of analyzed) if (x && !x.__error) analysis.push(x);
-  const attrSummary = {
-    evalId: EVAL_ID, model: "DeepSeek V4.1 Flash", analyzedAt: now(), totalNonCorrect: dsWrong.length, analyzed: analysis.length,
-    byFault: Object.fromEntries(["model", "question", "both", "unclassified"].map((f) => [f, analysis.filter((x) => x.fault === f).length])),
-    byKind: Object.fromEntries(OBJECTIVE_KINDS.map((k) => [k, analysis.filter((x) => x.kind === k).length])),
-    bySection: Object.fromEntries(uniq(analysis.map((x) => x.sectionKey)).map((s) => [s, analysis.filter((x) => x.sectionKey === s).length])),
-    questionIds: analysis.filter((x) => x.fault === "question" || x.fault === "both").map((x) => x.questionId),
-    items: analysis,
-  };
-  writeJsonlAtomic(path.join(evalDir, "ds-error-analysis.jsonl"), analysis);
-  writeJson(path.join(evalDir, "ds-error-analysis-summary.json"), attrSummary);
-
-  // English markdown report (both under evaluations and docs)
-  const reportLines = [
-    `# Chapter 14–15 Block QA Round — DeepSeek Wrong-Answer Analysis`,
-    ``,
-    `Generated: ${now()} · eval \`${EVAL_ID}\` · model: DeepSeek V4.1 Flash`,
-    ``,
-    `## Scope and grading`,
-    ``,
-    `- Questions: ${questions.length} generated judgement/choice items (true/false, single choice, multiple choice) from the Chapter 14–15 block-based QA round; QA and trap-QA are excluded from this default objective evaluation.`,
-    `- Grading: deterministic objective-key comparison (true/false exact; single choice exact; multiple choice exact set — any missing or extra selection is wrong, no partial credit).`,
-    `- Models: ${models.map((m) => m.key).join(", ")}.`,
-    `- Scope: ${fullCli ? "all reachable models on all objective items" : "HTTP models and Hy4.1 Flash on all objective items; any other reachable OpenCode CLI models on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC). Models failing preflight are skipped and listed under skippedModels. Sample and full accuracies are not directly comparable."}.`,
-    `- DeepSeek non-correct answers: ${dsWrong.length}; attributed: ${analysis.length}.`,
-    `- Attribution: model \`deepseek-v4.1-flash\` re-reads the exact block text and the public question, checks all assumptions/formulas, then classifies each error as \`model\`, \`question\`, or \`both\`.`,
-    ``,
-    `## Verdict summary`,
-    ``,
-    `| attribution | count |`,
-    `|---|---:|`,
-    ...["model", "question", "both", "unclassified"].map((f) => `| ${f} | ${attrSummary.byFault[f]} |`),
-    ``,
-    `| model | scope | correct | partial | wrong | error | accuracy |`,
-    `|---|---|---:|---:|---:|---:|---:|`,
-    ...byModel.map((m) => `| ${m.name} (\`${m.key}\`) | ${m.scope} | ${m.correct} | ${m.partial} | ${m.wrong} | ${m.errors} | ${m.accuracy == null ? "–" : m.accuracy + "%"} |`),
-    ``,
-    `## DS wrong / partial answers`,
-    ``,
-  ];
-  if (!analysis.length) reportLines.push(`No DeepSeek non-correct answers in this round.`);
-  for (const x of analysis) {
-    reportLines.push(`### ${x.questionId} — ${x.sectionKey} / block ${x.blockIndex} — ${x.kind}`);
-    reportLines.push(``);
-    reportLines.push(`**Fault:** \`${x.fault}\`${x.confidence ? ` (confidence: ${x.confidence})` : ""}`);
-    reportLines.push(``);
-    reportLines.push(`**Question:** ${x.question}`);
-    if (x.options?.length) reportLines.push(``, x.options.map((o) => `- ${o.label}. ${o.text}`).join("\n"));
-    reportLines.push(``, `**Reference:** ${x.referenceAnswer}`);
-    reportLines.push(``, `**DeepSeek answer (raw):**`, ``, "```", x.modelAnswer.slice(0, 3500), "```");
-    reportLines.push(``, `**Analysis:** ${x.reason}`);
-    if (x.missingAssumptions.length) reportLines.push(``, `**Missing assumptions:** ${x.missingAssumptions.join("; ")}`);
-    if (x.modelError) reportLines.push(``, `**Model error:** ${x.modelError}`);
-    if (x.questionDefect) reportLines.push(``, `**Question defect:** ${x.questionDefect}`);
-    if (x.suggestedQuestionFix) reportLines.push(``, `**Suggested fix:** ${x.suggestedQuestionFix}`);
-    reportLines.push(``, `---`, ``);
-  }
-  const reportPathEval = path.join(evalDir, "ds-error-analysis.md");
-  fs.writeFileSync(reportPathEval, reportLines.join("\n") + "\n", "utf8");
-  const docsDir = path.join(process.cwd(), "docs");
-  fs.mkdirSync(docsDir, { recursive: true });
-  fs.writeFileSync(path.join(docsDir, "chapter14-15-ds-error-analysis.md"), reportLines.join("\n") + "\n", "utf8");
-
-  // manifest + run-state bookkeeping
+  // ---- DS wrong-answer post-analysis (formal v2 feature; default pipeline step) ----
+  const dsWrongCount = rows.filter((r) => r.modelKey === "deepseek-v4.1-flash" && r.verdict !== "correct" && r.verdict !== "error").length;
+  log(`DS post-analysis v2: ${dsWrongCount} non-correct DS answers (snapshot check → blind question audit → critic → DS answer audit → arbitration)`);
+  const post = await runDsErrorAnalysis({ outputRoot, bookId: BOOK, evalId: EVAL_ID, modelKey: "deepseek-v4.1-flash", concurrency: 4 });
   const runDir = canonicalRunDir;
   const manifest = readJson(path.join(runDir, "manifest.json"), {}) || {};
-  manifest.chapter1415BlockEval = { evalId: EVAL_ID, questionCount: questions.length, models: byModel.map((m) => ({ key: m.key, accuracy: m.accuracy, errors: m.errors })), dsWrongCount: dsWrong.length, dsAttribution: attrSummary.byFault, completedAt: summary.completedAt, report: "docs/chapter14-15-ds-error-analysis.md" };
+  manifest.chapter1415BlockEval = {
+    ...(manifest.chapter1415BlockEval || {}), evalId: EVAL_ID, questionCount: questions.length,
+    models: byModel.map((m) => ({ key: m.key, accuracy: m.accuracy, errors: m.errors })),
+    dsWrongCount: post.summary.totalNonCorrect, dsAttribution: post.summary.byFault,
+    questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds,
+    completedAt: now(), report: "docs/chapter14-15-ds-error-analysis.md",
+    dsPostAnalysis: { schemaVersion: post.summary.schemaVersion, generatedAt: post.summary.generatedAt, method: post.summary.method },
+  };
   manifest.reviewStatus = "chapter14-15-block-qa-evaluated";
   writeJson(path.join(runDir, "manifest.json"), manifest);
   const st = readJson(path.join(runDir, "run-state.json"), {}) || {};
-  writeJson(path.join(runDir, "run-state.json"), { ...st, status: "chapter14-15-block-qa-evaluated", phase: "ds-error-analysis-complete", chapter1415BlockEval: manifest.chapter1415BlockEval, updatedAt: now() });
-
-  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: attrSummary.byFault, report: "docs/chapter14-15-ds-error-analysis.md" }, null, 2));
+  writeJson(path.join(runDir, "run-state.json"), { ...st, status: "chapter14-15-block-qa-evaluated", phase: "ds-post-analysis-v2-complete", chapter1415BlockEval: manifest.chapter1415BlockEval, updatedAt: now() });
+  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, report: "docs/chapter14-15-ds-error-analysis.md" }, null, 2));
 }
 
 main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

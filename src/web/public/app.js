@@ -61,6 +61,7 @@
     evalDefaultModel: "",
     evalView: null,
     evalDashboard: null,
+    evalDsPost: null,
     evalSelection: new Set(),
     evalSelectionSig: "",
     evalRunModels: null,
@@ -3784,6 +3785,17 @@
     }, 3000);
   }
 
+  function evalDsPostHtml(a) {
+    if (!a) {
+      return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>DS wrong-answer post-analysis</b><span class="tag">v2.1</span><span class="muted">not run for this evaluation yet — <code>node scripts/analyze-ds-errors.js --eval-id=${esc(state.evalDashboard?.books?.[0]?.evalRuns?.[0]?.evalId || "<eval-id>")}</code></span></div></div>`;
+    }
+    const f = a.byFault || {};
+    const bad = (a.items || []).filter((x) => x.fault === "question" || x.fault === "both" || x.stale);
+    const badges = [["model", f.model || 0], ["question", f.question || 0], ["both", f.both || 0], ["unclassified", f.unclassified || 0]].map(([k, n]) => `<span class="tag" style="margin-right:6px">${esc(k)} ${esc(String(n))}</span>`).join("");
+    const list = bad.map((x) => `<li><code>${esc(String(x.questionId).split("::").slice(-3).join("::"))}</code> · <b>${esc(x.fault)}</b>${x.stale ? ' · <span style="color:#b45309">stale — needs re-evaluation</span>' : ""}${x.question_audit?.reason ? ` — ${esc(String(x.question_audit.reason).slice(0, 180))}` : ""}</li>`).join("");
+    return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>DS wrong-answer post-analysis</b><span class="tag">${esc(a.schemaVersion || "v2")}</span>${badges}<span class="muted" style="margin-left:auto">${esc(a.method || "")}</span></div>${bad ? `<div class="muted" style="margin:8px 0 4px">Snapshot staleness check → blind question/key audit → adversarial critic → independent DS answer audit → arbitration. ${a.staleCount ? `<b>${a.staleCount}</b> stale snapshot(s) require re-evaluation before counting as a current model error.` : ""}</div><ul style="margin:6px 0 0 18px;line-height:1.6">${list}</ul>` : ""}</div>`;
+  }
+
   function evalRenderShell(content) {
     const view = state.evalView;
     const dash = state.evalDashboard;
@@ -3804,6 +3816,7 @@
     content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model for the current generation round only. When several models are selected, only questions tested by all of them are counted and shown. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
       <div class="eval-page-stack">
         <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
+        <div id="evalDsPost">${evalDsPostHtml(state.evalDsPost)}</div>
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>
         <div id="evalBoard">${evalBoardHtml(view, dash)}</div>
         <div id="evalRunSettings">${evalRunCardHtml(view, dash)}</div>
@@ -3833,6 +3846,15 @@
     if (!isActiveView(content)) return;
     state.evalDashboard = dash;
     const view = state.evalView;
+    state.evalDsPost = null;
+    try {
+      const bk = (dash.books || []).find((b) => (view.books || []).includes(b.bookId)) || (dash.books || [])[0];
+      const run = bk?.evalRuns?.[0];
+      if (bk && run?.evalId) {
+        const r = await api(`/api/eval/ds-analysis?${qs({ outputRoot: view.root, bookId: bk.bookId, evalId: run.evalId })}`);
+        state.evalDsPost = r.analysis || null;
+      }
+    } catch { /* analysis is optional */ }
     evalAdoptDashboard(view, dash);
     const visible = evalWrongQuestions(view, dash);
     const visibleIds = visible.map((q) => q.questionId);

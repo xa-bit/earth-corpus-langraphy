@@ -56,6 +56,7 @@ const {
   getEvaluationDashboard,
   cancelEvaluation,
 } = require("../../workflow/services/evaluation");
+const { runDsErrorAnalysis, getDsAnalysis } = require("../../workflow/services/ds-error-analysis");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -1041,6 +1042,32 @@ function registerApi(router, { service, security, settings }) {
       json(res, 202, { ok: true, ...result });
     })
   );
+  router.get(
+    "/api/eval/ds-analysis",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const bookId = query.book || query.bookId || "";
+      const evalId = query.evalId || "";
+      if (!bookId || !evalId) throw new Error("bookId and evalId are required.");
+      const analysis = getDsAnalysis({ outputRoot, bookId, evalId });
+      json(res, 200, { analysis, outputRoot, bookId, evalId });
+    })
+  );
+  router.post(
+    "/api/eval/ds-analysis",
+    asyncRoute(async ({ res, body }) => {
+      const outputRoot = requireOutputRoot(null, body, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const bookId = body.bookId || "";
+      const evalId = body.evalId || "";
+      if (!bookId || !evalId) throw new Error("bookId and evalId are required.");
+      void runDsErrorAnalysis({ outputRoot, bookId, evalId, modelKey: body.model || "deepseek-v4.1-flash", concurrency: Number(body.concurrency) || 4, force: Boolean(body.force) })
+        .catch((e) => console.error("DS post-analysis failed:", e.message || e));
+      json(res, 202, { ok: true, started: true, evalId });
+    })
+  );
+
   router.get(
     "/api/eval/runs/:evalId",
     asyncRoute(async ({ res, params, query }) => {

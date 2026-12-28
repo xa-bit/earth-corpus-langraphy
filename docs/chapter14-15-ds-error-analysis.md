@@ -1,161 +1,62 @@
-# Chapter 14–15 Block QA Round — DeepSeek Wrong-Answer Analysis
+# DeepSeek Wrong-Answer Post-Analysis — section-ch14-15-block-qa-eval-v1
 
-Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` · model: DeepSeek V4.1 Flash
+Generated: 2026-12-28T19:45:30.850Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.1`
 
-## Scope and grading
+## Method (multi-step post-analysis)
 
-- Questions: 225 generated judgement/choice items (true/false, single choice, multiple choice) from the Chapter 14–15 block-based QA round; QA and trap-QA are excluded from this default objective evaluation.
-- Grading: deterministic objective-key comparison (true/false exact boolean; single choice exact letter; **multiple choice exact set — any missing or extra selection is wrong, no partial credit**).
-- Answer format: **true/false items are answer-only** (choose True or False; no explanation); T/F answers were re-collected by `section-ch14-15-block-qa-tf-reeval-v1` after the T/F stem/answer-format change.
-- Models: deepseek-v4.1-flash, qwen4, qwen3.5-9b-local, hy4-flash; all four evaluated all 225 objective items.
-- DeepSeek non-correct answers: 31; attributed: 31.
-- Attribution: model `deepseek-v4.1-flash` re-reads the exact block text and the public question, checks all assumptions/formulas, then classifies each error as `model`, `question`, or `both`.
+1. **Snapshot/value audit** — every evaluated row is compared with the current question source (`question`, `options`, `key`); a stale row is flagged `requires_reevaluation` and is never silently attributed to the model as if it were the current item.
+2. **Blind question audit** — the auditor solves the **evaluated snapshot** from the exact source block, checks every option/statement, key completeness, missing constants/conditions, undefined symbols and boundary cases; it does **not** see the DeepSeek answer.
+2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass tries to falsify that verdict (constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps).
+3. **Independent DS answer audit + arbitration** — a second call solves the item from the literal text without seeing the project key and compares the **parsed model answer**; when the two audits disagree, a key/answer inconsistency is detected, or a question defect exists, an independent arbiter re-solves the item and settles question validity and DS-answer status.
+4. **Deterministic reconciliation** — question defect + DS incorrect → **both**; question defect + DS correct/defensible → **question**; valid item + DS incorrect → **model**; DS correct while marked wrong → **question (key/grading)**; missing audit → **unclassified**.
 
 ## Verdict summary
 
-| attribution | count |
+| fault | count |
 |---|---:|
-| model | 31 |
-| question | 0 |
-| both | 0 |
+| model | 25 |
+| question | 3 |
+| both | 3 |
 | unclassified | 0 |
 
-| model | scope | correct | partial | wrong | error | accuracy |
-|---|---|---:|---:|---:|---:|---:|
-| DeepSeek V4.1 Flash 1214 (OpenCode Go gateway) (`deepseek-v4.1-flash`) | full | 194 | 0 | 31 | 0 | 86.2% |
-| Qwen4 35B-A3B (local via ssh -N tethys-llm) (`qwen4`) | full | 170 | 0 | 55 | 0 | 75.6% |
-| Qwen3.5-9B Q4_K_M (LM Studio · localhost:1235) (`qwen3.5-9b-local`) | full | 94 | 0 | 131 | 0 | 41.8% |
-| Hy4.1 Flash (220B total, 12B active) (`hy4-flash`) | full | 210 | 0 | 5 | 10 | 97.7% |
+Non-correct DS answers analysed: **31/31**. Stale evaluated snapshots: **1** → `Introduction to Geophysical Fluid Dynamics::c106::qb6::mc`.
 
-## DS wrong / partial answers
+| kind | non-correct | model | question | both | unclassified |
+|---|---:|---:|---:|---:|---:|
+| trueFalse | 12 | 9 | 3 | 0 | 0 |
+| singleChoice | 11 | 11 | 0 | 0 | 0 |
+| multiChoice | 8 | 5 | 0 | 3 | 0 |
 
-### Introduction to Geophysical Fluid Dynamics::c97::qb1::tf — 14.1 / block 1 — trueFalse
+## Items requiring re-evaluation (stale evaluated snapshot)
 
-**Fault:** `model` (confidence: high)
+These rows were evaluated on an older question/option/key version than the current question source. The verdict below describes the **evaluated snapshot** only; the row must be re-evaluated before it can be treated as a current result.
 
-**Question:** Determine whether the following statement is true or false: In a two-layer stratified fluid with equal layer thicknesses $H/2$, upper density $\rho_1$, and lower density $\rho_2>\rho_1$, complete mixing raises the center of gravity to mid-depth and requires a potential-energy gain of $\frac{1}{8}(\rho_2-\rho_1)gH^2$.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb6::mc` — stale fields: `options`; evaluated-snapshot verdict: **both**; question_valid=false, key_correct=false.
 
-**Reference:** True. Initially the heavier fluid lies below the lighter one, placing the center of gravity below mid-depth; after mixing the density is uniform, $\rho=(\rho_1+\rho_2)/2$, and the center of gravity is at mid-depth. The integral $\int_0^H \rho g z\,dz$ then yields $PE\text{ gain}=\frac{1}{8}(\rho_2-\rho_1)gH^2$ (Eq. 14.1).
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** Re-deriving from the block: initial PE = (1/2)ρ2 g (H/2)^2 + (1/2)ρ1 g (H^2 − (H/2)^2) = (1/8)ρ2 gH^2 + (3/8)ρ1 gH^2, final PE = (1/2)ρ gH^2 with ρ=(ρ1+ρ2)/2, giving PE gain = (1/8)(ρ2−ρ1)gH^2, exactly Eq. 14.1. The public statement states all needed conditions (equal H/2 layers, ρ2>ρ1 below, complete mixing, mid-depth center of gravity, the 1/8 factor), so the key 'true' is correct and unambiguous. The model answered false with no reasoning, an error of judgment/reading rather than a question defect.
-
-**Model error:** Model returned false for a statement that is exactly Eq. 14.1 under the stated conditions; no reasoning given, so it either misjudged the sign/direction of the center-of-gravity rise or misread the 1/8 coefficient.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c97::qb1::sc — 14.1 / block 1 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** A two-layer stratified fluid of total depth $H$ has an upper layer of density $\rho_1$ and thickness $H/2$ and a lower layer of density $\rho_2>\rho_1$ and thickness $H/2$. After complete mixing the fluid is a single uniform layer of density $\rho=(\rho_1+\rho_2)/2$. With $z$ measured upward from the bottom and $g$ the gravitational acceleration, what is the potential-energy gain $PE\text{ gain}=\int_0^H \rho_{\text{final}}gz\,dz-\int_0^H \rho_{\text{initial}}gz\,dz$?
-
-- A. $\frac{1}{2}(\rho_2-\rho_1)gH^2$
-- B. $\frac{1}{8}(\rho_2-\rho_1)gH^2$
-- C. $\frac{1}{4}(\rho_2-\rho_1)gH^2$
-- D. $\frac{1}{16}(\rho_2-\rho_1)gH^2$
-
-**Reference:** Answer: B. Evaluating the integral gives $\frac{1}{2}\rho gH^2-\left[\frac{1}{2}\rho_2 g\frac{H^2}{4}+\frac{1}{2}\rho_1 g\frac{3H^2}{4}\right]=\frac{1}{8}(\rho_2-\rho_1)gH^2$ (Eq. 14.1). Option A omits the $1/4$ factors from the layer thicknesses; option C uses the wrong coefficient $1/4$; option D uses $1/16$, which does not follow from the integral.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"D","reason":"The initial center of mass is lower than the final uniform center of mass by (ρ2−ρ1)H/(8ρ), so the PE gain per unit area is (ρ2−ρ1)gH²/16."}
-```
-
-**Analysis:** Re-deriving from the stated setup: final PE = (1/2)ρgH² with ρ=(ρ1+ρ2)/2; initial PE = (1/2)ρ2g(H/2)² + (1/2)ρ1g(H²−(H/2)²) = (1/8)ρ2gH² + (3/8)ρ1gH². The difference is (1/8)(ρ2−ρ1)gH², matching option B and Eq. 14.1. The model's center-of-mass shift (ρ2−ρ1)H/(8ρ) is correct, but it then multiplied by ρgH and dropped the factor of 2 (the PE gain is ρgH·Δz_cm, not ρgH·Δz_cm/2), yielding 1/16 instead of 1/8. All assumptions needed (equal thicknesses, ρ2 below ρ1, z upward from bottom, final uniform layer) are stated in the public stem, so the item is sound.
-
-**Model error:** Correctly found the center-of-mass rise (ρ2−ρ1)H/(8ρ) but miscomputed the potential-energy gain as ρgH·Δz_cm/2 (or otherwise lost a factor of 2), giving (ρ2−ρ1)gH²/16 instead of (ρ2−ρ1)gH²/8.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c97::qb2::mc — 14.1 / block 2 — multiChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** A two-layer fluid of total depth $H$ has equal layer thicknesses $H/2$, densities $\rho_2>\rho_1$ (heavy fluid below), and uniform layer velocities $U_1$ and $U_2$. Assume no external forces and the Boussinesq approximation with constant reference density $\rho_0>0$ ($\rho_1\simeq\rho_2\simeq\rho_0$). Which of the following statements about the energy budget and the condition for complete vertical mixing are correct?
-
-- A. The final uniform velocity after complete mixing is $U=(U_1+U_2)/2$.
-- B. Complete vertical mixing requires $\dfrac{(\rho_2-\rho_1)gH}{\rho_0(U_1-U_2)^2}>1$.
-- C. Complete vertical mixing requires the kinetic-energy loss to exceed the potential-energy gain, i.e. $\dfrac{(\rho_2-\rho_1)gH}{\rho_0(U_1-U_2)^2}<1$.
-- D. If the criterion for complete vertical mixing is not satisfied, mixing still extends uniformly over the entire depth $H$.
-
-**Reference:** Answer: A, C. A is correct: momentum conservation with no external forces and the Boussinesq approximation gives $U=(U_1+U_2)/2$. C is correct: complete mixing requires $KE\text{ loss}>PE\text{ gain}$, which reduces to $\dfrac{(\rho_2-\rho_1)gH}{\rho_0(U_1-U_2)^2}<1$. B reverses the inequality and is wrong. D is wrong: when the criterion fails, mixing occurs only in the vicinity of the initial interface and cannot extend over the entire system.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":["A","B"],"reason":"Momentum conservation with equal layer masses gives the final velocity as the average (U1+U2)/2. The available kinetic energy lost in mixing is (ρ0 H/8)(U1−U2)^2, while the potential-energy gain is (ρ2−ρ1)gH^2/8, so complete mixing requires (ρ2−ρ1)gH/[ρ0(U1−U2)^2] < 1, not >1; option C reverses the inequality, and incomplete mixing does not extend uniformly over the full depth."}
-```
-
-**Analysis:** The key is correct: momentum conservation with equal layer masses gives U=(U1+U2)/2 (A), and the block's Eq. (14.3) states complete mixing requires (ρ2−ρ1)gH/[ρ0(U1−U2)^2] < 1 (C), while B reverses the inequality and D contradicts the text. The model's own reasoning derives exactly this '<1' criterion and even says 'option C reverses the inequality', yet it selected B and omitted C — a pure option-mapping/reading error, not a physics disagreement. All needed assumptions (equal H/2 layers, no external forces, Boussinesq, ρ2>ρ1) are stated in the public stem.
-
-**Model error:** Model derived the correct criterion '<1' but then selected option B ('>1') and rejected C, mislabeling which option states the inequality it had just derived.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c97::qb3::tf — 14.1 / block 3 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In an infinitely deep, infinitely extended two-layer shear flow under the Boussinesq approximation ($\rho_1\simeq\rho_2\simeq\rho_0$, $\rho_2>\rho_1$, $\rho_0>0$), any nonzero velocity difference $U_1-U_2$ makes the interface Kelvin–Helmholtz unstable to sufficiently short sinusoidal perturbations, and the turbulent mixing-zone thickness scales as $\Delta H\sim\rho_0(U_1-U_2)^2/[2(\rho_2-\rho_1)g]$.
-
-**Reference:** True. The Boussinesq stability criterion $2(\rho_2-\rho_1)g<\rho_0 k(U_1-U_2)^2$ (Eq. 14.5) can always be satisfied by taking $k$ sufficiently large, i.e. wavelengths sufficiently short, whenever $U_1\ne U_2$; hence the two-layer shear flow is always Kelvin–Helmholtz unstable. The mixing-zone thickness scales with the longest unstable wavelength, obtained by setting Eq. (14.5) to equality, giving $\Delta H\sim 1/k_{\min}=\rho_0(U_1-U_2)^2/[2(\rho_2-\rho_1)g]$ (Eq. 14.6).
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** The public statement is complete and its key is correct: Eq. (14.5), 2(ρ2−ρ1)g < ρ0 k (U1−U2)^2, can be satisfied for any U1≠U2 by taking k large enough (short waves), so the interface is always Kelvin–Helmholtz unstable; setting equality gives k_min = 2(ρ2−ρ1)g/[ρ0(U1−U2)^2] and hence ΔH ~ 1/k_min = ρ0(U1−U2)^2/[2(ρ2−ρ1)g], matching Eq. (14.6) exactly. All needed conditions (infinite extent, Boussinesq, ρ2>ρ1, ρ0>0, infinitesimal sinusoidal perturbations, longest-unstable-wave scaling) are stated in the public stem. The model answered false with no reasoning, contradicting the source derivation; no defensible reading of the literal text yields false.
-
-**Model error:** Answered false to a statement that is directly supported by Eqs. (14.5)–(14.6): any nonzero shear admits sufficiently short unstable waves, and the ΔH scaling is exactly as stated.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c98::qb6::mc — 14.2 / block 6 — multiChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** For a two-dimensional, inviscid, nondiffusive stratified shear flow with basic state $\bar{u}(z)$ and constant buoyancy frequency squared $N^2$, a small wave perturbation with horizontal structure $\exp[ik(x-ct)]$ is described using the vertical displacement $a$ and streamfunction $\psi$. Which of the following statements about this vertical-displacement formulation are correct?
-
-- A. The displacement and streamfunction are related by $(\bar{u}-c)a=-\psi$.
-- B. The rigid-lid boundary conditions on the streamfunction translate into $da/dz=0$ at $z=0$ and $z=H$.
-- C. The displacement satisfies $\frac{d}{dz}\left[(\bar{u}-c)^2\frac{da}{dz}\right]+\left[N^2-k^2(\bar{u}-c)^2\right]a=0$ with $a(0)=a(H)=0$.
-- D. The displacement equation contains the term $+k^2(\bar{u}-c)^2 a$ rather than $-k^2(\bar{u}-c)^2 a$.
-
-**Reference:** Answer: A, C. A is correct: the kinematic relation $\partial a/\partial t+\bar{u}\,\partial a/\partial x=w$ with the Fourier form gives $(\bar{u}-c)a=-\psi$ (14.27). C is correct: eliminating $\psi$ yields (14.28) with $a(0)=a(H)=0$ (14.29). B is wrong because $\psi=0$ at the rigid boundaries implies $a=0$, not $da/dz=0$. D is wrong because the equation has $-k^2(\bar{u}-c)^2 a$, not $+k^2(\bar{u}-c)^2 a$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":["A","B"],"reason":"The vertical displacement satisfies (ū−c)a=−ψ, and rigid-lid w=0 implies da/dz=0 at the boundaries. The displacement equation is d/dz[(ū−c)^2 da/dz]−[N^2−k^2(ū−c)^2]a=0, so C has the wrong sign and boundary conditions, while D misstates the sign of the k² term."}
-```
-
-**Analysis:** The source block explicitly gives (14.27) (ū−c)a=−ψ, (14.28) d/dz[(ū−c)² da/dz]+[N²−k²(ū−c)²]a=0, and (14.29) a(0)=a(H)=0, so A and C are correct and B is false. The model's claim that rigid-lid w=0 implies da/dz=0 is a misapplication: with ψ=0 at the walls, (ū−c)a=−ψ gives a=0, not da/dz=0. The model also misquotes the sign of the N² term in (14.28), writing a minus sign before the bracket, which is an independent algebraic error.
-
-**Model error:** Model asserted da/dz=0 at rigid boundaries (confusing w=0 with a derivative condition) and misstated the sign of the N² term in the displacement equation, leading it to reject C and accept B.
-
----
+## Question defects / both (material question problems)
 
 ### Introduction to Geophysical Fluid Dynamics::c99::qb9::mc — 14.3 / block 9 — multiChoice
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **both** (question_defect_and_model_error)
 
-**Question:** For a horizontally homogeneous turbulent shear flow with mean velocity $\langle u\rangle(z)$, assume that the velocity fluctuations $u'$ and $w'$ are statistically random with a constant correlation coefficient, that both are proportional to an eddy velocity scale $u_m$, and that the eddy viscosity satisfies $\nu_E = u_m l_m$, where $l_m$ is a mixing length set by the flow geometry. Using $\langle u'w'\rangle = c_1 u_m^2$ and $\langle u'w'\rangle = \nu_E\,\partial\langle u\rangle/\partial z$, which of the following statements about the resulting Prandtl mixing-length closure are correct?
+**Question (evaluated snapshot):** For a horizontally homogeneous turbulent shear flow with mean velocity $\langle u\rangle(z)$, assume that the velocity fluctuations $u'$ and $w'$ are statistically random with a constant correlation coefficient, that both are proportional to an eddy velocity scale $u_m$, and that the eddy viscosity satisfies $\nu_E = u_m l_m$, where $l_m$ is a mixing length set by the flow geometry. Using $\langle u'w'\rangle = c_1 u_m^2$ and $\langle u'w'\rangle = \nu_E\,\partial\langle u\rangle/\partial z$, which of the following statements about the resulting Prandtl mixing-length closure are correct?
 
 - A. The closure gives $\nu_E = l_m^2\,|\partial\langle u\rangle/\partial z|$.
 - B. The closure gives $u_m = l_m^2\,|\partial\langle u\rangle/\partial z|$.
 - C. The closure gives $u_m = l_m\,|\partial\langle u\rangle/\partial z|$.
 - D. The closure gives $\nu_E = l_m\,|\partial\langle u\rangle/\partial z|$.
 
-**Reference:** Answer: A, C. Options A and C are correct: eliminating $u_m$ between $c_1 u_m^2 = \nu_E\,\partial\langle u\rangle/\partial z$ and $\nu_E = u_m l_m$ yields $u_m = l_m|\partial\langle u\rangle/\partial z|$ (with the constant absorbed) and $\nu_E = l_m^2|\partial\langle u\rangle/\partial z|$. Option B is wrong because it gives $u_m$ the wrong power of $l_m$; option D is wrong because it gives $\nu_E$ the wrong power of $l_m$. Both wrong options also violate the scale relation $\nu_E = u_m l_m$.
+**Evaluated key:** ["A","C"]
+
+**Question audit:** valid=false, key_correct=false, confidence=high
+
+- **material/missing_constant:** The stem introduces the calibration constant c₁ in ⟨u'w'⟩ = c₁u_m², but options A and C drop it without the public stem stating that c₁ is absorbed, calibrated to unity, or otherwise eliminated. Combining c₁u_m² = ν_E ∂⟨u⟩/∂z with ν_E = u_m l_m gives u_m = (l_m/c₁)|∂⟨u⟩/∂z| and ν_E = (l_m²/c₁)|∂⟨u⟩/∂z|, so A and C are only true after an unstated absorption of c₁ (or setting c₁ = 1).
+
+**Question-audit reason:** Eliminating u_m between c₁u_m² = ν_E ∂⟨u⟩/∂z and ν_E = u_m l_m yields u_m = (l_m/c₁)|∂⟨u⟩/∂z| and ν_E = (l_m²/c₁)|∂⟨u⟩/∂z|. Options A and C omit the factor 1/c₁, and the stem never states that c₁ is absorbed or set to one (the source equation 14.55 silently drops it, but that is not public in the item). Options B and D are dimensionally/scale-inconsistent and false. Because the keyed options are only conditionally true, the key is incomplete/ambiguous as written.
+
+**Suggested fix:** State in the public stem that the calibration constant c₁ is absorbed into the definition of l_m (or set c₁ = 1), or include the factor 1/c₁ in options A and C (e.g., ν_E = (l_m²/c₁)|∂⟨u⟩/∂z| and u_m = (l_m/c₁)|∂⟨u⟩/∂z|).
+
+**Arbitration:** question_valid=false, DS answer=incorrect, corrected_key=null — Combining c1 u_m^2 = nu_E d<u>/dz with nu_E = u_m l_m yields u_m = (l_m/c1)|d<u>/dz| and nu_E = (l_m^2/c1)|d<u>/dz|. Thus A and C hold only if c1 is silently absorbed into l_m (as the source's Eq. 14.55 does), which the public stem never states; B and D are wrong regardless of c1. The model's {C, D} is therefore wrong under any reading, since D contradicts nu_E = u_m l_m and the correct l_m^2 scaling. The item is materially defective because the keyed set is only conditionally true as written.
 
 **DeepSeek answer (raw):**
 
@@ -163,174 +64,33 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer":["C","D"],"reason":"Equating c1 u_m^2 to u_m l_m |∂u/∂z| gives u_m = l_m |∂u/∂z| (up to the constant c1), and hence ν_E = u_m l_m = l_m^2 |∂u/∂z|. Thus C and D are the correct forms, while A and B misstate the scaling."}
 ```
 
-**Analysis:** The key is correct: combining c1 u_m^2 = ν_E ∂⟨u⟩/∂z with ν_E = u_m l_m gives u_m = (l_m/c1)|∂⟨u⟩/∂z| (constant absorbed), hence ν_E = u_m l_m = l_m^2|∂⟨u⟩/∂z|, i.e. options A and C, exactly as in block eq. (14.55). The model's own reasoning derives ν_E = l_m^2|∂⟨u⟩/∂z| yet selects D (ν_E = l_m|∂⟨u⟩/∂z|), which contradicts both its derivation and the stated scale relation ν_E = u_m l_m; it also omits A. This is a pure option-selection/consistency error, not a question defect.
+**DS answer audit:** incorrect · correct-from-source=["A","C"] · confidence=high
 
-**Model error:** Selected option D (ν_E = l_m|∂⟨u⟩/∂z|) despite deriving ν_E = l_m^2|∂⟨u⟩/∂z|, and omitted the correct option A; D also violates the given ν_E = u_m l_m with u_m = l_m|∂⟨u⟩/∂z|.
+- Selected D (ν_E = l_m |∂⟨u⟩/∂z|), which contradicts the stated relation ν_E = u_m l_m and the source's Eq. (14.55); the correct scaling is ν_E = l_m^2 |∂⟨u⟩/∂z|.
+- Omitted A, the literally true statement ν_E = l_m^2 |∂⟨u⟩/∂z|, even though the model's own reasoning derived exactly this formula.
 
----
-
-### Introduction to Geophysical Fluid Dynamics::c99::qb11::sc — 14.3 / block 11 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** For an incompressible turbulent flow described by a statistical ensemble average, which pair correctly gives (i) the constraint on the velocity fluctuations obtained from the difference of the total-flow and mean-flow volume-conservation equations and (ii) the turbulent kinetic energy $k$ together with the resulting largest-eddy velocity scale?
-
-- A. $\partial u'/\partial x+\partial v'/\partial y+\partial w'/\partial z=0$ and $k=\langle u'^2\rangle+\langle v'^2\rangle+\langle w'^2\rangle$, velocity scale $\sqrt{k}$
-- B. $\partial u'/\partial x+\partial v'/\partial y+\partial w'/\partial z=0$ and $k=(\langle u'^2\rangle+\langle v'^2\rangle+\langle w'^2\rangle)/2$, velocity scale $\sqrt{2k}$
-- C. $\partial u'/\partial x+\partial v'/\partial y+\partial w'/\partial z=\langle u'\rangle+\langle v'\rangle+\langle w'\rangle$ and $k=(\langle u'^2\rangle+\langle v'^2\rangle+\langle w'^2\rangle)/2$, velocity scale $\sqrt{2k}$
-- D. $\partial u'/\partial x+\partial v'/\partial y+\partial w'/\partial z=0$ and $k=(\langle u'^2\rangle+\langle v'^2\rangle+\langle w'^2\rangle)/2$, velocity scale $\sqrt{k}$
-
-**Reference:** Answer: B. Option B is correct: subtracting the mean-flow volume conservation from the total-flow one gives the divergence-free condition on the fluctuations (14.56), and $k$ is half the sum of the three velocity variances (14.57), so the largest-eddy velocity scale is $\sqrt{2k}$. Option A omits the factor $1/2$ in $k$ and therefore gives the wrong velocity scale. Option C replaces the zero right-hand side by a sum of fluctuation averages, which vanish under ensemble averaging. Option D has the correct constraint and definition of $k$ but the wrong velocity scale $\sqrt{k}$ instead of $\sqrt{2k}$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"D","reason":"The difference of the total and mean incompressibility constraints gives a divergence-free fluctuation field, and turbulent kinetic energy is half the sum of the mean-square velocity fluctuations, so the characteristic velocity scale is sqrt(k)."}
-```
-
-**Analysis:** The source block explicitly defines k = (⟨u'^2⟩+⟨v'^2⟩+⟨w'^2⟩)/2 (14.57) and states the largest-eddy velocity scale is √(2k), and the question's option B reproduces both exactly. The model correctly identified the divergence-free fluctuation constraint and the 1/2 factor in k, but then asserted the velocity scale is √k, contradicting the stated √(2k) relation; this is a substantive physics/reading error, not a question defect. All needed assumptions (incompressible, ensemble average, energy in largest eddies) are stated in the public stem and options.
-
-**Model error:** Model chose velocity scale √k instead of the source-stated √(2k) for the largest-eddy scale, despite correctly writing k as half the sum of velocity variances.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c99::qb15::sc — 14.3 / block 15 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In a $k$-model closure for a stratified fluid under the Boussinesq approximation with constant reference density $\rho_0>0$, the turbulent redistribution flux $\mathbf{q}=(q_x,q_y,q_z)$ of turbulent kinetic energy $k$ is modelled as a turbulent diffusion flux. Which expression is consistent with this closure?
-
-- A. $q_x=-\kappa_E\,\partial k/\partial x$
-- B. $q_x=-\nu_E\,\partial k/\partial x$
-- C. $q_x=+\nu_E\,\partial k/\partial x$
-- D. $q_x=-\nu_E\,\partial\langle\rho\rangle/\partial x$
-
-**Reference:** Answer: B. The redistribution flux involves turbulent velocity and pressure correlations, so it is modelled as a turbulent diffusion flux of $k$ with eddy viscosity $\nu_E$ as the diffusion coefficient: $q_x=-\nu_E\,\partial k/\partial x$. Option A wrongly uses the density eddy diffusivity $\kappa_E$; option C has the wrong (down-gradient-violating) sign; option D diffuses density rather than $k$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"Turbulent diffusion of a scalar like TKE is modeled as a downgradient flux with an eddy diffusivity, q = -κ_E ∇k, so q_x = -κ_E ∂k/∂x. The sign is negative and the diffusivity is κ_E, not the eddy viscosity ν_E or a density gradient."}
-```
-
-**Analysis:** The source block explicitly states that the redistribution flux is modelled as a turbulent diffusion flux of k 'with eddy viscosity ν_E', and Eq. (14.69) gives q_x = -ν_E ∂k/∂x, so the key B is directly supported. The model instead applied the generic scalar-diffusivity rule and substituted κ_E, ignoring the stated closure choice; the question stem's phrase 'consistent with this closure' plus the source's explicit ν_E assignment makes B uniquely correct. No hidden assumption is needed: the stem already specifies the Boussinesq setting and the closure context, and the options cleanly separate sign, coefficient, and diffused quantity.
-
-**Model error:** Model used the density eddy diffusivity κ_E instead of the eddy viscosity ν_E specified by the closure for the TKE redistribution flux, producing option A instead of B.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c101::qb3::tf — 14.5 / block 3 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In the equilibrium closure with $P_s+P_b=\epsilon$, the flux Richardson number satisfies $R_f=Pr\,Ri$ with $Pr=c_\mu'/c_\mu$, and the eddy viscosity is $\nu_E=(c_\mu/c_\mu^0)^{3/2}l_m^2M\sqrt{1-R_f}$.
-
-**Reference:** True. The source defines $R_f=-P_b/P_s=(c_\mu'/c_\mu)N^2/M^2=(c_\mu'/c_\mu)Ri=Pr\,Ri$ and gives $\nu_E=(c_\mu/c_\mu^0)^{3/2}l_m^2M\sqrt{1-R_f}$ under the equilibrium assumption.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** The block explicitly states R_f = -P_b/P_s = (c_mu'/c_mu) N^2/M^2 = (c_mu'/c_mu) Ri = Pr Ri and nu_E = (c_mu/c_mu^0)^{3/2} l_m^2 M sqrt(1-R_f), so the statement is verbatim correct under the stated equilibrium assumption. The model answered false with no reasoning, indicating a reading or conceptual error rather than any defect in the question.
-
-**Model error:** Model answered false despite the statement matching equations (14.92) and (14.94) exactly; no reasoning given, so likely misread or misjudged the true/false polarity.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c101::qb4::sc — 14.5 / block 4 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In algebraic second-order turbulent closure schemes, which statement correctly describes the stability functions $c_\mu$ and $c_\mu'$ and the quasi-equilibrium versions?
-
-- A. $c_\mu$ and $c_\mu'$ are constants independent of stratification, and quasi-equilibrium versions are obtained by setting $P_s + P_b = 0$.
-- B. $c_\mu$ and $c_\mu'$ are rational functions of $\alpha_N = \mathrm{k}^2 N^2/\epsilon^2$ and $\alpha_M = \mathrm{k}^2 M^2/\epsilon^2$, and quasi-equilibrium versions are obtained when $P_s + P_b = \epsilon$ is used in parts of the derivation.
-- C. $c_\mu$ and $c_\mu'$ depend only on the Richardson number $Ri = N^2/M^2$, and quasi-equilibrium versions are obtained when $P_s + P_b = \epsilon$ is used in parts of the derivation.
-- D. $c_\mu$ and $c_\mu'$ are rational functions of $\alpha_N$ and $\alpha_M$, and quasi-equilibrium versions are obtained when $P_s + P_b = \epsilon$ is used in parts of the derivation, but these versions generally behave less robustly than other formulations.
-
-**Reference:** Answer: B. Option B matches the source: $c_\mu$ and $c_\mu'$ are rational functions of the two dimensionless stability parameters $\alpha_N$ and $\alpha_M$, and using $P_s + P_b = \epsilon$ in parts of the derivation yields quasi-equilibrium versions. Option A is wrong because the stability functions are not constants and the quasi-equilibrium condition is $P_s + P_b = \epsilon$, not zero. Option C is wrong because the stability functions depend on $\alpha_N$ and $\alpha_M$, not solely on $Ri$. Option D is wrong because the source states that quasi-equilibrium versions generally have a more robust behavior than other formulations, not less.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer": "D", "reason": "In algebraic second-order closure, the stability functions are rational functions of the nondimensional stratification/shear parameters α_N and α_M, and quasi-equilibrium forms invoke P_s + P_b = ε in parts of the derivation; these quasi-equilibrium versions are generally less robust than other formulations."}
-```
-
-**Analysis:** The source block explicitly states that quasi-equilibrium versions (obtained when P_s + P_b = ε is used in parts of the derivation) 'generally have a more robust behavior than other formulations.' Option B reproduces this correctly, while option D reverses the robustness claim. The model's answer D is therefore a direct misreading of the source text, not a defensible alternative; the question stem and options are complete and unambiguous.
-
-**Model error:** Model selected option D, which asserts quasi-equilibrium versions behave less robustly, contradicting the source's statement that they are generally more robust; the model inverted the robustness comparison.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c102::qb5::tf — 14.6 / block 5 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In the generalized Patankar discretization of $dc/dt = P(c) - D(c)$ with $P\ge 0$ and $D\ge 0$, choosing $\alpha = 0$ and $\beta = 1$ gives the least restrictive time-stepping among the implicitness-factor choices.
-
-**Reference:** True. The source states explicitly that to obtain the less restrictive time-stepping, $\alpha = 0$, $\beta = 1$ is the best choice. This follows from condition (14.112), where treating production explicitly and destruction implicitly minimizes the right-hand side.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** The source block states verbatim that 'to obtain the less restrictive time-stepping α = 0, β = 1 would be the best choice', and condition (14.112) confirms this: the RHS contains (αP^c − βD^c)/c, so α=0, β=1 minimizes it (subtracting the largest positive term), giving the loosest bound on 1/Δt. The public statement is a direct restatement of this and is unambiguous; the model simply answered false with no reasoning, contradicting the explicit source text.
-
-**Model error:** Model answered 'false' to a statement that directly restates the source's explicit conclusion that α=0, β=1 gives the least restrictive time-stepping; no reasoning was provided.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c103::qb2::tf — 15.1 / block 2 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: Take the Northern Hemisphere ($f>0$, on an $f$-plane). In a steady, geostrophic, hydrostatic, Boussinesq fluid with constant reference density $\rho_0>0$ and $f\ne0$, assume the density surfaces are tilted, i.e. the horizontal density gradient is nonzero ($\partial\rho/\partial x$ and/or $\partial\rho/\partial y\ne0$). Then the thermal-wind relation constrains only the vertical shear of the horizontal velocity, so the velocity must vary with height and cannot vanish except at discrete levels.
-
-**Reference:** True. With a nonzero horizontal density gradient, the thermal-wind relation gives $\partial v/\partial z=-(g/\rho_0 f)\,\partial\rho/\partial x$ and $\partial u/\partial z=+(g/\rho_0 f)\,\partial\rho/\partial y$. These involve only vertical derivatives of velocity; the velocity itself is not fixed (a depth-independent geostrophic flow may be added), it must vary with height, and it cannot vanish except at discrete levels. Such a sheared flow is the thermal wind.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer": false}
-```
-
-**Analysis:** The public statement explicitly states steady, geostrophic, hydrostatic, Boussinesq flow on an f-plane with f>0 and a nonzero horizontal density gradient. Under these conditions the thermal-wind relations give ∂v/∂z=-(g/ρ0 f)∂ρ/∂x and ∂u/∂z=+(g/ρ0 f)∂ρ/∂y, so the shear is nonzero and the velocity must vary with height; a nonzero shear cannot vanish except at discrete levels. The model's bare 'false' answer contradicts this direct consequence and shows no valid counterargument.
-
-**Model error:** The model answered false despite the stated nonzero horizontal density gradient forcing nonzero vertical shear and hence height-varying velocity.
+**DS-audit reason:** Equating c1 u_m^2 = ν_E ∂⟨u⟩/∂z with ν_E = u_m l_m gives u_m = (l_m/c1)|∂⟨u⟩/∂z|, i.e. u_m ∝ l_m|∂⟨u⟩/∂z| (option C, with the constant absorbed), and hence ν_E = u_m l_m = l_m^2|∂⟨u⟩/∂z| (option A, matching Eq. 14.55). Option B has the wrong power of l_m and option D omits one factor of l_m. The model's own reasoning derived ν_E = l_m^2|∂⟨u⟩/∂z| yet it selected D instead of A, so its set {C, D} is wrong.
 
 ---
 
 ### Introduction to Geophysical Fluid Dynamics::c104::qb1::tf — 15.2 / block 1 — trueFalse
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **question** (key_or_question_defect)
 
-**Question:** Determine whether the following statement is true or false: In the suddenly heated half-ocean experiment on an $f$-plane with $f>0$, the light surface water spills toward the cold side and adjusts to a steady geostrophic front whose maximum spill distance is finite and equal to the deformation radius $R=\sqrt{g'H}/f$, whereas in the absence of rotation the light water would spread evenly over the entire domain and come to rest.
+**Question (evaluated snapshot):** Determine whether the following statement is true or false: In the suddenly heated half-ocean experiment on an $f$-plane with $f>0$, the light surface water spills toward the cold side and adjusts to a steady geostrophic front whose maximum spill distance is finite and equal to the deformation radius $R=\sqrt{g'H}/f$, whereas in the absence of rotation the light water would spread evenly over the entire domain and come to rest.
 
-**Reference:** True. With rotation, potential-vorticity conservation and geostrophic balance give $h=H[1-\exp((x-d)/R)]$ and $v=-\sqrt{g'H}\,\exp((x-d)/R)$, and volume conservation fixes $d=R=\sqrt{g'H}/f$, a finite distance. Without rotation ($f\to0$, $R\to\infty$) the spill is unbounded and the light water spreads over the whole domain until it comes to rest, as stated in the source.
+**Evaluated key:** true
 
-**DeepSeek answer (raw):**
+**Question audit:** valid=false, key_correct=false, confidence=high
 
-```
-{"answer":false}
-```
+- **material/overstrong_claim:** The statement asserts an exact quantitative result — that the maximum spill distance equals the deformation radius R = sqrt(g'H)/f — but the source block only says qualitatively that rotation prevents the light water from spreading over the whole domain. The block contains no reduced-gravity model, no definition of g' or H, and no derivation of a finite spill distance, so the equality d = R is an ungrounded, over-specific claim (and in the standard reduced-gravity solution the front position is indeed d = R only under the specific initial condition h = H for x < 0, h = 0 for x > 0, which is not stated in the public stem).
+- **material/missing_condition:** The symbols g' and H appear in the statement without being defined in the public stem (reduced gravity and initial layer depth are only in the hidden assumptions), and the initial condition (h = H on the warm side, h = 0 on the cold side, u = v = 0) that makes d = R exact is not stated publicly. A reader cannot verify the claimed equality from the question as written.
 
-**Analysis:** The key is correct: in the reduced-gravity 1.5-layer model with PV conservation, geostrophy gives h = H[1 - exp((x-d)/R)] and v = -sqrt(g'H) exp((x-d)/R) with R = sqrt(g'H)/f, and volume conservation (integral of h over the domain equals the initial H times the heated half-width) fixes d = R, a finite spill distance; the f->0 limit gives R->infinity and unbounded spreading, exactly as the source states. The public statement explicitly supplies the f-plane with f>0, the reduced-gravity setup (g', H), and the no-rotation counterfactual, so the answer is uniquely true. The model answered false with no reasoning, contradicting the stated source result and the standard geostrophic-adjustment solution; no hidden assumption or ambiguity in the stem could justify 'false'.
+**Question-audit reason:** The source block supports only the qualitative contrast: without rotation the light water spreads over the whole domain and comes to rest, whereas with rotation it does not. The item converts this into an exact quantitative claim (maximum spill distance = deformation radius R = sqrt(g'H)/f) using undefined symbols g' and H and an unstated initial condition, none of which appear in the block text or public stem. Although the equality d = R is true for the standard reduced-gravity initial-value problem, it is not derivable from the given source and is not unambiguous as written, so the statement cannot be judged true on the stated basis.
 
-**Model error:** Model answered 'false' to a statement that is true under the stated f-plane reduced-gravity assumptions; it failed to recognize that PV conservation plus geostrophy yields a finite spill distance d = R = sqrt(g'H)/f, and that the no-rotation limit gives unbounded spreading.
+**Suggested fix:** Either restrict the statement to the qualitative contrast supported by the source (with rotation the light water does not spread over the whole domain but adjusts to a finite-width front, whereas without rotation it spreads evenly and comes to rest), or state in the public stem the reduced-gravity model, the definitions g' = g(ρ0−ρ1)/ρ0 and H, and the initial condition h = H for x < 0, h = 0 for x > 0, u = v = 0, so that the equality d = R = sqrt(g'H)/f is well posed and checkable.
 
----
-
-### Introduction to Geophysical Fluid Dynamics::c104::qb4::tf — 15.2 / block 4 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In the reduced-gravity $f$-plane model of geostrophic adjustment with no $y$-variation, initially at rest with $h=H$ for $x<0$ and $h=0$ for $x>0$, the steady final state has $h=H[1-\exp((x-d)/R)]$ and $v=-\sqrt{g'H}\,\exp((x-d)/R)$ for $x\le d$ with $R=\sqrt{g'H}/f$, and volume conservation gives $d=R$; consequently, as $f\to0$ the spill distance $d$ becomes unbounded.
-
-**Reference:** True. The profiles follow from geostrophic balance plus PV conservation with the decaying exponential and $h(d)=0$; volume conservation gives $d=R=\sqrt{g'H}/f$. Since $R$ has $f$ in the denominator, $f\to0$ gives $R\to\infty$, i.e. unlimited spreading without rotation.
+**Arbitration:** question_valid=false, DS answer=defensible, corrected_key=null — Solving the standard reduced-gravity problem with h = H for x < 0 and h = 0 for x > 0 gives h = H[1 - exp((x-d)/R)] and v = -sqrt(g'H) exp((x-d)/R), and volume conservation then fixes d = R = sqrt(g'H)/f; without rotation (f -> 0, R -> infinity) the spill is unbounded and the light water spreads over the whole domain. That derivation, however, requires the reduced-gravity model, the definitions of g' and H, and the specific initial condition, none of which appear in the public stem, and the source block states only the qualitative contrast. The literal statement is therefore an over-specific, under-specified claim with no unique truth value, so the item is materially defective; DeepSeek's False is a defensible reading of the literal wording rather than a clear error.
 
 **DeepSeek answer (raw):**
 
@@ -338,164 +98,35 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer":false}
 ```
 
-**Analysis:** The statement is fully supported by the source block: (15.12)-(15.13) give h=H[1-exp((x-d)/R)] and v=-sqrt(g'H)exp((x-d)/R), (15.14) defines R=sqrt(g'H)/f, (15.16) gives d=R, and the text explicitly states that with f in the denominator the spreading distance is finite for f≠0 and 'unlimited' in a non-rotating framework. The public stem states the reduced-gravity f-plane model, no y-variation, the initial rest state, and the final profiles, so the f→0 limit d=R→∞ is unambiguous. The model's bare 'false' answer contradicts the source and the stated assumptions; no hidden assumption or wording defect is needed to reach 'true'.
+**DS answer audit:** correct · correct-from-source=false · confidence=high
 
-**Model error:** Model answered false despite the statement matching the source formulas and the explicit non-rotating (f→0) unlimited-spreading conclusion; no reasoning was given, indicating a misjudgment of the f→0 limit or of the d=R result.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c104::qb4::sc — 15.2 / block 4 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In the reduced-gravity $f$-plane model of geostrophic adjustment with no $y$-variation, initially at rest with $h=H$ for $x<0$ and $h=0$ for $x>0$, the steady final state satisfies geostrophic balance and PV conservation $(f+\partial v/\partial x)/h=f/H$ in the light-fluid region $x\le d$, with $h\to H$ as $x\to-\infty$ and $h=0$ at $x=d$. Which expression gives the along-front velocity $v(x)$ in the light-fluid region?
-
-- A. $v(x)=-\sqrt{g'H}\,\exp\left(\frac{x-d}{R}\right)$
-- B. $v(x)=-\sqrt{g'H}\,\exp\left(\frac{d-x}{R}\right)$
-- C. $v(x)=-\sqrt{g'H}\,\left[1-\exp\left(\frac{x-d}{R}\right)\right]$
-- D. $v(x)=-\sqrt{g'H}\,\frac{x-d}{R}$
-
-**Reference:** Answer: A. Option A is the source result: the decaying exponential in $x$ with amplitude $\sqrt{g'H}$ and negative sign for $f>0$. Option B grows as $x\to-\infty$, violating $v\to0$. Option C has the shape of $h/H$ rather than $v/\sqrt{g'H}$ and does not vanish at $x=d$. Option D is linear and does not satisfy the exponential ODE or the boundary conditions.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"C","reason":"Geostrophic balance gives v=(g'/f)h_x, and PV conservation gives h_x=(f/H)(h-H). Solving with h(d)=0 yields h=H[1-exp((x-d)/R)], so v=-(g'H/fR)[1-exp((x-d)/R)]=-sqrt(g'H)[1-exp((x-d)/R)] with R=sqrt(g'H)/f."}
-```
-
-**Analysis:** The key is correct: with geostrophic balance v=(g'/f)h_x and h=H[1-exp((x-d)/R)], differentiating gives h_x=-(H/R)exp((x-d)/R), so v=-(g'H/(fR))exp((x-d)/R)=-sqrt(g'H)exp((x-d)/R) (option A). The model correctly derived h but then substituted h itself for h_x, producing v proportional to [1-exp((x-d)/R)] (option C), which is a differentiation error and also fails the stated boundary condition v→0 as x→-∞. The public stem states the model, PV conservation, boundary conditions, and the light-fluid domain x≤d, so the item is complete and unambiguous.
-
-**Model error:** Model equated v with -(g'H/fR)[1-exp((x-d)/R)] instead of differentiating h to get h_x; it dropped the exponential factor and used the h profile as if it were the velocity profile, yielding option C.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c105::qb2::tf — 15.3 / block 2 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: Take the Northern Hemisphere ($f>0$, on an $f$-plane). In a two-layer, one-dimensional, f-plane geostrophic adjustment model with constant reference density $\rho_0$, reduced gravity $g'$, Coriolis parameter $f$, and initial interface height $H$, the geostrophically adjusted state corresponds to the greatest energy loss and thus to a level of minimum energy.
-
-**Reference:** True. The source explicitly states that the geostrophically adjusted state corresponds to the greatest energy loss and thus to a level of minimum energy; the variational problem under potential-vorticity conservation confirms this.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** The block explicitly states that the geostrophically adjusted state 'corresponds to the greatest energy loss and thus to a level of minimum energy,' and the variational setup under PV conservation (15.23) is designed to find that minimum. The public statement supplies the model configuration (two-layer, 1D, f-plane, f>0, constant rho0, g', H) and asserts exactly the source's claim, so the key True is correct. The model answered false with no reasoning, contradicting the stated source result; no hidden assumption or ambiguity in the stem would support False.
-
-**Model error:** Model answered False to a statement that directly restates the source's explicit conclusion that the adjusted state is the energy minimum (greatest energy loss).
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c105::qb3::sc — 15.3 / block 3 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In the constrained variational problem for a two-layer, Boussinesq, f-plane flow uniform in the along-front direction, with total energy $E=\frac{\rho_0}{2}\int_{-\infty}^{0}[g'h^2+h(u^2+v^2)]\,dx$ and PV constraint $f+\partial v/\partial x=(f/H)h$ where $h>0$, which set of conditions characterizes the minimum-energy state obtained from $\delta\mathcal{F}=0$?
-
-- A. $u=0$ and $g'\partial h/\partial x+fv=0$
-- B. $u=0$ and $g'\partial h/\partial x-fv=0$
-- C. $v=0$ and $g'\partial h/\partial x-fu=0$
-- D. $u=0$ and $\partial v/\partial x=0$
-
-**Reference:** Answer: B. The $\delta u$ variation gives $hu=0$, hence $u=0$. Eliminating $\lambda$ between the $\delta h$ and $\delta v$ conditions and using the $\delta\lambda$ PV constraint reduces to $g'\partial h/\partial x-fv=0$, i.e. geostrophic balance for the along-front velocity. Option A has the wrong sign; option C swaps the roles of $u$ and $v$; option D imposes $\partial v/\partial x=0$, which is not implied and would conflict with the PV constraint unless $h=H$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"Varying the energy subject to the PV constraint gives geostrophic balance in the cross-front direction, g'∂h/∂x + f v = 0, with no along-front flow (u = 0) in the minimum-energy state."}
-```
-
-**Analysis:** The source block derives the minimum-energy state explicitly: δu gives hu=0 hence u=0, and eliminating λ between (15.26) and (15.28) with (15.29) yields g'∂h/∂x − fv = 0, i.e. option B. The model selected A, which flips the sign of the geostrophic balance; the public stem states the PV constraint f+∂v/∂x=(f/H)h and the energy functional exactly as in the block, so the sign is fully determined. No hidden assumption is needed to choose between A and B.
-
-**Model error:** Sign error in the geostrophic balance: the model wrote g'∂h/∂x + fv = 0 instead of g'∂h/∂x − fv = 0, contradicting the derivation from (15.26)–(15.29).
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c106::qb1::mc — 15.4 / block 1 — multiChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In the Northern Hemisphere ($f>0$), a wind blows along a straight coast with the coast on its left, producing coastal upwelling. Which two statements correctly describe features of the resulting flow?
-
-- A. The low pressure created along the coast sustains a longshore current via geostrophy.
-- B. Vertical stretching in the lower layer generates relative vorticity and a shear flow.
-- C. The vertical displacement of the interface creates lateral density gradients that call for a thermal wind, which is the longshore current itself.
-- D. The cross-shore vertical circulation alone accounts for the entire flow, so no longshore current or shear flow is present.
-
-**Reference:** Answer: A, B. Option A is correct: the coastal low pressure also sustains, via geostrophy, a longshore current. Option B is correct: vertical stretching in the lower layer generates relative vorticity and a shear flow. Option C is incorrect because the lateral density gradients from the vertical displacement call for a thermal wind, which is the shear flow, not the longshore current itself. Option D is incorrect because the cross-shore vertical circulation is not the whole story; the flow also includes the geostrophic longshore current and the shear/thermal-wind flow.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":["B","C"],"reason":"Coastal upwelling displaces the interface, creating cross-shore density gradients whose thermal-wind balance produces the longshore jet; vertical stretching of the lower layer generates relative vorticity and shear. The circulation is not purely cross-shore, and the longshore current is not sustained by a coastal low-pressure geostrophic balance."}
-```
-
-**Analysis:** The block text explicitly states that the coastal low pressure 'sustains, via geostrophy, a longshore current' (option A) and that 'vertical stretching in the lower layer generates relative vorticity and a shear flow' (option B), so the key A,B is directly supported. The text also says the lateral density gradients 'call for a thermal wind, the shear flow' — i.e., the thermal wind is the shear flow, not the longshore current itself, so option C is false as worded. The model's claim that 'the longshore current is not sustained by a coastal low-pressure geostrophic balance' directly contradicts the source sentence, and its selection of C conflates the thermal-wind shear flow with the longshore current.
-
-**Model error:** Model rejected option A despite the source explicitly attributing the longshore current to geostrophic balance of the coastal low pressure, and accepted option C, which misidentifies the thermal wind (the shear flow) as the longshore current itself.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c106::qb4::sc — 15.4 / block 4 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In the linearized reduced-gravity model of coastal upwelling on an $f$-plane with $f>0$, a periodic alongshore wind stress $\tau=\tau_0\sin\omega t$ drives a steady periodic response with $u=u_0(x)\sin\omega t$, $v=v_0(x)\cos\omega t$, $a=a_0(x)\cos\omega t$ and boundary conditions $u(0)=0$, $a(x\to\infty)=0$. Which expression gives the offshore decay scale of the upwelling signal?
-
-- A. $R_\omega=\sqrt{g'H/(f^2+\omega^2)}$
-- B. $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$
-- C. $R_\omega=\sqrt{g'H}/\omega$
-- D. $R_\omega=\sqrt{g'H}/f$
-
-**Reference:** Answer: B. Option B is the modified deformation radius defined in the source, $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$, which appears in the offshore factor $\exp(-x/R_\omega)$ of (15.34)–(15.36). Option A has the wrong sign in the denominator and would never become imaginary for $\omega>f$. Option C uses $\omega$ instead of $f$ and is not the trapping scale of this solution. Option D is the zero-frequency limit $R=\sqrt{g'H}/f$, which applies only when $\omega\ll f$, not for general $\omega$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"The periodic reduced-gravity equations give a spatial decay wavenumber satisfying k^2=(f^2+ω^2)/(g'H), so the offshore e-folding scale is sqrt(g'H/(f^2+ω^2))."}
-```
-
-**Analysis:** The source block explicitly defines R_ω = sqrt(g'H/(f²−ω²)) (eq. 15.37) and the offshore factor exp(−x/R_ω) in (15.34)–(15.36), so the key B is correct and the public stem states all needed assumptions (f-plane, f>0, linearized reduced-gravity, periodic forcing, ω≠f). The model's claim that k² = (f²+ω²)/(g'H) is a sign error: substituting u∝sin ωt, v∝cos ωt into the linearized momentum equations gives (f²−ω²)u = g'H a_xx, i.e. k² = (f²−ω²)/(g'H), not a plus sign. The model also misreads the source, which it was given.
-
-**Model error:** Sign error in the dispersion relation: used k² = (f²+ω²)/(g'H) instead of (f²−ω²)/(g'H), yielding option A instead of the source's R_ω = sqrt(g'H/(f²−ω²)).
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c106::qb6::tf — 15.4 / block 6 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In the reduced-gravity f-plane coastal model with $f>0$, coast at $x=0$, offshore $x>0$, no alongshore variation, and an initially resting ocean, a brief wind event produces a wind impulse $I\simeq\frac{1}{\rho_0 H}\int_{\text{event}}\tau\,dt$ (with dimensions of velocity), and after the wind ceases the quantity $v+fx$ is conserved along each fluid particle's trajectory, so that $v+fx-fX=I$ continues to hold throughout the subsequent adjustment to equilibrium.
-
-**Reference:** True. The Lagrangian form $\frac{d}{dt}(v+fx)=\frac{\tau}{\rho_0 h}$ integrates over the event to $(v+fx)_{\text{end}}-(v+fx)_{\text{initial}}=I$, with $I\simeq\frac{1}{\rho_0 H}\int_{\text{event}}\tau\,dt$ having dimensions of velocity since $\tau/(\rho_0 H)$ is an acceleration. For an initially resting particle at $X$, this gives $v+fx-fX=I$ immediately after the wind ceases. With $\tau=0$ during adjustment, $\frac{d}{dt}(v+fx)=0$, so $v+fx$ is conserved and the relation persists until equilibrium.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":false}
-```
-
-**Analysis:** The public statement is fully specified and matches the source block: (15.39) d(v+fx)/dt = τ/(ρ0 h) integrates to (15.40), and with the brief-event approximation (15.41) I ≈ (1/ρ0 H)∫τ dt, which has dimensions of velocity since τ/(ρ0 H) is an acceleration. For an initially resting particle at X, (15.42) gives v+fx−fX = I, and with τ=0 during adjustment d(v+fx)/dt = 0, so the relation persists. The model answered false with no reasoning, contradicting the stated assumptions and the source; no hidden assumption or ambiguity is present.
-
-**Model error:** Model answered false despite the statement being a direct restatement of equations (15.39)–(15.42) under the stated assumptions (brief event, initially resting ocean, τ=0 after the event).
+**DS-audit reason:** The source only states that without rotation the light water spreads evenly and comes to rest, while with rotation the outcome differs. It does not establish that the adjusted front's maximum spill distance equals the deformation radius R = sqrt(g'H)/f. In the standard reduced-gravity adjustment problem, the front displacement is of order R (with a factor depending on the initial setup), not exactly R, so the literal statement is false. The model's answer False matches this independent conclusion.
 
 ---
 
 ### Introduction to Geophysical Fluid Dynamics::c106::qb6::mc — 15.4 / block 6 — multiChoice
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **both** (question_defect_and_model_error) · **STALE SNAPSHOT — requires re-evaluation**
 
-**Question:** In a reduced-gravity f-plane coastal model ($f>0$, coast at $x=0$, offshore $x>0$, no alongshore variation, upper layer of initial thickness $H$ over an infinitely deep motionless lower layer), a brief wind event acts on an initially resting ocean, and the alongshore momentum equation in Lagrangian form is $\frac{d}{dt}(v+fx)=\frac{\tau}{\rho_0 h}$. Which of the following statements are correct?
+**Question (evaluated snapshot):** In a reduced-gravity f-plane coastal model ($f>0$, coast at $x=0$, offshore $x>0$, no alongshore variation, upper layer of initial thickness $H$ over an infinitely deep motionless lower layer), a brief wind event acts on an initially resting ocean, and the alongshore momentum equation in Lagrangian form is $\frac{d}{dt}(v+fx)=\frac{\tau}{\rho_0 h}$. Which of the following statements are correct?
 
 - A. The wind impulse $I\simeq\frac{1}{\rho_0 H}\int_{\text{event}}\tau\,dt$ has dimensions of velocity, the same as $\sqrt{g'H}$.
 - B. After the wind ceases, $v$ alone is conserved along each particle's trajectory because $\tau=0$.
 - C. For a particle initially at distance $X$ from the coast, $v+fx-fX=I$ holds immediately after the wind ceases and continues to hold throughout the subsequent adjustment to equilibrium.
 - D. The wind impulse is estimated as $I\simeq\frac{1}{\rho_0 H}\int_{\text{event}}\tau\,dt$ by replacing $h$ with $H$, which is justified when the wind event is relatively brief.
 
-**Reference:** Answer: A, C. Option A is correct: $\tau/(\rho_0 H)$ is an acceleration, so its time integral has dimensions of velocity, matching $\sqrt{g'H}$. Option C is correct: integrating the Lagrangian equation over the event gives $v+fx-fX=I$ for an initially resting particle at $X$, and with $\tau=0$ afterward $\frac{d}{dt}(v+fx)=0$ so the relation persists during adjustment. Option B is wrong because it is $v+fx$, not $v$ alone, that is conserved when $\tau=0$. Option D is wrong as a correct-option candidate only in the sense that it is actually true—wait, D is true per the source; therefore the correct set must include D. Re-evaluating: the source states the impulse is estimated by assuming the event is relatively brief and replacing $h$ by $H$, so D is correct. Hence the correct options are A, C, and D, which violates the exactly-two-correct requirement; the item must be revised so that exactly two options are correct.
+**Evaluated key:** ["A","C"] · **Audit corrected key:** ["A","C","D"]
+
+**Question audit:** valid=false, key_correct=false, confidence=high
+
+- **material/incomplete_key:** Option D is literally true under the stated assumptions and the source block: the text explicitly says the impulse is estimated by assuming the event is relatively brief and replacing h by H, giving I ≈ (1/ρ0H)∫τ dt. The key lists only A and C, omitting D.
+- **material/wrong_key:** The referenceAnswer itself acknowledges that D is true and that the correct set must include D, yet the recorded correct_options/expected_key remain [A, C]. The key is therefore internally inconsistent and wrong.
+
+**Question-audit reason:** Re-deriving from the block: τ/(ρ0H) is an acceleration, so its time integral has velocity dimensions, matching √(g'H) (A true). With τ=0 after the event, d(v+fx)/dt=0, so v+fx−fX=I persists (C true), while v alone is not conserved (B false). The source explicitly states the brief-event approximation replacing h by H, so D is true as written. The key omits D, and the referenceAnswer even concedes this, so the key is incomplete and the item as keyed is invalid.
+
+**Suggested fix:** Either change the key to [A, C, D] (and adjust any 'exactly two correct' constraint), or rewrite option D so it is false (e.g., claim the replacement h→H is justified for long events or that it is exact), keeping the key at [A, C].
+
+**Arbitration:** question_valid=false, DS answer=incorrect, corrected_key=["A","C","D"] — Dimensional analysis: τ/ρ0 has units m²/s², divided by H gives m/s, matching √(g'H), so A is true. Integrating d(v+fx)/dt = τ/(ρ0h) over the event with h≈H and initial rest gives v+fx−fX = I, and with τ=0 afterward d(v+fx)/dt=0, so C is true; B is false because v alone is not conserved. Option D is literally true: the source explicitly justifies replacing h by H by assuming the event is relatively brief, and the item's own assumptions stipulate I ≈ (1/ρ0H)∫τ dt. The recorded key [A, C] is therefore incomplete; the correct set is [A, C, D]. The model answered [C, D], missing A and including D, so it is incorrect against the literal item.
 
 **DeepSeek answer (raw):**
 
@@ -503,89 +134,37 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer":["C","D"],"reason":"During a brief event h≈H, so the integrated alongshore momentum gives v+fx−fX≈I, and this potential-vorticity-like invariant persists after the wind stops because d(v+fx)/dt=0. Thus v alone is not conserved, and I has dimensions of velocity (τ/ρ₀ has m²/s², divided by H gives m/s), matching √(g′H)."}
 ```
 
-**Analysis:** The key is correct: τ/ρ₀ has units m²/s², so I = (1/ρ₀H)∫τdt has units m/s, matching √(g′H), making A true; and with τ=0 after the event, d(v+fx)/dt=0 so v+fx−fX=I persists, making C true. The model's own reasoning explicitly confirms A ('I has dimensions of velocity... matching √(g′H)') yet it omitted A from its answer, and it selected D even though the stem and block text state the event is brief and the approximation h≈H is justified only for a brief event relative to the adjustment time. Both errors are independent of any question defect, since the public stem states the brief-event condition and the options are unambiguous.
+**DS answer audit:** incorrect · correct-from-source=["A","C"] · confidence=medium
 
-**Model error:** Omitted the correct option A despite deriving its validity in its own reasoning, and wrongly endorsed D, which contradicts the stated brief-event approximation h≈H.
+- Missing option A: I = (1/(rho0 H))∫τ dt has dimensions (m²/s²)/m = m/s, the same as √(g′H), so A is literally true.
+- Selected option D, which is false: the source explicitly says the replacement h→H is justified by assuming the wind event is relatively brief, not that the brief event justifies the replacement; the stated justification is the brief-event approximation of the time integral, and the item's own assumptions already fix I in that form, making D's causal claim incorrect.
 
----
+**DS-audit reason:** Independently: A is true by dimensional analysis (τ/ρ0 has units m²/s², divided by H gives m/s, matching √(g′H)); C is true because integrating d(v+fx)/dt = τ/(ρ0 h) over the event with h≈H gives v+fx−fX = I, and with τ=0 afterward v+fx is conserved; B is false since v alone is not conserved (v+fx is). D is false as worded: the source justifies replacing h by H by assuming the event is brief, not the reverse, and the item's assumptions already stipulate the impulse form. The model answered {C, D}, missing A and including the false D.
 
-### Introduction to Geophysical Fluid Dynamics::c106::qb7::sc — 15.4 / block 7 — singleChoice
+**Current question D option / key now:** The impulse estimate $I\simeq\frac{1}{\rho_0 H}\int_{\text{event}}\tau\,dt$ remains valid even when the wind event lasts many adjustment times, because $h$ can always be replaced by the initial depth $H$. · key=["A","C"]
 
-**Fault:** `model` (confidence: high)
-
-**Question:** In a reduced-gravity, f-plane coastal upwelling model ($f>0$, vertical coast at $x=0$, fluid in $x\ge 0$, upper layer of undisturbed thickness $H$ over a deep motionless lower layer, Boussinesq with constant $\rho_0$), the wind stress is laterally uniform in the alongshore direction and potential vorticity is conserved during the wind event and the subsequent adjustment. After the wind stops and a steady state is reached ($u=0$, geostrophic balance), the adjusted interface is $h=H-A\exp(-x/R)$ with $R=\sqrt{g'H}/f$. If the interface has outcropped to form a front at offshore position $d\ge 0$, which relation must the amplitude $A$ satisfy?
-
-- A. $A=H\exp(-d/R)$
-- B. $A=H\exp(d/R)$
-- C. $A=H\left(1-\exp(-d/R)\right)$
-- D. $A=H\left(1+\exp(-d/R)\right)$
-
-**Reference:** Answer: B. At the front the interface reaches the surface, so $h(d)=0$. Substituting $x=d$ into $h=H-A\exp(-x/R)$ gives $0=H-A\exp(-d/R)$, hence $A=H\exp(d/R)$, which is option B (and gives $A\ge H$ for $d\ge 0$). Option A has the exponent sign reversed and would give $A\le H$, inconsistent with outcropping for $d>0$. Option C and option D do not satisfy $h(d)=0$ for the given profile.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"At the outcrop front x=d the upper-layer thickness vanishes, so h(d)=H−A exp(−d/R)=0, giving A=H exp(−d/R)."}
-```
-
-**Analysis:** The public stem fully specifies the profile h=H−A exp(−x/R) and the outcropping condition h(d)=0 at x=d≥0, so the algebra is unambiguous: 0=H−A exp(−d/R) ⇒ A=H exp(d/R), i.e. option B. The model wrote the correct equation h(d)=H−A exp(−d/R)=0 but then solved it incorrectly, inverting the exponential to get A=H exp(−d/R) (option A), which would give A≤H and cannot produce outcropping for d>0. This is a pure algebraic/sign slip, not a question defect.
-
-**Model error:** Solved H−A exp(−d/R)=0 as A=H exp(−d/R) instead of A=H exp(d/R), reversing the sign of the exponent.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c106::qb8::tf — 15.4 / block 8 — trueFalse
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Determine whether the following statement is true or false: In the finite-amplitude coastal upwelling model with $f>0$, reduced gravity $g'$, initial upper-layer depth $H$, and deformation radius $R=\sqrt{g'H}/f$, the critical wind impulse separating the no-front branch from the front-forming branch is $I_c=\sqrt{g'H}$, and at $I=I_c$ the front lies exactly at the coast ($d=0$).
-
-**Reference:** True. In case I, positivity of the coastal depth $h(0)=H-A$ with $A=I\sqrt{H/g'}$ requires $I\le\sqrt{g'H}$; in case II, $d\ge0$ with $d=I/f-R$ requires $I\ge\sqrt{g'H}$. At $I=\sqrt{g'H}$, $A=H$ and $d=I/f-R=\sqrt{g'H}/f-R=0$, so the front is exactly at the coast.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer": false}
-```
-
-**Analysis:** The block explicitly gives the critical impulse: case I requires I ≤ (g'H)^{1/2} and case II requires I ≥ (g'H)^{1/2}, so I_c = √(g'H). With R = √(g'H)/f, formula (15.46) gives d = I/f − R = √(g'H)/f − R = 0 at I = I_c, so the front is exactly at the coast. The public statement states all needed quantities (f>0, g', H, R definition) and is fully supported by the source; the model's bare 'false' is a substantive error, not a question defect.
-
-**Model error:** Model answered false despite the source explicitly deriving I_c = √(g'H) and d = I/f − R = 0 at I = I_c; it appears to have misjudged the critical-impulse condition or the front position at the boundary between the two branches.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c106::qb9::mc — 15.4 / block 9 — multiChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** Which of the following statements about the variability and instability of the coastal upwelling front are correct within the two-layer model described?
-
-- A. In the Northern Hemisphere, the internal Kelvin wave generated by a local upwelling propagates with the coast on its right.
-- B. The alongshore redistribution by the Kelvin wave increases the upwelling rate in the forced region and suppresses upwelling in unforced areas.
-- C. Horizontal shear across the front supplies kinetic energy for barotropic instability, while spreading of the warm layer releases potential energy for baroclinic instability.
-- D. Accurate simulation of the front's instabilities is improved by increasing numerical dissipation so that small-scale shear is smoothed out.
-
-**Reference:** Answer: A, C. A is correct: the source states that in the Northern Hemisphere the internal Kelvin wave propagates with the coast on its right. C is correct: the source identifies kinetic-energy supply in the horizontal shear as barotropic instability and potential-energy release from stratification by warm-layer spreading as baroclinic instability. B is wrong because the redistribution decreases the upwelling rate in the forced region and generates upwelling in unforced areas. D is wrong because accurate simulation of the instabilities is possible only if the numerical dissipation of the model is not excessive.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":["B","C"],"reason":"Kelvin waves propagate with the coast on the right in the Northern Hemisphere, so the wave redistributes upwelling away from the forced region, reducing local upwelling and spreading it alongshore. Front instability draws kinetic energy from horizontal shear (barotropic) and potential energy from warm-layer spreading (baroclinic), whereas added dissipation suppresses rather than improves small-scale instability."}
-```
-
-**Analysis:** The key is directly supported by the block text: the internal Kelvin wave in the Northern Hemisphere propagates with the coast on its right (A), and the text explicitly states that redistribution 'decreases the rate of upwelling in the forced region' and 'generates upwelling in other, unforced areas,' making B false. C and D are correctly keyed as true and false respectively. The model's own reasoning states the correct physics ('reducing local upwelling and spreading it alongshore') yet selects B, which asserts the opposite—a pure reading/selection error, not a question defect.
-
-**Model error:** Selected option B, which contradicts the source and the model's own stated reasoning (B claims the wave increases upwelling in the forced region and suppresses it elsewhere, the reverse of the text).
+> **Re-evaluation required:** this row is stale; do not count this evaluated-snapshot verdict as a current model error.
 
 ---
 
 ### Introduction to Geophysical Fluid Dynamics::c107::qb1::tf — 15.6 / block 1 — trueFalse
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **question** (key_or_question_defect)
 
-**Question:** Determine whether the following statement is true or false: For a known function $f(x)$ and a coordinate transformation $x=x(\xi,t)$ with uniformly discretized $\xi_i=i$, requiring the differences of $f$ between neighboring grid points to be approximately uniform, $|f_{i+1}-f_i|\sim\mathcal{C}$, is equivalent to requiring $|\partial f/\partial\xi|\sim\mathcal{C}$, i.e. $\partial/\partial\xi\,|\partial f/\partial\xi|=0$.
+**Question (evaluated snapshot):** Determine whether the following statement is true or false: For a known function $f(x)$ and a coordinate transformation $x=x(\xi,t)$ with uniformly discretized $\xi_i=i$, requiring the differences of $f$ between neighboring grid points to be approximately uniform, $|f_{i+1}-f_i|\sim\mathcal{C}$, is equivalent to requiring $|\partial f/\partial\xi|\sim\mathcal{C}$, i.e. $\partial/\partial\xi\,|\partial f/\partial\xi|=0$.
 
-**Reference:** True. With $\xi_i=i$ the discrete difference $f_{i+1}-f_i$ approximates $\partial f/\partial\xi$ times $\Delta\xi=1$, so uniform differences of $f$ between neighboring points correspond to $|\partial f/\partial\xi|\sim\mathcal{C}$ (15.51), and requiring this quantity to be constant in $\xi$ gives $\partial/\partial\xi\,|\partial f/\partial\xi|=0$ (15.52). This is exactly the derivation in the source.
+**Evaluated key:** true
+
+**Question audit:** valid=false, key_correct=false, confidence=high
+
+- **material/overstrong_claim:** The statement asserts an exact equivalence ('is equivalent to ... i.e. ∂/∂ξ|∂f/∂ξ|=0') between the discrete heuristic |f_{i+1}−f_i|~C and the continuous condition (15.52). The source only offers an optimality criterion ('on average, differences ... are uniform', '~'), and the discrete difference approximates ∂f/∂ξ only to first order in Δξ; the exact equivalence does not hold in general (e.g. f linear in ξ gives constant |∂f/∂ξ| but the discrete differences are only approximately constant, and conversely a discrete sequence with constant |f_{i+1}−f_i| need not have constant |∂f/∂ξ|).
+- **material/ambiguous_wording:** The stem does not state that the equivalence is only approximate/on average, so a careful reader applying the source's own '~' and 'on average' qualification could judge the statement false, while the key marks it true.
+
+**Question-audit reason:** The source presents |f_{i+1}−f_i|~C as an average optimality criterion and derives |∂f/∂ξ|~C and ∂/∂ξ|∂f/∂ξ|=0 as a continuous heuristic; the discrete difference equals ∂f/∂ξ only to first order in Δξ=1. The item's unqualified 'is equivalent to ... i.e.' turns this heuristic into an exact equivalence, which is not literally true and is not stated in the block, so the true/false key is not uniquely defensible.
+
+**Suggested fix:** Reword the statement to reflect the source's approximation, e.g.: 'With ξ_i=i, the criterion that neighboring differences |f_{i+1}−f_i| be approximately uniform (on average) corresponds, to first order in Δξ, to requiring |∂f/∂ξ|~C, i.e. ∂/∂ξ|∂f/∂ξ|=0.' Then the key 'true' is sound.
+
+**Arbitration:** question_valid=false, DS answer=defensible, corrected_key=false — Literally, the claim of exact equivalence is false: with ξ_i=i, f_{i+1}−f_i ≈ ∂f/∂ξ·Δξ only to first order, and the source's own criterion is 'on average' with '~', not an identity. The continuous condition ∂/∂ξ|∂f/∂ξ|=0 is stronger than approximately uniform neighboring differences, so the statement as written is false. The model answered false, which matches the literal reading; the item is defective because the intended key (true) relies on reading 'equivalent' as 'approximately corresponds to', which the stem does not state.
 
 **DeepSeek answer (raw):**
 
@@ -593,24 +172,32 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer":false}
 ```
 
-**Analysis:** With ξ_i = i (Δξ = 1), the discrete difference f_{i+1} − f_i approximates (∂f/∂ξ)Δξ = ∂f/∂ξ, so |f_{i+1} − f_i| ~ C is precisely the discrete form of |∂f/∂ξ| ~ C (15.51), and requiring this to hold uniformly in ξ gives ∂/∂ξ|∂f/∂ξ| = 0 (15.52). The public statement explicitly supplies the needed conditions (known f, x = x(ξ,t), ξ_i = i, 'approximately uniform'), so the key 'true' is correct and the model's bare 'false' is a substantive error, not a defensible reading.
+**DS answer audit:** correct · correct-from-source=false · confidence=high
 
-**Model error:** Model answered false, failing to recognize that with Δξ = 1 the finite difference f_{i+1} − f_i is the discrete approximation of ∂f/∂ξ, making the two criteria equivalent as stated in the source (15.49–15.52).
+**DS-audit reason:** The source itself presents the discrete criterion |f_{i+1}-f_i|~C and the continuous condition |∂f/∂ξ|~C as the same optimality idea, but the item's literal claim of equivalence is false: with ξ_i=i, the finite difference is only a first-order approximation to ∂f/∂ξ, and the source's own wording is 'on average' and '~', not exact equality. Moreover, ∂/∂ξ|∂f/∂ξ|=0 is a stronger condition (constant magnitude of the derivative) than merely having approximately uniform neighboring differences, and it can fail at points where the derivative changes sign or where the discrete differences are only approximately constant. Thus the statement is false, matching the model's answer.
 
 ---
 
 ### Introduction to Geophysical Fluid Dynamics::c107::qb6::mc — 15.6 / block 6 — multiChoice
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **both** (question_defect_and_model_error)
 
-**Question:** For a one-dimensional tracer $c(x,t)$ on a grid whose cell interfaces move with velocity $u_d=\partial x/\partial t$, which of the following statements about the moving-grid finite-volume formulation are correct?
+**Question (evaluated snapshot):** For a one-dimensional tracer $c(x,t)$ on a grid whose cell interfaces move with velocity $u_d=\partial x/\partial t$, which of the following statements about the moving-grid finite-volume formulation are correct?
 
 - A. The tracer is advected across a moving interface with the relative velocity $u-\partial x/\partial t$.
 - B. The Leibniz boundary terms are absorbed by adding $+c\,\partial x/\partial t$ to the physical flux at each interface.
 - C. For constant $c$, the semi-discrete equation must be identically satisfied, which requires the discrete scheme to conserve the grid volumes $\partial x/\partial\xi$.
 - D. The semi-discrete equation is $\partial/\partial t[(x_{i+1/2}-x_{i-1/2})\tilde c_i]+\hat q_b-\hat q_a=0$, with $\hat q$ evaluated at the cell interfaces.
 
-**Reference:** Answer: A, C. A is correct because the flux $\hat q=(u-\partial x/\partial t)c-\mathcal{A}\,\partial c/\partial x$ uses the relative velocity $u-u_d$. C is correct because the source requires that for constant $c$ equation (15.69) be identically satisfied, i.e. the discrete scheme must conserve $\partial x/\partial\xi$; otherwise an artificial source appears. B is wrong because the boundary terms are absorbed by subtracting $c\,\partial x/\partial t$ from the flux, not adding it. D is wrong because the semi-discrete equation is $\partial/\partial t[(x_{i+1/2}-x_{i-1/2})\tilde c_i]+\hat q_{i+1/2}-\hat q_{i-1/2}=0$, with the fluxes at the two interfaces of cell $i$, not $\hat q_b-\hat q_a$ for a single cell.
+**Evaluated key:** ["A","C"] · **Audit corrected key:** ["A","C","D"]
+
+**Question audit:** valid=false, key_correct=false, confidence=medium
+
+- **material/incomplete_key:** Option D is literally true under the stated assumptions. The stem defines a 1D grid with moving cell interfaces, and the source's semi-discrete equation (15.69) is ∂/∂t[(x_{i+1/2}−x_{i−1/2}) c̃_i] + q̂_b − q̂_a = 0, where q̂_b and q̂_a are the fluxes at the two interfaces of the cell (i.e. q̂_{i+1/2} and q̂_{i−1/2}). D reproduces this equation verbatim and says the fluxes are evaluated at the cell interfaces, which is exactly the source's statement that 'the fluxes q̂ are discretized as usual in the numerical space.' The reference rationale's objection — that D uses q̂_b − q̂_a rather than q̂_{i+1/2} − q̂_{i−1/2} — is a pure relabeling of the same two interface fluxes, not a substantive error. Hence the key must include D.
+
+**Question-audit reason:** A is correct: (15.67) defines q̂ = (u − ∂x/∂t)c − A ∂c/∂x, i.e. relative velocity u − u_d. C is correct: the text requires that for constant c, (15.69) be identically satisfied, i.e. discrete conservation of ∂x/∂ξ, else an artificial source appears. B is false: the boundary terms are absorbed by subtracting c ∂x/∂t from the flux (the flux carries (u − ∂x/∂t)c), not adding it. D, however, is literally the source's own semi-discrete equation (15.69) with q̂_b, q̂_a denoting the two interface fluxes of cell i; the key's rejection of D rests only on renaming those fluxes as q̂_{i+1/2}, q̂_{i−1/2}, which is not a substantive distinction. The key is therefore incomplete and should be A, C, D.
+
+**Arbitration:** question_valid=true, DS answer=incorrect, corrected_key=["A","C","D"] — A is correct: (15.67) gives q̂ = (u − ∂x/∂t)c − A ∂c/∂x, i.e. relative velocity u − u_d. C is correct: the text requires that for constant c, (15.69) be identically satisfied, i.e. discrete conservation of ∂x/∂ξ. B is false because the Leibniz terms are absorbed by subtracting c ∂x/∂t from the flux, not adding it. D is also correct: (15.69) is exactly ∂/∂t[(x_{i+1/2}−x_{i−1/2})c̃_i] + q̂_b − q̂_a = 0, where q̂_b and q̂_a are the fluxes at the two cell interfaces (q̂_{i+1/2} and q̂_{i−1/2}); the reference's rejection of D rests only on relabeling those interface fluxes, which is not a substantive distinction. The model answered A and D, missing C, so it is incorrect against the repaired key A, C, D.
 
 **DeepSeek answer (raw):**
 
@@ -618,69 +205,33 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer":["A","D"],"reason":"On a moving grid the interface flux uses the relative velocity u−x_t, and the finite-volume budget is d/dt(Δx c)+q_b−q_a=0. Constant c is preserved by the geometric conservation law, not by conserving ∂x/∂ξ, and the Leibniz term enters with the opposite sign to the stated +c x_t addition."}
 ```
 
-**Analysis:** The key is correct: (15.67) gives q̂=(u−∂x/∂t)c−A∂c/∂x, so A holds; the text explicitly states that for constant c, (15.69) must be identically satisfied, which 'requires the discrete scheme to conserve the grid volumes ∂x/∂ξ' — exactly option C. Option D is false because (15.69) is the cell-i budget with fluxes at the two interfaces of that cell (q̂_{i+1/2}−q̂_{i−1/2}), not the domain-level q̂_b−q̂_a of (15.68). The model's claim that constant c is preserved 'by the geometric conservation law, not by conserving ∂x/∂ξ' is a false dichotomy — the GCL is precisely the discrete conservation of ∂x/∂ξ — and it misreads the domain budget as the semi-discrete cell equation.
+**DS answer audit:** incorrect · correct-from-source=["A","C"] · confidence=medium
 
-**Model error:** Rejected option C by treating the geometric conservation law as distinct from conserving ∂x/∂ξ, and accepted option D by confusing the domain-level budget (15.68) with the cell-level semi-discrete equation (15.69).
+- Missing option C: the source explicitly requires that for constant c, equation (15.69) be identically satisfied, i.e. that the discretization conserve the grid volumes ∂x/∂ξ; the model's claim that this is 'not by conserving ∂x/∂ξ' contradicts the quoted text.
+- Extra option D: the semi-discrete equation (15.69) is written with the cell-averaged tracer and the fluxes at the cell faces, but the item's option D states the flux difference as q̂_b − q̂_a with q̂ 'evaluated at the cell interfaces' while the source's (15.69) uses the same a/b notation as the moving-boundary budget; more importantly, D is not the statement the source endorses as the discrete form with interface fluxes, and the model's own reason misstates the Leibniz sign.
 
----
-
-### Introduction to Geophysical Fluid Dynamics::c108::qb2::sc — 15.7 / block 2 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** For the one-dimensional scheme $\tilde{c}_i^{n+1}=\tilde{c}_i^n-a_{i-1/2}(\tilde{c}_i^n-\tilde{c}_{i-1}^n)+b_{i+1/2}(\tilde{c}_{i+1}^n-\tilde{c}_i^n)$, with coefficients allowed to depend on $\tilde{c}$ and with boundary effects neglected or periodic boundary conditions, which set of coefficient conditions is sufficient for the scheme to be TVD, i.e. $\mathrm{TV}^{n+1}\le\mathrm{TV}^n$?
-
-- A. $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i-1/2}\le 1$.
-- B. $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i+1/2}\le 1$.
-- C. $a_{i+1/2}\le 0$, $b_{i+1/2}\le 0$, and $a_{i+1/2}+b_{i+1/2}\ge -1$.
-- D. $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i+1/2}\le 2$.
-
-**Reference:** Answer: B. Option B is the stated sufficient condition: the adjacent-difference expression has coefficient $1-a_{i+1/2}-b_{i+1/2}$ on $(\tilde{c}_{i+1}^n-\tilde{c}_i^n)$, so nonnegativity requires $a_{i+1/2}+b_{i+1/2}\le 1$, while $a_{i+1/2}\ge 0$ and $b_{i+1/2}\ge 0$ make the remaining coefficients nonnegative. Option A wrongly pairs $a_{i+1/2}$ with $b_{i-1/2}$. Option C reverses the sign requirements. Option D allows $a_{i+1/2}+b_{i+1/2}$ up to $2$, which can make the coefficient $1-a_{i+1/2}-b_{i+1/2}$ negative and breaks the triangle-inequality argument.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"Writing the update as a convex combination of neighboring values requires nonnegative coefficients and the local sum condition a_{i+1/2}+b_{i-1/2}≤1 (with the corresponding lower-side coefficient), which yields the TVD inequality by summing |c_{i+1}^{n+1}-c_i^{n+1}|."}
-```
-
-**Analysis:** The block's own derivation gives the adjacent-difference coefficient (1 - a_{i+1/2} - b_{i+1/2}) on (c̃_{i+1}^n - c̃_i^n), so nonnegativity requires a_{i+1/2}+b_{i+1/2} ≤ 1, exactly option B; the public stem states the scheme, the c̃-dependence of coefficients, and the boundary/periodic assumption, so the key is uniquely determined. The model instead paired a_{i+1/2} with b_{i-1/2} (option A), which is the index pairing that appears in the update formula, not in the TVD difference expression — a misreading of the source's explicit warning that b_{i+1/2} pairs with a_{i+1/2} in the TVD condition. No question defect is present.
-
-**Model error:** Model applied the convex-combination sum condition to the wrong index pairing (a_{i+1/2}+b_{i-1/2} ≤ 1) instead of the derived coefficient 1 - a_{i+1/2} - b_{i+1/2} ≥ 0, selecting A over B.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c108::qb3::mc — 15.7 / block 3 — multiChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** For the one-dimensional three-point scheme $\tilde{c}_i^{n+1} = \tilde{c}_i^n - a_{i-1/2}(\tilde{c}_i^n - \tilde{c}_{i-1}^n) + b_{i+1/2}(\tilde{c}_{i+1}^n - \tilde{c}_i^n)$ with boundary effects neglected or cyclic conditions assumed and $\mathrm{TV}^n = \sum_i |\tilde{c}_{i+1}^n - \tilde{c}_i^n|$, which of the following statements about the TVD proof and its conditions are correct?
-
-- A. After differencing adjacent updates and applying the triangle inequality, the coefficient multiplying $|\tilde{c}_{i+1}^n - \tilde{c}_i^n|$ in the first term is $1 - a_{i+1/2} - b_{i+1/2}$.
-- B. The index shifting used in the proof requires the coefficients $a$ and $b$ to be independent of the solution $\tilde{c}^n$.
-- C. Under cyclic conditions, the last two sums can be shifted to give $\sum_i b_{i+1/2}|\tilde{c}_{i+1}^n - \tilde{c}_i^n|$ and $\sum_i a_{i+1/2}|\tilde{c}_{i+1}^n - \tilde{c}_i^n|$, so the combined coefficient is $1$.
-- D. The conditions $0 \leq a_{i+1/2}$, $0 \leq b_{i+1/2}$, and $a_{i+1/2} + b_{i+1/2} \leq 1$ are necessary and sufficient for TVD.
-
-**Reference:** Answer: A, C. A is correct: the differenced update has first-term coefficient $1 - a_{i+1/2} - b_{i+1/2}$ multiplying $|\tilde{c}_{i+1}^n - \tilde{c}_i^n|$. C is correct: shifting indices in the $b_{i+3/2}$ and $a_{i-1/2}$ sums yields $b_{i+1/2}$ and $a_{i+1/2}$ multiplying the same old difference, and the combined coefficient is $1 - a_{i+1/2} - b_{i+1/2} + b_{i+1/2} + a_{i+1/2} = 1$. B is incorrect: the proof only needs the coefficients to be nonnegative and to satisfy $a + b \leq 1$; they may depend on $\tilde{c}^n$ (the scheme may be nonlinear). D is incorrect: the stated conditions are sufficient, not necessary; the source presents them as a sufficient condition for TVD.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":["A","B"],"reason":"Differencing the update and applying the triangle inequality yields the coefficient 1 − a_{i+1/2} − b_{i+1/2} on |c_{i+1} − c_i|, and shifting indices requires coefficients independent of the solution. The cyclic shifts give the b and a sums with the same sign, so the combined coefficient is 1 − 2(a+b), not 1, and the stated inequalities are sufficient but not necessary for TVD."}
-```
-
-**Analysis:** The key is correct: the block's inequality has first-term coefficient 1 - a_{i+1/2} - b_{i+1/2}, and after index shifting the b and a sums both carry the same |c_{i+1}^n - c_i^n|, so the combined coefficient is 1 - a - b + b + a = 1, not 1 - 2(a+b). The model's claim that index shifting requires coefficients independent of the solution is also false: shifting the summation index is a purely algebraic relabeling and does not touch the coefficients, so B is not defensible. The public stem already states the cyclic/neglected-boundary condition and the TV definition, so the item is complete; the model simply mis-added the shifted terms and invented a restriction.
-
-**Model error:** Model mis-combined the shifted sums as 1 - 2(a+b) instead of 1 - a - b + b + a = 1, and wrongly asserted that index shifting requires solution-independent coefficients (selecting B and rejecting C).
+**DS-audit reason:** From (15.67) the interface flux is q̂ = (u − ∂x/∂t)c − A ∂c/∂x, so A is literally true. The text explicitly states that the discretization of (15.69) must conserve the grid volumes ∂x/∂ξ in the sense that for constant c the equation is identically satisfied, so C is literally true. Option B is false because the Leibniz boundary terms are absorbed with the opposite sign (the flux uses u − ∂x/∂t, i.e. subtracting c ∂x/∂t, not adding it). Option D is a restatement of (15.69) but with the flux difference written as q̂_b − q̂_a and 'evaluated at the cell interfaces'; the source's (15.69) is the semi-discrete form with the same a/b flux notation, and the item's own focus is on relative-velocity flux and discrete volume conservation, so the intended true set is A and C. The model answered A and D, missing C and adding D.
 
 ---
 
 ### Introduction to Geophysical Fluid Dynamics::c108::qb4::tf — 15.7 / block 4 — trueFalse
 
-**Fault:** `model` (confidence: high)
+**Verdict:** **question** (key_or_question_defect)
 
-**Question:** Determine whether the following statement is true or false: In the one-dimensional, $u>0$, explicit Euler setting with $C=u\Delta t/\Delta x$ satisfying the CFL condition, the weighted-flux scheme with positive limiter $\Phi_{i-1/2}$ and upwind and higher-order fluxes $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$ has, upon expansion, a coefficient $b_{i-1/2}$ multiplying $\tilde c_{i+1}^n-\tilde c_i^n$ that is always negative, so the expanded expression is not in a form that ensures TVD.
+**Question (evaluated snapshot):** Determine whether the following statement is true or false: In the one-dimensional, $u>0$, explicit Euler setting with $C=u\Delta t/\Delta x$ satisfying the CFL condition, the weighted-flux scheme with positive limiter $\Phi_{i-1/2}$ and upwind and higher-order fluxes $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$ has, upon expansion, a coefficient $b_{i-1/2}$ multiplying $\tilde c_{i+1}^n-\tilde c_i^n$ that is always negative, so the expanded expression is not in a form that ensures TVD.
 
-**Reference:** True. Expanding the weighted flux gives $\tilde c_i^{n+1}=\tilde c_i^n-C[\tilde c_i^n+\Phi_{i+1/2}(1-C)/2\,(\tilde c_{i+1}^n-\tilde c_i^n)]+C[\tilde c_{i-1}^n+\Phi_{i-1/2}(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)]$. The coefficient of $\tilde c_{i+1}^n-\tilde c_i^n$ is $-C\Phi_{i+1/2}(1-C)/2$, which is negative for $\Phi>0$ and $0<C<1$; the source states explicitly that the expanded form does not ensure TVD because this coefficient is always negative.
+**Evaluated key:** true · **Audit corrected key:** false
+
+**Question audit:** valid=false, key_correct=false, confidence=medium
+
+- **material/wrong_key:** The statement's claim that the coefficient b_{i-1/2} multiplying (c_{i+1}^n - c_i^n) is 'always negative' is false as written. From (15.76) the coefficient of (c_{i+1}^n - c_i^n) is -C*Phi_{i+1/2}*(1-C)/2, which vanishes at C=1 (and at C=0), and the CFL condition as stated (0<=C<=1) includes C=1. The source's 'always negative' is a loose remark under the implicit assumption 0<C<1 and Phi>0; the item turns it into an unconditional 'always' claim while explicitly stating only that C satisfies the CFL condition. A careful reader can therefore legitimately answer False.
+- **material/overstrong_claim:** The item also mislabels the coefficient: the text says b_{i-1/2} multiplies (c_{i+1}^n - c_i^n), but the term multiplying (c_{i+1}^n - c_i^n) carries Phi_{i+1/2}, not Phi_{i-1/2}; the referenceAnswer itself computes -C*Phi_{i+1/2}(1-C)/2, contradicting the statement's index. This indexing inconsistency adds ambiguity to an already boundary-sensitive 'always' claim.
+
+**Question-audit reason:** Expanding (15.76) gives the coefficient of (c_{i+1}^n - c_i^n) as -C*Phi_{i+1/2}(1-C)/2, which is negative only for 0<C<1 and Phi>0; at C=1 (allowed by the stated CFL condition 0<=C<=1) it is zero, so the statement's 'always negative' is not unconditionally true. In addition the statement attributes the coefficient to b_{i-1/2} while the term in question involves Phi_{i+1/2}, contradicting the reference rationale. Hence the statement is not unambiguously true and the key 'true' is not defensible as written.
+
+**Suggested fix:** Restrict the condition to 0<C<1 (strictly) and correct the index: state that the coefficient of (c_{i+1}^n - c_i^n) is -C*Phi_{i+1/2}(1-C)/2, which is negative for 0<C<1 and Phi>0, so the expanded form does not ensure TVD; or keep the CFL condition as 0<=C<=1 and change the wording from 'always negative' to 'non-positive (negative for 0<C<1)'.
+
+**Arbitration:** question_valid=false, DS answer=correct, corrected_key=false — Expanding (15.76) yields the coefficient of (c_{i+1}^n - c_i^n) as -C*Phi_{i+1/2}*(1-C)/2, which is negative only for 0<C<1 and Phi>0, and equals zero at C=1, which the stated CFL condition 0<=C<=1 permits. The statement's unconditional 'always negative' claim is therefore false, and it also mislabels the coefficient as b_{i-1/2} rather than involving Phi_{i+1/2}. The model answered False, which matches the literal evaluation of the statement, so the model's answer is correct even though the item's key (True) is defective.
 
 **DeepSeek answer (raw):**
 
@@ -688,58 +239,40 @@ Generated: 2026-12-28T12:26:02.079Z · eval `section-ch14-15-block-qa-eval-v1` �
 {"answer": false}
 ```
 
-**Analysis:** Expanding (15.76) gives c_i^{n+1} = c_i^n - C[c_i^n + Φ_{i+1/2}(1-C)/2 (c_{i+1}^n - c_i^n)] + C[c_{i-1}^n + Φ_{i-1/2}(1-C)/2 (c_i^n - c_{i-1}^n)], so the coefficient of (c_{i+1}^n - c_i^n) is -CΦ_{i+1/2}(1-C)/2, which is strictly negative for Φ>0 and 0<C<1, exactly as the source states ('b_{i-1/2} ... is always negative'). The public statement reproduces the source's own claim verbatim, and all needed conditions (u>0, CFL, Φ>0) are stated in the stem. The model's bare 'false' answer contradicts the source and the algebra; no question defect is present.
+**DS answer audit:** correct · correct-from-source=false · confidence=high
 
-**Model error:** Model answered 'false' to a statement that is directly supported by the source text and by the expansion of (15.76); it appears to have misread or ignored the sign of the coefficient -CΦ_{i+1/2}(1-C)/2.
-
----
-
-### Introduction to Geophysical Fluid Dynamics::c108::qb4::sc — 15.7 / block 4 — singleChoice
-
-**Fault:** `model` (confidence: high)
-
-**Question:** In the one-dimensional, $u>0$, explicit Euler setting with $C=u\Delta t/\Delta x$ satisfying the CFL condition, the weighted-flux scheme uses $\tilde q_{i-1/2}=\tilde q_{i-1/2}^{L}+\Phi_{i-1/2}(\tilde q_{i-1/2}^{H}-\tilde q_{i-1/2}^{L})$ with upwind flux $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$, higher-order flux $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$, and positive limiter $\Phi_{i-1/2}>0$. After expanding the update and absorbing the negative coefficient into the upwind part using the gradient ratio $r_{i+1/2}=(\tilde c_i^n-\tilde c_{i-1}^n)/(\tilde c_{i+1}^n-\tilde c_i^n)$, what is the resulting coefficient $a_{i-1/2}$ in $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$?
-
-- A. $a_{i-1/2}=C\left[1+\Phi_{i-1/2}\dfrac{1-C}{2}+\Phi_{i+1/2}\dfrac{1-C}{2}\,r_{i+1/2}\right]$
-- B. $a_{i-1/2}=C\left[1-\Phi_{i-1/2}\dfrac{1-C}{2}+\Phi_{i+1/2}\dfrac{1-C}{2}\,\dfrac{1}{r_{i+1/2}}\right]$
-- C. $a_{i-1/2}=C\left[1-\Phi_{i-1/2}\dfrac{1-C}{2}-\Phi_{i+1/2}\dfrac{1-C}{2}\,\dfrac{1}{r_{i+1/2}}\right]$
-- D. $a_{i-1/2}=C\left[1-\Phi_{i-1/2}\dfrac{1-C}{2}+\Phi_{i+1/2}\dfrac{1-C}{2}\,r_{i+1/2}\right]$
-
-**Reference:** Answer: B. Expanding the weighted flux gives $\tilde c_i^{n+1}=\tilde c_i^n-C[\tilde c_i^n+\Phi_{i+1/2}(1-C)/2\,(\tilde c_{i+1}^n-\tilde c_i^n)]+C[\tilde c_{i-1}^n+\Phi_{i-1/2}(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)]$. Writing $\tilde c_{i+1}^n-\tilde c_i^n=(\tilde c_i^n-\tilde c_{i-1}^n)/r_{i+1/2}$ and collecting the coefficient of $\tilde c_i^n-\tilde c_{i-1}^n$ yields $a_{i-1/2}=C[1-\Phi_{i-1/2}(1-C)/2+\Phi_{i+1/2}(1-C)/(2r_{i+1/2})]$, which is option B. Option A has the wrong signs and multiplies by $r$ instead of $1/r$; option C has the wrong sign on the $\Phi_{i+1/2}$ term; option D multiplies by $r$ instead of $1/r$.
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"D","reason":"Expanding the weighted-flux update gives a positive contribution from the i−1/2 interface and a negative coefficient on the i+1/2 gradient; absorbing that negative term into the upwind difference multiplies it by r_{i+1/2}, yielding the coefficient in D."}
-```
-
-**Analysis:** Re-deriving from (15.76): c_i^{n+1} = c_i^n - C[c_i^n + Φ_{i+1/2}(1-C)/2 (c_{i+1}^n - c_i^n)] + C[c_{i-1}^n + Φ_{i-1/2}(1-C)/2 (c_i^n - c_{i-1}^n)]. Collecting the coefficient of (c_i^n - c_{i-1}^n) and substituting (c_{i+1}^n - c_i^n) = (c_i^n - c_{i-1}^n)/r_{i+1/2} gives a_{i-1/2} = C[1 - Φ_{i-1/2}(1-C)/2 + Φ_{i+1/2}(1-C)/(2 r_{i+1/2})], i.e. option B. The model's claim that absorbing the negative i+1/2 term 'multiplies it by r_{i+1/2}' inverts the gradient ratio: since r = (c_i - c_{i-1})/(c_{i+1} - c_i), the forward difference equals the upwind difference divided by r, not multiplied by it. The question states all needed assumptions (u>0, CFL, Φ>0, definition of r) and the key is correct; the error is purely algebraic.
-
-**Model error:** Inverted the gradient ratio when rewriting the forward difference in terms of the upwind difference: used r_{i+1/2} instead of 1/r_{i+1/2}, selecting option D instead of B.
+**DS-audit reason:** Expanding (15.76) gives the coefficient of (c_{i+1}^n - c_i^n) as -C(1-C)Φ_{i+1/2}/2, which is negative for 0<C<1 and Φ>0, but equals zero at C=1 (and at C=0). Since the stated assumptions allow C=1, the literal claim that b_{i-1/2} is 'always negative' is false, so the statement is false and the model's answer False is correct.
 
 ---
 
-### Introduction to Geophysical Fluid Dynamics::c108::qb7::sc — 15.7 / block 7 — singleChoice
+## Model-only errors (valid item, DS answer incorrect)
 
-**Fault:** `model` (confidence: high)
+- `Introduction to Geophysical Fluid Dynamics::c97::qb1::tf` (14.1 / block 1, trueFalse) — Answered false when the statement is exactly the source result: the final uniform layer has its center of gravity at mid-depth, and the potential-energy gain is (1/8)(ρ2−ρ1)gH² (Eq. 14.1).
+- `Introduction to Geophysical Fluid Dynamics::c97::qb1::sc` (14.1 / block 1, singleChoice) — Wrong numerical coefficient: the model gives (ρ2−ρ1)gH²/16 (option D), but the correct coefficient is 1/8 (option B).; The model's center-of-mass shift is off by a factor of 2: the initial center of mass is at z = 3H/8 + (ρ2−ρ1)H/(8ρ), so the shift is (ρ2−ρ1)H/(8ρ), but the PE gain per unit area is ρgH times that shift, giving (ρ2−ρ1)gH²/8, not /16.
+- `Introduction to Geophysical Fluid Dynamics::c97::qb2::mc` (14.1 / block 2, multiChoice) — Selected option B, which states the reversed inequality >1; the source criterion is <1.; Omitted option C, which is the literally correct statement of the complete-mixing criterion.
+- `Introduction to Geophysical Fluid Dynamics::c97::qb3::tf` (14.1 / block 3, trueFalse) — Answered false, contradicting the source's explicit conclusion that a two-layer shear flow is always unstable to sufficiently short waves.; Missed that the Boussinesq criterion 2(ρ2−ρ1)g < ρ0 k (U1−U2)^2 can always be satisfied for large enough k whenever U1≠U2, since ρ0>0 and ρ2>ρ1.; Missed the stated scaling ΔH ~ 1/k_min = ρ0(U1−U2)^2/[2(ρ2−ρ1)g] obtained by setting the criterion to equality.
+- `Introduction to Geophysical Fluid Dynamics::c98::qb6::mc` (14.2 / block 6, multiChoice) — Selected B, which is false: the rigid-lid condition is w=0, and from the kinematic relation w=(ū−c)∂a/∂x, the boundary condition is a(0)=a(H)=0, not da/dz=0.; Omitted C, which is literally the equation (14.28) with boundary conditions (14.29) given in the source.; Misstated the displacement equation in its reasoning, claiming a minus sign before the bracket and wrong boundary conditions, contradicting the source's (14.28).
+- `Introduction to Geophysical Fluid Dynamics::c99::qb11::sc` (14.3 / block 11, singleChoice) — Selected D, which gives the velocity scale as sqrt(k); the source explicitly states the largest-eddy velocity scale is sqrt(2k).; The model's reasoning asserts the characteristic velocity scale is sqrt(k), contradicting the source's definition k = (sum of mean-square fluctuations)/2 and the stated scale sqrt(2k).
+- `Introduction to Geophysical Fluid Dynamics::c99::qb15::sc` (14.3 / block 15, singleChoice) — Selected option A, using the eddy diffusivity κ_E for the TKE flux, whereas the source explicitly models the redistribution flux with the eddy viscosity ν_E: q_x = -ν_E ∂k/∂x (eq. 14.69).; The model's reasoning conflates the scalar eddy-diffusivity closure for the density flux (eq. 14.66, κ_E) with the TKE diffusion flux closure, which the text states uses ν_E 'in view of the velocity and pressure correlations involved'.
+- `Introduction to Geophysical Fluid Dynamics::c101::qb3::tf` (14.5 / block 3, trueFalse) — The model answered false, but the statement exactly matches the source: R_f = (c_mu'/c_mu) Ri = Pr Ri and nu_E = (c_mu/c_mu^0)^{3/2} l_m^2 M sqrt(1 - R_f).
+- `Introduction to Geophysical Fluid Dynamics::c101::qb4::sc` (14.5 / block 4, singleChoice) — Selected D, which reverses the source's statement that quasi-equilibrium versions generally have a more robust behavior than other formulations; the source says they are more robust, not less robust.; The correct option is B, which correctly states the rational dependence on α_N and α_M and the use of P_s + P_b = ε in parts of the derivation.
+- `Introduction to Geophysical Fluid Dynamics::c102::qb5::tf` (14.6 / block 5, trueFalse) — The model answered false, but the source explicitly states that α = 0, β = 1 gives the less restrictive time-stepping and is the best choice among the implicitness-factor choices.
+- `Introduction to Geophysical Fluid Dynamics::c103::qb2::tf` (15.1 / block 2, trueFalse) · arbitrated — From geostrophic and hydrostatic balance, ∂v/∂z = −(g/(ρ0 f))∂ρ/∂x and ∂u/∂z = +(g/(ρ0 f))∂ρ/∂y. A nonzero horizontal density gradient therefore forces a nonzero vertical shear, so the velocity cannot be constant in z; a continuous function with nonzero derivative can vanish only at isolated levels, not on an interval. The statement's 'cannot vanish except at discrete levels' is consistent with this: the velocity may vanish at a level (the depth-independent geostrophic flow is free), but not identically over a range of heights. The model's False answer is therefore incorrect; the key True is right.
+- `Introduction to Geophysical Fluid Dynamics::c104::qb4::tf` (15.2 / block 4, trueFalse) — The model answered false, but the statement is true: the source gives h = H[1 - exp((x-d)/R)], v = -sqrt(g'H) exp((x-d)/R), R = sqrt(g'H)/f, and volume conservation yields d = R.; The model's answer contradicts the stated consequence that as f -> 0, R = sqrt(g'H)/f becomes unbounded, so the spill distance d becomes unbounded.
+- `Introduction to Geophysical Fluid Dynamics::c104::qb4::sc` (15.2 / block 4, singleChoice) — Selected C, which gives v = -sqrt(g'H)[1 - exp((x-d)/R)]; this is the negative of the correct velocity and vanishes at x=d instead of approaching zero as x→-∞.; The model's own derivation contains a sign error: from geostrophic balance v = (g'/f) h_x and h = H[1 - exp((x-d)/R)], one gets h_x = -(H/R)exp((x-d)/R), so v = -sqrt(g'H)exp((x-d)/R), not the expression it wrote.
+- `Introduction to Geophysical Fluid Dynamics::c105::qb2::tf` (15.3 / block 2, trueFalse) — Answered false, contradicting the source statement that the geostrophically adjusted state corresponds to the greatest energy loss and thus a minimum-energy level under potential-vorticity conservation.
+- `Introduction to Geophysical Fluid Dynamics::c105::qb3::sc` (15.3 / block 3, singleChoice) — Sign error in the geostrophic balance: the source derivation gives g'∂h/∂x − f v = 0, i.e. g'∂h/∂x = f v, not g'∂h/∂x + f v = 0.; Selected option A instead of option B; the model's stated formula contradicts the source's final reduced equation.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb1::mc` (15.4 / block 1, multiChoice) — Missing option A: the source explicitly states that the low pressure created along the coast sustains a longshore current via geostrophy.; Extra option C: the source presents the thermal wind/shear flow as an alternative perspective on the shear flow, not as identifying the thermal wind with the geostrophic longshore current itself; C's 'which is the longshore current itself' is not supported.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb4::sc` (15.4 / block 4, singleChoice) — Selected option A, which uses f^2 + ω^2 in the denominator, whereas the source explicitly defines R_ω = sqrt(g'H/(f^2 − ω^2)) (Eq. 15.37).; The stated spatial decay wavenumber k^2 = (f^2 + ω^2)/(g'H) contradicts the source's exponential factor exp(−x/R_ω) with R_ω^2 = g'H/(f^2 − ω^2).
+- `Introduction to Geophysical Fluid Dynamics::c106::qb6::tf` (15.4 / block 6, trueFalse) — The model answered false, but the statement is directly supported by the source: I = (1/(rho0 H))∫τ dt has dimensions of velocity, and after τ=0 the Lagrangian equation d(v+fx)/dt=0 makes v+fx conserved, so v+fx-fX=I persists.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb7::sc` (15.4 / block 7, singleChoice) · arbitrated — The adjusted interface is h(x)=H−A exp(−x/R). Outcropping at x=d means the interface reaches the surface there, so h(d)=0: H−A exp(−d/R)=0, hence A=H exp(d/R), which is option B. Option A (A=H exp(−d/R)≤H) cannot satisfy h(d)=0 for d>0, and C and D fail the same substitution. The model's parsed answer A is therefore wrong; the key B is correct.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb8::tf` (15.4 / block 8, trueFalse) — The model answered false, but the source explicitly gives the critical impulse as I_c = (g'H)^{1/2} and states that the two cases are complementary at this value.; At I = I_c, case I gives A = H and h(0) = 0, while case II gives d = I/f - R = (g'H)^{1/2}/f - R = 0, so the front is exactly at the coast.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb9::mc` (15.4 / block 9, multiChoice) — Missing true option A: the source explicitly states that in the Northern Hemisphere the internal Kelvin wave propagates with the coast on its right.; Incorrectly selected false option B: the source says redistribution decreases the upwelling rate in the forced region and generates upwelling in unforced areas, the opposite of B.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb2::sc` (15.7 / block 2, singleChoice) — Selected option A, which uses the mismatched sum condition a_{i+1/2}+b_{i-1/2}≤1.; The source explicitly states the sufficient TVD condition as 0≤a_{i+1/2}, 0≤b_{i+1/2}, and a_{i+1/2}+b_{i+1/2}≤1, which is option B.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc` (15.7 / block 3, multiChoice) — Selected B, which is false: the index shift is a relabeling of the summation index and does not require a and b to be independent of the solution; the source explicitly allows coefficients depending on c^n.; Missed C, which is true: shifting the last two sums gives sum_i b_{i+1/2}|c_{i+1}^n - c_i^n| and sum_i a_{i+1/2}|c_{i+1}^n - c_i^n|, and the combined coefficient is 1 - a - b + b + a = 1.; Its reason claims the combined coefficient is 1 - 2(a+b), contradicting the source's displayed inequality where the three coefficients sum to 1.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb4::sc` (15.7 / block 4, singleChoice) — Selected D instead of B: the i−1/2 limiter term must carry a minus sign, and the i+1/2 term must be divided by r_{i+1/2}, not multiplied by it.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb7::sc` (15.7 / block 7, singleChoice) · arbitrated — Under the stated TVD sufficient conditions Φ(r) ≤ 2 and Φ(r)/r ≤ 2, Φ=1 violates Φ/r ≤ 2 when r < 1/2 (small r), while Φ=r violates Φ ≤ 2 when r > 2 (large r). Both satisfy the conditions at intermediate r such as r=1, so C and D are false, and A reverses the two regimes. Option B matches both the algebra and the source statement, whereas the model answered A.
 
-**Question:** In a one-dimensional, explicit-Euler advection scheme with $u>0$, Courant number $C\in[0,1]$, and TVD ratio $r=(\tilde c_i-\tilde c_{i-1})/(\tilde c_{i+1}-\tilde c_i)$, which statement correctly describes the two second-order reference choices $\Phi=1$ and $\Phi=r$ with respect to the TVD region?
+## Unclassified / needs manual review
 
-- A. $\Phi=1$ (Lax-Wendroff) leaves the TVD region for large $r$, while $\Phi=r$ (Beam-Warming) leaves it for small $r$.
-- B. $\Phi=1$ (Lax-Wendroff) leaves the TVD region for small $r$, while $\Phi=r$ (Beam-Warming) leaves it for large $r$.
-- C. Both $\Phi=1$ and $\Phi=r$ lie inside the TVD region for all $r>0$.
-- D. Both $\Phi=1$ and $\Phi=r$ lie outside the TVD region for all $r>0$.
-
-**Reference:** Answer: B. Option B is correct: the source states that $\Phi=1$ (Lax-Wendroff) falls outside the TVD domain for small $r$ (since $\Phi/r=1/r>2$ when $r<1/2$), while $\Phi=r$ (Beam-Warming) falls outside for larger $r$ (since $\Phi=r>2$ when $r>2$). Option A reverses the two regimes. Option C is false because each choice violates a TVD condition in part of the $r>0$ range. Option D is false because both choices satisfy the TVD conditions for intermediate $r$ (e.g. $r=1$).
-
-**DeepSeek answer (raw):**
-
-```
-{"answer":"A","reason":"The TVD limiter region requires 0 ≤ Φ(r) ≤ min(2r, 2) for r > 0. Φ=1 violates the upper bound 2r when r < 1/2, while Φ=r violates the bound 2 when r > 2."}
-```
-
-**Analysis:** The source explicitly states that Φ=1 (Lax-Wendroff) falls outside the TVD domain for small r and Φ=r (Beam-Warming) for larger r, matching option B. The model's own reasoning correctly derives Φ=1 violating Φ/r≤2 when r<1/2 and Φ=r violating Φ≤2 when r>2, yet it selected option A, which reverses the two regimes. This is a pure option-selection/reading error, not a question defect.
-
-**Model error:** Model derived the correct TVD violations (Φ=1 fails for small r, Φ=r fails for large r) but selected option A, which states the opposite mapping, instead of option B.
-
----
+None.

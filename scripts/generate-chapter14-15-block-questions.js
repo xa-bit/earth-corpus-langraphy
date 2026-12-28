@@ -30,9 +30,11 @@ const { extractJson, validateChain, evidenceMatches } = require("./generate-sect
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
 const ROUND = "chapter14-15-block-qa-round";
-const VERSION = "block-qa-v1";
-const TARGET_PREFIXES = ["14.", "15."];
-const BASE_QA_PER_BLOCK = 1;
+const VERSION = "block-qa-v2";
+const BLOCK_LOGIC_VERSION = "block-qa-v1";
+// Default iteration scope: chapters 15 and 16. Use --sections=... for any explicit subset.
+const TARGET_PREFIXES = ["15.", "16."];
+const BASE_QA_MIN = 1;
 
 function arg(name, fallback = "") {
   const pre = `--${name}=`;
@@ -131,10 +133,10 @@ function repairPublicSetup(publicText, sectionKey, assumptions, isQuestion) {
   return { text: pub, assumptions: [...asm, ...add] };
 }
 
-function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex }) {
+function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex, baseOrdinal = 1 }) {
   const o = raw && typeof raw === "object" ? raw : {};
   const b = o.base_qa || o.baseQa;
-  if (!b) throw new Error(`block ${blockIndex}: missing base_qa`);
+  if (!b) throw new Error(`block ${blockIndex}: base_qas[${baseOrdinal}] missing base_qa`);
   let baseQuestion = cleanPublic(b.question, "base_qa.question");
   const baseAssumptionsPre = list(b.assumptions).map(str).filter(Boolean);
   if (!baseAssumptionsPre.length) throw new Error("base_qa.assumptions is required");
@@ -146,10 +148,8 @@ function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, 
   const allSteps = Array.from({ length: n }, (_, i) => i);
   const baseSteps = unique(list(b.chain_step_ids || b.chainStepIds).map(Number)).sort((x, y) => x - y);
   if (!baseSteps.length || baseSteps.some((x) => !allSteps.includes(x))) throw new Error(`base_qa.chain_step_ids must be valid small-chain step indices 0..${n - 1} (got ${JSON.stringify(baseSteps)})`);
-  // One base QA must cover the block's causal chain. Step 0 is often pure setup/definitions;
-  // allow omitting it, but the base QA must cover at least n-1 steps and the final result step.
-  const minCover = Math.max(1, n - 1);
-  if (baseSteps.length < minCover || !baseSteps.includes(n - 1)) throw new Error(`base_qa.chain_step_ids must cover the causal small-chain ({Math.max(1, n - 1)}..${n - 1} of ${n} steps), including the result step ${n - 1} (got ${JSON.stringify(baseSteps)})`);
+  // Each base QA covers a coherent non-empty subset of the block small chain.
+  // COLLECTIVE coverage of all steps is enforced by validateQuestionSet across base QAs.
   const baseAssumptions = baseRepaired.assumptions;
   const baseRef = str(b.reference_answer || b.referenceAnswer);
   if (baseRef.length < 30) throw new Error("base_qa.reference_answer is required");
@@ -248,6 +248,29 @@ function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, 
     singleChoice: { question: scQ, options: scOpts, correctOption: scCorrect, rationale: scRat, ...scCommon },
     multiChoice: { question: mcQ, options: mcOpts, correctOptions: mcCorrect, rationale: mcRat, ...mcCommon },
   };
+}
+
+function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex }) {
+  const o = raw && typeof raw === "object" ? raw : {};
+  const arr = o.base_qas || o.baseQas;
+  if (!Array.isArray(arr) || arr.length < BASE_QA_MIN) throw new Error(`block ${blockIndex}: base_qas must contain at least ${BASE_QA_MIN} base QA (got ${Array.isArray(arr) ? arr.length : typeof arr})`);
+  const n = Number(smallChainStepCount);
+  const maxBases = Math.max(BASE_QA_MIN, n);
+  if (arr.length > maxBases) throw new Error(`block ${blockIndex}: base_qas has ${arr.length} bases but the small chain has only ${n} steps (max ${maxBases})`);
+  const bases = arr.map((item, i) => {
+    try { return validateOneBaseSet(item, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex, baseOrdinal: i + 1 }); }
+    catch (e) { throw new Error(`base_qas[${i + 1}]: ${e.message}`); }
+  });
+  // Collective coverage: every step of THIS block's small chain must be covered by the base QAs.
+  const union = new Set(bases.flatMap((b) => b.baseQa.chainStepIds));
+  const missing = Array.from({ length: n }, (_, i) => i).filter((i) => !union.has(i));
+  if (missing.length) throw new Error(`block ${blockIndex}: base QAs do not cover all small-chain steps; missing ${JSON.stringify(missing)} (each small-chain step 0..${n - 1} must be covered by at least one base QA)`);
+  // No two bases with identical coverage / identical base question: each anchors a distinct knowledge point.
+  const sigs = bases.map((b) => JSON.stringify(b.baseQa.chainStepIds));
+  if (new Set(sigs).size !== sigs.length) throw new Error(`block ${blockIndex}: two base QAs have identical chain_step_ids (${sigs.join(" | ")}); give each base a distinct knowledge point/coverage subset`);
+  const qtexts = bases.map((b) => lower(b.baseQa.question));
+  if (new Set(qtexts).size !== qtexts.length) throw new Error(`block ${blockIndex}: duplicate base QA questions across base_qas`);
+  return { baseQas: bases, baseQaCount: bases.length, coveredSteps: [...union].sort((a, b) => a - b) };
 }
 
 async function main() {
@@ -365,7 +388,7 @@ async function main() {
       const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}.json`);
       if (fs.existsSync(cacheFile)) {
         const hit = readJson(cacheFile, null);
-        if (hit && hit.version === VERSION) return hit.data;
+        if (hit && hit.version === BLOCK_LOGIC_VERSION) return hit.data;
       }
       let feedback = null;
       for (let a = 1; a <= 4; a++) {
@@ -374,10 +397,11 @@ async function main() {
             section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
             section_chain: cd.chain,
             block: { block_index: blockIndex, heading: seg.heading || `${cd.chunk.sectionKey} block ${blockIndex}`, text: seg.text || "" },
+            ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep the same small-chain task and source basis." } } : {}),
           }, { maxTokens: 12288, temperature: 0.2 });
           const v = validateBlockLogic(raw, { chain: cd.chain, blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, blockIndex });
           const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "" };
-          writeJson(cacheFile, { version: VERSION, data, at: new Date().toISOString() });
+          writeJson(cacheFile, { version: BLOCK_LOGIC_VERSION, data, at: new Date().toISOString() });
           return data;
         } catch (e) { feedback = e.message; }
       }
@@ -431,16 +455,19 @@ async function main() {
       let feedback = null;
       for (let a = 1; a <= 5; a++) {
         try {
+          const baseMax = Math.max(BASE_QA_MIN, bl.smallChain?.steps?.length || 1);
           const raw = await logCall("block-qa-set", {
             section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
             block: { block_index: bl.blockIndex, heading: seg.heading || bl.heading || "", text: seg.text || "" },
             section_chain: cd.chain,
             assigned_section_steps: bl.stepIndices.map((i) => ({ index: i, text: cd.chain.reasoningSteps[i] })),
             small_chain: bl.smallChain,
-            base_qa_count: BASE_QA_PER_BLOCK,
+            base_qa_min: BASE_QA_MIN,
+            base_qa_max: baseMax,
+            base_qa_policy: "Choose N >= 1 base QAs (N <= small_chain.steps.length). The union of chain_step_ids over the base QAs must cover every small-chain step 0..n-1, including the final result step; each base covers at least one step; no two bases may have identical chain_step_ids. Use more than one base when the block contains distinct mechanisms/derivations; do not mechanically split every step. Each base anchors exactly one trap + one true/false + one single-choice + one multiple-choice.",
             trap_form: trapForm,
-            base_qa_id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::base`,
-          }, { maxTokens: 16384, temperature: 0.25 });
+            ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep collective coverage and all derived items valid." } } : {}),
+          }, { maxTokens: 24576, temperature: 0.25 });
           const v = validateQuestionSet(raw, { blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, smallChainStepCount: bl.smallChain.steps.length, trapForm, blockIndex: bl.blockIndex });
           writeJson(cacheFile, { version: VERSION, data: v, at: new Date().toISOString() });
           return v;
@@ -451,56 +478,69 @@ async function main() {
     for (let i = 0; i < results.length; i++) {
       const bl = rows[i], v = results[i];
       if (!v || v.__error) { console.error(`FAILED block-qa ${cd.chunk.sectionKey}#${bl.blockIndex}: ${v?.__error || "empty"}`); continue; }
-      const baseId = `${cd.chunk.chunkId}::qb${bl.blockIndex}::base`;
+      const baseCount = v.baseQas.length;
+      const baseIdFor = (k) => baseCount === 1 ? `${cd.chunk.chunkId}::qb${bl.blockIndex}::base` : `${cd.chunk.chunkId}::qb${bl.blockIndex}::base${k}`;
+      const derivedIdFor = (k, suffix) => baseCount === 1 ? `${cd.chunk.chunkId}::qb${bl.blockIndex}::${suffix}` : `${cd.chunk.chunkId}::qb${bl.blockIndex}::base${k}::${suffix}`;
       const common = {
         runId: RUN, bookId: BOOK, chunkId: cd.chunk.chunkId, chunkTitle: cd.chunk.title || "", sectionKey: cd.chunk.sectionKey || "",
         sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "", blockId: `${cd.chunk.chunkId}::block:${bl.blockIndex}`, blockIndex: bl.blockIndex,
-        blockHeading: bl.heading || "", questionSetVersion: VERSION, generationType: ROUND, baseQaCount: BASE_QA_PER_BLOCK,
+        blockHeading: bl.heading || "", questionSetVersion: VERSION, generationType: ROUND, baseQaCount: baseCount, baseQaMinPerBlock: BASE_QA_MIN,
         status: "generated", qualityStatus: "source+assumption-checked", createdAt: new Date().toISOString(),
       };
-      const baseRow = {
-        ...common, questionId: baseId, id: baseId, sequence: 1, baseQuestionId: baseId, variant: "base_qa", kind: "qa", assessmentKind: "qa", questionType: "single",
-        question: v.baseQa.question, referenceAnswer: v.baseQa.referenceAnswer, answer: v.baseQa.referenceAnswer, assumptions: v.baseQa.assumptions,
-        chainStepIds: v.baseQa.chainStepIds, focusPoint: v.baseQa.focusPoint, evidenceQuotes: v.baseQa.evidenceQuotes,
-        assessmentMeta: { stem: v.baseQa.question }, answerStatus: "reference-answer", thinkingStatus: "not-generated",
-      };
-      const mkDerived = (suffix, variant, kind, extra) => ({
-        ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::${suffix}`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::${suffix}`, sequence: extra.sequence,
-        baseQuestionId: baseId, variant, kind, assessmentKind: kind, ...extra.fields,
-      });
-      questionRows.push(baseRow);
-      questionRows.push(mkDerived("trap", "trap_qa", "counterexample", {
-        sequence: 2, fields: {
-          question: v.trapQa.question, trapForm: v.trapQa.trapForm, counterexample: { flawType: "false_premise", falsePremise: v.trapQa.falsePremise, whyFalse: v.trapQa.whyFalse, expectedCorrection: v.trapQa.expectedCorrection },
-          referenceAnswer: v.trapQa.referenceAnswer, answer: v.trapQa.referenceAnswer, thinking: v.trapQa.thinking, assumptions: v.trapQa.assumptions,
-          chainStepIds: v.trapQa.chainStepIds, focusPoint: v.trapQa.focusPoint, evidenceQuotes: v.trapQa.evidenceQuotes,
-          assessmentMeta: { stem: v.trapQa.question, options: [], form: v.trapQa.trapForm },
-          answerStatus: "generated", thinkingStatus: "generated",
-        },
-      }));
-      questionRows.push(mkDerived("tf", "true_false", "trueFalse", {
-        sequence: 3, fields: {
-          question: `Determine whether the following statement is true or false: ${v.trueFalse.statement}`, statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer,
-          rationale: v.trueFalse.rationale, assumptions: v.trueFalse.assumptions, chainStepIds: v.trueFalse.chainStepIds, focusPoint: v.trueFalse.focusPoint, evidenceQuotes: v.trueFalse.evidenceQuotes,
-          assessmentMeta: { statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer },
-        },
-      }));
-      questionRows.push(mkDerived("sc", "single_choice", "singleChoice", {
-        sequence: 4, fields: {
-          question: v.singleChoice.question, stem: v.singleChoice.question, options: v.singleChoice.options, correctOption: v.singleChoice.correctOption, rationale: v.singleChoice.rationale,
-          assumptions: v.singleChoice.assumptions, chainStepIds: v.singleChoice.chainStepIds, focusPoint: v.singleChoice.focusPoint, evidenceQuotes: v.singleChoice.evidenceQuotes,
-          assessmentMeta: { stem: v.singleChoice.question, options: v.singleChoice.options, correctOption: v.singleChoice.correctOption },
-        },
-      }));
-      questionRows.push(mkDerived("mc", "multi_choice", "multiChoice", {
-        sequence: 5, fields: {
-          question: v.multiChoice.question, stem: v.multiChoice.question, options: v.multiChoice.options, correctOptions: v.multiChoice.correctOptions, rationale: v.multiChoice.rationale,
-          assumptions: v.multiChoice.assumptions, chainStepIds: v.multiChoice.chainStepIds, focusPoint: v.multiChoice.focusPoint, evidenceQuotes: v.multiChoice.evidenceQuotes,
-          assessmentMeta: { stem: v.multiChoice.question, options: v.multiChoice.options, correctOptions: v.multiChoice.correctOptions },
-        },
-      }));
-      answersRows.push({ ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, question: v.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: v.trapQa.trapForm, baseQuestionId: baseId, answer: v.trapQa.referenceAnswer, thinking: v.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
-      thinkingRows.push({ ...common, questionId: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, id: `${cd.chunk.chunkId}::qb${bl.blockIndex}::trap`, question: v.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: v.trapQa.trapForm, baseQuestionId: baseId, thinking: v.trapQa.thinking, model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+      for (let bIdx = 0; bIdx < baseCount; bIdx++) {
+        const base = v.baseQas[bIdx];
+        const k = bIdx + 1;
+        const baseId = baseIdFor(k);
+        const seqBase = (k - 1) * 5;
+        const rowCommon = { ...common, baseQuestionId: baseId, baseIndex: k, baseCount };
+        // ---------- base QA ----------
+        questionRows.push({
+          ...rowCommon, questionId: baseId, id: baseId, sequence: seqBase + 1, variant: "base_qa", kind: "qa", assessmentKind: "qa", questionType: "single",
+          question: base.baseQa.question, referenceAnswer: base.baseQa.referenceAnswer, answer: base.baseQa.referenceAnswer, assumptions: base.baseQa.assumptions,
+          chainStepIds: base.baseQa.chainStepIds, focusPoint: base.baseQa.focusPoint, evidenceQuotes: base.baseQa.evidenceQuotes,
+          assessmentMeta: { stem: base.baseQa.question }, answerStatus: "reference-answer", thinkingStatus: "not-generated",
+        });
+        const mkDerived = (suffix, variant, kind, extra) => ({
+          ...rowCommon, questionId: derivedIdFor(k, suffix), id: derivedIdFor(k, suffix), sequence: seqBase + extra.sequence,
+          variant, kind, assessmentKind: kind, ...extra.fields,
+        });
+        // ---------- trap QA ----------
+        questionRows.push(mkDerived("trap", "trap_qa", "counterexample", {
+          sequence: 2, fields: {
+            question: base.trapQa.question, trapForm: base.trapQa.trapForm, counterexample: { flawType: "false_premise", falsePremise: base.trapQa.falsePremise, whyFalse: base.trapQa.whyFalse, expectedCorrection: base.trapQa.expectedCorrection },
+            referenceAnswer: base.trapQa.referenceAnswer, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, assumptions: base.trapQa.assumptions,
+            chainStepIds: base.trapQa.chainStepIds, focusPoint: base.trapQa.focusPoint, evidenceQuotes: base.trapQa.evidenceQuotes,
+            assessmentMeta: { stem: base.trapQa.question, options: [], form: base.trapQa.trapForm },
+            answerStatus: "generated", thinkingStatus: "generated",
+          },
+        }));
+        // ---------- true / false ----------
+        questionRows.push(mkDerived("tf", "true_false", "trueFalse", {
+          sequence: 3, fields: {
+            question: `Determine whether the following statement is true or false: ${base.trueFalse.statement}`, statement: base.trueFalse.statement, expectedAnswer: base.trueFalse.expectedAnswer,
+            rationale: base.trueFalse.rationale, assumptions: base.trueFalse.assumptions, chainStepIds: base.trueFalse.chainStepIds, focusPoint: base.trueFalse.focusPoint, evidenceQuotes: base.trueFalse.evidenceQuotes,
+            assessmentMeta: { statement: base.trueFalse.statement, expectedAnswer: base.trueFalse.expectedAnswer },
+          },
+        }));
+        // ---------- single choice ----------
+        questionRows.push(mkDerived("sc", "single_choice", "singleChoice", {
+          sequence: 4, fields: {
+            question: base.singleChoice.question, stem: base.singleChoice.question, options: base.singleChoice.options, correctOption: base.singleChoice.correctOption, rationale: base.singleChoice.rationale,
+            assumptions: base.singleChoice.assumptions, chainStepIds: base.singleChoice.chainStepIds, focusPoint: base.singleChoice.focusPoint, evidenceQuotes: base.singleChoice.evidenceQuotes,
+            assessmentMeta: { stem: base.singleChoice.question, options: base.singleChoice.options, correctOption: base.singleChoice.correctOption },
+          },
+        }));
+        // ---------- multiple choice ----------
+        questionRows.push(mkDerived("mc", "multi_choice", "multiChoice", {
+          sequence: 5, fields: {
+            question: base.multiChoice.question, stem: base.multiChoice.question, options: base.multiChoice.options, correctOptions: base.multiChoice.correctOptions, rationale: base.multiChoice.rationale,
+            assumptions: base.multiChoice.assumptions, chainStepIds: base.multiChoice.chainStepIds, focusPoint: base.multiChoice.focusPoint, evidenceQuotes: base.multiChoice.evidenceQuotes,
+            assessmentMeta: { stem: base.multiChoice.question, options: base.multiChoice.options, correctOptions: base.multiChoice.correctOptions },
+          },
+        }));
+        answersRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+        thinkingRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, thinking: base.trapQa.thinking, model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+      }
     }
     log(`questions ${cd.chunk.sectionKey}: ${results.filter((x) => x && !x.__error).length}/${rows.length} blocks`);
   }
@@ -535,11 +575,16 @@ async function main() {
   const finalLogic = logicRows.map((r) => targetIds.has(String(r.chunkId)) ? (chunkData.find((cd) => cd.chunk.chunkId === r.chunkId)?.logicRow || r) : r);
   writeJsonlAtomic(logicFile, finalLogic);
   for (const cd of chunkData) {
+    const secItems = questionRows.filter((q) => q.chunkId === cd.chunk.chunkId);
+    const secBases = secItems.filter((q) => q.variant === "base_qa");
+    const countsByBlock = {};
+    for (const q of secBases) countsByBlock[q.blockIndex] = (countsByBlock[q.blockIndex] || 0) + 1;
     writeJson(path.join(step4, "section-questions", `${safeFilename(cd.chunk.chunkId)}.json`), {
       chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey || "", sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "",
-      questionSetVersion: VERSION, generationType: ROUND, baseQaPerBlock: BASE_QA_PER_BLOCK, blockCount: cd.segs.length,
-      counts: { blocks: cd.segs.length, baseQa: cd.segs.length, derivedPerBase: 4, total: cd.segs.length * 5 },
-      answersGenerated: cd.segs.length, thinkingGenerated: cd.segs.length, items: questionRows.filter((q) => q.chunkId === cd.chunk.chunkId),
+      questionSetVersion: VERSION, generationType: ROUND, baseQaMinPerBlock: BASE_QA_MIN, baseQaMaxPerBlock: Math.max(BASE_QA_MIN, ...Object.values(countsByBlock)), blockCount: cd.segs.length,
+      baseQaCountsByBlock: countsByBlock,
+      counts: { blocks: cd.segs.length, baseQa: secBases.length, derivedPerBase: 4, total: secItems.length },
+      answersGenerated: secItems.filter((q) => q.variant === "trap_qa").length, thinkingGenerated: secItems.filter((q) => q.variant === "trap_qa").length, items: secItems,
     });
   }
   const answers = [...oldAnswers, ...answersRows];
@@ -553,10 +598,16 @@ async function main() {
   const byKind = {};
   for (const q of finalQuestions) byKind[q.kind] = (byKind[q.kind] || 0) + 1;
   const ch1415 = questionRows;
+  const baseByBlock = {};
+  for (const q of ch1415.filter((q) => q.variant === "base_qa")) { const k = `${q.chunkId}#${q.blockIndex}`; baseByBlock[k] = (baseByBlock[k] || 0) + 1; }
+  const baseCounts = Object.values(baseByBlock);
   const summary = {
     round: ROUND, version: VERSION, generatedAt: new Date().toISOString(),
     sections: targets.map((c) => c.sectionKey), chunks: targets.length, innerBlocks: newBlockRows.length,
-    baseQaPerBlock: BASE_QA_PER_BLOCK, baseQaTotal: ch1415.filter((q) => q.variant === "base_qa").length,
+    baseQaMinPerBlock: BASE_QA_MIN, baseQaMaxPerBlock: baseCounts.length ? Math.max(...baseCounts) : 0,
+    baseQaPerBlockPolicy: "at least 1 per inner block; N chosen by model (N <= small_chain.steps.length); union of base chain_step_ids must cover every small-chain step",
+    baseQaCountsByBlock: baseByBlock, blocksWithMultipleBase: baseCounts.filter((n) => n > 1).length,
+    baseQaTotal: ch1415.filter((q) => q.variant === "base_qa").length,
     derivedPerBase: 4, trapQaTotal: ch1415.filter((q) => q.variant === "trap_qa").length,
     trueFalseTotal: ch1415.filter((q) => q.kind === "trueFalse").length, singleChoiceTotal: ch1415.filter((q) => q.kind === "singleChoice").length, multipleChoiceTotal: ch1415.filter((q) => q.kind === "multiChoice").length,
     chapter1415Questions: ch1415.length, runQuestions: finalQuestions.length, questionsByKind: byKind,
@@ -566,7 +617,7 @@ async function main() {
   };
   writeJson(path.join(step4, "chapter14-15-block-qa-summary.json"), summary);
   const oldGen = manifest.logicQuestionsGeneration || {};
-  const gen = { ...oldGen, questions: finalQuestions.length, questionsByKind: byKind, answersGenerated: answers.length, thinkingGenerated: thinking.length, chapter1415BlockRound: summary, note: "Chapter 14–15 replaced by block-based QA round: 1 base QA per inner block + 4 derived (trap QA / TF / SC / MC); block logic + per-block section-chain roles in block-logic.jsonl; legacy 143 sections unchanged." };
+  const gen = { ...oldGen, questions: finalQuestions.length, questionsByKind: byKind, answersGenerated: answers.length, thinkingGenerated: thinking.length, chapter1415BlockRound: summary, note: "Block-based QA round (block-qa-v2): ≥1 base QA per inner block (N chosen to cover every step of the block small chain), each base anchors 4 derived items (statement trap QA / TF / SC / MC); block logic + per-block section-chain roles in block-logic.jsonl; legacy 143 sections unchanged." };
   manifest.logicQuestionsGeneration = gen; manifest.sectionLogicQuestions = gen; manifest.chapter1415BlockRound = summary;
   manifest.reviewStatus = "chapter14-15-block-qa-generated-awaiting-eval";
   writeJson(path.join(runDir, "manifest.json"), manifest);
