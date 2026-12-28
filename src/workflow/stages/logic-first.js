@@ -474,7 +474,7 @@ function normalizeFamily(raw) {
 function familyQuestionText(family, kind) {
   if (kind === "normal") return family.normal.question;
   if (kind === "counterexample") return family.counterexample.question;
-  if (kind === "trueFalse") return `Determine whether the following statement is true or false, and justify your judgment: ${family.trueFalse.statement}`;
+  if (kind === "trueFalse") return `Determine whether the following statement is true or false: ${family.trueFalse.statement}`;
   return `${family.multipleChoice.question}\n\n${family.multipleChoice.options.map((option) => `${option.label}. ${option.text}`).join("\n")}`;
 }
 
@@ -752,7 +752,7 @@ function normalizeAssessmentSet(raw, logic, chunk = null) {
 function assessmentQuestionText(item) {
   if (item.kind === "qa") return item.question;
   if (item.kind === "trueFalse") {
-    return `Determine whether the following statement is true or false, and justify your judgment: ${item.statement}`;
+    return `Determine whether the following statement is true or false: ${item.statement}`;
   }
   const instruction = item.kind === "multiChoice" ? "Select all correct options." : "Select the single correct option.";
   return `${item.question}\n\n${instruction}\n\n${item.options.map((option) => `${option.label}. ${option.text}`).join("\n\n")}`;

@@ -10,7 +10,7 @@ You write the question set for ONE inner block under the new **base-QA-driven** 
 - `assigned_section_steps`: the section-chain steps this block is responsible for: `[{index, text}]`.
 - `small_chain`: the block's own small logic chain (`chain_title`, `problem`, `steps`, `result`, `conditions`).
 - `base_qa_count`: `1`.
-- `trap_form`: `"statement"` or `"question"` — required form of the trap QA for this block.
+- `trap_form`: `"statement"` — the trap QA is **always statement form** in this round; every trap must be a declarative claim, never a question.
 - `base_qa_id`: a label for the base QA (internal).
 
 ## Output JSON (return ONLY JSON, no markdown fence)
@@ -27,7 +27,7 @@ You write the question set for ONE inner block under the new **base-QA-driven** 
   },
   "derived": {
     "trap_qa": {
-      "question": "trap text; form must match trap_form",
+      "question": "trap text; ALWAYS a declarative statement (no question mark, no request)",
       "trap_form": "statement",
       "counterexample": {"false_premise": "the single hidden false claim", "why_false": "why it is false per source", "expected_correction": "correct statement/relation"},
       "reference_answer": "for statement form: explicitly says the claim is incorrect and identifies the problem + correct relation; for question form: answers while pointing out the wrong premise",
@@ -90,8 +90,7 @@ You write the question set for ONE inner block under the new **base-QA-driven** 
 
 ### Derived items (all for the SAME knowledge point as the base QA)
 - **trap_qa**: a trap version of the base QA's knowledge point; exactly ONE load-bearing false premise, explicitly present in the public text (a wrong equation/sign/inequality/threshold/premise/condition); no other falsehood. Must NOT be a copy of the base question.
-  - `trap_form: "statement"` → public `question` is a **declarative claim only** (no question mark, no request); it must look like a statement, not a question. Its `reference_answer` must **point out the problem** (state that the claim is wrong, identify the false premise, give the corrected statement).
-  - `trap_form: "question"` → public `question` is a normal-looking question/problem, with the wrong relation/assumption explicitly given in its setup; must read as a question, not bare statement.
+  - **Trap form is ALWAYS `statement`** (required `trap_form: "statement"`). Public `question` is a **declarative claim only** (no question mark, no request, no interrogative/imperative wording); it must look like a statement, not a question. Its `reference_answer` must **point out the problem** (state that the claim is wrong, identify the false premise, give the corrected statement). Never output a question-form trap.
   - **No hint words anywhere in public text**: no “if not”, “if any”, “whether”, “is this correct?”, “do you agree?”, “check whether”, “identify the error/issue/problem”, “what is wrong”, “comment on”, “can … exist?”, “explain why or why not”, “spot the error”, “false premise”, “counterexample”, “trap”. Do not ask the respondent to judge validity.
   - Grounded in this block; one false premise only; unambiguous and clearly false per source.
 - **true_false**: a substantive declarative claim about the same knowledge point; exactly one `expected_answer` (true/false) with rationale. Do not write “True or false?” in `statement`. State all needed assumptions so the truth value is unique.

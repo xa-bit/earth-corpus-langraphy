@@ -187,13 +187,10 @@ function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, 
   const tRepaired = repairPublicSetup(tq, sectionKey, list(t.assumptions).map(str).filter(Boolean), /\?/.test(tq));
   tq = tRepaired.text;
   const tfRaw = str(t.trap_form || t.trapForm).toLowerCase();
-  const effectiveTrapForm = ["statement", "question"].includes(tfRaw) ? tfRaw : (/\?/.test(tq) ? "question" : "statement");
-  if (effectiveTrapForm === "statement") {
-    if (/\?/.test(tq)) throw new Error("trap_qa statement form must not contain a question mark");
-    if (/^(Explain|Derive|Determine|Find|Compute|Calculate|Which|What|Why|How|Show|Discuss|Evaluate|Identify|State|Comment|Check|Please)\b/i.test(tq)) throw new Error("trap_qa statement form must be declarative");
-  } else {
-    if (!isQuestionForm(tq)) throw new Error("trap_qa question form must read as a question/problem");
-  }
+  if (tfRaw && tfRaw !== "statement") throw new Error("trap_qa must be statement form (got trap_form=" + tfRaw + "); question-form traps are disabled");
+  const effectiveTrapForm = "statement";
+  if (/\?/.test(tq)) throw new Error("trap_qa statement form must not contain a question mark");
+  if (/^(Explain|Derive|Determine|Find|Compute|Calculate|Which|What|Why|How|Show|Discuss|Evaluate|Identify|State|Comment|Check|Please)\b/i.test(tq)) throw new Error("trap_qa statement form must be declarative");
   const ce = t.counterexample || {};
   const falsePremise = str(ce.false_premise || ce.falsePremise);
   const whyFalse = str(ce.why_false || ce.whyFalse);
@@ -429,8 +426,8 @@ async function main() {
       const seg = cd.segs[bl.blockIndex - 1] || {};
       const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION) return hit.data; }
-      const forms = seededShuffle(["statement", "question"], `${cd.chunk.chunkId}|block${bl.blockIndex}|trap`);
-      const trapForm = forms[0];
+      // Traps are always statement form (no question-form traps in this round).
+      const trapForm = "statement";
       let feedback = null;
       for (let a = 1; a <= 5; a++) {
         try {
@@ -483,7 +480,7 @@ async function main() {
       }));
       questionRows.push(mkDerived("tf", "true_false", "trueFalse", {
         sequence: 3, fields: {
-          question: `Determine whether the following statement is true or false, and explain why: ${v.trueFalse.statement}`, statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer,
+          question: `Determine whether the following statement is true or false: ${v.trueFalse.statement}`, statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer,
           rationale: v.trueFalse.rationale, assumptions: v.trueFalse.assumptions, chainStepIds: v.trueFalse.chainStepIds, focusPoint: v.trueFalse.focusPoint, evidenceQuotes: v.trueFalse.evidenceQuotes,
           assessmentMeta: { statement: v.trueFalse.statement, expectedAnswer: v.trueFalse.expectedAnswer },
         },

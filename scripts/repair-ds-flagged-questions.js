@@ -16,7 +16,7 @@ for (const q of qs) {
   if (q.questionId.endsWith("c103::qb2::tf")) {
     const stmt = "Take the Northern Hemisphere ($f>0$, on an $f$-plane). In a steady, geostrophic, hydrostatic, Boussinesq fluid with constant reference density $\\rho_0>0$ and $f\\ne0$, assume the density surfaces are tilted, i.e. the horizontal density gradient is nonzero ($\\partial\\rho/\\partial x$ and/or $\\partial\\rho/\\partial y\\ne0$). Then the thermal-wind relation constrains only the vertical shear of the horizontal velocity, so the velocity must vary with height and cannot vanish except at discrete levels.";
     q.statement = stmt;
-    q.question = `Determine whether the following statement is true or false, and explain why: ${stmt}`;
+    q.question = `Determine whether the following statement is true or false: ${stmt}`;
     q.rationale = "With a nonzero horizontal density gradient, the thermal-wind relation gives $\\partial v/\\partial z=-(g/\\rho_0 f)\\,\\partial\\rho/\\partial x$ and $\\partial u/\\partial z=+(g/\\rho_0 f)\\,\\partial\\rho/\\partial y$. These involve only vertical derivatives of velocity; the velocity itself is not fixed (a depth-independent geostrophic flow may be added), it must vary with height, and it cannot vanish except at discrete levels. Such a sheared flow is the thermal wind.";
     q.assumptions = ["Steady, geostrophic, hydrostatic, Boussinesq flow on an f-plane with $\\rho_0>0$ and $f\\ne0$.", "Density surfaces are tilted: the horizontal density gradient is nonzero ($\\partial\\rho/\\partial x$ and/or $\\partial\\rho/\\partial y\\ne0$)."];
     if (q.assessmentMeta) q.assessmentMeta.statement = stmt;

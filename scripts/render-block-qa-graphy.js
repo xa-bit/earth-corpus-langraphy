@@ -298,7 +298,7 @@ function composeLane() {
   }
 
   const derived = [
-    { key: "trap", y: 250, title: "Trap QA", desc: "One explicit false premise · same knowledge point" },
+    { key: "trap", y: 250, title: "Trap QA", desc: "Statement form · one explicit false premise · same knowledge point" },
     { key: "tf", y: 302, title: "True / False", desc: "Declarative claim · one expected true/false answer" },
     { key: "sc", y: 354, title: "Single choice", desc: "A–D options · exactly one correct" },
     { key: "mc", y: 406, title: "Multiple choice", desc: "A–D options · exactly two correct" },
@@ -371,7 +371,7 @@ function evaluateLane() {
   out.push(rect(42, 986, 330, 62, { stroke: st.card }));
   out.push(text(58, 1008, "Scoring", { size: 13.2, weight: 700, fill: C.ink }));
   out.push(text(58, 1024, "Objective answers are matched to the answer key.", { size: 11.3 }));
-  out.push(text(58, 1040, "Wrong and partial answers feed attribution.", { size: 11.3 }));
+  out.push(text(58, 1040, "Wrong answers feed attribution.", { size: 11.3 }));
 
   // Models card
   out.push(rect(386, 802, 345, 246, { stroke: st.card }));
@@ -410,7 +410,7 @@ function attributeLane() {
   out.push(tag(957, 814, "DEEPSEEK", { color: st.color, bg: st.tagBg, border: st.card }));
   out.push(text(787, 852, "DeepSeek wrong-answer", { size: 13.2, weight: 700, fill: C.ink }));
   out.push(text(787, 870, "analysis", { size: 13.2, weight: 700, fill: C.ink }));
-  out.push(text(787, 892, "Every wrong or partial answer", { size: 11.9 }));
+  out.push(text(787, 892, "Every non-correct answer", { size: 11.9 }));
   out.push(text(787, 910, "Question + key + model answer", { size: 11.9 }));
   out.push(text(787, 928, "Source evidence attached", { size: 11.9 }));
   out.push(text(787, 948, "Feeds the English report", { size: 11.4, fill: C.muted }));
@@ -893,9 +893,9 @@ function blockPageBody(svg) {
       <article class="family-card trap">
         <div class="family-top"><span class="type-tile trap">T</span><span class="family-meta">1 per base QA</span></div>
         <h3>Trap QA</h3>
-        <p class="family-one">Statement or question form. One explicit false premise built into the public text.</p>
+        <p class="family-one">Statement form. One explicit false premise built into the public text.</p>
         <ul>
-          <li>Statement or question form, chosen per block</li>
+          <li>Statement form only (no question-form traps in the flow)</li>
           <li>Exactly one explicit false premise — no hint language</li>
           <li>Reference answer names the flaw and the correction</li>
           <li>Same knowledge point as its base QA</li>
@@ -904,10 +904,10 @@ function blockPageBody(svg) {
       <article class="family-card tf">
         <div class="family-top"><span class="type-tile tf">TF</span><span class="family-meta">1 per base QA</span></div>
         <h3>True / False</h3>
-        <p class="family-one">A substantive declarative claim, judged true or false with a rationale.</p>
+        <p class="family-one">A substantive declarative claim; the model answers only True or False (no explanation).</p>
         <ul>
           <li>Declarative claim; no “true or false?” prompt inside it</li>
-          <li>One expected answer plus a source-grounded rationale</li>
+          <li>Answer-only: choose True / False; internal rationale stays in the key</li>
           <li>Same knowledge point as its base QA</li>
         </ul>
       </article>
@@ -941,7 +941,7 @@ function blockPageBody(svg) {
         <span class="kicker">Evaluation &amp; attribution</span>
         <h2>Closed-book, judgement and choice by default</h2>
       </div>
-      <p class="section-lead">The default evaluation filter excludes open-ended forms: it runs true/false, single choice and multiple choice only. DeepSeek's wrong and partial answers then enter a separate English wrong-answer analysis that separates a model miss from a question fault.</p>
+      <p class="section-lead">The default evaluation filter excludes open-ended forms: it runs true/false, single choice and multiple choice only. DeepSeek's wrong answers then enter a separate English wrong-answer analysis that separates a model miss from a question fault.</p>
     </div>
     <div class="eval-grid">
       <div class="panel">
@@ -956,7 +956,7 @@ function blockPageBody(svg) {
         <div class="panel-rule"></div>
         <p class="panel-note">Base QA and Trap QA stay outside this evaluation set: the block-round eval selects judgement and choice items only.</p>
         <p class="panel-note"><b>Current scope:</b> 225 judgement/choice items from the Chapter 14–15 round only; earlier question sets for the same chunks are excluded. With several models checked, only questions tested by <b>every</b> selected model are counted and shown.</p>
-        <p class="panel-note">Objective answers are scored by key match; wrong and partial answers feed attribution.</p>
+        <p class="panel-note">Objective answers are scored by key match: true/false is answer-only (no explanation); multiple choice is exact-set (missing or extra selections are wrong; no partial credit). Wrong answers feed attribution.</p>
       </div>
       <div class="panel">
         <span class="panel-kicker">Current model roster</span>
@@ -988,7 +988,7 @@ function blockPageBody(svg) {
       <div class="report-copy">
         <span class="panel-kicker">Report</span>
         <h3>DeepSeek wrong-answer analysis <span class="report-lang">English</span></h3>
-        <p>Every non-correct DeepSeek answer — wrong, partial or unparsed — is read with its question, answer key, model answer and source evidence. The report assigns <b>model</b>, <b>question</b>, <b>both</b> or <b>unclassified</b>, keeps confidence and a short evidence-based diagnosis, and is written in English for review.</p>
+        <p>Every non-correct DeepSeek answer — wrong or unparsed — is read with its question, answer key, model answer and source evidence. The report assigns <b>model</b>, <b>question</b>, <b>both</b> or <b>unclassified</b>, keeps confidence and a short evidence-based diagnosis, and is written in English for review.</p>
       </div>
       <div class="report-file">
         <span>Output file</span>

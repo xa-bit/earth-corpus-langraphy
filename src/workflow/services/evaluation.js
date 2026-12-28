@@ -162,7 +162,7 @@ function answerPrompt(question, answerMode) {
     // Counterexamples must be answered under exactly the same contract as normal QA.
     // Only the judge receives the hidden annotation; revealing it here would bias scores.
     counterexample: "Give a concise but complete scientific answer with the decisive derivation, conditions and conclusion.",
-    trueFalse: "Start with exactly 'True' or 'False', then give one or two sentences of justification.",
+    trueFalse: "Reply with exactly one word: 'True' or 'False'. Do not explain or justify your answer.",
     singleChoice: "Start with exactly 'Answer: X' using one option letter, then briefly justify the selection.",
     multiChoice: "Start with exactly 'Answer: A, C' style option letters (all and only the correct options), then briefly justify them.",
   }[question.assessmentKind] || "Answer the question precisely.";

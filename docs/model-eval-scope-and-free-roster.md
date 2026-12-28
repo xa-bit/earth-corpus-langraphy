@@ -23,7 +23,7 @@ The Chapter 14–15 block round (`scripts/generate-chapter14-15-block-questions.
 Per inner block = 5 questions, and **the number of base QA anchors everything else**:
 
 - **75 base QA** (question form, covers the block's causal small chain)
-- **75 trap QA** (same knowledge point; single false premise; final forms 38 statement / 37 question)
+- **75 trap QA** (same knowledge point; single false premise; existing generated forms 38 statement / 37 question — before the 2026-12-28 statement-only flow change; not regenerated)
 - **75 true/false**
 - **75 single choice**
 - **75 multiple choice**
@@ -164,7 +164,7 @@ Frontend (`src/web/public/app.js`):
 
 Verified live with Playwright (after Hy4 full merge, see §7):
 - fresh page chips: DeepSeek Flash 0 · DSF 225 · Qwen4 225 · Qwen3.5 225 · **Hy4.1 Flash 225** · Beam 0 · Iceman 0;
-  active columns = DSF/Qwen4/Qwen3.5/Hy4; **225 common questions**; **154** wrong-answer cards;
+  active columns = DSF/Qwen4/Qwen3.5/Hy4; **225 common questions**; **154** wrong-answer cards at that point (163 after the 2026-12-28 T/F/MC re-eval);
 - select Hy4 only → 225 common, 9 wrong/error cards; select DSF only → 33 cards;
 - add Beam Contributor → common 0, board empty with “No common tested questions”; 0 CJK,
   0 console/page errors.
@@ -215,7 +215,7 @@ Per the follow-up instruction “model注册表加回正常的hyf”:
 - Final current Display columns (live): **DeepSeek Flash 0 · DSF 225 · Qwen4 225 ·
   Qwen3.5 225 · Hy4.1 Flash 225 · Beam Contributor 0 · Iceman Contributor Free 0**.
   Default view selects the four full-result models (DSF/Qwen4/Qwen3.5/Hy4) →
-  **225 common questions**, 154 wrong-answer cards; Hy4-only shows 9 wrong/error cards.
+  **225 common questions**, 154 wrong-answer cards at that point (163 after the later T/F/MC re-eval); Hy4-only showed 9 wrong/error cards.
   Hitting the free usage limit does not hide the model's 225 cells; the 4 failed cells are
   visible with localized error reasons and are counted in its error total.
 - Graphy hero/models card and screenshots were refreshed for the 7-model roster; Model Eval

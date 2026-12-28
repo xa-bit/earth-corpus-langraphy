@@ -229,7 +229,7 @@ function buildBaseRows({ chunk, task, chain, validatedItems, runId, modelKey, fr
     if (it.kind === "trueFalse") {
       rows.push({
         ...common,
-        question: `Determine whether the following statement is true or false, and explain why: ${it.statement}`,
+        question: `Determine whether the following statement is true or false: ${it.statement}`,
         statement: it.statement, expectedAnswer: it.expectedAnswer, rationale: it.rationale,
         assessmentMeta: { statement: it.statement, expectedAnswer: it.expectedAnswer },
       });

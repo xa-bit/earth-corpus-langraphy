@@ -46,7 +46,7 @@ function seedAssessment(book, runId) {
 test("model evaluation scores five forms, keeps counterexample annotations out of answers, and filters mistakes", async (t) => {
   const mock = await startMockLlmServer({
     customRespond(prompt, system, fallback) {
-      if (prompt.includes("Start with exactly 'True' or 'False'")) return "False. Amplification above one grows.";
+      if (prompt.includes("Reply with exactly one word: 'True' or 'False'")) return "False";
       if (prompt.includes("Start with exactly 'Answer: X'")) return "Answer: A. Unit amplification is stable.";
       if (prompt.includes("Start with exactly 'Answer: A, C'")) return "Answer: A, B. Both are at most one.";
       if (!prompt.includes("Model Evaluation Judge") && prompt.includes("A scheme permits amplification magnitude 2")) return "MOCK_WRONG: magnitude 2 is acceptable.";
@@ -66,6 +66,10 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.equal(collected.total, 5);
   const ce = artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "counterexample");
   assert.ok(!answerPrompt(ce, "source").includes("Magnitude 2 is stable"), "hidden annotation never enters answer prompt");
+  const tfQuestion = artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "trueFalse");
+  const tfPrompt = answerPrompt(tfQuestion, "closed-book");
+  assert.ok(tfPrompt.includes("Do not explain or justify"), "true/false prompt asks for a choice only");
+  assert.ok(!tfPrompt.includes('"reason"') && !tfPrompt.includes("justification"), "true/false prompt does not request an explanation");
   const normal = artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "qa");
   assert.equal(
     answerPrompt(ce, "source").split("\n\n# Question")[0],
@@ -135,7 +139,7 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
 test("dashboard scopes to a current-question-set eval run and hides old question rows/models", async (t) => {
   const mock = await startMockLlmServer({
     customRespond(prompt, system, fallback) {
-      if (prompt.includes("Start with exactly 'True' or 'False'")) return "False. Amplification above one grows.";
+      if (prompt.includes("Reply with exactly one word: 'True' or 'False'")) return "False";
       if (prompt.includes("Start with exactly 'Answer: X'")) return "Answer: A. Unit amplification is stable.";
       return fallback(prompt, system);
     },

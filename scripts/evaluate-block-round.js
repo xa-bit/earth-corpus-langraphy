@@ -46,18 +46,25 @@ const pad = (n) => String(n).padStart(2, "0");
 function answerPrompt(q, { batchId = "" } = {}) {
   const kindLabel = q.kind === "trueFalse" ? "True/False" : q.kind === "singleChoice" ? "Single choice" : "Multiple choice";
   const stem = q.kind === "trueFalse"
-    ? q.statement || q.question.replace(/^Determine whether the following statement is true or false, and explain why:\s*/i, "")
+    ? q.statement || q.question.replace(/^Determine whether the following statement is true or false(?:, and (?:explain why|justify your judgment))?:\s*/i, "")
     : q.question;
   const options = list(q.options).map((o) => `${o.label}. ${o.text}`).join("\n");
-  let instruction;
-  if (q.kind === "trueFalse") instruction = `Answer true or false. In JSON use a JSON boolean for "answer" (true|false).`;
-  else if (q.kind === "singleChoice") instruction = `Select exactly one option letter A-D for "answer".`;
-  else instruction = `Select all and only the correct option letters for "answer" (a JSON array of letters; exactly two).`;
+  let instruction, outputSpec;
+  if (q.kind === "trueFalse") {
+    instruction = `Choose only TRUE or FALSE. Do not explain or justify your answer.`;
+    outputSpec = `Return ONLY a JSON object: {"answer": <true|false>}. No explanation, no "reason" field, no markdown fence.`;
+  } else if (q.kind === "singleChoice") {
+    instruction = `Select exactly one option letter A-D for "answer".`;
+    outputSpec = `Return ONLY a JSON object: {"answer": <as specified>, "reason": "1-3 sentences of concise scientific justification"}. No markdown fence.`;
+  } else {
+    instruction = `Select all and only the correct option letters for "answer" (a JSON array of letters; exactly two).`;
+    outputSpec = `Return ONLY a JSON object: {"answer": <as specified>, "reason": "1-3 sentences of concise scientific justification"}. No markdown fence.`;
+  }
   return [
     `You are answering a closed-book physics/oceanography evaluation item. Answer it yourself; do not use tools, files, or the web.`,
     `Type: ${kindLabel}. ${instruction}`,
     `Be careful with signs, square roots, dimensions, stated approximations, hemisphere/f-plane, and the fluid domain.`,
-    `Return ONLY a JSON object: {"answer": <as specified>, "reason": "1-3 sentences of concise scientific justification"}. No markdown fence.`,
+    outputSpec,
     batchId ? `Item id: ${batchId}` : "",
     q.kind === "trueFalse" ? `Statement:\n${stem}` : `Question:\n${stem}\nOptions:\n${options}`,
   ].filter(Boolean).join("\n\n");
@@ -72,9 +79,9 @@ function batchPrompt(batch) {
   }));
   return [
     `You are completing a closed-book physics/oceanography evaluation. Answer every item yourself; do not use tools, files, or the web.`,
-    `For each item: true/false → JSON boolean for "answer"; single choice → one letter "A".."D"; multiple choice → JSON array of all and only the correct letters (exactly two).`,
+    `For each item: true/false → choose only TRUE or FALSE as a JSON boolean for "answer" (do not explain or include a "reason"); single choice → one letter "A".."D"; multiple choice → JSON array of all and only the correct letters (exactly two).`,
     `Be careful with signs, square roots, dimensions, stated approximations, hemisphere/f-plane, and the fluid domain.`,
-    `Return ONLY a JSON array, one object per item, in order: [{"id": "<id>", "answer": <...>, "reason": "short justification"}, ...]. No markdown fence.`,
+    `Return ONLY a JSON array, one object per item, in order. True/false items MUST be exactly {"id": "<id>", "answer": <true|false>} with no "reason" or explanation; other items: {"id": "<id>", "answer": <...>, "reason": "short justification"}. No markdown fence.`,
     JSON.stringify(items, null, 1),
   ].join("\n\n");
 }
@@ -130,7 +137,7 @@ function referenceAnswerText(q) {
   return "";
 }
 function publicQuestionText(q) {
-  if (q.kind === "trueFalse") return `Determine whether the following statement is true or false, and explain why: ${q.statement || q.question}`;
+  if (q.kind === "trueFalse") return `Determine whether the following statement is true or false: ${q.statement || q.question}`;
   return q.question;
 }
 function publicOptions(q) {
@@ -150,9 +157,12 @@ function scoreAnswer(q, parsed) {
   if (q.kind === "multiChoice") {
     if (!Array.isArray(parsed) || !parsed.length) return { verdict: "wrong", score: 0, note: "unparseable option letters" };
     if (JSON.stringify(parsed) === JSON.stringify(exp)) return { verdict: "correct", score: 1, note: `exact key match ${exp.join(", ")}` };
-    const isSubset = parsed.every((x) => exp.includes(x));
-    if (isSubset && parsed.length < exp.length) return { verdict: "partial", score: 0.5, note: `model ${parsed.join(", ")} is a proper subset of key ${exp.join(", ")}` };
-    return { verdict: "wrong", score: 0, note: `model ${parsed.join(", ")} vs key ${exp.join(", ")}` };
+    const missing = exp.filter((x) => !parsed.includes(x));
+    const extra = parsed.filter((x) => !exp.includes(x));
+    const bits = [];
+    if (missing.length) bits.push(`missing ${missing.join(", ")}`);
+    if (extra.length) bits.push(`extra ${extra.join(", ")}`);
+    return { verdict: "wrong", score: 0, note: `model ${parsed.join(", ")} vs key ${exp.join(", ")}${bits.length ? ` (${bits.join("; ")})` : ""}` };
   }
   return { verdict: "wrong", score: 0, note: "unsupported kind" };
 }
@@ -182,7 +192,7 @@ async function evalSingle(model, q) {
   const ansRaw = obj.answer !== undefined ? obj.answer : (obj.Answer !== undefined ? obj.Answer : raw);
   const parsed = normalizeAnswer(q.kind, ansRaw);
   const sc = scoreAnswer(q, parsed);
-  return { raw, answerParsed: parsed, modelReason: str(obj.reason || obj.Reason || obj.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
+  return { raw, answerParsed: parsed, modelReason: q.kind === "trueFalse" ? "" : str(obj.reason || obj.Reason || obj.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
 }
 
 async function evalBatch(model, batch) {
@@ -210,7 +220,7 @@ async function evalBatch(model, batch) {
     const ansRaw = x.answer !== undefined ? x.answer : (x.Answer !== undefined ? x.Answer : "");
     const parsed = normalizeAnswer(q.kind, ansRaw);
     const sc = scoreAnswer(q, parsed);
-    out.push({ q, raw: JSON.stringify(x), answerParsed: parsed, modelReason: str(x.reason || x.Reason || x.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 });
+    out.push({ q, raw: JSON.stringify(x), answerParsed: parsed, modelReason: q.kind === "trueFalse" ? "" : str(x.reason || x.Reason || x.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 });
   }
   return out;
 }
@@ -261,6 +271,9 @@ async function main() {
   let questions = questionsAll.filter((q) => targetChunks.has(String(q.chunkId)) && q.generationType === ROUND && OBJECTIVE_KINDS.includes(q.kind));
   const onlyQids = arg("question-ids", "") ? new Set(arg("question-ids", "").split(",").map(str)) : null;
   if (onlyQids) questions = questions.filter((q) => onlyQids.has(String(q.questionId)));
+  const onlyKinds = arg("kinds", "") ? new Set(arg("kinds", "").split(",").map(str).filter(Boolean)) : null;
+  if (onlyKinds) questions = questions.filter((q) => onlyKinds.has(q.kind));
+  const selectedKinds = OBJECTIVE_KINDS.filter((k) => !onlyKinds || onlyKinds.has(k));
   if (!questions.length) throw new Error("No block-round objective questions found");
   const limit = Number(arg("limit", "0")) || 0;
   if (limit) questions = questions.slice(0, limit);
@@ -330,7 +343,7 @@ async function main() {
     questionSetVersion: "block-qa-v1", generationType: ROUND,
     questionIds: questions.map((q) => q.questionId),
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
-    kinds: OBJECTIVE_KINDS, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
+    kinds: selectedKinds, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
     judgeModel: null, grading: "deterministic-objective-key", attributionModel: "deepseek-v4.1-flash",
     temperature: 0, answerMaxTokens: 1200, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },
@@ -396,14 +409,14 @@ async function main() {
       strictAccuracy: scored.length ? Math.round((count("correct") / scored.length) * 1000) / 10 : null,
     };
   });
-  const byKind = OBJECTIVE_KINDS.map((kind) => {
+  const byKind = selectedKinds.map((kind) => {
     const qs = questions.filter((q) => q.kind === kind);
     return { kind, count: qs.length, byModel: Object.fromEntries(byModel.map((bm) => [bm.key, { correct: rows.filter((r) => r.kind === kind && r.modelKey === bm.key && r.verdict === "correct").length, partial: rows.filter((r) => r.kind === kind && r.modelKey === bm.key && r.verdict === "partial").length, wrong: rows.filter((r) => r.kind === kind && r.modelKey === bm.key && r.verdict === "wrong").length, error: rows.filter((r) => r.kind === kind && r.modelKey === bm.key && r.verdict === "error").length }])) };
   });
   const dsModel = byModel.find((m) => m.key === "deepseek-v4.1-flash") || null;
   const summary = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: failures.length ? "completed-with-errors" : "completed",
-    questionCount: questions.length, kinds: OBJECTIVE_KINDS, modelCount: models.length, models: byModel, byKind,
+    questionCount: questions.length, kinds: selectedKinds, modelCount: models.length, models: byModel, byKind,
     deepseek: dsModel, skippedModels, failures: failures.slice(0, 100), failureCount: failures.length,
     completedAt: now(), createdAt: startedAt,
   };
@@ -482,7 +495,7 @@ async function main() {
     `## Scope and grading`,
     ``,
     `- Questions: ${questions.length} generated judgement/choice items (true/false, single choice, multiple choice) from the Chapter 14–15 block-based QA round; QA and trap-QA are excluded from this default objective evaluation.`,
-    `- Grading: deterministic objective-key comparison (true/false exact; single choice exact; multiple choice exact set; a proper subset of a multi-choice key is recorded as partial).`,
+    `- Grading: deterministic objective-key comparison (true/false exact; single choice exact; multiple choice exact set — any missing or extra selection is wrong, no partial credit).`,
     `- Models: ${models.map((m) => m.key).join(", ")}.`,
     `- Scope: ${fullCli ? "all reachable models on all objective items" : "HTTP models and Hy4.1 Flash on all objective items; any other reachable OpenCode CLI models on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC). Models failing preflight are skipped and listed under skippedModels. Sample and full accuracies are not directly comparable."}.`,
     `- DeepSeek non-correct answers: ${dsWrong.length}; attributed: ${analysis.length}.`,

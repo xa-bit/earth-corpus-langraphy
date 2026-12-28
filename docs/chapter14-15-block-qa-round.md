@@ -126,7 +126,7 @@ node scripts/generate-chapter14-15-block-questions.js --no-previews=1 --concurre
 node scripts/patch-ch14-15-chain-metadata.js
 # rebuild previews:
 node -e 'const fs=require("fs"),m=JSON.parse(fs.readFileSync("/Users/xsc/d/try/book/earth corpus graphy/runs/section-chunks-review-v1/manifest.json","utf8"));require("./src/workflow/services/chunk-preview").writeChunkPreviews({book:m.books[0],runId:"section-chunks-review-v1"})'
-node scripts/rebalance-trap-forms.js         # optional: achieves 38 statement / 37 question trap forms
+# (the former scripts/rebalance-trap-forms.js was removed on 2026-12-28; trap generation is statement-only now)
 node scripts/repair-ds-flagged-questions.js  # post-eval repair of the two DS-flagged items
 node scripts/evaluate-block-round.js --models=deepseek-v4.1-flash,qwen4,qwen3.5-9b-local,hy4-flash,free-big-pickle,free-mimo-v2.6-flash,free-deepseek-v4.1-flash,free-iceman,free-nemotron-3.5-super-vl,free-nemotron-3.5-lightning,free-muse-ember-1.1,free-flint-v1.1
 node scripts/test-models.js --all   # optional connectivity preflight
@@ -137,10 +137,36 @@ Caches: generation caches per block under `…/chapter14-15-block-cache/` and `�
 ## 9. Decisions, deviations and limitations
 
 1. **One base QA per inner block** was chosen as the round's operating point (the user said the number of base QAs determines other types, and required base QA coverage of the chain). Each base QA must cover the block's causal small-chain steps and result step; this yields 375 questions (225 objective for eval). If the user wants multiple base QAs per block (e.g. one per small-chain step), set `BASE_QA_PER_BLOCK` in the generator or extend the planner; current caches are keyed per block and would need invalidation.
-2. **Trap form distribution** was rebalanced to 38 statement / 37 question after generation: the generator requested a seeded random form (about half each) but accepted the model's actual valid form when it returned the other one; 15 wanted-question/actual-statement traps were then rewritten into question form by `scripts/rebalance-trap-forms.js` preserving the same knowledge point and single false premise (caches, answers/thinking and previews updated). All traps remain valid single-false-premise traps with no hint words and follow the form rules for their actual form.
+2. **Trap form distribution (historical):** was rebalanced to 38 statement / 37 question after generation; see §10 — the 2026-12-28 follow-up makes the flow statement-only and does not regenerate existing traps: the generator requested a seeded random form (about half each) but accepted the model's actual valid form when it returned the other one; 15 wanted-question/actual-statement traps were then rewritten into question form by `scripts/rebalance-trap-forms.js` preserving the same knowledge point and single false premise (caches, answers/thinking and previews updated). All traps remain valid single-false-premise traps with no hint words and follow the form rules for their actual form.
 3. **CLI models are sampled** (12 objective items) rather than run on all 225, due to measured OpenCode CLI latency; full-set comparisons are limited to DSF/Qwen4/Qwen3.5-9B. The sample is stratified across all 12 sections and balanced 4 TF / 4 SC / 4 MC; treat its per-model accuracy as indicative only.
 4. **No per-item blind audit on all 75 blocks.** Chain-level source audit is complete; generated questions use strict validators + prompt setup triggers + deterministic repair for 15.1–15.3 Boussinesq/f-sign; DS wrong answers receive per-item attribution with source block. A full 75-item blind/source pass (and re-run after fixes) remains recommended before treating the set as gold.
 5. **Assumption repair changes public text** for 15.1–15.3 when a required Boussinesq or hemisphere/f>0 clause is missing (it prefixes an explicit sentence); these are metadata-tracked in `assumptions`. It does not rewrite options or keys.
 6. **Chain metadata patch** (`patch-ch14-15-chain-metadata.js`) changes only `quickCheck`/`dimensionalChecks`/`conditions`, not reasoning steps/results; it reflects `docs/chapter15-prior-wrong-answer-audit.md`.
 7. **Graphy importer warning:** do not run `npm run graphy:import` unless you also preserve `workflow-block-qa.html` and the rebuilt selector; see graphy README.
 8. Other 143 sections remain legacy v1 (5 questions each; 22 legacy multiChoice still have 4 correct options); this round touched only Chapters 14–15.
+
+## 10. 2026-12-28 follow-up — T/F answer-only, trap statement-only flow, MC exact-set scoring
+
+**T/F answer format (process + existing stems + re-evaluation).**
+
+- Generation now emits the neutral stem `Determine whether the following statement is true or false: <statement>` (no “and explain why” / “and justify your judgment”); all **218** existing T/F stems (143 legacy + 75 block-round) in `section-questions.jsonl`, per-section JSON, and previews were adjusted accordingly.
+- Closed-book grading now asks T/F items to **choose only True or False, with no explanation/justification**: `src/workflow/services/evaluation.js` and `scripts/evaluate-block-round.js` (single + batch answer prompts) were changed; T/F `modelReason` is not requested/kept.
+- Existing **75 block-round T/F** items were re-evaluated for all four models under the new prompt (supplement `section-ch14-15-block-qa-tf-reeval-v1`, 300 rows; `scripts/evaluate-block-round.js --kinds=trueFalse`): DSF 63/75 correct, Qwen4 50/75, Qwen3.5 55/75, Hy4 65 correct / 2 wrong / 8 CLI errors. Old T/F rows were replaced in the main eval.
+- Full post-change scores (225 objective items each; `partial` now always 0):
+  - DeepSeek V4.1 Flash: **194/225 = 86.2%** (was 192/225 = 85.3%)
+  - Qwen4: **170/225 = 75.6%** (was 175 + 1 partial = 78.0%)
+  - Qwen3.5-9B: **94/225 = 41.8%** (was 98 + 57 partial = 56.2%)
+  - Hy4.1 Flash: **210/225 = 97.7% accuracy over 215 scored, 10 errors** (5 wrong; 8 T/F CLI errors + 2 retained MC/SC errors)
+- DS re-attribution after the T/F re-eval: **31 non-correct DSF answers → all 31 `model`, question 0, both 0, unclassified 0** (12 TF / 11 SC / 8 MC). The refreshed report is `docs/chapter14-15-ds-error-analysis.md`; previous 33-item attribution (31 model / 1 question / 1 both) was superseded after T/F answers changed.
+
+**Trap QA — statement-only generation flow, no regeneration of existing traps.**
+
+- `config/prompts/block-qa-set.md` now fixes `trap_form: "statement"` (no question-form option), and `scripts/generate-chapter14-15-block-questions.js` always passes `trap_form: "statement"`; validator rejects any non-statement trap. The old rebalance script and its statement→question rewrite prompt were removed.
+- Per instruction (“陷阱题只修改流程，不重新生成”), the existing 75 trap QAs were **not re-generated**; the generated dataset still contains the earlier 38 statement / 37 question-form traps. Future runs produce statement-only traps.
+
+**Multiple-choice scoring — no partial credit.**
+
+- `scripts/evaluate-block-round.js` `scoreAnswer` now grades MC as exact set only: any missing or extra selection is `wrong` (score 0); the old proper-subset `partial` (0.5) rule was removed. `src/workflow/services/evaluation.js` already used exact key equality for objective items.
+- Existing MC rows were rescored from stored answers: **58 former partial rows** (Qwen4 1, Qwen3.5 57) became wrong. The refreshed summary/report reflect this; no LLM re-run was needed for MC.
+
+**Artifacts/eval:** main `section-ch14-15-block-qa-eval-v1` now has 900 rows (4 models × 225), 0 partial; `summary.json`, `config.json`, `failures.jsonl`, DS analysis/report and manifest/run-state updated. `scripts/merge-tf-reeval.js` performs the T/F merge, MC rescore, and DS attribution regeneration.

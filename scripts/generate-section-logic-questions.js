@@ -270,7 +270,7 @@ function makeQuestions({ chunk, task, chain, family, runId, modelKey, frameworkR
     } else if (kind === "trueFalse") {
       rows.push({
         ...common,
-        question: `Determine whether the following statement is true or false, and explain why: ${item.statement}`,
+        question: `Determine whether the following statement is true or false: ${item.statement}`,
         statement: item.statement, expectedAnswer: item.expectedAnswer, rationale: item.rationale,
         focusPoint, evidenceQuotes,
         assessmentMeta: { statement: item.statement, expectedAnswer: item.expectedAnswer },
