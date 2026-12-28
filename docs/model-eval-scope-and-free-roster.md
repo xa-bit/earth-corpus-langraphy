@@ -1,5 +1,7 @@
 # Model Eval scope, round counts, and free-model roster (2026-12-28)
 
+> **Later update (2026-12-28):** **Hy4.1 Flash was restored** to the model registry as a normal model (`hy4-flash`, OpenCode CLI `opencode/hy4-flash-free`) and fully evaluated on the current 225 objective items (216 correct / 5 wrong / 4 free-usage-limit errors; supplement merged). Only **Beam Contributor** and **Iceman Contributor Free** remain as free models; the nine Zen `free-*` models stay removed. See §7 for the restored-Hy4 details and the final column counts. Sections below preserve the earlier cleanup record; where they say `Hy4` was removed, §7 supersedes them.
+
 This note records the 2026-12-28 cleanup requested after the Chapter 14–15 block round:
 (1) count what the last round generated and discard result rows for old question sets of the
 same chunks from Model Eval, (2) keep only **Beam Contributor** and **Iceman Contributor Free**
@@ -78,7 +80,7 @@ Effect for the current book (`kinds = trueFalse, singleChoice, multiChoice`):
 | DeepSeek V4.1 Flash 1214 | 300 | **225** |
 | Qwen4 35B-A3B | 300 | **225** |
 | Qwen3.5-9B Q4_K_M | 264 | **225** |
-| Hy4.1 Flash Free | 12 | removed from registry (historical rows hidden) |
+| Hy4.1 Flash (`hy4-flash`) | 12 (old sample) | **225** — restored as normal CLI model; full 225 rows replace the sample (see §7) |
 | Big Pickle / MiMo / DeepSeek Free / Iceman Free / Nemotron×2 / Muse / Flint | 12 | removed from registry (historical rows hidden) |
 | Beam Contributor | not present | **0** (added; currently 403, see §4) |
 | Iceman Contributor Free | not present | **0** (added; currently 403) |
@@ -96,9 +98,9 @@ Per user instruction (2026-12-28): *“free models temporarily only keep these t
 Contributor (unlimited, limited-time) and Iceman Contributor Free. Then see whether they are
 reachable; test only if reachable.”*
 
-### Removed
+### Removed (first cleanup; Hy4 restored later, see §7)
 
-- `hy4-flash` — was an alias to the free CLI model `opencode/hy4-flash-free` (Hy4.1 Flash Free).
+- ~~`hy4-flash`~~ — removed in the first cleanup, then **restored as a normal model** per the follow-up instruction; see §7.
 - all nine `free-*` Zen CLI models: Big Pickle, MiMo-V2.6-Flash Free, DeepSeek V4.1 Flash Free,
   Iceman Free, Nemotron 3.5 Super VL Free, Nemotron 3.5 Lightning Free, Hy4.1 Flash Free alias,
   Muse Ember 1.1 Free, Flint 1.1 Free.
@@ -160,10 +162,10 @@ Frontend (`src/web/public/app.js`):
 - focus options reduce to **All** / **Missed** (gap/unfilled semantics no longer apply to a
   common-tested base set).
 
-Verified live with Playwright:
-- fresh page chips: DeepSeek Flash 0 · DSF 225 · Qwen4 225 · Qwen3.5 225 · Beam 0 · Iceman 0;
-  active columns = DSF/Qwen4/Qwen3.5; **225 common questions**; 153 wrong-answer cards;
-- deselect Qwen4 and Qwen3.5 → DSF only: 225 common, 33 wrong cards (DS only);
+Verified live with Playwright (after Hy4 full merge, see §7):
+- fresh page chips: DeepSeek Flash 0 · DSF 225 · Qwen4 225 · Qwen3.5 225 · **Hy4.1 Flash 225** · Beam 0 · Iceman 0;
+  active columns = DSF/Qwen4/Qwen3.5/Hy4; **225 common questions**; **154** wrong-answer cards;
+- select Hy4 only → 225 common, 9 wrong/error cards; select DSF only → 33 cards;
 - add Beam Contributor → common 0, board empty with “No common tested questions”; 0 CJK,
   0 console/page errors.
 
@@ -188,3 +190,33 @@ single-model view, and legacy view migration).
 - `tests/browser/eval-ui.test.js` — rewritten for scoped/intersection semantics.
 - `docs/model-routing-opencode-cli.md`, `README.md`, `docs/chapter14-15-block-qa-round.md` —
   updated notes; historical sections retained.
+
+
+## 7. Follow-up: Hy4.1 Flash restored as a normal model (full 225 evaluation)
+
+Per the follow-up instruction “model注册表加回正常的hyf”:
+
+- `config/models.json` (+ ignored local key override) now contains **`hy4-flash`**, displayed as
+  **Hy4.1 Flash (220B total, 12B active)**, provider/transport `opencode-cli`,
+  `cliModel: opencode/hy4-flash-free`; it is the same working Claude-CLI route used before the
+  first cleanup. It is treated as a normal model, not part of the narrowed free roster
+  (the free roster remains only Beam Contributor + Iceman Contributor Free).
+- Connectivity: `node scripts/test-models.js hy4-flash ...` → **PASS**, 2077 ms.
+- Full evaluation: `scripts/evaluate-block-round.js` gained `--eval-id`, `--supplement`,
+  `--no-ds-analysis` and `--full-cli`; a supplement run
+  `section-ch14-15-block-qa-hyf-v1` evaluated **all 225** judgement/choice questions for
+  Hy4.1 Flash. Result: **216 correct, 0 partial, 5 wrong, 4 errors = 97.7% of 221 scored**
+  (216/225 = 96.0% raw); the 4 errors are OpenCode CLI `Free usage limit reached` rows, kept
+  as `verdict: error` (not silently counted as correct). No DS-analytics override was written.
+- `scripts/merge-hy4-eval.js` merged the 225 rows into the current scoped eval
+  `section-ch14-15-block-qa-eval-v1`, replacing the previous 12-item sample and dropping old
+  removed-free rows from the current results (now 900 rows = 4 models × 225), updated
+  `config.json`, `summary.json`, `failures.jsonl`, manifest and run-state.
+- Final current Display columns (live): **DeepSeek Flash 0 · DSF 225 · Qwen4 225 ·
+  Qwen3.5 225 · Hy4.1 Flash 225 · Beam Contributor 0 · Iceman Contributor Free 0**.
+  Default view selects the four full-result models (DSF/Qwen4/Qwen3.5/Hy4) →
+  **225 common questions**, 154 wrong-answer cards; Hy4-only shows 9 wrong/error cards.
+  Hitting the free usage limit does not hide the model's 225 cells; the 4 failed cells are
+  visible with localized error reasons and are counted in its error total.
+- Graphy hero/models card and screenshots were refreshed for the 7-model roster; Model Eval
+  tests were re-run (`npm test` 91/91, `npm run test:browser` 2/2).

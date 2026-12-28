@@ -12,7 +12,14 @@ const baseAssignments = JSON.parse(
   fs.readFileSync(path.join(PIPELINE_ROOT, "config", "model-assignments.json"), "utf8")
 );
 
-test("only the two Go contributor free models are registered as free; old Zen free roster is removed", () => {
+test("Hy4.1 Flash is restored through the OpenCode CLI; only the two Go contributor free models are registered as free", () => {
+  const hy4 = baseModels.models["hy4-flash"];
+  assert.ok(hy4, "hy4-flash must be present in the model registry");
+  assert.equal(hy4.provider, "opencode-cli");
+  assert.equal(hy4.transport, "opencode-cli");
+  assert.equal(hy4.cliModel, "opencode/hy4-flash-free");
+  assert.match(hy4.name, /220B total, 12B active/);
+
   const contributors = {
     "beam-contributor": ["beam-contributor", "501B"],
     "iceman-contributor-free": ["iceman-contributor-free", "undisclosed"],
@@ -27,7 +34,6 @@ test("only the two Go contributor free models are registered as free; old Zen fr
   }
   assert.equal(baseModels.models["beam-contributor"].name.includes("501B"), true);
   // The previous "free" roster is pruned: no hy4-flash, no free-* Zen CLI models.
-  assert.equal(baseModels.models["hy4-flash"], undefined);
   assert.deepEqual(Object.keys(baseModels.models).filter((key) => key.startsWith("free-")), []);
   assert.ok(!Object.keys(baseModels.models).some((key) => /jev/i.test(key)), "decision model must not be added");
   // Paid/non-free hosts stay.

@@ -65,11 +65,12 @@ routes. Read it left to right and top to bottom:
    (objective key match). Base QA and trap QA sit outside this evaluation set.
    Current roster: **DeepSeek V4.1 Flash** (OpenCode Go gateway · full 225),
    **local Qwen4** (vLLM tunnel · full 225), **LM Studio Qwen3.5-9B** (local ·
-   full 225), **DeepSeek Flash** (official API · 0 results), and the only two
-   free models — **Beam Contributor** (501B) and **Iceman Contributor Free**
-   (size undisclosed), both Go-only contributor models currently blocked by
-   workspace access (HTTP 403 → 0 results). Hy4.1 Flash Free and the earlier
-   Zen free-CLI models were removed on 2026-12-28; old rows are excluded.
+   full 225), **Hy4.1 Flash** (OpenCode CLI · restored normal model · full 225),
+   **Beam Contributor** (501B) and **Iceman Contributor Free** (size
+   undisclosed) — the only two free models, both Go-only contributor models
+   currently blocked by workspace access (HTTP 403 → 0 results) — plus
+   **DeepSeek Flash** (official API · 0 results). The nine earlier Zen
+   free-CLI models were removed on 2026-12-28; old rows are excluded.
    Current scope = the **225** judgement/choice items of the Chapter 14–15
    round only (old question sets for the same chunks discarded). When several
    models are checked, only questions tested by **every** selected model are

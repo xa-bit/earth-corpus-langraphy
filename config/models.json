@@ -45,6 +45,19 @@
       "timeoutMs": 600000,
       "reasoningId": "effort:none"
     },
+    "hy4-flash": {
+      "name": "Hy4.1 Flash (220B total, 12B active)",
+      "provider": "opencode-cli",
+      "transport": "opencode-cli",
+      "cliModel": "opencode/hy4-flash-free",
+      "endpoint": "https://opencode.ai/zen/v1",
+      "modelId": "hy4-flash-free",
+      "modelName": "hy4-flash-free",
+      "apiKeyEnv": "OPENCODE_API_KEY",
+      "contextWindow": 1048576,
+      "maxOutputTokens": 65536,
+      "temperature": 0.3
+    },
     "beam-contributor": {
       "name": "Beam Contributor (501B total, 23B active)",
       "provider": "opencode-go",

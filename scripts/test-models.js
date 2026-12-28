@@ -8,7 +8,7 @@
  * Usage:
  *   node scripts/test-models.js [modelKey ...] [--all] [--write-status]
  *
- * Default keys: beam-contributor, iceman-contributor-free, qwen4, deepseek-v4.1-flash, qwen3.5-9b-local.
+ * Default keys: hy4-flash, beam-contributor, iceman-contributor-free, qwen4, deepseek-v4.1-flash, qwen3.5-9b-local.
  * --write-status updates data/model-status.local.json with the results.
  * Never prints API keys.
  */
@@ -16,7 +16,7 @@
 const { getRawModel, getRawModels, setModelStatus } = require("../src/workflow/services/config-store");
 const { testModel, isCliTransport } = require("../src/core/answers/server/llm.js");
 
-const DEFAULT_KEYS = ["beam-contributor", "iceman-contributor-free", "qwen4", "deepseek-v4.1-flash", "qwen3.5-9b-local"];
+const DEFAULT_KEYS = ["hy4-flash", "beam-contributor", "iceman-contributor-free", "qwen4", "deepseek-v4.1-flash", "qwen3.5-9b-local"];
 
 async function main() {
   const args = process.argv.slice(2);

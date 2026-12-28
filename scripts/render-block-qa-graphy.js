@@ -376,24 +376,25 @@ function evaluateLane() {
   // Models card
   out.push(rect(386, 802, 345, 246, { stroke: st.card }));
   out.push(text(402, 828, "Models under evaluation", { size: 15.2, weight: 700, fill: C.ink }));
-  out.push(tag(690, 816, "CURRENT ROSTER", { color: st.color, bg: st.tagBg, border: st.card }));
+  out.push(tag(676, 816, "7 CONFIGURED", { color: st.color, bg: st.tagBg, border: st.card }));
   const models = [
     ["DeepSeek V4.1 Flash", "OpenCode Go gateway · full 225", "#4B3FA8"],
     ["Qwen4 35B-A3B", "local vLLM tunnel · full 225", "#B45309"],
     ["Qwen3.5-9B", "LM Studio · full 225", "#9A3412"],
+    ["Hy4.1 Flash", "OpenCode CLI · restored · full 225", "#2563A9"],
     ["Beam Contributor", "Go free contributor · 403 / 0 results", "#0F766E"],
     ["Iceman Contributor Free", "Go free contributor · 403 / 0 results", "#0F766E"],
     ["DeepSeek Flash", "official API · 0 results", "#64748B"],
   ];
   models.forEach((m, i) => {
-    const top = 838 + i * 24;
-    out.push(`<circle cx="409" cy="${top + 11}" r="3.4" fill="${m[2]}"/>`);
-    out.push(text(420, top + 12, m[0], { size: 12.2, weight: 600, fill: C.ink }));
-    out.push(text(420, top + 24, m[1], { size: 10.4, fill: C.muted }));
+    const top = 836 + i * 21;
+    out.push(`<circle cx="409" cy="${top + 10}" r="3.2" fill="${m[2]}"/>`);
+    out.push(text(420, top + 11, m[0], { size: 11.9, weight: 600, fill: C.ink }));
+    out.push(text(420, top + 22, m[1], { size: 10.0, fill: C.muted }));
   });
-  out.push(text(402, 1002, "Free roster = Beam Contributor + Iceman Contributor Free only.", { size: 10.2, fill: C.muted }));
-  out.push(text(402, 1016, "Both are Go-only; workspace access is disabled (HTTP 403) → 0 results.", { size: 10.2, fill: C.muted }));
-  out.push(text(402, 1030, "Hy4 / Zen free-CLI rows are removed; old question sets are discarded.", { size: 10.2, fill: C.muted }));
+  out.push(text(402, 1002, "Free roster = Beam Contributor + Iceman Contributor Free only.", { size: 10.0, fill: C.muted }));
+  out.push(text(402, 1016, "Hy4.1 Flash restored as a normal CLI model (full 225). Both free", { size: 10.0, fill: C.muted }));
+  out.push(text(402, 1030, "contributors are Go-only, 403-disabled → 0 results; old sets excluded.", { size: 10.0, fill: C.muted }));
 
   return out.join("\n");
 }
@@ -815,7 +816,7 @@ function blockPageBody(svg) {
         <div class="fact"><b>12</b><span>sections in this round · Chapters 14–15</span></div>
         <div class="fact"><b>75</b><span>inner blocks in scope</span></div>
         <div class="fact"><b>1 + 4</b><span>base QA + derived forms per block</span></div>
-        <div class="fact"><b>5</b><span>model families under evaluation</span></div>
+        <div class="fact"><b>7</b><span>configured models · 4 full results</span></div>
         <div class="fact"><b>EN</b><span>wrong-answer attribution report</span></div>
       </div>
     </div>
@@ -964,11 +965,12 @@ function blockPageBody(svg) {
           <li><b>DeepSeek V4.1 Flash</b><span>OpenCode Go gateway · full 225</span></li>
           <li><b>Qwen4 35B-A3B</b><span>local vLLM tunnel · full 225</span></li>
           <li><b>Qwen3.5-9B</b><span>LM Studio · full 225</span></li>
+          <li><b>Hy4.1 Flash</b><span>OpenCode CLI · restored as normal model · full 225</span></li>
           <li><b>Beam Contributor</b><span>Go free contributor (501B) · access disabled · 0 results</span></li>
           <li><b>Iceman Contributor Free</b><span>Go free contributor (size undisclosed) · access disabled · 0 results</span></li>
           <li><b>DeepSeek Flash</b><span>official API · 0 results</span></li>
         </ul>
-        <div class="callout warm"><b>Free roster narrowed.</b> Only <b>Beam Contributor</b> and <b>Iceman Contributor Free</b> remain as free models; both are Go-only contributor models and currently return HTTP 403 “Model access is disabled in this workspace”, so they are not evaluated (0 results). Hy4.1 Flash Free and the former Zen free-CLI models were removed. Models failing preflight are recorded, not silently dropped.</div>
+        <div class="callout warm"><b>Hy4.1 Flash restored.</b> <b>Hy4.1 Flash</b> is registered again as a normal model via the OpenCode CLI (<code>opencode/hy4-flash-free</code>) and now has full 225-item results. The free roster stays narrowed to <b>Beam Contributor</b> and <b>Iceman Contributor Free</b> only: both are Go-only contributor models and currently return HTTP 403 “Model access is disabled in this workspace” (0 results). Old question sets stay excluded; models failing preflight are recorded, not silently dropped.</div>
       </div>
       <div class="panel">
         <span class="panel-kicker">After scoring</span>

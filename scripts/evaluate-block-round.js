@@ -27,7 +27,7 @@ const { extractJson } = require("./generate-section-logic-questions");
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
 const ROUND = "chapter14-15-block-qa-round";
-const EVAL_ID = "section-ch14-15-block-qa-eval-v1";
+const DEFAULT_EVAL_ID = "section-ch14-15-block-qa-eval-v1";
 const SCHEMA = "block-qa-objective-eval-v1";
 const OBJECTIVE_KINDS = ["trueFalse", "singleChoice", "multiChoice"];
 
@@ -241,6 +241,9 @@ async function evalModel(model, questions, { batchSize = 8, concurrency = 3, onl
 }
 
 async function main() {
+  const EVAL_ID = arg("eval-id", DEFAULT_EVAL_ID);
+  const NO_DS = arg("no-ds-analysis", "") === "1";
+  const SUPPLEMENT = arg("supplement", "") === "1";
   const outputRoot = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
   const canonicalRunDir = path.join(outputRoot, "earth corpus graphy", "runs", RUN);
   const canonicalManifest = readJson(path.join(canonicalRunDir, "manifest.json"), null);
@@ -266,6 +269,8 @@ async function main() {
   // 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC) runs for
   // CLI models. Use --full-cli=1 to run the full set for CLI models too.
   const fullCli = arg("full-cli", "") === "1";
+  // Hy4.1 Flash is a normal full-scope model even though it is served through the CLI.
+  const fullCliModels = new Set(uniq((arg("full-cli-models", "hy4-flash")).split(",").map((x) => x.trim()).filter(Boolean)));
   const cliSample = (() => {
     const bySection = new Map();
     for (const q of questions) { if (!bySection.has(q.sectionKey)) bySection.set(q.sectionKey, []); bySection.get(q.sectionKey).push(q); }
@@ -321,7 +326,7 @@ async function main() {
 
   const config = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: "running", outputRoot, bookId: BOOK, runId: RUN, sourceRunId: RUN,
-    evaluationScope: "current-question-set", scopeNote: "Current Chapter 14–15 block round only: objective questions of this round; previous question sets for the same chunks are discarded from the dashboard.",
+    evaluationScope: SUPPLEMENT ? "supplement" : "current-question-set", scopeNote: "Current Chapter 14–15 block round only: objective questions of this round; previous question sets for the same chunks are discarded from the dashboard.",
     questionSetVersion: "block-qa-v1", generationType: ROUND,
     questionIds: questions.map((q) => q.questionId),
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
@@ -345,8 +350,9 @@ async function main() {
       continue;
     }
     const isCli = isCliModel(m);
-    const scopeQuestions = isCli && !fullCli ? cliSample : questions;
-    const scope = isCli && !fullCli ? `sample-${cliSample.length}` : "full";
+    const useCliSample = isCli && !fullCli && !fullCliModels.has(m.key);
+    const scopeQuestions = useCliSample ? cliSample : questions;
+    const scope = useCliSample ? `sample-${cliSample.length}` : "full";
     log(`model ${m.key} (${scope}) ...`);
     try {
       const { rows: rs, ms } = await evalModel(m, scopeQuestions, { batchSize: Number(arg("batch-size", "8")) || 8, concurrency });
@@ -384,7 +390,7 @@ async function main() {
     const scored = rs.filter((r) => r.verdict !== "error");
     return {
       key: m.key, name: m.name || m.key, modelId: m.cliModel || m.modelId || m.modelId, transport: isCliModel(m) ? "opencode-cli" : "http",
-      scope: isCliModel(m) && !fullCli ? `sample-${cliSample.length}` : "full",
+      scope: isCliModel(m) && !fullCli && !fullCliModels.has(m.key) ? `sample-${cliSample.length}` : "full",
       total: rs.length, correct: count("correct"), partial: count("partial"), wrong: count("wrong"), errors: count("error"),
       accuracy: scored.length ? Math.round((rs.reduce((s, r) => s + (Number(r.score) || 0), 0) / scored.length) * 1000) / 10 : null,
       strictAccuracy: scored.length ? Math.round((count("correct") / scored.length) * 1000) / 10 : null,
@@ -406,6 +412,11 @@ async function main() {
   writeJsonlAtomic(path.join(evalDir, "results.jsonl"), rows);
   writeJson(path.join(evalDir, "summary.json"), summary);
   if (failures.length) writeJsonlAtomic(path.join(evalDir, "failures.jsonl"), failures);
+
+  if (NO_DS) {
+    log(`supplement eval ${EVAL_ID} written; skipping DS analysis/manifest updates`);
+    return;
+  }
 
   // ---- DS wrong-answer analysis (default pipeline step) ----
   const dsWrong = rows.filter((r) => r.modelKey === "deepseek-v4.1-flash" && r.verdict !== "correct");
@@ -473,7 +484,7 @@ async function main() {
     `- Questions: ${questions.length} generated judgement/choice items (true/false, single choice, multiple choice) from the Chapter 14–15 block-based QA round; QA and trap-QA are excluded from this default objective evaluation.`,
     `- Grading: deterministic objective-key comparison (true/false exact; single choice exact; multiple choice exact set; a proper subset of a multi-choice key is recorded as partial).`,
     `- Models: ${models.map((m) => m.key).join(", ")}.`,
-    `- Scope: ${fullCli ? "all reachable models on all objective items" : "HTTP models on all objective items; any reachable OpenCode CLI models on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC). Models failing preflight are skipped and listed under skippedModels. Sample and full accuracies are not directly comparable."}.`,
+    `- Scope: ${fullCli ? "all reachable models on all objective items" : "HTTP models and Hy4.1 Flash on all objective items; any other reachable OpenCode CLI models on a stratified 12-item objective sample (one item per section; 4 TF / 4 SC / 4 MC). Models failing preflight are skipped and listed under skippedModels. Sample and full accuracies are not directly comparable."}.`,
     `- DeepSeek non-correct answers: ${dsWrong.length}; attributed: ${analysis.length}.`,
     `- Attribution: model \`deepseek-v4.1-flash\` re-reads the exact block text and the public question, checks all assumptions/formulas, then classifies each error as \`model\`, \`question\`, or \`both\`.`,
     ``,
