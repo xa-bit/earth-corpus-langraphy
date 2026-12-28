@@ -268,7 +268,8 @@ async function main() {
   const chunks = readJsonl(path.join(reviewRoot, "step 03-titles", RUN, "chunks.jsonl"));
   const chunkMap = new Map(chunks.map((c) => [String(c.chunkId), c]));
   const questionsAll = readJsonl(path.join(step4, "section-questions.jsonl"));
-  const targetChunks = new Set(chunks.filter((c) => c.processable !== false && ["14.", "15."].some((p) => String(c.sectionKey || "").startsWith(p))).map((c) => String(c.chunkId)));
+  const targetPrefixes = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
+  const targetChunks = new Set(chunks.filter((c) => c.processable !== false && targetPrefixes.some((p) => String(c.sectionKey || "").startsWith(p))).map((c) => String(c.chunkId)));
   let questions = questionsAll.filter((q) => targetChunks.has(String(q.chunkId)) && q.generationType === ROUND && OBJECTIVE_KINDS.includes(q.kind));
   const onlyQids = arg("question-ids", "") ? new Set(arg("question-ids", "").split(",").map(str)) : null;
   if (onlyQids) questions = questions.filter((q) => onlyQids.has(String(q.questionId)));
@@ -338,17 +339,18 @@ async function main() {
   }
   const skippedModels = Object.entries(preflight).filter(([, v]) => v && v.ok === false).map(([key]) => key);
 
+  const qsvs = uniq(questions.map((q) => q.questionSetVersion).filter(Boolean));
   const config = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: "running", outputRoot, bookId: BOOK, runId: RUN, sourceRunId: RUN,
-    evaluationScope: SUPPLEMENT ? "supplement" : "current-question-set", scopeNote: "Current Chapter 14–15 block round only: objective questions of this round; previous question sets for the same chunks are discarded from the dashboard.",
-    questionSetVersion: "block-qa-v1", generationType: ROUND,
+    evaluationScope: SUPPLEMENT ? "supplement" : "current-question-set", scopeNote: `Target prefixes ${targetPrefixes.join(", ")} — objective questions of the current block round; older question sets for the same chunks are not included.`,
+    questionSetVersion: qsvs.length === 1 ? qsvs[0] : (qsvs.length ? "mixed" : "unknown"), questionSetVersions: qsvs, generationType: ROUND,
     questionIds: questions.map((q) => q.questionId),
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
     kinds: selectedKinds, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
     judgeModel: null, grading: "deterministic-objective-key", attributionModel: "deepseek-v4.1-flash",
     temperature: 0, answerMaxTokens: 1200, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },
-    chapters: [14, 15], sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
+    chapters: uniq(targetPrefixes.map((p) => Number(String(p).replace(/\..*$/, "")))).filter((x) => Number.isFinite(x)), sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
     blockCount: uniq(questions.map((q) => `${q.chunkId}#${q.blockIndex}`)).length,
     createdAt: startedAt, completedAt: null,
   };

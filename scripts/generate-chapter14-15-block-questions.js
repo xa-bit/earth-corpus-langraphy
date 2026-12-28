@@ -198,7 +198,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (!falsePremise || !whyFalse || !expectedCorrection) throw new Error("trap_qa.counterexample requires false_premise, why_false, expected_correction");
   const tRef = str(t.reference_answer || t.referenceAnswer);
   if (!tRef) throw new Error("trap_qa.reference_answer is required");
-  if (effectiveTrapForm === "statement" && !/\b(false|incorrect|invalid|wrong|not correct|contradict|error|inconsistent|violat|not true)\b/i.test(tRef)) throw new Error("statement-form trap_qa reference answer must point out the problem");
+  if (effectiveTrapForm === "statement" && !/\b(false|incorrect|invalid|wrong|not correct|contradict|error|inconsistent|violat|not true|untrue|not valid|flawed|mistaken|erroneous|does not hold|fails|faulty|not accurate)\b/i.test(tRef)) throw new Error("statement-form trap_qa reference answer must point out the problem");
   const tThink = str(t.thinking);
   if (tThink.length < 40) throw new Error("trap_qa.thinking is required");
   const tCommon = common(t, "trap_qa", tq);
@@ -453,6 +453,7 @@ async function main() {
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";
       let feedback = null;
+      let lastRaw = "";
       for (let a = 1; a <= 5; a++) {
         try {
           const baseMax = Math.max(BASE_QA_MIN, bl.smallChain?.steps?.length || 1);
@@ -468,12 +469,13 @@ async function main() {
             trap_form: trapForm,
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep collective coverage and all derived items valid." } } : {}),
           }, { maxTokens: 24576, temperature: 0.25 });
+          lastRaw = typeof raw === "string" ? raw : JSON.stringify(raw);
           const v = validateQuestionSet(raw, { blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, smallChainStepCount: bl.smallChain.steps.length, trapForm, blockIndex: bl.blockIndex });
           writeJson(cacheFile, { version: VERSION, data: v, at: new Date().toISOString() });
           return v;
         } catch (e) { feedback = e.message; }
       }
-      throw new Error(`block ${cd.chunk.sectionKey}#${bl.blockIndex} questions failed: ${feedback}`);
+      throw new Error(`block ${cd.chunk.sectionKey}#${bl.blockIndex} questions failed: ${feedback} | lastRaw=${String(lastRaw || "").replace(/\s+/g, " ").slice(0, 700)}`.slice(0, 1600));
     });
     for (let i = 0; i < results.length; i++) {
       const bl = rows[i], v = results[i];
