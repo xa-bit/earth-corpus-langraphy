@@ -91,7 +91,7 @@ The number of base QAs is **not fixed to one**. Choose `N ≥ 1` base QAs for th
 - **trap_qa:** a trap version of its base QA’s knowledge point; exactly ONE load-bearing false premise explicitly present in public text; no other falsehood; not a copy of the base question. **Always statement form** (`trap_form: "statement"`): declarative claim only, no question mark/request/interrogative/imperative wording; `reference_answer` must identify the problem and correction. **No hint words** in public text: no “if not”, “if any”, “whether”, “is this correct?”, “do you agree?”, “check whether”, “identify the error/issue/problem”, “what is wrong”, “comment on”, “can … exist?”, “explain why or why not”, “spot the error”, “false premise”, “counterexample”, “trap”. Grounded in this block; one false premise only; unambiguous and clearly false per source.
 - **true_false:** substantive declarative claim about the same knowledge point; exactly one boolean `expected_answer`; no “True or false?” inside `statement`; all needed assumptions stated so truth value is unique; do not overstate approximate source claims.
 - **single_choice:** 4 options A–D; exactly one correct; plausible distractors for distinct conceptual errors; stem self-contained with all symbols defined.
-- **multi_choice:** 4 options A–D; **exactly 2 correct**; 2 plausible wrong; verify **every** option literally: no third true option and no false keyed option.
+- **multi_choice:** 4 options A–D; **2 or 3 correct** (prefer 2; never 4); key must contain **all and only** the literally true options. Verify every option one by one: no true option may be omitted and no false option may be keyed. Do not invent a “exactly two correct” convention; if three options are true, the key must list all three. If all four would be true, rewrite the options.
 - All derived items must be independently answerable from public text + standard physics; no reliance on seeing the base question. Include `chain_step_ids`, `focus_point`, `evidence_quotes`.
 - No hints/answers/keys in public question/statement/options. `rationale`, keys, `counterexample` are internal metadata.
 
@@ -99,4 +99,5 @@ The number of base QAs is **not fixed to one**. Choose `N ≥ 1` base QAs for th
 - Ground every claim in this block's text (or its assigned section steps); no outside material.
 - Clear scientific English; LaTeX for math; proofread; no typos.
 - Avoid overclaiming beyond the stated model; state “within this model/under these assumptions” where model-specific.
+- **Multi-choice truth audit is mandatory before output:** for each of A–D decide true/false against the source and the public stem; the list `correct_options` must equal exactly the true set (size 2 or 3). Do not write a rationale that concedes an option is true while excluding it from the key.
 - Output exactly the schema above; no extra text around the JSON.

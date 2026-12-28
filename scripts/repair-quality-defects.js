@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+"use strict";
+// Repair the items rejected by the full quality audit (scripts/audit-question-quality.js) using the targeted item repair prompt.
+const fs = require("fs");
+const path = require("path");
+const { readJson, readJsonl, writeJson, writeJsonlAtomic } = require("../src/workflow/services/store");
+const { getRawModel } = require("../src/workflow/services/config-store");
+const { getPrompt } = require("../src/workflow/services/prompt-registry");
+const { chatCompletion } = require("../src/core/answers/server/llm");
+const { extractJsonFromLLMOutput } = require("../src/core/classification/server/llm-util");
+const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
+const ROOT = "/Users/xsc/d/try/book", BOOK = "Introduction to Geophysical Fluid Dynamics", RUN = "section-chunks-review-v1";
+const arg = (n, d = "") => { const p = process.argv.find((x) => x.startsWith(`--${n}=`)); return p ? p.slice(n.length + 3) : d; };
+const EVAL_ID = arg("eval-id", "section-ch15-16-block-qa-ds-iter3");
+const shop = path.join(ROOT, BOOK, "earth corpus graphy-section-review");
+const step4 = path.join(shop, "step 04-knowledge-questions", RUN);
+const evalDir = path.join(ROOT, BOOK, "earth corpus graphy", "evaluations", EVAL_ID);
+const innerDir = path.join(shop, "previews", "inner-segments", RUN);
+const short = (c) => String(c).split("::").pop();
+const str = (v) => String(v == null ? "" : v).trim();
+const arr = (v) => Array.isArray(v) ? v : [];
+const bl = new Map(readJsonl(path.join(step4, "block-logic.jsonl")).map((b) => [`${short(b.chunkId)}#${b.blockIndex}`, b]));
+const textMap = new Map();
+for (const f of fs.readdirSync(innerDir).filter((x) => x.endsWith(".json"))) { const j = readJson(path.join(innerDir, f), null); for (const s of j?.segments || []) textMap.set(`${short(j.chunkId)}#${s.index}`, s.text || ""); }
+const cfg = getRawModel("deepseek-v4.1-flash");
+const P = getPrompt("item-quality-repair");
+
+async function repairOne(q, ctx, audit) {
+  const payload = {
+    block_text: textMap.get(ctx.key) || "", small_chain: bl.get(ctx.key)?.smallChain || null,
+    item_kind: q.kind === "counterexample" ? "trap_qa" : q.kind,
+    questionId: q.questionId, base_question: ctx.base ? { question: ctx.base.question, reference_answer: ctx.base.referenceAnswer || ctx.base.answer || "", assumptions: ctx.base.assumptions || [] } : null,
+    current_item: q.kind === "trader" ? null : {
+      question: q.question, statement: q.statement, options: q.options || q.assessmentMeta?.options || [],
+      correctOptions: q.correctOptions, correctOption: q.correctOption, expectedAnswer: q.expectedAnswer,
+      rationale: q.rationale, referenceAnswer: q.referenceAnswer || q.answer, counterexample: q.counterexample, thinking: q.thinking, assumptions: q.assumptions || [],
+    },
+    audit_defects: audit.defects || [], audit_suggestion: audit.suggested_fix || "",
+  };
+  const prompt = P.currentText.replace(/\{\{payload\}\}/g, () => JSON.stringify(payload, null, 1));
+  let lastErr = "";
+  for (let a = 1; a <= 2; a++) {
+    try {
+      const raw = await chatCompletion({ ...cfg, temperature: 0.35, maxTokens: 4096, reasoningId: "effort:none" }, prompt, { timeoutMs: 300000, retries: 1 });
+      const r = extractJsonFromLLMOutput(raw);
+      if (!r || typeof r !== "object") throw new Error("unparseable");
+      return r;
+    } catch (e) { lastErr = String(e.message || e); }
+  }
+  throw new Error(lastErr);
+}
+
+function applyRepair(q, r) {
+  const now = new Date().toISOString();
+  const prev = { question: q.question, options: q.options, correctOptions: q.correctOptions, correctOption: q.correctOption, expectedAnswer: q.expectedAnswer, rationale: q.rationale, statement: q.statement, referenceAnswer: q.referenceAnswer };
+  if (q.kind === "trueFalse") {
+    const stmt = str(r.statement); if (!stmt || /\?/.test(stmt)) throw new Error("bad TF statement");
+    if (typeof r.expectedAnswer !== "boolean") throw new Error("TF expectedAnswer not boolean");
+    if (str(r.rationale).length < 30) throw new Error("TF rationale too short");
+    q.statement = stmt; q.expectedAnswer = r.expectedAnswer; q.question = `Determine whether the following statement is true or false: ${stmt}`;
+    q.rationale = str(r.rationale); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
+    q.assessmentMeta = { ...(q.assessmentMeta || {}), statement: stmt, expectedAnswer: r.expectedAnswer };
+  } else if (q.kind === "singleChoice") {
+    const opts = arr(r.options).map((o) => ({ label: str(o.label).toUpperCase(), text: str(o.text) }));
+    if (opts.length !== 4 || opts.some((o) => !o.text) || opts.map((o) => o.label).sort().join("") !== "ABCD") throw new Error("SC options invalid");
+    const c = str(r.correctOption).toUpperCase(); if (!opts.some((o) => o.label === c)) throw new Error("SC correct invalid");
+    q.question = str(r.question); q.stem = q.question; q.options = opts; q.correctOption = c; q.rationale = str(r.rationale); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
+    q.assessmentMeta = { ...(q.assessmentMeta || {}), stem: q.question, options: opts, correctOption: c };
+  } else if (q.kind === "multiChoice") {
+    const opts = arr(r.options).map((o) => ({ label: str(o.label).toUpperCase(), text: str(o.text) }));
+    if (opts.length !== 4 || opts.some((o) => !o.text) || opts.map((o) => o.label).sort().join("") !== "ABCD") throw new Error("MC options invalid");
+    const ks = [...new Set(arr(r.correctOptions).map((x) => str(x).toUpperCase()))].filter((x) => opts.some((o) => o.label === x)).sort();
+    if (ks.length < 2 || ks.length > 3) throw new Error(`MC key invalid ${JSON.stringify(ks)}`);
+    q.question = str(r.question); q.stem = q.question; q.options = opts; q.correctOptions = ks; q.rationale = str(r.rationale); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
+    q.assessmentMeta = { ...(q.assessmentMeta || {}), stem: q.question, options: opts, correctOptions: ks };
+  } else if (q.kind === "counterexample") {
+    const stmt = str(r.question); const ce = r.counterexample || {};
+    if (!stmt || /\?/.test(stmt) || /^(Explain|Derive|Determine|Which|What|Why|How|Show|Find|Compute|Calculate|Describe|Discuss|State|Prove|Compare|Identify|Write|Evaluate|Justify|Verify)\b/i.test(stmt)) throw new Error("trap question form invalid");
+    if (!str(ce.falsePremise) || !str(ce.whyFalse) || !str(ce.expectedCorrection)) throw new Error("trap counterexample incomplete");
+    if (!str(r.referenceAnswer)) throw new Error("trap reference missing");
+    q.question = stmt; q.referenceAnswer = str(r.referenceAnswer); q.answer = q.referenceAnswer;
+    q.counterexample = { flawType: "false_premise", falsePremise: str(ce.falsePremise), whyFalse: str(ce.whyFalse), expectedCorrection: str(ce.expectedCorrection) };
+    q.thinking = str(r.thinking); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
+    q.assessmentMeta = { ...(q.assessmentMeta || {}), stem: q.question, options: [], form: "statement" };
+  } else throw new Error(`unsupported kind ${q.kind}`);
+  q.repairedPostAnalysis = { ...(q.repairedPostAnalysis || {}), at: now, evalId: EVAL_ID, kind: q.kind, reason: "Full quality audit defect; targeted item repair (item-quality-repair prompt).", auditDefects: (q.repairedPostAnalysis?.auditDefects || []) };
+  q.qualityRepair = { at: now, previous: prev, defects: q.kind === "counterexample" ? undefined : undefined };
+}
+
+(async () => {
+  const audit = readJsonl(path.join(evalDir, "question-quality-audit.jsonl")).filter((x) => !x.valid);
+  const qs = readJsonl(path.join(step4, "section-questions.jsonl"));
+  const results = [];
+  for (const a of audit) {
+    const q = qs.find((x) => x.questionId === a.questionId);
+    if (!q) { results.push({ id: a.questionId, error: "missing q" }); continue; }
+    const base = qs.find((x) => x.questionId === q.baseQuestionId);
+    try {
+      const r = await repairOne(q, { key: `${short(q.chunkId)}#${q.blockIndex}`, base }, a);
+      applyRepair(q, r);
+      results.push({ id: q.questionId, ok: true, kind: q.kind });
+      console.log("REPAIRED", q.questionId.split("::").slice(-3).join("::"), q.kind, q.correctOptions || q.correctOption || q.expectedAnswer || "");
+    } catch (e) { results.push({ id: q.questionId, error: String(e.message || e) }); console.error("FAILED", q.questionId, e.message || e); }
+  }
+  writeJsonlAtomic(path.join(step4, "section-questions.jsonl"), qs);
+  for (const f of fs.readdirSync(path.join(step4, "section-questions")).filter((x) => x.endsWith(".json"))) {
+    const p = path.join(step4, "section-questions", f); const j = readJson(p, null); if (!j?.items) continue;
+    let changed = false; for (let k = 0; k < j.items.length; k++) { const nq = qs.find((y) => y.questionId === j.items[k].questionId); if (nq && nq.qualityRepair) { j.items[k] = nq; changed = true; } }
+    if (changed) writeJson(p, j);
+  }
+  writeChunkPreviews({ book: { bookId: BOOK, outputDir: shop }, runId: RUN });
+  writeJson(path.join(evalDir, "quality-repair-summary.json"), { evalId: EVAL_ID, at: new Date().toISOString(), results });
+  console.log(JSON.stringify({ repaired: results.filter((r) => r.ok).length, failed: results.filter((r) => r.error).length }));
+})().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

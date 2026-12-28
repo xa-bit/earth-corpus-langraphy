@@ -67,7 +67,14 @@ function assertEvidence(blockTextOrSection, quotes, label) {
 }
 function isQuestionForm(question) {
   const q = str(question);
-  return /\?/.test(q) || QUESTION_START_RE.test(q);
+  if (/\?/.test(q) || QUESTION_START_RE.test(q)) return true;
+  // Imperative after a leading condition/prepositional phrase:
+  // e.g. "Under the Boussinesq approximation ..., derive the APE ..." / "For a two-layer ..., determine ...".
+  if (/^(?:Under|For|In|On|At|Across|Near|Over|Throughout|Within|Given|Using|With|Consider|Assume|Suppose|When|If)\b[^.!?]*[,;:]\s*(?:derive|determine|show|explain|find|compute|calculate|describe|state|prove|estimate|obtain|compare|discuss|identify|write|express|evaluate|justify|verify|demonstrate|characterize|relate|define|construct|apply|analyze|assess|outline|summarize)\b/i.test(q)) return true;
+  // A context sentence followed by an explicit imperative prompt:
+  // e.g. "A frontal zone has ... . Explain why ... and what ... ." / "In 1D advection, ... . Explain how ... and state ... ."
+  if (/[.!?]\s*(?:Explain|Derive|Determine|Show|Find|Compute|Calculate|Describe|Discuss|State|Prove|Estimate|Obtain|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Identify|Write|Express|Verify|Demonstrate|Characterize|Relate|Define|Construct|Apply|Outline|Summarize)\b/i.test(q)) return true;
+  return false;
 }
 
 // ---------- block logic ----------
@@ -236,7 +243,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   const mcOpts = list(mcv.options).map((x) => ({ label: str(x && x.label).toUpperCase(), text: str(x && x.text) }));
   if (mcOpts.length !== 4 || unique(mcOpts.map((x) => x.label)).sort().join("") !== "ABCD" || mcOpts.some((x) => !x.text)) throw new Error("multi_choice needs exactly 4 options A-D with text");
   const mcCorrect = unique(list(mcv.correct_options || mcv.correctOptions).map((x) => str(x).toUpperCase()));
-  if (mcCorrect.length !== 2 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error("multi_choice must have exactly 2 correct options among A-D");
+  if (mcCorrect.length < 2 || mcCorrect.length > 3 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error(`multi_choice must have 2 or 3 correct options among A-D (got ${mcCorrect.length}: ${JSON.stringify(mcCorrect)}); key must be all and only the true options`);
   const mcRat = str(mcv.rationale);
   if (!mcRat) throw new Error("multi_choice.rationale is required");
   const mcCommon = common(mcv, "multi_choice", [mcQ, ...mcOpts.map((x) => x.text)].join("\n"));
@@ -597,23 +604,30 @@ async function main() {
   writeJsonlAtomic(path.join(out, "step 08-thinking", RUN, "thinking.jsonl"), thinking);
 
   // ---- summaries ----
+  // Aggregate ALL current block-round rows (not only the sections touched by this invocation):
+  // partial section reruns must never shrink the round ledger or hide already-generated chapters.
   const byKind = {};
   for (const q of finalQuestions) byKind[q.kind] = (byKind[q.kind] || 0) + 1;
-  const ch1415 = questionRows;
+  const allBlockQs = finalQuestions.filter((q) => q.generationType === ROUND);
+  const blockCredits = [...new Set(allBlockQs.map((q) => `${q.chunkId}#${q.blockIndex}`))];
   const baseByBlock = {};
-  for (const q of ch1415.filter((q) => q.variant === "base_qa")) { const k = `${q.chunkId}#${q.blockIndex}`; baseByBlock[k] = (baseByBlock[k] || 0) + 1; }
+  for (const q of allBlockQs.filter((q) => q.variant === "base_qa")) { const k = `${q.chunkId}#${q.blockIndex}`; baseByBlock[k] = (baseByBlock[k] || 0) + 1; }
   const baseCounts = Object.values(baseByBlock);
   const summary = {
     round: ROUND, version: VERSION, generatedAt: new Date().toISOString(),
-    sections: targets.map((c) => c.sectionKey), chunks: targets.length, innerBlocks: newBlockRows.length,
+    targetSections: targets.map((c) => c.sectionKey),
+    sections: unique(allBlockQs.map((q) => q.sectionKey)),
+    chunks: unique(allBlockQs.map((q) => q.chunkId)).length,
+    innerBlocks: blockCredits.length,
     baseQaMinPerBlock: BASE_QA_MIN, baseQaMaxPerBlock: baseCounts.length ? Math.max(...baseCounts) : 0,
     baseQaPerBlockPolicy: "at least 1 per inner block; N chosen by model (N <= small_chain.steps.length); union of base chain_step_ids must cover every small-chain step",
     baseQaCountsByBlock: baseByBlock, blocksWithMultipleBase: baseCounts.filter((n) => n > 1).length,
-    baseQaTotal: ch1415.filter((q) => q.variant === "base_qa").length,
-    derivedPerBase: 4, trapQaTotal: ch1415.filter((q) => q.variant === "trap_qa").length,
-    trueFalseTotal: ch1415.filter((q) => q.kind === "trueFalse").length, singleChoiceTotal: ch1415.filter((q) => q.kind === "singleChoice").length, multipleChoiceTotal: ch1415.filter((q) => q.kind === "multiChoice").length,
-    chapter1415Questions: ch1415.length, runQuestions: finalQuestions.length, questionsByKind: byKind,
-    trapForms: { statement: ch1415.filter((q) => q.variant === "trap_qa" && q.trapForm === "statement").length, question: ch1415.filter((q) => q.variant === "trap_qa" && q.trapForm === "question").length },
+    baseQaTotal: allBlockQs.filter((q) => q.variant === "base_qa").length,
+    derivedPerBase: 4, trapQaTotal: allBlockQs.filter((q) => q.variant === "trap_qa").length,
+    trueFalseTotal: allBlockQs.filter((q) => q.kind === "trueFalse").length, singleChoiceTotal: allBlockQs.filter((q) => q.kind === "singleChoice").length, multipleChoiceTotal: allBlockQs.filter((q) => q.kind === "multiChoice").length,
+    chapter1415Questions: allBlockQs.length, runQuestions: finalQuestions.length, questionsByKind: byKind,
+    versions: [...new Set(allBlockQs.map((q) => q.questionSetVersion || "unknown"))],
+    trapForms: { statement: allBlockQs.filter((q) => q.variant === "trap_qa" && q.trapForm === "statement").length, question: allBlockQs.filter((q) => q.variant === "trap_qa" && q.trapForm === "question").length },
     chainAudits: [...chainAuditResults.values()].map((r) => ({ verdict: r?.verdict, issues: r?.issues || [] })), repairedChains: chunkData.filter((cd) => cd.logicRow.chainAudit?.verdict === "repaired").map((cd) => cd.chunk.sectionKey),
     coverage: Object.fromEntries(chunkData.map((cd) => [cd.chunk.sectionKey, { steps: cd.chain.reasoningSteps.length, assigned: unique(blockRows.filter((b) => b.chunkId === cd.chunk.chunkId).flatMap((b) => b.stepIndices)).length }])),
   };
