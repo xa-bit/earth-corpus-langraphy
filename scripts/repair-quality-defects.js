@@ -9,8 +9,9 @@ const { getPrompt } = require("../src/workflow/services/prompt-registry");
 const { chatCompletion } = require("../src/core/answers/server/llm");
 const { extractJsonFromLLMOutput } = require("../src/core/classification/server/llm-util");
 const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
-const ROOT = "/Users/xsc/d/try/book", BOOK = "Introduction to Geophysical Fluid Dynamics", RUN = "section-chunks-review-v1";
+const BOOK = "Introduction to Geophysical Fluid Dynamics", RUN = "section-chunks-review-v1";
 const arg = (n, d = "") => { const p = process.argv.find((x) => x.startsWith(`--${n}=`)); return p ? p.slice(n.length + 3) : d; };
+const ROOT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
 const EVAL_ID = arg("eval-id", "section-ch15-16-block-qa-ds-iter3");
 const shop = path.join(ROOT, BOOK, "earth corpus graphy-section-review");
 const step4 = path.join(shop, "step 04-knowledge-questions", RUN);
@@ -111,12 +112,24 @@ function applyRepair(q, r) {
         defects: [
           ...arr(x.question_audit?.defects).filter((d) => d.severity === "material"),
           ...(x.arbitration?.question_defect ? [{ type: "missing_condition", severity: "material", description: str(x.arbitration.question_defect) }] : []),
-          ...(x.arbitration?.corrected_key != null && x.arbitration?.question_valid === false ? [{ type: "key_correction", severity: "material", description: `Arbitration corrected key: ${JSON.stringify(x.arbitration.corrected_key)}` }] : []),
+          ...((x.arbitration?.corrected_key != null && (x.arbitration?.question_valid === false || JSON.stringify(x.arbitration.corrected_key) !== JSON.stringify(x.evaluatedKey))) ? [{ type: "key_correction", severity: "material", description: `Arbitration corrected key: ${JSON.stringify(x.arbitration.corrected_key)} (evaluated key was ${JSON.stringify(x.evaluatedKey)})` }] : []),
+          ...((x.corrected_key !== undefined && x.corrected_key !== null && JSON.stringify(x.corrected_key) !== JSON.stringify(x.evaluatedKey) && (x.question_material_defect === true || x.answer_key_correct === false)) ? [{ type: "key_correction", severity: "material", description: `Correct key ${JSON.stringify(x.corrected_key)} differs from evaluated key ${JSON.stringify(x.evaluatedKey)}` }] : []),
         ],
         reason: [x.question_audit?.reason, x.arbitration?.reason].filter(Boolean).join(" | "),
         suggested_fix: x.arbitration?.suggested_fix || x.question_audit?.suggested_fix || "",
       }));
     console.log(`repair source: ds-post-analysis (${audit.length} defective items)`);
+  } else if (SOURCE === "lean-gate") {
+    const GATE = arg("gate-id", "ch15-lean-gate-v1");
+    const gateFile = path.join(ROOT, BOOK, "earth corpus graphy", "lean-gate", GATE, "lean-verification.jsonl");
+    audit = readJsonl(gateFile)
+      .filter((x) => x.status === "fail")
+      .map((x) => ({
+        questionId: x.questionId, valid: false, kind: x.kind,
+        defects: arr(x.defects).filter((d) => d.severity === "material").map((d) => ({ type: d.type, description: d.description, severity: "material" })),
+        reason: x.reason || "", suggested_fix: x.suggested_fix || "",
+      }));
+    console.log(`repair source: lean-gate ${GATE} (${audit.length} fail items)`);
   } else {
     // audit_error rows are call failures, not defects — never rewrite a question
     // because its audit call failed; they must be re-audited instead.

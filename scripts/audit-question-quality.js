@@ -12,10 +12,10 @@ const { getPrompt } = require("../src/workflow/services/prompt-registry");
 const { chatCompletion } = require("../src/core/answers/server/llm");
 const { extractJsonFromLLMOutput } = require("../src/core/classification/server/llm-util");
 
-const ROOT = "/Users/xsc/d/try/book";
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
 const arg = (n, d = "") => { const p = process.argv.find((x) => x.startsWith(`--${n}=`)); return p ? p.slice(n.length + 3) : d; };
+const ROOT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
 const EVAL_ID = arg("eval-id", "section-ch15-16-block-qa-ds-iter3");
 const PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
 const shop = path.join(ROOT, BOOK, "earth corpus graphy-section-review");

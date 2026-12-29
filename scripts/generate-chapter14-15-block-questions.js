@@ -26,6 +26,7 @@ const { chatCompletion } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
 const { extractJson, validateChain, evidenceMatches } = require("./generate-section-logic-questions");
+const leanKnowledge = require("../src/workflow/services/lean-knowledge");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
@@ -285,6 +286,9 @@ async function main() {
   const outputRoot = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
   const modelKey = arg("model", "deepseek-v4.1-flash");
   const concurrency = Math.max(1, Math.min(6, Number(arg("concurrency", "4")) || 4));
+  const useLeanRefs = arg("lean-refs", "") === "1";
+  const leanSnapshotPath = arg("lean-snapshot", leanKnowledge.DEFAULT_SNAPSHOT);
+  const leanSnapshot = useLeanRefs ? leanKnowledge.loadLeanSnapshot(leanSnapshotPath) : null;
   const wanted = new Set(str(arg("sections", "")).split(",").map((x) => x.trim()).filter(Boolean));
   const skipChainAudit = arg("skip-chain-audit", "") === "1";
   const onlyBlocks = arg("only-blocks", "") === "1";
@@ -450,7 +454,9 @@ async function main() {
   const questionRows = [];
   const answersRows = [];
   const thinkingRows = [];
-  const qCacheDir = path.join(cacheDir, "qa");
+  // Lean-reference runs must NOT hit the plain qa cache: the injected reference
+  // changes the prompt, so cache under a snapshot-hash-specific directory.
+  const qCacheDir = path.join(cacheDir, useLeanRefs ? `qa-lean-${leanSnapshot.sha256.slice(0, 10)}` : "qa");
   fs.mkdirSync(qCacheDir, { recursive: true });
   for (const cd of chunkData) {
     const rows = blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex);
@@ -460,6 +466,7 @@ async function main() {
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION) return hit.data; }
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";
+      const leanReference = useLeanRefs ? leanKnowledge.generationReference(leanSnapshot, cd.chunk.sectionKey, { blockText: seg.text || "", smallChain: bl.smallChain }) : null;
       let feedback = null;
       let lastRaw = "";
       for (let a = 1; a <= 5; a++) {
@@ -475,6 +482,7 @@ async function main() {
             base_qa_max: baseMax,
             base_qa_policy: "Choose N >= 1 base QAs (N <= small_chain.steps.length). The union of chain_step_ids over the base QAs must cover every small-chain step 0..n-1, including the final result step; each base covers at least one step; no two bases may have identical chain_step_ids. Use more than one base when the block contains distinct mechanisms/derivations; do not mechanically split every step. Each base anchors exactly one trap + one true/false + one single-choice + one multiple-choice.",
             trap_form: trapForm,
+            ...(leanReference ? { lean_reference: leanReference } : {}),
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep collective coverage and all derived items valid." } } : {}),
           }, { maxTokens: 24576, temperature: 0.25 });
           lastRaw = typeof raw === "string" ? raw : JSON.stringify(raw);
@@ -483,6 +491,7 @@ async function main() {
           return v;
         } catch (e) { feedback = e.message; }
       }
+      try { fs.writeFileSync(cacheFile.replace(/\.json$/, ".failed.json"), JSON.stringify({ block: `${cd.chunk.sectionKey}#${bl.blockIndex}`, feedback, lastRaw, at: new Date().toISOString() }, null, 1)); } catch {}
       throw new Error(`block ${cd.chunk.sectionKey}#${bl.blockIndex} questions failed: ${feedback} | lastRaw=${String(lastRaw || "").replace(/\s+/g, " ").slice(0, 700)}`.slice(0, 1600));
     });
     for (let i = 0; i < results.length; i++) {

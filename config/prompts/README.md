@@ -25,6 +25,7 @@ The following prompts are new for the refactored workflow:
 | `answer-repair.md` | Step 7-2 repair after a failed answer validation |
 | `classification.md` | Step 6 discipline classification |
 | `wrong-answer-reason.md` | Eval stage, only after a wrong objective answer: 1–2 sentence summary of the reasoning that led to the wrong choice (answer prompts never request a reason) |
+| `lean-math-audit.md` | Post-generation Lean math gate (textbook-lean): checks expressions, public-stem preconditions, derivations and keys against kernel-verified equations |
 
 The following mature prompts are loaded from the migrated bundled modules and can be overridden by a file with the corresponding override key:
 

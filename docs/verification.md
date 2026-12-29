@@ -1040,3 +1040,46 @@ The user's review of the previous 147-row "all model" report was largely correct
 - **DS post-analysis v2.3: model 145 · question 0 · both 0 · unclassified 0 · stale 0 · audit-incomplete 0**; **37 rows flagged `needs_manual_review`** (36 recorded cross-stage conflicts: 34 reasoning→option mapping mismatches, 2 auditor true-set vs key disagreements — `c94::qb5::mc` and `c99::qb18::sc`; + 1 arbitration overrule). The 37 are NOT silently model-only: Model Eval's DS panel shows a `needs review 37` badge and lists the conflicts; the markdown report prints each conflict and the per-option truth table.
 - Final eval summary after the extra question repairs: **DS 506/651 = 77.7%** (145 wrong), **Qwen4 424/651 = 65.1%** (227 wrong), 0 errors/partial; 372/372 wrong rows carry decisions-process Reason; quality audit **1085/1085 valid** (full 1085-item audit with cached reuse; 6 invalid → 5 were 429 `audit_error` (re-audited) + 1 real defect repaired; note: 5 audit_error rows were also rewritten by the old repair script before the skip rule was added — they were re-audited + 3 objective ones re-evaluated, all valid/correct).
 - Report regenerated in the 3-part layout for all 145 rows, now with per-option truth, conflicts, and needs-review flags; updated 145-item summary.
+
+## 62. Lean math verification module + chapter-15 pilot (2026-12-29 22:20–23:45 CET)
+
+### Module
+
+- **Snapshot export** (`scripts/export-textbook-lean.js` → `data/lean/gfd-textbook-lean-snapshot.json`, 829 KB): read-only export of textbook-lean `workspace` + `workspace-prog` SQLite: 514 equations, **169 kernel-verified**; ch15 **80/96** verified (15.1 5/6, 15.2 11/11, 15.3 9/16, 15.4 21/21, 15.6 19/21, 15.7 15/21); ch1 17/42, ch2 40/88, ch3 11/48, ch4 6/76, ch5 12/69, ch16 3/95. Per verified equation: raw/normalized LaTeX, Lean theorem name/module, source equation numbers, assumptions (statement/kind/explicitInSource/necessary/formalizationSideCondition), limitations, semantic-review status/findings, derivation summary/unresolved. `contentHash` pins the snapshot.
+- **Knowledge service** (`src/workflow/services/lean-knowledge.js`): snapshot loader, equation-number extractor (ranges; ignores `Section/Sec./§/Chapter` references), per-section verified/unverified records, block-scoped generation references, gate context and item projection.
+- **Pre-generation** (`generate-chapter14-15-block-questions.js --lean-refs=1`): injects `lean_reference` into each block's question payload; prompt `block-qa-set.md` requires block-scope-first use, physical preconditions stated publicly, no contradiction of verified expressions, no claims beyond Lean `limitations`/semantic status, no silent use of unverified equations. Separate cache `qa-lean-<snapshot-hash>`.
+- **Post-generation Lean gate** (`scripts/lean-verify-block-questions.js`, prompt `config/prompts/lean-math-audit.md`, registered in prompt registry): audits each item on used verified equations, expression match, public-stem preconditions vs Lean assumptions, derivation/claim vs verified statement, option/key consistency; deterministic citation coverage; statuses `pass | pass_with_gaps | fail | needs_lean_formalization | error`; cache keyed by item+context+prompt+snapshot; 429 retry; failed calls are `error`, never a pass; `--annotate=1` attaches `leanGate` to all 305 pilot items; writes `lean-gate/<id>/lean-verification.jsonl|summary.json` + report.
+- `repair-quality-defects.js`: `--source=lean-gate` routes gate fails to item repair; `--source=ds-analysis` mapping now includes key corrections (`corrected_key != evaluatedKey`, including boolean `false`) and arbitration question defects; `--output-root` added to repair & audit scripts for isolated pilots.
+- DS post-analysis v2.3 fixes discovered by the pilot (`src/workflow/services/ds-error-analysis.js`): `combineVerdict` now recomputes the DS answer status from arbitration `correct_answer` vs parsed DS answer (no longer trusts a wrong `ds_answer_status`), treats arbitration key change as a key defect (`key_or_question_defect`, `answer_key_correct=false`, `corrected_key`), records arbitration self-inconsistency and key-vs-evaluated-key as `audit_conflicts`/needs-review, and **recomputes cached verdicts** from cached audits. Cache reuse now retries rows with audit errors/`audit_incomplete` instead of treating them as done.
+
+### Pilot scope & generation
+
+- Isolated copy `/Users/xsc/d/try/book-lean-pilot` (492 MB) — main v5 dataset untouched.
+- Ch15 (6 sections, 34 blocks) regenerated with `--target-prefixes=15. --lean-refs=1`: **305 items** (61 base QA, 61 counterexample, 61 TF, 61 SC, 61 MC; 183 objective), 0 missing after rerun. Block `15.2#4` failed the generator's assumption validator twice (`deformation radius / amplitude must use sqrt(g'H)`), then succeeded on retry; failure raw now saved as `*.failed.json`.
+- Quality audit: 8 invalid = 3 `audit_error` (call failures; re-audited, not rewritten) + 5 real defects in 15.2/15.3/15.4/15.7 (exact d=R / f→0 limit beyond block scope; option D transient-energy claim; far-field sub-inertial claim allowed by ω>f stem; undefined I/I_c/d; ungrounded B/C rewrites) → repaired via pipeline; **305/305 valid**.
+- Flow root: first Lean reference was section-wide and could import later-block results into earlier blocks. Fixed: `generationReference` now puts only equation-number/formula matches from THIS block's text/small chain into `verified_equations`; other section equations are `section_context_equations` with explicit "do not import" rule (e.g. 15.2 blocks: 0–5 in-block vs 6–11 context).
+
+### Lean gate iterations
+
+- Initial full run: 259 pass, 24 gaps, 20 needs-formalization, **2 fail**, 0 error.
+  - `c106::qb8::base2` fail was a gate flow bug: "Section 15.2" parsed as an equation citation → fixed extractor (section prefixes ignored); pass after re-run.
+  - `c108::qb8::base1::mc`: keyed superbee test-case claim unsupported by Lean → repaired via new `--source=lean-gate` to a convex-combination pointwise bound from (15.77); pass.
+- Annotation cleanup: sub-steps of verified equations (15.80–15.84, step ids 080–083) mistakenly listed as unverified → normalized; `unverified_math` reclassified as coverage gap, not failure; qualitative items with no formula dependency can pass as non-math (5 such items); no material defect → fail except contradiction/missing material precondition/overclaim/key error.
+- Final Lean gate: **276 pass · 25 pass_with_gaps · 4 needs_lean_formalization · 0 fail · 0 error**; `gateOk=true`, `coverageComplete=false`. 30 coverage-gap items rely on unverified **15.20/21/24/25/31–33/49/51** and one 15.4 I_c/A definition — backlog for textbook-lean formalization or block-scoped regeneration. Minor non-blocking annotations: 5 missing_premise, 2 overclaim_derivation, 1 unsupported_claim.
+
+### Eval + DS iteration (pilot `section-ch15-lean-qa-v1`, 183 objective × 2 models)
+
+| run | state | DS correct | DS wrong | DS errors | DS question faults | notes |
+|---|---|---:|---:|---:|---:|---|
+| 1 | after quality repairs | 142 | 41 | 0 | 1 | `c106::qb4::base2::mc` repaired |
+| 2 | after repair | 140 | 40 | 3 | 2 | 429s; combine bug found (`c104::qb4`), DS→wrong key fix (`c106::qb7`) later reversed by Lean |
+| 3 | after DS/Lean/quality loop | 139 | 42 | 2 | 2 (+4 unclassified) | 429s → cache retry; 3 question faults: `c106::qb2::base1::mc`, `c107::qb2::base1::sc`, `c108::qb4::base2::tf` |
+| **4 final** | after final repairs | **146/183 = 79.8%** | **37** | **0** | **0** | Qwen4 119/183 = **65.0%** (64 wrong); all 37 DS wrong = model; 13 conflicts + 13 needs-review; auditIncomplete 0; stale 0; 37/37 wrong Reason |
+
+Key DS cross-check finding: for `c106::qb7::base2::tf`, DS arbitration claimed the keyed supercritical formulas were wrong using unverified `d=R ln(I/√(g'H))`, `v(d)=I−√(g'H)`; a DS-driven repair produced an item that then **failed the Lean gate** (contradicted kernel-verified 15.44–15.46/15.48). Repaired back per Lean gate; final DS classifies DS's false answer as model error. Also `c104::qb4::base2::mc` was not a question defect (arbitration said key A,B,C correct but DS answered A,C; the arbiter's "DS correct" label was internally inconsistent) and `c107::qb2::base1::sc` did not need key D (D says derivative equals arbitrary nonzero constant; A/15.53 stays correct). These show the Lean gate and quality audit must cross-check DS-driven repairs.
+
+### Deliverables
+
+- Reports: `docs/lean-verification.md` (module + pilot), `docs/lean-verification-ch15.md` (all 305 gate outcomes), `docs/lean-pilot-ch15-ds-error-analysis.md` (37 wrong + 13 flagged conflicts), `docs/lean-pilot-ch15-quality-audit.md`.
+- Code: `scripts/export-textbook-lean.js`, `src/workflow/services/lean-knowledge.js`, `scripts/lean-verify-block-questions.js`, `config/prompts/lean-math-audit.md`, generator `--lean-refs`, repair `--source=lean-gate`, DS v2.3 combine fixes, `tests/workflow/lean-knowledge.test.js` + ch15 fixture.
+- `npm test` / `npm run test:browser` results recorded in commit message; snapshot at `data/lean/gfd-textbook-lean-snapshot.json` (regenerable).

@@ -1,0 +1,101 @@
+{
+ "schemaVersion": "lean-pilot-summary-v1",
+ "generatedAt": "2026-12-29T22:44:28.085Z",
+ "pilotRoot": "/Users/xsc/d/try/book-lean-pilot",
+ "book": "Introduction to Geophysical Fluid Dynamics",
+ "chapter": "15",
+ "items": 305,
+ "objectiveItems": 183,
+ "generation": {
+  "leanRefs": true,
+  "sourceQuestions": "section-chunks-review-v1/section-questions.jsonl"
+ },
+ "qualityAudit": {
+  "audited": 305,
+  "valid": 305,
+  "invalid": 0,
+  "report": "docs/lean-pilot-ch15-quality-audit.md"
+ },
+ "leanGate": {
+  "gateId": "ch15-lean-gate-v1",
+  "snapshotHash": "ce78a5124a56e02c85f7b100bba2e9e53e31e64780752e8cb1c5ec2a2df1b7e2",
+  "promptVersion": "39ad91db129dea68",
+  "total": 305,
+  "byStatus": {
+   "pass": 276,
+   "pass_with_gaps": 25,
+   "needs_lean_formalization": 4
+  },
+  "gateOk": true,
+  "gateStatus": "pass_with_coverage_gaps",
+  "coverageComplete": false,
+  "bySection": {
+   "15.1": {
+    "pass": 25
+   },
+   "15.2": {
+    "pass": 50
+   },
+   "15.3": {
+    "pass_with_gaps": 20,
+    "needs_lean_formalization": 1,
+    "pass": 4
+   },
+   "15.4": {
+    "pass": 85
+   },
+   "15.6": {
+    "needs_lean_formalization": 3,
+    "pass": 52,
+    "pass_with_gaps": 5
+   },
+   "15.7": {
+    "pass": 60
+   }
+  },
+  "report": "docs/lean-verification-ch15.md",
+  "annotated": 305
+ },
+ "eval": {
+  "evalId": "section-ch15-lean-qa-v1",
+  "models": [
+   {
+    "key": "deepseek-v4.1-flash",
+    "correct": 146,
+    "wrong": 37,
+    "errors": 0,
+    "accuracy": 79.8
+   },
+   {
+    "key": "qwen4",
+    "correct": 119,
+    "wrong": 64,
+    "errors": 0,
+    "accuracy": 65
+   }
+  ],
+  "failures": 0,
+  "wrongReasonMissing": 0
+ },
+ "dsPostAnalysis": {
+  "schemaVersion": "ds-post-analysis-v2.3",
+  "totalWrong": 37,
+  "byFault": {
+   "model": 37,
+   "question": 0,
+   "both": 0,
+   "unclassified": 0
+  },
+  "staleCount": 0,
+  "auditIncompleteCount": 0,
+  "conflictCount": 13,
+  "needsManualReview": 13,
+  "questionDefectIds": [],
+  "report": "docs/lean-pilot-ch15-ds-error-analysis.md"
+ },
+ "vsMain": {
+  "mainDatasetUntouched": true,
+  "mainEvalId": "section-ch13-16-block-qa-final-v5",
+  "mainDSWrongAttribution": "145 model / 0 question / 37 needs review"
+ }
+}

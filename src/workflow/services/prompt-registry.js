@@ -32,6 +32,7 @@ const EDITABLE_META = {
   "counterexample-answer-repair": { name: "Counterexample corrective answer writer", step: "7-3", role: "answerGeneration" },
   "thinking-format": { name: "Thinking format / source-leakage check", step: "8-2", role: "thinkingValidation" },
   "eval-judge": { name: "Model evaluation judge (score 0 / 0.5 / 1)", step: "eval", role: "answerValidation" },
+  "lean-math-audit": { name: "Post-generation Lean math gate (textbook-lean kernel-verified records)", step: "lean-gate", role: "answerValidation" },
   "wrong-answer-reason": { name: "Eval stage: neutral decision-process extraction (recorded only for answers graded wrong; the model is never told its verdict)", step: "eval", role: "answerValidation" },
   "knowledge-extraction": { name: "Knowledge extraction", step: "4-1", role: "knowledgeGeneration" },
   "knowledge-value": { name: "Knowledge value judgment", step: "4-2", role: "knowledgeValueJudge" },

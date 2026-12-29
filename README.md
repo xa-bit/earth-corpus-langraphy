@@ -215,6 +215,31 @@ Avoid `kill -9 $(lsof -ti :3000)` when an external volume is unhealthy: **`lsof`
 
 `npm start` with CLI flags (for example `npm start -- --help`, `npm start -- --list-models`, `npm start -- --mode full ...`) is forwarded to the CLI for compatibility with the previous entry point. Web-only flags (`--port`, `--host`, `--token`) also start the Web Control Center. Web startup is `npm start` with no arguments, `npm start -- --port ...`, or `npm run web`.
 
+## 3b. Lean math verification (textbook-lean)
+
+The sibling `textbook-lean` project formalizes textbook equations in Lean 4 + Mathlib. Its kernel-verified results feed this pipeline in two optional places:
+
+```bash
+# 1) Export the verified state (eqs, assumptions, semantic status, limitations, derivations) from textbook-lean
+node scripts/export-textbook-lean.js
+#    -> data/lean/gfd-textbook-lean-snapshot.json  (ch1–5 from workspace-prog + ch15–16 from workspace)
+
+# 2) Optional PRE-generation calibration: inject kernel-verified equations + physical preconditions
+#    into block question generation (cache separated as qa-lean-<snapshot-hash>)
+node scripts/generate-chapter14-15-block-questions.js \
+  --target-prefixes=15. --lean-refs=1
+
+# 3) Mandatory POST-generation Lean math gate for math-related items
+node scripts/lean-verify-block-questions.js \
+  --target-prefixes=15. --gate-id=ch15-lean-gate-v1 \
+  --concurrency=2 --annotate=1
+#    -> lean-gate/<gate-id>/lean-verification.jsonl + summary + docs/lean-verification-ch15.md
+```
+
+Gate statuses: `pass` (verified equations used, expressions/preconditions/derivations correct), `pass_with_gaps` (verified math passes but some cited/used formulas are not yet Lean-verified), `fail` (wrong expression, missing material precondition, key conflict or overclaim → fix artifact/generator and rerun), `needs_lean_formalization` (math relies only on unverified textbook formulas), `error` (call failure; retried, never treated as pass). The gate requires a kernel-verified Lean component for math items; purely qualitative items may pass as non-mathematical. See [docs/lean-verification.md](docs/lean-verification.md) for the chapter-15 pilot.
+
+**Chapter-15 pilot (full chapter, 305 items, isolated data copy `/Users/xsc/d/try/book-lean-pilot`; main v5 untouched):** generated with `--lean-refs=1`, quality-audited to 305/305 valid, then Lean-gated to **276 pass · 25 pass_with_gaps · 4 needs_lean_formalization · 0 fail · 0 error** (`gateOk=true`; 30 coverage-gap items rely on not-yet-formalized 15.20/21/24/25/31–33/49/51). Final pilot eval: **DS 146/183 = 79.8%** (37 wrong), **Qwen4 119/183 = 65.0%** (64 wrong), 0 errors; all 37 DS wrongs were re-judged as **model** (0 question, 0 both, 0 unclassified), with 13 conflict-flagged `needs_manual_review` rows kept. The pilot caught and fixed two DS-arbitration defects (wrong `ds_answer_status`; a DS-driven key flip that contradicted verified 15.44–15.46/15.48 and was reverted after the Lean gate failed it). Details: [docs/lean-verification.md](docs/lean-verification.md), [docs/lean-verification-ch15.md](docs/lean-verification-ch15.md), [docs/lean-pilot-ch15-ds-error-analysis.md](docs/lean-pilot-ch15-ds-error-analysis.md).
+
 ## 4. CLI usage
 
 ```bash

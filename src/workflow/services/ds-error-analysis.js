@@ -236,16 +236,29 @@ function auditConsistency({ qa, aa, critic, row }) {
   return issues;
 }
 
-function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { criticAttempted = false, arbitrationAttempted = false, needArb = false, auditConflicts = [] } = {}) {
+function rowKind(expectedKey) { return typeof expectedKey === "boolean" ? "trueFalse" : Array.isArray(expectedKey) ? "multiChoice" : "singleChoice"; }
+
+function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { criticAttempted = false, arbitrationAttempted = false, needArb = false, auditConflicts = [], modelAnswer = null, expectedKey = null, kind = null } = {}) {
   const qaMaterial = Boolean(qa) && (qa.question_valid === false || qa.answer_key_correct === false || (qa.defects || []).some((d) => d.severity === "material"));
   const criticMaterial = Boolean(critic) && critic.material_defect_found === true;
+  // The arbitration's own corrective key is authoritative when present. Do NOT trust
+  // arbitration.ds_answer_status blindly: recompute it from correct_answer vs the
+  // parsed model answer. Otherwise an inconsistent arbitration can turn a plain
+  // model error into a phantom "question / grading mismatch" (or vice versa).
+  const hasArbAnswer = Boolean(arbitration) && arbitration.correct_answer !== undefined && arbitration.correct_answer !== null;
+  const arbKeyCorrect = hasArbAnswer && expectedKey !== null && expectedKey !== undefined
+    ? answersEqual(arbitration.correct_answer, expectedKey, kind || rowKind(expectedKey)) : null;
+  const arbDsStatus = hasArbAnswer && modelAnswer !== null && modelAnswer !== undefined
+    ? (answersEqual(arbitration.correct_answer, modelAnswer, kind || rowKind(expectedKey)) ? "correct" : "incorrect") : null;
   const arbInvalid = Boolean(arbitration) && (arbitration.question_valid === false || Boolean(arbitration.question_defect));
+  // Key correction: arbitration's correct answer differs from the evaluated key.
+  const arbKeyDefect = arbKeyCorrect === false;
   // The arbitration sees both first-pass audits, the critic and the model answer,
-  // so when it explicitly rules the item valid (no question_defect), its verdict
+  // so when it explicitly rules the item valid (no question_defect, key unchanged), its verdict
   // overrides a sticky first-pass material flag; the override is recorded in `why`.
-  const arbOverruledAudit = Boolean(arbitration) && !arbInvalid && (qaMaterial || criticMaterial);
-  const qdef = arbitration ? arbInvalid : (qaMaterial || criticMaterial);
-  const dsStatus = arbitration ? arbitration.ds_answer_status : (aa?.model_answer_status || null);
+  const arbOverruledAudit = Boolean(arbitration) && !arbInvalid && !arbKeyDefect && (qaMaterial || criticMaterial);
+  const qdef = arbitration ? (arbInvalid || arbKeyDefect) : (qaMaterial || criticMaterial);
+  const dsStatus = arbitration ? (arbDsStatus || arbitration.ds_answer_status) : (aa?.model_answer_status || null);
   let fault = "unclassified", subtype = "", why = "";
   // A failed or missing critical audit step is NEVER treated as a pass.
   if (criticAttempted && !critic) {
@@ -263,8 +276,10 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { crit
     fault = "both"; subtype = "question_defect_and_model_error";
     why = "The item/key has a material defect AND the DS answer is independently incorrect.";
   } else if (qdef) {
-    fault = "question"; subtype = arbitration?.question_defect ? "key_or_question_defect" : (criticMaterial ? "critic_found_question_defect" : (qaMaterial ? "question_defect" : "key_or_question_defect"));
-    why = "The item/key has a material defect; the DS answer is correct or defensible under the literal text.";
+    fault = "question"; subtype = (arbitration?.question_defect || arbKeyDefect) ? "key_or_question_defect" : (criticMaterial ? "critic_found_question_defect" : (qaMaterial ? "question_defect" : "key_or_question_defect"));
+    why = arbKeyDefect
+      ? `The arbitration's correct answer ${JSON.stringify(arbitration.correct_answer)} differs from the evaluated key ${JSON.stringify(expectedKey)}: key correction required (DS answer ${dsStatus}).`
+      : "The item/key has a material defect; the DS answer is correct or defensible under the literal text.";
   } else if (dsStatus === "incorrect") {
     fault = "model"; subtype = arbOverruledAudit ? "model_only_arbiter_overruled_audit" : "model_only";
     why = arbOverruledAudit
@@ -288,8 +303,8 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { crit
     why,
     question_material_defect: qdef,
     question_valid: arbitration ? arbitration.question_valid : (qa?.question_valid ?? null),
-    answer_key_correct: qa?.answer_key_correct ?? null,
-    corrected_key: arbitration?.corrected_key ?? qa?.corrected_key ?? critic?.corrected_key ?? null,
+    answer_key_correct: arbitration ? (arbKeyCorrect === null ? (qa?.answer_key_correct ?? null) : arbKeyCorrect) : (qa?.answer_key_correct ?? null),
+    corrected_key: arbitration?.corrected_key ?? arbitration?.correct_answer ?? qa?.corrected_key ?? critic?.corrected_key ?? null,
     ds_answer_status: dsStatus,
     confidence: conf,
     needs_manual_review: needsReview,
@@ -328,7 +343,21 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
   const cacheFile = path.join(cacheDir, `${cacheKey}.json`);
   if (!force && fs.existsSync(cacheFile)) {
     const hit = readJson(cacheFile, null);
-    if (hit && hit.schemaVersion === SCHEMA_VERSION) return hit;
+    if (hit && hit.schemaVersion === SCHEMA_VERSION && !((hit.errors || []).length) && !(hit.fault === "unclassified" && String(hit.subtype || "").startsWith("audit_incomplete"))) {
+      // Recompute the verdict from the cached audits with the CURRENT combine logic.
+      // This keeps cached analyses coherent after workflow fixes without re-calling models.
+      const conflicts = [...(hit.audit_conflicts || [])];
+      if (hit.arbitration && hit.arbitration.correct_answer !== undefined && hit.arbitration.correct_answer !== null) {
+        if (!answersEqual(hit.arbitration.correct_answer, row.answerParsed, row.kind) && !conflicts.some((c) => c.startsWith("arbitration correct answer"))) conflicts.push(`arbitration correct answer ${JSON.stringify(hit.arbitration.correct_answer)} differs from the DS answer it called ${hit.arbitration.ds_answer_status}`);
+        if (!answersEqual(hit.arbitration.correct_answer, row.expectedKey, row.kind) && !conflicts.some((c) => c.startsWith("arbitration corrected key"))) conflicts.push(`arbitration corrected key ${JSON.stringify(hit.arbitration.correct_answer)} differs from evaluated key ${JSON.stringify(row.expectedKey)}`);
+      }
+      const reVerdict = combineVerdict(hit.question_audit, hit.answer_audit, hit.stale, hit.question_critic, hit.arbitration, {
+        criticAttempted: hit.critic_attempted, arbitrationAttempted: hit.arbitration_attempted, needArb: hit.arbitration_triggered, auditConflicts: conflicts, modelAnswer: row.answerParsed, expectedKey: row.expectedKey, kind: row.kind,
+      });
+      const re = { ...hit, ...reVerdict, audit_conflicts: reVerdict.audit_conflicts || conflicts };
+      try { writeJson(cacheFile, { ...re, raw: hit.raw }); } catch {}
+      return re;
+    }
   }
   const sourcePayload = {
     section_key: row.sectionKey,
@@ -403,17 +432,18 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
       arbRaw = rRes.raw; arbitration = normalizeArbitration(rRes.parsed);
       if (!arbitration) errors.push("arbitration schema invalid");
       else {
-        // record any remaining inconsistency between the arbiter's own correct answer and the parsed model answer
-        if (arbitration.correct_answer != null && arbitration.ds_answer_status === "correct" && !answersEqual(arbitration.correct_answer, row.answerParsed, row.kind)) {
-          errors.push("arbitration inconsistent: says correct but correct_answer != parsed model answer");
+        // record any remaining inconsistency between the arbiter's own correct answer and the parsed model answer;
+        // combineVerdict recomputes ds_answer_status from correct_answer so the record stays coherent.
+        if (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.answerParsed, row.kind)) {
+          auditConflicts.push(`arbitration correct answer ${JSON.stringify(arbitration.correct_answer)} differs from the DS answer it called ${arbitration.ds_answer_status}`);
         }
-        if (arbitration.correct_answer != null && arbitration.ds_answer_status === "incorrect" && answersEqual(arbitration.correct_answer, row.answerParsed, row.kind)) {
-          errors.push("arbitration inconsistent: says incorrect but correct_answer == parsed model answer");
+        if (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.expectedKey, row.kind)) {
+          auditConflicts.push(`arbitration corrected key ${JSON.stringify(arbitration.correct_answer)} differs from evaluated key ${JSON.stringify(row.expectedKey)}`);
         }
       }
     } catch (e) { errors.push(`arbitration failed: ${String(e.message || e)}`); }
   }
-  const verdict = combineVerdict(qa, aa, stale, critic, arbitration, { criticAttempted, arbitrationAttempted, needArb, auditConflicts });
+  const verdict = combineVerdict(qa, aa, stale, critic, arbitration, { criticAttempted, arbitrationAttempted, needArb, auditConflicts, modelAnswer: row.answerParsed, expectedKey: row.expectedKey, kind: row.kind });
   const out = {
     schemaVersion: SCHEMA_VERSION,
     questionId: row.questionId, chunkId: row.chunkId, sectionKey: row.sectionKey, blockIndex: row.blockIndex, blockHeading: row.blockHeading,

@@ -27,7 +27,9 @@
     "graph": "node src/main.js --graph",
     "list": "node src/main.js --list",
     "stop": "node scripts/stop-web.js",
-    "restart": "npm run stop && npm start"
+    "restart": "npm run stop && npm start",
+    "lean:export": "node scripts/export-textbook-lean.js",
+    "lean:gate": "node scripts/lean-verify-block-questions.js"
   },
   "engines": {
     "node": ">=20"
