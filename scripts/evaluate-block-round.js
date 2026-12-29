@@ -55,11 +55,11 @@ function answerPrompt(q, { batchId = "" } = {}) {
     instruction = `Choose only TRUE or FALSE. Do not explain or justify your answer.`;
     outputSpec = `Return ONLY a JSON object: {"answer": <true|false>}. No explanation, no "reason" field, no markdown fence.`;
   } else if (q.kind === "singleChoice") {
-    instruction = `Select exactly one option letter A-D for "answer".`;
-    outputSpec = `Return ONLY a JSON object: {"answer": <as specified>, "reason": "1-3 sentences of concise scientific justification"}. No markdown fence.`;
+    instruction = `Select exactly one option letter A-D for "answer". Do not explain or justify.`;
+    outputSpec = `Return ONLY a JSON object: {"answer": "A"}. No explanation, no "reason" field, no markdown fence.`;
   } else {
-    instruction = `Select all and only the correct option letters for "answer" (a JSON array of letters; exactly two).`;
-    outputSpec = `Return ONLY a JSON object: {"answer": <as specified>, "reason": "1-3 sentences of concise scientific justification"}. No markdown fence.`;
+    instruction = `Select all and only the correct option letters for "answer" (a JSON array of letters; exactly 2 or 3 options may be correct). Do not explain or justify.`;
+    outputSpec = `Return ONLY a JSON object: {"answer": ["A", "C"]}. No explanation, no "reason" field, no markdown fence.`;
   }
   return [
     `You are answering a closed-book physics/oceanography evaluation item. Answer it yourself; do not use tools, files, or the web.`,
@@ -80,13 +80,78 @@ function batchPrompt(batch) {
   }));
   return [
     `You are completing a closed-book physics/oceanography evaluation. Answer every item yourself; do not use tools, files, or the web.`,
-    `For each item: true/false → choose only TRUE or FALSE as a JSON boolean for "answer" (do not explain or include a "reason"); single choice → one letter "A".."D"; multiple choice → JSON array of all and only the correct letters (exactly two).`,
+    `For each item, return ONLY the choice — never a reason or justification: true/false → a JSON boolean for "answer"; single choice → one letter "A".."D"; multiple choice → a JSON array of all and only the correct letters (2 or 3 may be correct).`,
     `Be careful with signs, square roots, dimensions, stated approximations, hemisphere/f-plane, and the fluid domain.`,
-    `Return ONLY a JSON array, one object per item, in order. True/false items MUST be exactly {"id": "<id>", "answer": <true|false>} with no "reason" or explanation; other items: {"id": "<id>", "answer": <...>, "reason": "short justification"}. No markdown fence.`,
+    `Return ONLY a JSON array, one object per item, in order. Every item MUST be exactly {"id": "<id>", "answer": <...>}; no explanation, no "reason" field. No markdown fence.`,
     JSON.stringify(items, null, 1),
   ].join("\n\n");
 }
 function batchIdOf(q) { return String(q.questionId).split("::").slice(-2).join("_"); }
+
+function wrongAnswerReasonPrompt(row) {
+  const prompt = getPrompt("wrong-answer-reason");
+  const template = prompt && prompt.currentText;
+  if (!template) throw new Error("wrong-answer-reason prompt not found");
+  const payload = {
+    kind: row.kind,
+    question: row.kind === "trueFalse" ? String(row.question || "").replace(/^Determine whether the following statement is true or false:\s*/i, "") : row.question,
+    options: row.kind === "trueFalse" ? [] : (row.options || []),
+    model_answer: row.answerParsed !== undefined && row.answerParsed !== null ? row.answerParsed : row.modelAnswer,
+    correct_answer: row.expectedKey,
+  };
+  return template.split("{{payload}}").join(JSON.stringify(payload, null, 1));
+}
+
+function normalizeWrongReason(raw) {
+  let value = str(raw);
+  if (!value) return "";
+  try {
+    const obj = extractStructured(value, false);
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+      const picked = str(obj.reason || obj.summary || obj.wrong_reason || obj.explanation || "");
+      if (picked) value = picked;
+    }
+  } catch { /* fall through to plain-text normalization */ }
+  value = value.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
+  if (value.startsWith("{") && value.endsWith("}")) {
+    try { const obj = JSON.parse(value); value = str(obj.reason || obj.summary || obj.wrong_reason || obj.explanation || value); } catch { /* keep */ }
+  }
+  return value.slice(0, 700);
+}
+
+async function generateWrongReasons(rows, models) {
+  const wrongRows = rows.filter((r) => r.verdict === "wrong" && r.errorStage !== "answer");
+  log(`Eval stage: wrong-answer reason summaries for ${wrongRows.length} wrong rows only (same model; post-hoc; no reason requested while answering)`);
+  let doneAll = 0;
+  for (const m of models) {
+    const list = wrongRows.filter((r) => r.modelKey === m.key);
+    if (!list.length) continue;
+    const conc = isCliModel(m) ? 2 : (/qwen4|vllm-local/.test(m.key + m.provider) ? 2 : 3);
+    let done = 0;
+    await pool(list, conc, async (row) => {
+      const t0 = Date.now();
+      try {
+        const raw = await chatCompletion(
+          { ...callCfg(m), temperature: 0.2, maxTokens: 700, reasoningId: "effort:none" },
+          wrongAnswerReasonPrompt(row),
+          { timeoutMs: 180000, retries: 1 }
+        );
+        const text = normalizeWrongReason(raw);
+        if (!text) throw new Error("empty wrong-answer reason");
+        row.wrongReason = text;
+        row.wrongReasonSource = "wrong-answer-reason-v1";
+        row.wrongReasonLatencyMs = Date.now() - t0;
+      } catch (e) {
+        row.wrongReason = "";
+        row.wrongReasonError = String(e.message || e).slice(0, 300);
+        log(`  ${m.key} reason FAILED ${String(row.questionId).split("::").slice(-2).join("::")}: ${String(e.message || e).slice(0, 100)}`);
+      }
+      done++; doneAll++;
+      if (done % 10 === 0 || done >= list.length) log(`  ${m.key} wrong-answer reasons: ${done}/${list.length}`);
+    });
+  }
+  log(`wrong-answer reasons done: ${rows.filter((r) => r.wrongReason).length}/${wrongRows.length} generated; correct rows have no reason`);
+}
 
 /** Pull the first JSON value of the expected type out of a model response. */
 function extractStructured(raw, wantArray) {
@@ -193,7 +258,7 @@ async function evalSingle(model, q) {
   const ansRaw = obj.answer !== undefined ? obj.answer : (obj.Answer !== undefined ? obj.Answer : raw);
   const parsed = normalizeAnswer(q.kind, ansRaw);
   const sc = scoreAnswer(q, parsed);
-  return { raw, answerParsed: parsed, modelReason: q.kind === "trueFalse" ? "" : str(obj.reason || obj.Reason || obj.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
+  return { raw, answerParsed: parsed, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
 }
 
 async function evalBatch(model, batch) {
@@ -221,7 +286,7 @@ async function evalBatch(model, batch) {
     const ansRaw = x.answer !== undefined ? x.answer : (x.Answer !== undefined ? x.Answer : "");
     const parsed = normalizeAnswer(q.kind, ansRaw);
     const sc = scoreAnswer(q, parsed);
-    out.push({ q, raw: JSON.stringify(x), answerParsed: parsed, modelReason: q.kind === "trueFalse" ? "" : str(x.reason || x.Reason || x.justification), verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 });
+    out.push({ q, raw: JSON.stringify(x), answerParsed: parsed, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 });
   }
   return out;
 }
@@ -348,6 +413,9 @@ async function main() {
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
     kinds: selectedKinds, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
     judgeModel: null, grading: "deterministic-objective-key", attributionModel: "deepseek-v4.1-flash",
+    answerFormat: "answer-only: T/F boolean or option letters; the answering stage never asks for or stores a reason",
+    wrongReasonStage: { stage: "eval", when: "verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", answerFormat: "answer-only" },
+    judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
     temperature: 0, answerMaxTokens: 1200, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },
     chapters: uniq(targetPrefixes.map((p) => Number(String(p).replace(/\..*$/, "")))).filter((x) => Number.isFinite(x)), sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
@@ -387,9 +455,9 @@ async function main() {
           localId: String(q.questionId).split("::").slice(-1)[0], kind: q.kind,
           question: publicQuestionText(q), options: publicOptions(q), referenceAnswer: referenceAnswerText(q), expectedKey: expectedKey(q),
           assumptions: q.assumptions || [], focusPoint: q.focusPoint || "", chainStepIds: q.chainStepIds || [],
-          modelAnswer: r.raw, modelReason: r.modelReason || "", answerParsed: r.answerParsed,
+          modelAnswer: r.raw, modelReason: "", answerParsed: r.answerParsed, wrongReason: "",
           errorStage: err ? "answer" : null, error: err ? r.note : null,
-          verdict: r.verdict, score: r.score, reason: (r.verdict === "error" ? `Generation failed: ${r.note}` : `Objective key comparison: ${r.note}.${r.modelReason ? " Model reasoning: " + r.modelReason : ""}`),
+          verdict: r.verdict, score: r.score, reason: (r.verdict === "error" ? `Generation failed: ${r.note}` : `Objective key comparison: ${r.note}.`),
           gradingMethod: "objective-key", latencyMs: r.latencyMs, createdAt: now(),
         });
       }
@@ -398,6 +466,10 @@ async function main() {
       failures.push({ modelKey: m.key, questionId: "*", error: String(e.message || e) });
     }
   }
+
+  // Eval stage, separate from answering: only wrong answers get a short
+  // post-hoc reason summary from the same model. Correct answers have no reason.
+  await generateWrongReasons(rows, models);
 
   // summaries
   const byModel = models.map((m) => {
@@ -421,6 +493,8 @@ async function main() {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: failures.length ? "completed-with-errors" : "completed",
     questionCount: questions.length, kinds: selectedKinds, modelCount: models.length, models: byModel, byKind,
     deepseek: dsModel, skippedModels, failures: failures.slice(0, 100), failureCount: failures.length,
+    wrongReasonCount: rows.filter((r) => r.wrongReason).length,
+    wrongReasonMissing: rows.filter((r) => r.verdict === "wrong" && !r.wrongReason).length,
     completedAt: now(), createdAt: startedAt,
   };
   config.completedAt = summary.completedAt; config.status = summary.status;

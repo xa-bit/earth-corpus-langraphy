@@ -14,7 +14,7 @@ const { readJson } = require("../src/workflow/services/store");
 const ROOT = "/Users/xsc/d/try/book";
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
-const EVAL_ID = "section-ch15-16-block-qa-final-v2";
+const EVAL_ID = "section-ch15-16-block-qa-final-v3";
 const outDir = path.join(__dirname, "..", "src", "web", "public", "graphy", "output");
 const docsDir = path.join(__dirname, "..", "docs");
 const runDir = path.join(ROOT, "earth corpus graphy", "runs", RUN);
@@ -28,8 +28,8 @@ function data() {
   const quality = readJson(path.join(ROOT, BOOK, "earth corpus graphy", "evaluations", "section-ch15-16-block-qa-ds-iter3", "question-quality-audit-summary.json"), {}) || {};
   const final = ledger.final || {};
   const byKey = Object.fromEntries((ev.models || []).map((m) => [m.key, m]));
-  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 238, total: 327, accuracy: 72.8 };
-  const qwM = byKey.qwen4 || { correct: 210, total: 327, accuracy: 64.2 };
+  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 246, total: 327, accuracy: 75.2 };
+  const qwM = byKey.qwen4 || { correct: 214, total: 327, accuracy: 65.4 };
   const dsWrong = ds.totalNonCorrect ?? (dsM.wrong || 0);
   const byFault = ds.byFault || { model: dsWrong, question: 0, both: 0 };
   return {
@@ -144,7 +144,7 @@ const html = `<!doctype html>
 
   <footer class="foot">
     <p>Process invariants: trap QA is always statement form · multi-choice key contains all and only the true options (2–3) · stale rows require re-evaluation · every claim is grounded in the block text.</p>
-    <p class="right">Snapshot <code>${esc(EVAL_ID)}</code><br>${esc(String(D.qualityValid))}/${esc(String(D.qualityTotal))} items audited valid · ${esc(String(D.dsWrong))} DS wrongs attributed · 28 Dec 2026</p>
+    <p class="right">Snapshot <code>${esc(EVAL_ID)}</code><br>${esc(String(D.qualityValid))}/${esc(String(D.qualityTotal))} items audited valid · ${esc(String(D.dsWrong))} DS wrongs attributed · 29 Dec 2026</p>
   </footer>
 </main>
 </body>

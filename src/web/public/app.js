@@ -3306,12 +3306,15 @@
       const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
       const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
       const answerHtml = row.modelAnswerHtml || `<p>${esc(row.modelAnswer || "Empty response")}</p>`;
-      const judgeMeta = [row.judgeModelKey ? `judge: ${evalModelShort(row.judgeModelKey)}` : "", row.gradingMethod || ""].filter(Boolean).join(" · ");
+      // Objective-key comparison (row.reason) is backend diagnostics only.
+      // The card shows the eval-stage wrong-answer reason summary instead.
+      const wrongReason = row.wrongReason || row.modelReason || "";
+      const reasonHtml = wrongReason ? `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Reason</div><div class="eval-wrong-reason">${esc(evalLocalizeReason(wrongReason))}</div></div>` : "";
       return `<div class="eval-wrong-modelanswer">
         <div class="eval-wrong-modelhead"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelLabel(modelKey))}</strong><span class="eval-wrong-verdict ${verdictClass}">${verdictText}</span><span class="eval-wrong-score">score ${esc(evalScoreText(row.score))} / 1</span></div>
         <div class="eval-wrong-label bad">Model answer (wrong)</div>
         <div class="eval-math-text eval-wrong-answer">${answerHtml}</div>
-        <div class="eval-wrong-judgment"><div class="eval-wrong-label">Judgment</div><div class="eval-wrong-reason">${esc(evalLocalizeReason(row.reason) || "No judge rationale recorded.")}</div>${judgeMeta ? `<div class="eval-wrong-judge-meta">${esc(judgeMeta)}</div>` : ""}</div>
+        ${reasonHtml}
       </div>`;
     }).join("");
     return `<article class="eval-wrong-card" data-eval-wrong-question="${esc(question.questionId)}">
@@ -3512,7 +3515,7 @@
     const cell = view.cell;
     const question = cell ? (dash.questions || []).find((q) => q.questionId === cell.questionId) : null;
     if (!question) {
-      return `<div class="eval-inspector-empty"><div class="eval-inspector-icon">⌁</div><div class="eval-empty-title">Inspect a result</div><div class="eval-empty-copy">Select any filled cell to read the question, model answer, reference answer and judge rationale. Blank cells are waiting for an evaluation.</div></div>`;
+      return `<div class="eval-inspector-empty"><div class="eval-inspector-icon">⌁</div><div class="eval-empty-title">Inspect a result</div><div class="eval-empty-copy">Select any filled cell to read the question, model answer, reference answer and wrong-answer reason. Blank cells are waiting for an evaluation.</div></div>`;
     }
     const modelKey = cell.modelKey;
     const row = (dash.latest?.[question.questionId] || {})[modelKey] || null;
@@ -3527,10 +3530,12 @@
     }
     const badgeClass = row.verdict === "correct" ? "correct" : row.verdict === "partial" ? "partial" : "wrong";
     const errorHtml = row.error ? `<div class="eval-inspector-error"><strong>Run error</strong><br>${esc(evalLocalizeReason(row.error))}</div>` : "";
+    const inspectorReason = row.wrongReason || row.modelReason || "";
+    const inspectorReasonHtml = inspectorReason ? `<div class="eval-inspector-section"><div class="eval-inspector-label">Reason</div><div class="eval-rationale">${esc(evalLocalizeReason(inspectorReason))}</div></div>` : "";
     return `<div class="eval-inspector-head"><div><div class="eval-inspector-kicker">Selected result</div><div class="eval-inspector-title">${esc(evalModelLabel(modelKey))}</div></div><span class="eval-score-pill ${badgeClass}">${esc(evalScoreText(row.score))} · ${esc(evalVerdictLabel(row))}</span></div>
       <div class="eval-inspector-meta"><span class="eval-model-dot" style="background:${color}"></span>${esc(modelKey)} <span class="muted">· ${esc(row.gradingMethod || "evaluated")}${row.latencyMs != null ? ` · ${fmtNum(row.latencyMs)} ms` : ""}</span></div>
       ${errorHtml}
-      <div class="eval-inspector-section"><div class="eval-inspector-label">Judge rationale</div><div class="eval-rationale">${esc(evalLocalizeReason(row.reason) || "No rationale recorded.")}</div></div>
+      ${inspectorReasonHtml}
       ${questionHtml}
       <div class="eval-inspector-section"><div class="eval-inspector-label">Model answer</div><div class="eval-answer-text">${esc(row.modelAnswer || "Empty response")}</div></div>
       <div class="eval-inspector-section"><div class="eval-inspector-label">Reference answer</div><div class="eval-reference-text">${esc(row.referenceAnswer || question.referenceAnswer || "")}</div></div>

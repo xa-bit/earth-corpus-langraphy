@@ -145,6 +145,7 @@ function createPromptService({ promptOverrides }) {
         "knowledge-format",
         "answer-format",
         "answer-repair",
+        "wrong-answer-reason",
         "counterexample-answer-check",
         "classification",
       ];

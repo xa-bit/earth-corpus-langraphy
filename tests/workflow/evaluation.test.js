@@ -46,7 +46,8 @@ function seedAssessment(book, runId) {
 test("model evaluation scores five forms, keeps counterexample annotations out of answers, and filters mistakes", async (t) => {
   const mock = await startMockLlmServer({
     customRespond(prompt, system, fallback) {
-      if (prompt.includes("Reply with exactly one word: 'True' or 'False'")) return "False";
+      if (prompt.includes("Your answer was marked")) return JSON.stringify({ reason: "Post-hoc wrong-answer summary: treated amplification 2 as stable." });
+      if (prompt.includes("Reply with exactly one word: 'True' or 'False'")) return "True";
       if (prompt.includes("Start with exactly 'Answer: X'")) return "Answer: A. Unit amplification is stable.";
       if (prompt.includes("Start with exactly 'Answer: A, C'")) return "Answer: A, B. Both are at most one.";
       if (!prompt.includes("Model Evaluation Judge") && prompt.includes("A scheme permits amplification magnitude 2")) return "MOCK_WRONG: magnitude 2 is acceptable.";
@@ -70,6 +71,12 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   const tfPrompt = answerPrompt(tfQuestion, "closed-book");
   assert.ok(tfPrompt.includes("Do not explain or justify"), "true/false prompt asks for a choice only");
   assert.ok(!tfPrompt.includes('"reason"') && !tfPrompt.includes("justification"), "true/false prompt does not request an explanation");
+  const scPrompt = answerPrompt(artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "singleChoice"), "closed-book");
+  const mcPrompt = answerPrompt(artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "multiChoice"), "closed-book");
+  for (const [label, prompt] of [["single-choice", scPrompt], ["multi-choice", mcPrompt]]) {
+    assert.ok(prompt.includes("Do not explain or justify"), `${label} prompt asks for a choice only`);
+    assert.ok(!prompt.includes('"reason"') && !prompt.includes("justification") && !prompt.includes("briefly justify"), `${label} prompt does not request a reason`);
+  }
   const normal = artifacts.readQuestions(book, "segments-v1").find((q) => q.assessmentKind === "qa");
   assert.equal(
     answerPrompt(ce, "source").split("\n\n# Question")[0],
@@ -96,10 +103,20 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   });
   assert.equal(result.config.status, "completed");
   assert.equal(result.results.length, 5);
-  assert.equal(result.summary.byModel[0].correct, 4);
-  assert.equal(result.summary.byModel[0].wrong, 1);
-  assert.equal(result.summary.byModel[0].averageScore, 80);
+  assert.equal(result.summary.byModel[0].correct, 3);
+  assert.equal(result.summary.byModel[0].wrong, 2);
+  assert.equal(result.summary.byModel[0].averageScore, 60);
   assert.ok(result.results.some((row) => row.gradingMethod === "deterministic-key"));
+  const tfWrong = result.results.find((row) => row.kind === "trueFalse");
+  assert.equal(tfWrong.verdict, "wrong");
+  assert.match(tfWrong.reason, /模型 true；参考 false|model true vs key false/, "backend judgment stores only the short key comparison");
+  assert.ok(tfWrong.reason.length < 120, "backend judgment stays short");
+  assert.ok(!tfWrong.reason.includes("Model reasoning"), "backend judgment does not concatenate model reasoning");
+  assert.equal(tfWrong.wrongReason, "Post-hoc wrong-answer summary: treated amplification 2 as stable.", "wrong objective row gets the eval-stage reason summary");
+  assert.equal(tfWrong.wrongReasonSource, "wrong-answer-reason-v1");
+  for (const row of result.results.filter((r) => r.verdict === "correct").filter((r) => ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind))) {
+    assert.equal(row.wrongReason, "", "correct objective rows do not get a reason");
+  }
   assert.ok(result.results.some((row) => row.gradingMethod === "llm-judge"));
   const ceResult = result.results.find((row) => row.kind === "counterexample");
   assert.equal(ceResult.score, 0);
@@ -111,8 +128,9 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.ok(richWrong && richWrong.questionHtml && richWrong.referenceAnswerHtml && richWrong.modelAnswerHtml, "wrong rows get rendered MathML HTML for the wrong-answer board");
   assert.ok(!richRows.find((row) => row.verdict === "correct").questionHtml, "correct rows stay lightweight (no rendered HTML)");
   const mistakes = getEvaluationRun({ outputRoot: ws.outputRoot, bookId: "Book A", evalId: result.config.evalId, wrongOnly: true });
-  assert.equal(mistakes.results.length, 1);
-  assert.equal(mistakes.results[0].kind, "counterexample");
+  assert.equal(mistakes.results.length, 2);
+  assert.ok(mistakes.results.some((row) => row.kind === "counterexample"));
+  assert.ok(mistakes.results.some((row) => row.kind === "trueFalse" && row.wrongReason));
   assert.equal(listEvaluationRuns({ outputRoot: ws.outputRoot, bookId: "Book A" }).length, 1);
 
   // Dashboard merges the latest result per (question, model) across runs and

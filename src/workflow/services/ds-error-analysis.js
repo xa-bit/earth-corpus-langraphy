@@ -294,7 +294,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     ...sourcePayload,
     item: { ...snapshot, referenceAnswer: undefined, expected_answer: undefined, correct_option: undefined, correct_options: undefined, expected_key: undefined },
     model_answer: row.modelAnswer,
-    model_reason: row.modelReason || "",
+    model_reason: (row.wrongReason || row.modelReason || ""),
     grading_reason: row.reason || "",
     parsed_model_answer: row.answerParsed,
   };
@@ -353,7 +353,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     schemaVersion: SCHEMA_VERSION,
     questionId: row.questionId, chunkId: row.chunkId, sectionKey: row.sectionKey, blockIndex: row.blockIndex, blockHeading: row.blockHeading,
     kind: row.kind, variant: row.variant, question: row.question, options: row.options || [], evaluatedKey: row.expectedKey,
-    referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: row.modelReason || "",
+    referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: (row.wrongReason || row.modelReason || ""),
     grading: { verdict: row.verdict, score: row.score, reason: row.reason },
     evaluated_snapshot: snapshot, stale_fields: stale, stale: stale.length > 0,
     current_item: q ? { question: q.question, options: q.assessmentMeta?.options || q.options || [], key: q.kind === "trueFalse" ? q.expectedAnswer : (q.correctOptions || q.correctOption || null), rationale: q.rationale || "" } : null,
@@ -471,7 +471,7 @@ async function runDsErrorAnalysis(options = {}) {
         items[i] = {
           schemaVersion: SCHEMA_VERSION, questionId: row.questionId, chunkId: row.chunkId, sectionKey: row.sectionKey, blockIndex: row.blockIndex,
           blockHeading: row.blockHeading, kind: row.kind, variant: row.variant, question: row.question, options: row.options || [],
-          evaluatedKey: row.expectedKey, referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: row.modelReason || "",
+          evaluatedKey: row.expectedKey, referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: (row.wrongReason || row.modelReason || ""),
           grading: { verdict: row.verdict, score: row.score, reason: row.reason }, stale: staleFields(row, qMap.get(row.questionId)).length > 0,
           stale_fields: staleFields(row, qMap.get(row.questionId)), fault: "unclassified", subtype: "audit_failed", why: String(e.message || e),
           question_material_defect: null, question_valid: null, answer_key_correct: null, corrected_key: null, ds_answer_status: null,

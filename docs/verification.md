@@ -946,3 +946,38 @@ Input was copied into `data/regression-input/intro-gfd-resources/`; all output w
 - **Cause:** the console view is persisted in `localStorage` (`eclModelEvalConsoleV2`). A version-4 view saved during the earlier Ch14–15 4-model evaluation still selected `deepseek-v4.1-flash`, `qwen4`, `qwen3.5-9b-local`, `hy4-flash`. The new final-v2 scope only has results for DSF and Qwen4; the two old zero-result columns were still kept (they remain in the registry), so the "every selected model has a result" intersection became empty. Fresh browser profiles (our earlier verification) defaulted to models with data, so this only reproduced when seeding a saved v4 view.
 - **Fix (app.js):** `EVAL_VIEW_VERSION = 5`; migration from version <5 resets saved `view.models`, and stored views now include `scopeKey` + `modelsWithData`. When the dashboard scope (`evalId`) changes, saved model columns reset once to models with results; explicit zero-result selections inside the same scope still work. Reproduced via Playwright: seeded v4 view → now shows 327 common questions / 147 cards, saved state becomes version 5 with models `[deepseek-v4.1-flash, qwen4]`.
 - **Tests:** added browser regression 3b in `tests/browser/eval-ui.test.js`; `npm run test:browser` 2/2 pass.
+
+## 57. Answer-only objective scoring, eval-stage wrong-answer Reason, and backend-only Judgment (2026-12-29)
+
+User feedback on the wrong-answer card: (1) `Judgment` is only a key comparison and should stay in the backend — it should not be displayed, and it should not contain the model's full reasoning; (2) T/F had no reason while choice items did — unify: the answering stage must only choose T/F or option letters, while a separate **eval-stage** step summarizes a reason **only when the answer is wrong** and records it. (The user's point 3 was empty in the message and has not been acted on.)
+
+### Judgment → backend only, short
+
+- `scripts/evaluate-block-round.js` no longer appends `Model reasoning: …` to the grading `reason`. Objective `reason` is now only the short deterministic comparison, e.g. `Objective key comparison: model A, D vs key A, C (missing C; extra D).` Max length across final-v3: **76 chars** (previously hundreds of chars for MC/SC).
+- `src/workflow/services/evaluation.js` already used a short key comparison for objective rows (`客观键精确比对：…`); it stays in `row.reason` as backend diagnostics.
+- `src/web/public/app.js`: the wrong-answer card no longer renders `Judgment`; it renders **Reason** (the eval-stage `row.wrongReason`, with legacy `row.modelReason` fallback for old runs). The inspector's `Judge rationale` section was removed/replaced by `Reason`. Text `Judgment` / `Objective key comparison` no longer appears in the UI (only the legacy localization mapping remains in code).
+- Backend fields unchanged for audit: `row.reason` (grading comparison), `row.gradingMethod` (`objective-key` / `deterministic-key`), `row.score` / `row.verdict`; final-v3 rows also carry `wrongReason`, `wrongReasonSource: "wrong-answer-reason-v1"`, `wrongReasonLatencyMs`.
+
+### Answering: choice only; Reason: separate eval step only when wrong
+
+- Answer prompts (`scripts/evaluate-block-round.js` single + batch; `src/workflow/services/evaluation.js`):
+  - true/false → `{"answer": true|false}` only;
+  - single choice → `{"answer": "A"}` only;
+  - multiple choice → `{"answer": ["A","C"]}` only (2 or 3 correct options; exact set);
+  - no `"reason"` field, no justification; batch prompts likewise.
+- New prompt [config/prompts/wrong-answer-reason.md](../config/prompts/wrong-answer-reason.md) (registered in `prompt-registry.js` + `config/prompts/README.md`): in the eval stage, after a `wrong` verdict, the **same answering model** is asked for a 1–2 sentence / ≤70-word summary of the reasoning or mistaken assumption that led to its wrong choice (correct key shown; no re-solve). Correct rows get no reason; errors get none.
+- `scripts/evaluate-block-round.js` adds `generateWrongReasons()` after answering and before summaries; writes `wrongReason` only on wrong rows; logs counts; summary has `wrongReasonCount` / `wrongReasonMissing`; config records `answerFormat`, `wrongReasonStage`, `judgmentDisplay`.
+- `src/workflow/services/evaluation.js` adds the same post-hoc stage inside `evaluateOne` for wrong deterministic objective rows; returns `wrongReason` / `wrongReasonSource` / `wrongReasonError`.
+- DS post-analysis (`ds-error-analysis.js`) now reads `row.wrongReason || row.modelReason` for `model_reason`; legacy runs still work.
+
+### Real run — `section-ch15-16-block-qa-final-v3`
+
+A new full run (not a display-only patch; `final-v2` remains history) with the new contract:
+
+- 327 objective items × DSF + Qwen4 = 654 rows; 0 errors, 0 partial; **654/654 raw answers are answer-only** (`{"answer": …}`; no `reason` key).
+- **DS 246/327 = 75.2%** (81 wrong); **Qwen4 214/327 = 65.4%** (113 wrong). Answer-only scoring improved both vs final-v2 (238 / 210).
+- Wrong reasons: **194/194 wrong rows have a Reason** (81 DS + 113 Qwen4), `wrongReasonMissing = 0`; all 460 correct rows have no reason (`modelReason` empty everywhere). Reason length 1–2 sentences (max 530 chars / ~77 words for one Qwen4 row; typically 150–330 chars).
+- DS post-analysis of **81 non-correct**: **model 81 · question 0 · both 0 · unclassified 0 · stale 0**; quality audit still **545/545 valid** (questions unchanged).
+- `ch15-16-iteration-ledger.json` final → final-v3; manifest/run-state updated; `docs/chapter14-15-ds-error-analysis.md` regenerated; graphy `EVAL_ID` + metrics refreshed to DS 246 (75.2%), Qwen4 214 (65.4%), 81 model-attributed wrongs; README/graphy README updated.
+- Live UI check: wrong cards show `MODEL ANSWER (WRONG) {"answer":false}` + `REASON …`, no Judgment/key comparison; inspector shows Reason; cards 137 (at least one model wrong), 0 page errors.
+- Tests: `node --test tests/workflow/evaluation.test.js` 2/2; `npm run test:browser` 2/2; new assertions cover choice prompts having no reason request, short backend judgment, wrongReason populated on wrong objective rows, no wrongReason on correct, UI showing Reason and not Judgment.

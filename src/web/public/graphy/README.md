@@ -33,7 +33,7 @@ cannot silently drift from the run:
 
 - `runs/section-chunks-review-v1/ch15-16-iteration-ledger.json` — final
   iteration / counts (`64` blocks, `109` base QAs, `545` generated items);
-- `evaluations/section-ch15-16-block-qa-final-v2/summary.json` — DS/Qwen4
+- `evaluations/section-ch15-16-block-qa-final-v3/summary.json` — DS/Qwen4
   scores;
 - `.../ds-post-analysis-summary.json` — DS wrong-answer attribution;
 - `evaluations/section-ch15-16-block-qa-ds-iter3/question-quality-audit-summary.json`
@@ -57,10 +57,11 @@ errors before finishing.
    (statement trap, true/false, single choice, multiple choice).
 4. **Verify** — source audit + independent item/critic audit;
    545/545 items valid.
-5. **Evaluate** — closed-book objectives, exact key: DS 238/327 (72.8%),
-   Qwen4 210/327 (64.2%).
+5. **Evaluate** — closed-book objectives, exact key: DS 246/327 (75.2%),
+   Qwen4 214/327 (65.4%). The answering stage is answer-only; wrong answers
+   get a separate eval-stage Reason summary (194/194 wrong rows).
 6. **Attribute** — blind question audit + independent answer audit +
-   arbitration: 89 DS wrongs → model 89 · question 0 · both 0.
+   arbitration: 81 DS wrongs → model 81 · question 0 · both 0.
 
 The dashed loop under the stages is the QA gate:
 `QA defect → repair or regenerate → re-audit → re-evaluate`.

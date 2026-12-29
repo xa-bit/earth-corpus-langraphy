@@ -57,6 +57,7 @@ function row(questionId, extra) {
     verdict: "wrong",
     gradingMethod: "deterministic-key",
     judgeModelKey: "alpha",
+    wrongReason: "Wrong-answer reason summary generated in the eval stage.",
     createdAt: "2026-12-01T00:00:00.000Z",
     ...extra,
   };
@@ -337,10 +338,13 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.ok(!CJK.test(evalText), "default board remains English");
   const scCard = page.locator('.eval-wrong-card[data-eval-wrong-question="q-sc-one"]');
   const scText = await scCard.innerText();
-  for (const label of ["Question", "Options", "Correct", "Incorrect", "Correct answer", "Model answer (wrong)", "Judgment"]) {
+  for (const label of ["Question", "Options", "Correct", "Incorrect", "Correct answer", "Model answer (wrong)", "Reason"]) {
     assert.ok(scText.toLowerCase().includes(label.toLowerCase()), `wrong-answer card shows the "${label}" label`);
   }
-  assert.ok(scText.includes('Objective key comparison: model "A"; reference "B".'), "legacy deterministic rationale is localized for display");
+  assert.ok(scText.includes("Wrong-answer reason summary generated in the eval stage."), "wrong-answer card shows the eval-stage Reason summary");
+  assert.ok(!scText.includes("Judgment"), "backend objective-key judgment is not displayed on the card");
+  assert.ok(!scText.includes("Objective key comparison"), "raw key-comparison diagnostics stay in the backend");
+  assert.ok(!scText.includes("Model reasoning"), "model reasoning is not concatenated into a displayed judgment");
   assert.equal(await scCard.locator(".eval-wrong-option.correct").count(), 1, "correct option keeps its green state");
   assert.equal(await scCard.locator(".eval-wrong-option.incorrect").count(), 1, "incorrect option keeps its red state");
   assert.match(scText, /Correct\s+Incorrect/i, "option legend renders in English next to red/green options");
@@ -408,8 +412,9 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.deepEqual((await activeKinds(page)).sort(), ["multiChoice", "qa", "singleChoice", "trueFalse"], "QA joins the selection when clicked");
   assert.ok(dashboardRequests.at(-1).kinds.includes("qa"), "enabling QA requests QA questions from the dashboard");
   const qaText = await page.locator('.eval-wrong-card[data-eval-wrong-question="q-qa-one"]').innerText();
-  assert.ok(qaText.includes("Judging failed: evaluation judge returned invalid score: undefined"), "legacy judge-failure rationale prefix is localized");
-  assert.ok(!qaText.includes("评判失败"), "legacy Chinese judge-failure prefix is gone");
+  assert.ok(/reason/i.test(qaText) && qaText.includes("Wrong-answer reason summary generated in the eval stage."), "QA card shows the eval-stage Reason summary");
+  assert.ok(!qaText.includes("Judging failed") && !qaText.includes("评判失败"), "backend judge-failure rationale is not displayed");
+  assert.ok(!qaText.includes("Objective key comparison") && !qaText.includes("Judgment"), "grading diagnostics are not displayed");
   assert.ok(qaText.includes("模型的中文回答：无法确定。"), "literal model-written Chinese answer is passed through unchanged");
   assert.equal(await page.locator(".eval-wrong-card .kind-qa").count(), 1, "QA wrong-answer card appears after opt-in");
 
@@ -417,7 +422,8 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   await page.waitForSelector('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]', { timeout: 20000 });
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "all wrong answers tested by the single selected model stay sorted by wrong-model count");
   const ceText = await page.locator('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]').innerText();
-  assert.ok(ceText.includes("Answer connection/generation failed: LLM call failed (mock-provider): Empty response: upstream"), "legacy connection/generation failure prefix and nested LLM error phrases are localized");
+  assert.ok(ceText.includes("Wrong-answer reason summary generated in the eval stage."), "counterexample card shows its eval-stage Reason summary");
+  assert.ok(!ceText.includes("Answer connection/generation failed"), "backend generation-failure rationale is not displayed");
   assert.ok(!CJK.test(ceText), "counterexample card shows no remaining Chinese system text");
 
   // Explicit opt-ins and the chosen single model are saved with version 5.

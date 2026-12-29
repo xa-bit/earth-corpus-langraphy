@@ -163,8 +163,8 @@ function answerPrompt(question, answerMode) {
     // Only the judge receives the hidden annotation; revealing it here would bias scores.
     counterexample: "Give a concise but complete scientific answer with the decisive derivation, conditions and conclusion.",
     trueFalse: "Reply with exactly one word: 'True' or 'False'. Do not explain or justify your answer.",
-    singleChoice: "Start with exactly 'Answer: X' using one option letter, then briefly justify the selection.",
-    multiChoice: "Start with exactly 'Answer: A, C' style option letters (all and only the correct options), then briefly justify them.",
+    singleChoice: "Start with exactly 'Answer: X' using one option letter. Do not explain or justify your answer.",
+    multiChoice: "Start with exactly 'Answer: A, C' style option letters (all and only the correct options). Do not explain or justify your answer.",
   }[question.assessmentKind] || "Answer the question precisely.";
   const source = answerMode === "source" ? `\n\n# Source context\n${sourceTextForQuestion(question)}` : "";
   return `${directives}\n\n# Question\n${question.question}${source}`;
@@ -195,6 +195,23 @@ function expectedObjectiveKey(question) {
 function keysEqual(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+function normalizeWrongReasonText(raw, prompts) {
+  let value = text(raw);
+  if (!value) return "";
+  try {
+    const obj = prompts.extractJson(value);
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+      const picked = text(obj.reason || obj.summary || obj.wrong_reason || obj.explanation || "");
+      if (picked) value = picked;
+    }
+  } catch { /* plain-text fallback */ }
+  value = value.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
+  if (value.startsWith("{") && value.endsWith("}")) {
+    try { const obj = JSON.parse(value); value = text(obj.reason || obj.summary || obj.wrong_reason || obj.explanation || value); } catch { /* keep */ }
+  }
+  return value.slice(0, 700);
+}
+
 function normalizeJudge(raw) {
   const score = Number(raw.score);
   if (![0, 0.5, 1].includes(score)) throw new Error(`evaluation judge returned invalid score: ${raw.score}`);
@@ -279,6 +296,30 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
       grade = { score: 0, verdict: "wrong", reason: `评判失败：${error.message}`, detectedPremise: null, gradingMethod: "judge-error" };
     }
   }
+  // Eval-stage reason: only for wrong objective answers, after the
+  // deterministic key comparison (never part of the answering prompt).
+  let wrongReason = "";
+  let wrongReasonError = null;
+  if (OBJECTIVE.has(question.assessmentKind) && grade && grade.verdict === "wrong") {
+    try {
+      const reasonPayload = {
+        kind: question.assessmentKind,
+        question: question.question,
+        options: question.assessmentMeta?.options || [],
+        model_answer: modelAnswer,
+        parsed_answer: actual,
+        correct_answer: expected,
+      };
+      const rawReason = await chatCompletion(
+        { ...modelCfg, temperature: 0.2, maxTokens: 700 },
+        prompts.newPrompt("wrong-answer-reason", { payload: JSON.stringify(reasonPayload, null, 1) }),
+        { timeoutMs: 180000, retries: 1 }
+      );
+      wrongReason = normalizeWrongReasonText(rawReason, prompts);
+    } catch (error) {
+      wrongReasonError = error.message;
+    }
+  }
   return {
     modelKey,
     modelId: modelCfg.modelId || modelCfg.modelName,
@@ -293,6 +334,9 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
     referenceAnswer: reference.answer,
     modelAnswer,
     ...grade,
+    wrongReason,
+    wrongReasonSource: wrongReason ? "wrong-answer-reason-v1" : null,
+    wrongReasonError,
     errorStage: gradingError ? "judge" : null,
     error: gradingError,
     latencyMs: Date.now() - started,
@@ -673,6 +717,9 @@ async function runEvaluation(options = {}) {
     questionIds: selection._complete.map(({ question }) => question.questionId),
     models,
     judgeModel,
+    answerFormat: "answer-only for objective items: T/F word or option letters; no reason requested while answering",
+    wrongReasonStage: { stage: "eval", when: "objective verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words" },
+    judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
     temperature,
     judgeTemperature: Number(options.judgeTemperature ?? 0),
     answerMode: options.answerMode === "closed-book" ? "closed-book" : "source",
