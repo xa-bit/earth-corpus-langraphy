@@ -122,7 +122,10 @@ function objectiveSnapshot(q) {
       console.log(`[qa-audit] ${i + 1}/${qs.length} ${q.questionId.split("::").slice(-3).join("::")} → ${out.valid ? "ok" : "DEFECT"}`);
     }
   };
-  await Promise.all(Array.from({ length: 4 }, () => worker()));
+  // Concurrency: arg-tunable, default 2 — the audit makes 1–2 LLM calls per item
+  // and the OpenCode free tier rate-limits aggressively at higher concurrency.
+  const auditConcurrency = Math.max(1, Math.min(6, Number(arg("concurrency", "2")) || 2));
+  await Promise.all(Array.from({ length: auditConcurrency }, () => worker()));
   const bad = results.filter((x) => !x.valid);
   const byKind = {};
   for (const x of results) { const k = x.kind; byKind[k] = byKind[k] || { total: 0, valid: 0, defect: 0 }; byKind[k].total++; if (x.valid) byKind[k].valid++; else byKind[k].defect++; }

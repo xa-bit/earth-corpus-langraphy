@@ -82,6 +82,15 @@ function applyRepair(q, r) {
     q.counterexample = { flawType: "false_premise", falsePremise: str(ce.falsePremise), whyFalse: str(ce.whyFalse), expectedCorrection: str(ce.expectedCorrection) };
     q.thinking = str(r.thinking); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
     q.assessmentMeta = { ...(q.assessmentMeta || {}), stem: q.question, options: [], form: "statement" };
+  } else if (q.kind === "qa") {
+    const question = str(r.question);
+    if (!/\?\s*$/.test(question) && !/^(Explain|Derive|Determine|Show|Compute|Calculate|Describe|State|Find|Give|Identify|Compare|Discuss|Analyze|Justify|Prove|Use|Using|Consider|Suppose|Assume|In |For )\b/i.test(question)) throw new Error("qa question form invalid");
+    const ref = str(r.reference_answer || r.referenceAnswer || r.answer);
+    if (ref.length < 40) throw new Error("qa reference too short");
+    q.question = question; q.stem = question;
+    q.referenceAnswer = ref; q.answer = ref;
+    q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
+    q.assessmentMeta = { ...(q.assessmentMeta || {}), stem: question };
   } else throw new Error(`unsupported kind ${q.kind}`);
   q.repairedPostAnalysis = { ...(q.repairedPostAnalysis || {}), at: now, evalId: EVAL_ID, kind: q.kind, reason: "Full quality audit defect; targeted item repair (item-quality-repair prompt).", auditDefects: (q.repairedPostAnalysis?.auditDefects || []) };
   q.qualityRepair = { at: now, previous: prev, defects: q.kind === "counterexample" ? undefined : undefined };

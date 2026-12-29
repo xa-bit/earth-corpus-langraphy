@@ -14,7 +14,7 @@ const { readJson } = require("../src/workflow/services/store");
 const ROOT = "/Users/xsc/d/try/book";
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
-const EVAL_ID = "section-ch15-16-block-qa-final-v4";
+const EVAL_ID = "section-ch13-16-block-qa-final-v5";
 const outDir = path.join(__dirname, "..", "src", "web", "public", "graphy", "output");
 const docsDir = path.join(__dirname, "..", "docs");
 const runDir = path.join(ROOT, "earth corpus graphy", "runs", RUN);
@@ -28,14 +28,14 @@ function data() {
   const quality = readJson(path.join(ROOT, BOOK, "earth corpus graphy", "evaluations", "section-ch15-16-block-qa-ds-iter3", "question-quality-audit-summary.json"), {}) || {};
   const final = ledger.final || {};
   const byKey = Object.fromEntries((ev.models || []).map((m) => [m.key, m]));
-  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 239, total: 327, accuracy: 73.1 };
-  const qwM = byKey.qwen4 || { correct: 213, total: 327, accuracy: 65.1 };
+  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 504, total: 651, accuracy: 77.4 };
+  const qwM = byKey.qwen4 || { correct: 424, total: 651, accuracy: 65.1 };
   const dsWrong = ds.totalNonCorrect ?? (dsM.wrong || 0);
   const byFault = ds.byFault || { model: dsWrong, question: 0, both: 0 };
   return {
-    blocks: final.blockCount || 64, baseQa: final.baseQa || 109, items: final.totalGeneratedItems || 545,
-    sections: 12, qualityTotal: quality.total || 545, qualityValid: quality.valid || 545,
-    objective: dsM.total || 327, ds: dsM, qwen: qwM, dsWrong,
+    blocks: final.blockCount || 131, baseQa: final.baseQa || 217, items: final.totalGeneratedItems || 1085,
+    sections: 14, qualityTotal: final.qualityAuditTotal || quality.total || 1085, qualityValid: final.qualityAuditValid || quality.valid || 1085,
+    objective: dsM.total || 651, ds: dsM, qwen: qwM, dsWrong,
     model: byFault.model || 0, question: byFault.question || 0, both: byFault.both || 0, stale: (ds.staleQuestionIds || []).length,
     runQuestions: qsum.runQuestions || 1435,
   };
@@ -47,11 +47,11 @@ const pct = (m) => `${Number(m.accuracy || (m.correct / m.total * 100)).toFixed(
 
 const stages = [
   { n: "01", key: "frame", title: "Frame", role: "Book → section chunks", accent: "#25476b", bullets: ["155 section chunks", "One per section"], metric: "155 sections" },
-  { n: "02", key: "logic", title: "Logic", role: "Chains → inner blocks", accent: "#0f766e", bullets: ["Audited chain", "Block + small chain"], metric: "64 blocks · Ch 15–16" },
+  { n: "02", key: "logic", title: "Logic", role: "Chains → inner blocks", accent: "#0f766e", bullets: ["Audited chain", "Block + small chain"], metric: `${D.blocks} blocks · Ch 13–16` },
   { n: "03", key: "compose", title: "Compose", role: "Base-anchored family", accent: "#a16207", bullets: ["≥1 base QA / block", "4 derived per base"], metric: `${D.baseQa} base QAs` },
   { n: "04", key: "verify", title: "Verify", role: "Source + quality gates", accent: "#6d28d9", bullets: ["Source audit", "Item audit + critic"], metric: `${D.qualityValid} / ${D.qualityTotal} valid` },
   { n: "05", key: "evaluate", title: "Evaluate", role: "Closed-book objectives", accent: "#0369a1", bullets: ["Exact-key TF/SC/MC", "DeepSeek + Qwen4"], metric: `${D.objective} objective items` },
-  { n: "06", key: "attribute", title: "Attribute", role: "Model or question?", accent: "#be123c", bullets: ["Blind question audit", "Answer audit + arbitration"], metric: `${D.dsWrong} wrong → model ${D.model}` },
+  { n: "06", key: "attribute", title: "Attribute", role: "Model or question?", accent: "#be123c", bullets: ["Blind question audit", "Answer audit + arbitration"], metric: `${D.dsWrong} wrong · model ${D.model} · question ${D.question}` },
 ];
 
 const html = `<!doctype html>
@@ -112,7 +112,7 @@ const html = `<!doctype html>
 <main class="sheet">
   <header class="hero">
     <div>
-      <div class="kicker">Workflow · Chapters 15–16 · Block-based QA</div>
+      <div class="kicker">Workflow · Chapters 13–16 · Block-based QA</div>
       <h1>From section chain to <em>fault verdict</em></h1>
       <p class="dek">A reproducible pipeline that grows a question family from source-grounded logic, audits every item, evaluates closed-book, and attributes each model error to the model or the question. <b>Each node has one job.</b></p>
     </div>

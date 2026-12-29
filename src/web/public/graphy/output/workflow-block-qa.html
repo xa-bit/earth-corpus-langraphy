@@ -56,15 +56,15 @@
 <main class="sheet">
   <header class="hero">
     <div>
-      <div class="kicker">Workflow · Chapters 15–16 · Block-based QA</div>
+      <div class="kicker">Workflow · Chapters 13–16 · Block-based QA</div>
       <h1>From section chain to <em>fault verdict</em></h1>
       <p class="dek">A reproducible pipeline that grows a question family from source-grounded logic, audits every item, evaluates closed-book, and attributes each model error to the model or the question. <b>Each node has one job.</b></p>
     </div>
     <div class="stats">
-      <div class="stat"><b>64</b><span>inner blocks</span></div>
-      <div class="stat"><b>109</b><span>base QAs</span></div>
-      <div class="stat"><b>545</b><span>items generated</span></div>
-      <div class="stat"><b>327</b><span>objective items</span></div>
+      <div class="stat"><b>131</b><span>inner blocks</span></div>
+      <div class="stat"><b>217</b><span>base QAs</span></div>
+      <div class="stat"><b>1085</b><span>items generated</span></div>
+      <div class="stat"><b>651</b><span>objective items</span></div>
     </div>
   </header>
 
@@ -79,46 +79,46 @@
       <div class="stage-head"><span class="num">02</span><h2>Logic</h2></div>
       <p class="role">Chains → inner blocks</p>
       <ul><li>Audited chain</li><li>Block + small chain</li></ul>
-      <div class="metric"><small>current snapshot</small>64 blocks · Ch 15–16</div>
+      <div class="metric"><small>current snapshot</small>131 blocks · Ch 13–16</div>
     </article>
     <article class="stage" style="--accent:#a16207">
       <div class="stage-head"><span class="num">03</span><h2>Compose</h2></div>
       <p class="role">Base-anchored family</p>
       <ul><li>≥1 base QA / block</li><li>4 derived per base</li></ul>
-      <div class="metric"><small>current snapshot</small>109 base QAs</div>
+      <div class="metric"><small>current snapshot</small>217 base QAs</div>
     </article>
     <article class="stage" style="--accent:#6d28d9">
       <div class="stage-head"><span class="num">04</span><h2>Verify</h2></div>
       <p class="role">Source + quality gates</p>
       <ul><li>Source audit</li><li>Item audit + critic</li></ul>
-      <div class="metric"><small>current snapshot</small>545 / 545 valid</div>
+      <div class="metric"><small>current snapshot</small>1085 / 1085 valid</div>
     </article>
     <article class="stage" style="--accent:#0369a1">
       <div class="stage-head"><span class="num">05</span><h2>Evaluate</h2></div>
       <p class="role">Closed-book objectives</p>
       <ul><li>Exact-key TF/SC/MC</li><li>DeepSeek + Qwen4</li></ul>
-      <div class="metric"><small>current snapshot</small>327 objective items</div>
+      <div class="metric"><small>current snapshot</small>651 objective items</div>
     </article>
     <article class="stage" style="--accent:#be123c">
       <div class="stage-head"><span class="num">06</span><h2>Attribute</h2></div>
       <p class="role">Model or question?</p>
       <ul><li>Blind question audit</li><li>Answer audit + arbitration</li></ul>
-      <div class="metric"><small>current snapshot</small>88 wrong → model 88</div>
+      <div class="metric"><small>current snapshot</small>147 wrong · model 147 · question 0</div>
     </article>
   </section>
 
   <div class="loop"><span class="dash"></span><b>QA defect → repair or regenerate → re-audit → re-evaluate</b><span class="dash"></span></div>
 
   <section class="results" aria-label="Final iteration results">
-    <div class="res"><div class="k">Quality gate · all items</div><div class="v">545<small>/ 545 valid</small></div><div class="s">Blind audit + adversarial critic, independent of DS answers.</div></div>
-    <div class="res"><div class="k">Closed-book objective set</div><div class="v">327<small>items · 0 errors</small></div><div class="s">TF · SC · MC; exact set, no partial credit.</div></div>
-    <div class="res"><div class="k">DeepSeek V4.1 Flash</div><div class="v">239<small>/ 327 · 73.1%</small></div><div class="s">Post-analysis: model 88 · question 0 · both 0.</div></div>
-    <div class="res"><div class="k">Qwen4 35B-A3B</div><div class="v">213<small>/ 327 · 65.1%</small></div><div class="s">Same 327 items and exact-key grading.</div></div>
+    <div class="res"><div class="k">Quality gate · all items</div><div class="v">1085<small>/ 1085 valid</small></div><div class="s">Blind audit + adversarial critic, independent of DS answers.</div></div>
+    <div class="res"><div class="k">Closed-book objective set</div><div class="v">651<small>items · 0 errors</small></div><div class="s">TF · SC · MC; exact set, no partial credit.</div></div>
+    <div class="res"><div class="k">DeepSeek V4.1 Flash</div><div class="v">504<small>/ 651 · 77.4%</small></div><div class="s">Post-analysis: model 147 · question 0 · both 0.</div></div>
+    <div class="res"><div class="k">Qwen4 35B-A3B</div><div class="v">424<small>/ 651 · 65.1%</small></div><div class="s">Same 651 items and exact-key grading.</div></div>
   </section>
 
   <footer class="foot">
     <p>Process invariants: trap QA is always statement form · multi-choice key contains all and only the true options (2–3) · stale rows require re-evaluation · every claim is grounded in the block text.</p>
-    <p class="right">Snapshot <code>section-ch15-16-block-qa-final-v4</code><br>545/545 items audited valid · 88 DS wrongs attributed · 29 Dec 2026</p>
+    <p class="right">Snapshot <code>section-ch13-16-block-qa-final-v5</code><br>1085/1085 items audited valid · 147 DS wrongs attributed · 29 Dec 2026</p>
   </footer>
 </main>
 </body>

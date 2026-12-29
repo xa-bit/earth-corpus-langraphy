@@ -32,8 +32,9 @@ const RUN = "section-chunks-review-v1";
 const ROUND = "chapter14-15-block-qa-round";
 const VERSION = "block-qa-v2";
 const BLOCK_LOGIC_VERSION = "block-qa-v1";
-// Default iteration scope: chapters 15 and 16. Use --sections=... for any explicit subset.
-const TARGET_PREFIXES = ["15.", "16."];
+// Default iteration scope: chapters 15 and 16. Use --sections=... for an explicit
+// subset of these, or --target-prefixes=13.,14. to widen the chapter scope itself.
+const TARGET_PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
 const BASE_QA_MIN = 1;
 
 function arg(name, fallback = "") {
