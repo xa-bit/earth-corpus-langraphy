@@ -28,7 +28,7 @@ function data() {
   const quality = readJson(path.join(ROOT, BOOK, "earth corpus graphy", "evaluations", "section-ch15-16-block-qa-ds-iter3", "question-quality-audit-summary.json"), {}) || {};
   const final = ledger.final || {};
   const byKey = Object.fromEntries((ev.models || []).map((m) => [m.key, m]));
-  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 504, total: 651, accuracy: 77.4 };
+  const dsM = byKey["deepseek-v4.1-flash"] || { correct: 506, total: 651, accuracy: 77.7 };
   const qwM = byKey.qwen4 || { correct: 424, total: 651, accuracy: 65.1 };
   const dsWrong = ds.totalNonCorrect ?? (dsM.wrong || 0);
   const byFault = ds.byFault || { model: dsWrong, question: 0, both: 0 };
@@ -38,6 +38,7 @@ function data() {
     objective: dsM.total || 651, ds: dsM, qwen: qwM, dsWrong,
     model: byFault.model || 0, question: byFault.question || 0, both: byFault.both || 0, stale: (ds.staleQuestionIds || []).length,
     runQuestions: qsum.runQuestions || 1435,
+    needsReview: (final.dsNeedsManualReview ?? 0),
   };
 }
 
@@ -144,7 +145,7 @@ const html = `<!doctype html>
 
   <footer class="foot">
     <p>Process invariants: trap QA is always statement form · multi-choice key contains all and only the true options (2–3) · stale rows require re-evaluation · every claim is grounded in the block text.</p>
-    <p class="right">Snapshot <code>${esc(EVAL_ID)}</code><br>${esc(String(D.qualityValid))}/${esc(String(D.qualityTotal))} items audited valid · ${esc(String(D.dsWrong))} DS wrongs attributed · 29 Dec 2026</p>
+    <p class="right">Snapshot <code>${esc(EVAL_ID)}</code><br>${esc(String(D.qualityValid))}/${esc(String(D.qualityTotal))} items audited valid · ${esc(String(D.dsWrong))} DS wrongs attributed (${esc(String(D.needsReview ?? 37))} need review) · 29 Dec 2026</p>
   </footer>
 </main>
 </body>

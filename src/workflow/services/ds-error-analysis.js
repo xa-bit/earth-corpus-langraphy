@@ -23,7 +23,7 @@ const { getPrompt } = require("./prompt-registry");
 const { chatCompletion } = require("../../core/answers/server/llm");
 const { extractJsonFromLLMOutput } = require("../../core/classification/server/llm-util");
 
-const SCHEMA_VERSION = "ds-post-analysis-v2.2";
+const SCHEMA_VERSION = "ds-post-analysis-v2.3";
 const DEFAULT_MODEL_KEY = "deepseek-v4.1-flash";
 const DEFAULT_RUN_ID = "section-chunks-review-v1";
 const FAULTS = ["model", "question", "both", "unclassified"];
@@ -70,7 +70,7 @@ function buildSourceContext(step4, results) {
 // universal/necessary consequences are exactly the ones whose preconditions the
 // stem must state. Injected into every audit payload so the auditors must
 // verify each one against the stem's assumptions alone.
-const UNIVERSAL_RE = /\b(must|cannot|can't|always|never|only|requires|necessarily|whenever|forces|imply|guarantee|ensures?)\b/gi;
+const UNIVERSAL_RE = /\b(must|cannot|can't|always|never|only|requires|necessarily|whenever|forces|imply|guarantee|ensures?|best|optimal|least restrictive|most restrictive|prefer(red)?|minim(al|iz\w+)|maxim(al|iz\w+))\b/gi;
 function universalClaims(row) {
   const texts = [];
   if (row.kind === "trueFalse") texts.push({ label: "statement", text: stripTfPrefix(row.question) });
@@ -150,6 +150,10 @@ function normalizeAnswerAudit(x) {
     defensible_reading: toBool(x.defensible_reading ?? x.defensibleReading) || status === "defensible",
     model_errors: arr(x.model_errors || x.modelErrors).map(str).filter(Boolean),
     correct_answer_from_source: x.correct_answer_from_source !== undefined ? x.correct_answer_from_source : (x.correctAnswerFromSource !== undefined ? x.correctAnswerFromSource : null),
+    per_option_truth: Array.isArray(x.per_option_truth) ? x.per_option_truth.map((o) => ({ option: str(o?.option || o?.label).toUpperCase(), verdict: str(o?.verdict || o?.truth).toLowerCase(), reason: str(o?.reason || "") })).filter((o) => o.option) : [],
+    auditor_true_options: x.auditor_true_options !== undefined ? x.auditor_true_options : (x.auditorTrueOptions !== undefined ? x.auditorTrueOptions : null),
+    reasoning_conclusion: str(x.reasoning_conclusion || x.reasoningConclusion || ""),
+    reasoning_consistent: typeof x.reasoning_consistent === "boolean" ? x.reasoning_consistent : (typeof x.reasoningConsistent === "boolean" ? x.reasoningConsistent : null),
     confidence: str(x.confidence || "medium").toLowerCase(),
     reason: str(x.reason),
   };
@@ -232,7 +236,7 @@ function auditConsistency({ qa, aa, critic, row }) {
   return issues;
 }
 
-function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
+function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { criticAttempted = false, arbitrationAttempted = false, needArb = false, auditConflicts = [] } = {}) {
   const qaMaterial = Boolean(qa) && (qa.question_valid === false || qa.answer_key_correct === false || (qa.defects || []).some((d) => d.severity === "material"));
   const criticMaterial = Boolean(critic) && critic.material_defect_found === true;
   const arbInvalid = Boolean(arbitration) && (arbitration.question_valid === false || Boolean(arbitration.question_defect));
@@ -243,6 +247,16 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
   const qdef = arbitration ? arbInvalid : (qaMaterial || criticMaterial);
   const dsStatus = arbitration ? arbitration.ds_answer_status : (aa?.model_answer_status || null);
   let fault = "unclassified", subtype = "", why = "";
+  // A failed or missing critical audit step is NEVER treated as a pass.
+  if (criticAttempted && !critic) {
+    return { fault: "unclassified", subtype: "audit_incomplete_critic", why: "The adversarial critic call failed (e.g. rate limit); the item cannot be treated as validated. Re-run required.", question_material_defect: null, question_valid: null, answer_key_correct: null, corrected_key: null, ds_answer_status: dsStatus, confidence: "low", needs_manual_review: true, requires_reevaluation: stale.length > 0, audit_conflicts: auditConflicts };
+  }
+  if (needArb && arbitrationAttempted && !arbitration) {
+    return { fault: "unclassified", subtype: "audit_incomplete_arbitration", why: "Arbitration was required (audits disagree or a defect/grading conflict exists) but the call failed; no verdict may be recorded. Re-run required.", question_material_defect: null, question_valid: qa?.question_valid ?? null, answer_key_correct: qa?.answer_key_correct ?? null, corrected_key: null, ds_answer_status: dsStatus, confidence: "low", needs_manual_review: true, requires_reevaluation: stale.length > 0, audit_conflicts: auditConflicts };
+  }
+  if (auditConflicts.length && !arbitration) {
+    return { fault: "unclassified", subtype: "audit_conflict_needs_review", why: `Audit stages conflict and no arbitration ruled: ${auditConflicts.join("; ")}`, question_material_defect: null, question_valid: qa?.question_valid ?? null, answer_key_correct: qa?.answer_key_correct ?? null, corrected_key: null, ds_answer_status: dsStatus, confidence: "low", needs_manual_review: true, requires_reevaluation: stale.length > 0, audit_conflicts: auditConflicts };
+  }
   if (!qa || !aa || !dsStatus) {
     why = "Audit output missing or unparseable; manual review required.";
   } else if (qdef && dsStatus === "incorrect") {
@@ -265,6 +279,9 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
   }
   const confs = [qa?.confidence, aa?.confidence, critic?.confidence, arbitration?.confidence].filter(Boolean);
   const conf = confs.includes("low") ? "low" : confs.includes("medium") ? "medium" : "high";
+  // Cross-stage conflicts are always surfaced for human review even when the
+  // arbitration made a final call — the ruling must be checkable against them.
+  const needsReview = fault === "unclassified" || conf === "low" || auditConflicts.length > 0 || arbOverruledAudit;
   return {
     fault,
     subtype,
@@ -275,8 +292,9 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
     corrected_key: arbitration?.corrected_key ?? qa?.corrected_key ?? critic?.corrected_key ?? null,
     ds_answer_status: dsStatus,
     confidence: conf,
-    needs_manual_review: fault === "unclassified" || conf === "low",
+    needs_manual_review: needsReview,
     requires_reevaluation: stale.length > 0,
+    audit_conflicts: auditConflicts,
   };
 }
 
@@ -285,13 +303,19 @@ async function callAuditJson(promptId, payload, cfg, { maxTokens = 2600 } = {}) 
   if (!prompt) throw new Error(`prompt not found: ${promptId}`);
   const text = prompt.currentText.replace(/\{\{payload\}\}/g, () => JSON.stringify(payload, null, 1));
   let lastErr = "";
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens, reasoningId: "effort:none" }, text, { timeoutMs: 300000, retries: 1 });
-    const parsed = extractJsonFromLLMOutput(raw);
-    if (parsed && typeof parsed === "object") return { parsed, raw };
-    lastErr = "unparseable JSON";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (attempt > 1) await new Promise((r) => setTimeout(r, 4000 * attempt));
+    try {
+      const raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens, reasoningId: "effort:none" }, text, { timeoutMs: 300000, retries: 1 });
+      const parsed = extractJsonFromLLMOutput(raw);
+      if (parsed && typeof parsed === "object") return { parsed, raw };
+      lastErr = "unparseable JSON";
+    } catch (e) {
+      lastErr = String(e.message || e);
+      if (!/429|rate/i.test(lastErr)) throw e;
+    }
   }
-  throw new Error(`audit output invalid: ${lastErr}`);
+  throw new Error(`audit call failed after retries: ${lastErr}`);
 }
 
 async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) {
@@ -325,6 +349,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
   };
   let qaRaw = null, aaRaw = null, criticRaw = null, arbRaw = null;
   let qa = null, aa = null, critic = null, arbitration = null;
+  let criticAttempted = false, arbitrationAttempted = false;
   const errors = [];
   const [qRes, aRes] = await Promise.allSettled([
     callAuditJson("ds-question-audit", qPayload, cfg, { maxTokens: 2600 }),
@@ -337,6 +362,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
 
   // step 1b — adversarial critic only when the first question audit says valid
   if (qa && qa.question_valid === true) {
+    criticAttempted = true;
     try {
       const cRes = await callAuditJson("ds-question-critic", { ...sourcePayload, item: snapshot, item_kind: row.kind, universal_claims: universal, first_pass_audit: qa }, cfg, { maxTokens: 2200 });
       criticRaw = cRes.raw; critic = normalizeCritic(cRes.parsed);
@@ -347,8 +373,21 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
   // step 3 — arbitration when audits disagree, a defect exists, or the key verdict conflicts with the answer audit
   let consistencyIssues = auditConsistency({ qa, aa, critic, row });
   const qdef = Boolean(qa) && (qa.question_valid === false || qa.answer_key_correct === false || (qa.defects || []).some((d) => d.severity === "material")) || Boolean(critic?.material_defect_found);
-  const needArb = Boolean(qa && aa) && (consistencyIssues.length > 0 || qdef || (qa.question_valid === true && aa.model_answer_status !== "incorrect"));
+
+  // Cross-stage conflicts that must not be flattened into a single verdict.
+  const auditConflicts = [];
+  if (qa && aa && qa.question_valid === true && qa.answer_key_correct === true && aa.model_answer_status === "correct" && row.grading && row.grading.verdict === "wrong") {
+    auditConflicts.push("answer audit says the DS answer is correct while the deterministic key comparison graded it wrong");
+  }
+  if (aa && aa.correct_answer_from_source != null && aa.model_answer_status === "incorrect" && !answersEqual(aa.correct_answer_from_source, row.expectedKey, row.kind)) {
+    auditConflicts.push(`answer auditor's independent true set ${JSON.stringify(aa.correct_answer_from_source)} differs from the evaluated key ${JSON.stringify(row.expectedKey)}`);
+  }
+  if (aa && aa.reasoning_consistent === false) {
+    auditConflicts.push("DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)");
+  }
+  const needArb = Boolean(qa && aa) && (consistencyIssues.length > 0 || qdef || auditConflicts.length > 0 || (qa.question_valid === true && aa.model_answer_status !== "incorrect"));
   if (needArb) {
+    arbitrationAttempted = true;
     try {
       const aPayload2 = {
         ...sourcePayload,
@@ -356,6 +395,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
         parsed_model_answer: row.answerParsed,
         first_pass_question_audit: qa,
         first_pass_answer_audit: aa,
+        audit_conflicts: auditConflicts,
         question_critic: critic,
         disagreement: consistencyIssues.length ? consistencyIssues.join(" | ") : (qdef ? "First-pass audits find a material question/key defect." : "Answer audit does not mark the DS answer incorrect although the deterministic key comparison did."),
       };
@@ -373,7 +413,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
       }
     } catch (e) { errors.push(`arbitration failed: ${String(e.message || e)}`); }
   }
-  const verdict = combineVerdict(qa, aa, stale, critic, arbitration);
+  const verdict = combineVerdict(qa, aa, stale, critic, arbitration, { criticAttempted, arbitrationAttempted, needArb, auditConflicts });
   const out = {
     schemaVersion: SCHEMA_VERSION,
     questionId: row.questionId, chunkId: row.chunkId, sectionKey: row.sectionKey, blockIndex: row.blockIndex, blockHeading: row.blockHeading,
@@ -385,6 +425,9 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     current_item: q ? { question: q.question, options: q.assessmentMeta?.options || q.options || [], key: q.kind === "trueFalse" ? q.expectedAnswer : (q.correctOptions || q.correctOption || null), rationale: q.rationale || "" } : null,
     question_audit: qa, question_critic: critic, answer_audit: aa, arbitration,
     arbitration_triggered: needArb, audit_consistency_issues: consistencyIssues,
+    critic_attempted: criticAttempted, arbitration_attempted: arbitrationAttempted,
+    audit_conflicts: verdict.audit_conflicts || [],
+    promptVersion,
     ...verdict, errors, cacheKey, analyzedAt: new Date().toISOString(),
   };
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -405,7 +448,8 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
   L.push("", "## Verdict summary", "");
   L.push("| fault | count |", "|---|---:|");
   for (const f of FAULTS) L.push(`| ${f} | ${summary.byFault[f] || 0} |`);
-  L.push("", `Non-correct DS answers analysed: **${summary.analyzed}/${summary.totalNonCorrect}**. Stale evaluated snapshots: **${summary.staleCount}** → ${summary.staleQuestionIds.length ? summary.staleQuestionIds.map((x) => `\`${x}\``).join(", ") : "none"}. Needs manual review: **${(summary.needsManualReview || []).length}**.`);
+  L.push("", `Non-correct DS answers analysed: **${summary.analyzed}/${summary.totalNonCorrect}**. Stale evaluated snapshots: **${summary.staleCount}** → ${summary.staleQuestionIds.length ? summary.staleQuestionIds.map((x) => `\`${x}\``).join(", ") : "none"}. Needs manual review: **${(summary.needsManualReview || []).length}**; rows with recorded cross-stage conflicts: **${summary.conflictCount ?? 0}**; audit-incomplete (failed calls): **${summary.auditIncompleteCount ?? 0}**.`);
+  L.push("", "A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.");
   L.push("| kind | non-correct | model | question | both | unclassified |", "|---|---:|---:|---:|---:|---:|");
   for (const k of Object.keys(summary.byKind)) {
     const x = summary.byKind[k];
@@ -446,10 +490,14 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
     L.push(`**Fault: ${x.fault.toUpperCase()}**${x.subtype ? ` — ${x.subtype}` : ""} · confidence ${x.confidence || "n/a"}${x.needs_manual_review ? " · ⚠ needs manual review" : ""}`);
     L.push("");
     L.push(str(x.why) || "(no rationale recorded)");
+    if ((x.audit_conflicts || []).length) L.push("", ...x.audit_conflicts.map((c) => `- ⚠ **Recorded cross-stage conflict:** ${c}`));
     const auditBits = [];
     if (x.question_audit) auditBits.push(`question audit: valid=${x.question_audit.question_valid}, key_correct=${x.question_audit.answer_key_correct}, confidence=${x.question_audit.confidence}${x.question_audit.defects?.length ? `, defects: ${x.question_audit.defects.map((d) => `${d.severity}/${d.type}`).join("; ")}` : ""}`);
     if (x.question_critic) auditBits.push(`critic: material_defect_found=${x.question_critic.material_defect_found}, confidence=${x.question_critic.confidence}`);
-    if (x.answer_audit) auditBits.push(`answer audit: model answer ${x.answer_audit.model_answer_status}, correct-from-source ${JSON.stringify(x.answer_audit.correct_answer_from_source)}`);
+    if (x.answer_audit) {
+      const po = (x.answer_audit.per_option_truth || []).map((o) => `${o.option}=${o.verdict}`).join(", ");
+      auditBits.push(`answer audit: model answer ${x.answer_audit.model_answer_status}, correct-from-source ${JSON.stringify(x.answer_audit.correct_answer_from_source)}${x.answer_audit.auditor_true_options ? `, auditor_true_options ${JSON.stringify(x.answer_audit.auditor_true_options)}` : ""}${po ? `, per-option truth: ${po}` : ""}${x.answer_audit.reasoning_consistent === false ? `, reasoning_conclusion "${str(x.answer_audit.reasoning_conclusion).slice(0, 160)}" (mapping conflict)` : ""}`);
+    }
     if (x.arbitration) auditBits.push(`arbitration: question_valid=${x.arbitration.question_valid}, DS answer ${x.arbitration.ds_answer_status}${x.arbitration.correct_answer != null ? `, correct answer ${JSON.stringify(x.arbitration.correct_answer)}` : ""}`);
     if (auditBits.length) {
       L.push("");
@@ -514,7 +562,7 @@ async function runDsErrorAnalysis(options = {}) {
           stale_fields: staleFields(row, qMap.get(row.questionId)), fault: "unclassified", subtype: "audit_failed", why: String(e.message || e),
           question_material_defect: null, question_valid: null, answer_key_correct: null, corrected_key: null, ds_answer_status: null,
           confidence: "low", needs_manual_review: true, requires_reevaluation: staleFields(row, qMap.get(row.questionId)).length > 0,
-          question_audit: null, answer_audit: null, errors: [String(e.message || e)], analyzedAt: new Date().toISOString(),
+          question_audit: null, answer_audit: null, errors: [String(e.message || e)], audit_conflicts: [], analyzedAt: new Date().toISOString(),
         };
       }
       console.log(`[ds-post-analysis] ${i + 1}/${dsRows.length} ${items[i].questionId.split("::").slice(-2).join("::")} → ${items[i].fault}${items[i].stale ? " (stale)" : ""}`);
@@ -539,6 +587,9 @@ async function runDsErrorAnalysis(options = {}) {
     byFault, byKind, staleCount: staleQuestionIds.length, staleQuestionIds,
     questionIds, requiresReevaluation: staleQuestionIds,
     needsManualReview: items.filter((x) => x.needs_manual_review).map((x) => x.questionId),
+    conflictCount: items.filter((x) => (x.audit_conflicts || []).length).length,
+    conflictQuestionIds: items.filter((x) => (x.audit_conflicts || []).length).map((x) => x.questionId),
+    auditIncompleteCount: items.filter((x) => /audit_incomplete/.test(x.subtype || "")).length,
     audited: items.length - byFault.unclassified,
   };
   const md = markdownReport({ evalId, modelKey, summary, items, generatedAt });

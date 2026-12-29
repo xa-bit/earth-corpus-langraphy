@@ -57,11 +57,11 @@ errors before finishing.
    (statement trap, true/false, single choice, multiple choice).
 4. **Verify** — source audit + independent item/critic audit;
    545/545 items valid.
-5. **Evaluate** — closed-book objectives, exact key: DS 504/651 (77.4%),
+5. **Evaluate** — closed-book objectives, exact key: DS 506/651 (77.7%),
    Qwen4 424/651 (65.1%). The answering stage is answer-only; wrong answers
-   get a separate eval-stage Reason summary (374/374 wrong rows).
+   get a separate eval-stage Reason summary (372/372 wrong rows).
 6. **Attribute** — blind question audit + independent answer audit +
-   arbitration: 147 DS wrongs → model 147 · question 0 · both 0.
+   arbitration (v2.3): 145 DS wrongs → model 145 · question 0 · both 0; 37 rows flagged needs-review (recorded conflicts), 0 audit-incomplete.
 
 The dashed loop under the stages is the QA gate:
 `QA defect → repair or regenerate → re-audit → re-evaluate`.

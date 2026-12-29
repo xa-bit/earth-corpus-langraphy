@@ -118,7 +118,12 @@ function applyRepair(q, r) {
       }));
     console.log(`repair source: ds-post-analysis (${audit.length} defective items)`);
   } else {
-    audit = readJsonl(path.join(evalDir, "question-quality-audit.jsonl")).filter((x) => !x.valid);
+    // audit_error rows are call failures, not defects — never rewrite a question
+    // because its audit call failed; they must be re-audited instead.
+    const allInvalid = readJsonl(path.join(evalDir, "question-quality-audit.jsonl")).filter((x) => !x.valid);
+    audit = allInvalid.filter((x) => !arr(x.defects).some((d) => d.type === "audit_error"));
+    const callFailures = allInvalid.length - audit.length;
+    if (callFailures) console.log(`skipping ${callFailures} audit_error rows (call failures must be re-audited, not repaired)`);
   }
   const qs = readJsonl(path.join(step4, "section-questions.jsonl"));
   const results = [];

@@ -1,6 +1,6 @@
 # DeepSeek Wrong-Answer Post-Analysis — section-ch13-16-block-qa-final-v5
 
-Generated: 2026-12-29T17:16:43.008Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.2`
+Generated: 2026-12-29T20:59:10.720Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -14,17 +14,19 @@ Generated: 2026-12-29T17:16:43.008Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 147 |
+| model | 145 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **147/147**. Stale evaluated snapshots: **0** → none. Needs manual review: **0**.
+Non-correct DS answers analysed: **145/145**. Stale evaluated snapshots: **0** → none. Needs manual review: **37**; rows with recorded cross-stage conflicts: **36**; audit-incomplete (failed calls): **0**.
+
+A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
 | trueFalse | 58 | 58 | 0 | 0 | 0 |
-| multiChoice | 67 | 67 | 0 | 0 | 0 |
-| singleChoice | 22 | 22 | 0 | 0 | 0 |
+| multiChoice | 66 | 66 | 0 | 0 | 0 |
+| singleChoice | 21 | 21 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -64,7 +66,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
@@ -97,7 +99,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -130,7 +132,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -168,7 +170,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
@@ -206,7 +208,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** A directly matches Eq. (14.89), with ε_H defined as the dissipation rate of horizontally unresolved processes. B faithfully restates the block's Okubo (1971) statement that these dissipation rates are relatively uniform and allow A to be calculated for the scales under investigation. C follows from the stated second-derivative discretization: the Δx² factor in the Smagorinsky form cancels the 1/Δx² from the discrete Laplacian, leaving a grid-scale numerical filter whose intensity depends on local shear. D is false because the text replaces the mixing length with the average grid spacing, not l_m. The model's answer [A, C] omits the true option B and is therefore incorrect.
 
 ---
 
@@ -244,10 +249,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"]
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** Equation (14.92) directly gives R_f=(c_mu'/c_mu)Ri, so A is true. Equation (14.94) gives nu_E proportional to sqrt(1-R_f), so it decreases with R_f and vanishes at R_f=1, making C true and B false. Equation (14.93) gives k proportional to (1-R_f), so D is also true. The model's answer [A, C] omits the correct option D.
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
@@ -285,7 +287,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
@@ -323,10 +325,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"]
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** In (14.110), the production bracket is multiplied by α and the destruction bracket by β, so A is true. The unknown c̃^{n+1} appears only linearly, so the equation rearranges directly to an explicit update, making B true. The source explicitly states that implicit spatial operators modify the linear system matrix A accordingly, so C is true. D is false because α and β are independent; the source itself uses α=0, β=1. The model's [A, C] omits the true option B.
+**Arbitration rationale:** In (14.110), the only occurrence of the unknown c̃^{n+1} is inside the two linear factors αc̃^{n+1}+(1−α)c̃^n and βc̃^{n+1}+(1−β)c̃^n, with the coefficients P^n/c̃^n and D^n/c̃^n evaluated at the known time level n. Collecting terms gives c̃^{n+1}[1 − Δt(αP^n/c̃^n − βD^n/c̃^n)] = c̃^n + Δt[(1−α)P^n/c̃^n − (1−β)D^n/c̃^n], so the equation is linear in c̃^{n+1} and can be solved directly — B is true. A is true by inspection of the α/β weighting, C is stated verbatim in the block, and D is false since α and β are independent (the text recommends α=0, β=1). The model's answer [A, C] omits the true option B, so it is incorrect.
 
 ---
 
@@ -359,7 +361,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -397,7 +399,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
@@ -405,10 +407,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 **1. Question (evaluated as written)**
 
-Determine whether the following statement is true or false: For the equation $dc/dt=P(c)-D(c)$ with $P\ge 0$, $D\ge 0$, and equilibrium $c^{*}$ satisfying $P(c^{*})=D(c^{*})$, suppose the monotone-approach condition $P(c)\gtrless D(c)$ when $c\lessgtr c^{*}$ holds, $P^{c}$ and $D^{c}$ denote the derivatives of $P$ and $D$ with respect to $c$, and $\alpha,\beta\in[0,1]$ are the implicitness factors in the Patankar discretization (14.110). Then the choice $\alpha=0$, $\beta=1$ gives the least restrictive time-step condition in (14.112), namely $1/\Delta t\ge (P-D)/(c^{*}-c)+(\alpha P^{c}-\beta D^{c})/c$.
+Determine whether the following statement is true or false: For the equation $dc/dt=P(c)-D(c)$ with $P\ge 0$, $D\ge 0$, and equilibrium $c^{*}$ satisfying $P(c^{*})=D(c^{*})$, suppose the monotone-approach condition $P(c)\gtrless D(c)$ when $c\lessgtr c^{*}$ holds, $P^{c}$ and $D^{c}$ denote the derivatives of $P$ and $D$ with respect to $c$ with $P^{c}\ge 0$ and $D^{c}\ge 0$, and $\alpha,\beta\in[0,1]$ are the implicitness factors in the Patankar discretization (14.110). Then the choice $\alpha=0$, $\beta=1$ gives the least restrictive time-step condition in (14.112), namely $1/\Delta t\ge (P-D)/(c^{*}-c)+(\alpha P^{c}-\beta D^{c})/c$.
 
 **Evaluated key:** `true`
-**Reference rationale:** True. In (14.112), the time-step restriction contains the term $\alpha P^{c}-\beta D^{c}$. For $\alpha,\beta\in[0,1]$, this term is minimized by taking $\alpha=0$ and $\beta=1$, which gives $-D^{c}$; hence the resulting lower bound on $1/\Delta t$ is the least restrictive. For the example $P=c^{r}$ and $D=c^{r+1}$ with equilibrium $c^{*}=1$, this choice allows monotone convergence for arbitrarily large time steps.
+**Reference rationale:** True. In (14.112), the time-step restriction contains the term $(\alpha P^{c}-\beta D^{c})/c$. Under the stated assumptions $c>0$, $P^{c}\ge 0$, and $D^{c}\ge 0$, this term is minimized over $\alpha,\beta\in[0,1]$ by taking $\alpha=0$ and $\beta=1$, which gives $-D^{c}/c$; hence the resulting lower bound on $1/\Delta t$ is the least restrictive. For the example $P=c^{r}$ and $D=c^{r+1}$ with equilibrium $c^{*}=1$, this choice allows monotone convergence for arbitrarily large time steps.
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -420,7 +422,7 @@ Determine whether the following statement is true or false: For the equation $dc
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Patankar time-step bound, noting that the derivative term αP^c − βD^c is minimized (most negative) when α=0 and β=1, which loosens the constraint 1/Δt ≥ (P−D)/(c*−c) + (αP^c − βD^c)/c. However, the monotone-approach condition and the sign of the (P−D)/(c*−c) term make the stated claim about which choice is least restrictive not hold as written, so I judged the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Patankar time-step bound, noting the derivative term is (αP^c − βD^c)/c, so increasing α and decreasing β makes the bound less restrictive; thus α=1, β=0 is least restrictive, not α=0, β=1, making the statement false.
 
 **3. Program verdict**
 
@@ -430,7 +432,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -463,10 +465,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source false
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Under steady geostrophic hydrostatic Boussinesq flow, thermal wind gives ∂u/∂z = (g/(ρ0 f))∂ρ/∂y and ∂v/∂z = −(g/(ρ0 f))∂ρ/∂x. A nonzero horizontal density gradient with f≠0 therefore makes the shear vector nonzero, so the horizontal velocity cannot be constant with height and cannot be identically zero; it can vanish only at isolated heights (or not at all). The statement's 'cannot vanish except possibly at discrete levels' is exactly this claim, not a prohibition on vanishing at any level, so the answer key true is correct and the model's false is wrong.
+**Arbitration rationale:** Under steady geostrophic hydrostatic Boussinesq flow, thermal wind gives ∂u/∂z = -(g/(ρ0 f))∂ρ/∂y and ∂v/∂z = (g/(ρ0 f))∂ρ/∂x. A nonzero horizontal density gradient therefore forces a nonzero shear vector, so the horizontal velocity cannot be constant in z; since it is a continuous function of z with nonzero derivative, it can vanish only at isolated heights, not on an interval. The statement's 'only the vertical shear' clause is literally correct because the relation contains no u or v, and the added nonzero-gradient precondition rules out the barotropic constant-velocity case. The model's answer false is therefore incorrect.
 
 ---
 
@@ -499,7 +501,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -537,7 +539,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
@@ -564,13 +566,18 @@ Determine whether the following statement is true or false: Assume the Boussines
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's reasoning concludes the statement is true (steady continuity gives ∂(hu)/∂x=0, h=0 forces u=0, leaving geostrophic balance), but its parsed final an" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** At steady state the reduced-gravity continuity equation gives ∂(hu)/∂x = 0, so hu is constant; the stated frontal state includes h = 0, forcing that constant to zero and hence u = 0 everywhere. The y-momentum equation then reduces to 0 = 0, and the x-momentum equation becomes -fv = -g' dh/dx, exactly the geostrophic balance asserted. The statement is therefore literally true under the given assumptions, while the parsed model answer is false.
 
 ---
 
@@ -608,7 +615,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"]
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false
 
 ---
 
@@ -645,9 +652,8 @@ Assume the Boussinesq approximation and a constant reference density $\rho_0$ (s
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false
 
 ---
 
@@ -674,13 +680,13 @@ Determine whether the following statement is true or false: Assume the Boussines
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence medium
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -707,14 +713,18 @@ Determine whether the following statement is true or false: In the two-layer Bou
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's own reasoning states that the energy values and the 1/3 ratio are consistent and correct, which supports the statement being true." (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source block explicitly gives ΔPE = (1/4)g'H²R (15.20) and ΔKE = (1/12)g'H²R (15.21), and states that only one-third of the potential-energy drop is consumed by kinetic-energy production. The ratio is (1/12)/(1/4) = 1/3 exactly, so the statement's 'exactly one-third' is supported. The stem's setup (two-layer Boussinesq f-plane, initial rest with h=H for x<0 and h=0 for x>0, final u=0) matches the block's conditions, and R is the deformation radius defined in the preceding section. The model's parsed answer is false, which contradicts the correct answer true.
 
 ---
 
@@ -746,16 +756,18 @@ For the two-layer, one-dimensional configuration with total energy $E=PE+KE=\fra
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source "C"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** The energy (15.22) contains h(u^2+v^2), so variation with respect to u gives u=0 directly; the PV constraint (15.23) involves only v and h, so v is not forced to zero. Varying h with a Lagrange multiplier λ on f+∂v/∂x−(f/H)h yields g'h + (u^2+v^2)/2 + λ f/H = 0, and varying v gives h v − λ' = 0, i.e. λ = ∫ h v dx; differentiating the h-equation with u=0 gives g'∂h/∂x = f v, the geostrophic balance. Thus the minimum-energy state has u=0 and g'∂h/∂x=fv, which is option B; option C swaps u and v and reverses the balance. The model answered C, so it is incorrect.
+**Arbitration rationale:** Minimizing E = (ρ0/2)∫[g'h² + h(u²+v²)]dx subject to f + ∂v/∂x = (f/H)h via a Lagrange multiplier λ: varying u gives u = 0; varying h gives g'h − (f/H)λ = 0, so λ = g'Hh/f; varying v gives −∂λ/∂x = 0, hence λ is constant and g'∂h/∂x = fv. This is exactly option B. Option C instead asserts v = 0 and g'∂h/∂x = fu, which is the wrong balance and the wrong zero component; A ignores the constraint; D maximizes rather than minimizes. The model's parsed answer C is therefore incorrect, even though its prose reasoning derived the B condition.
 
 ---
 
@@ -782,13 +794,18 @@ Determine whether the following statement is true or false: Take the Northern He
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's reasoning concludes that the minimum-energy state is the steady geostrophic state with the cross-isobaric (ageostrophic) flow vanishing, which suppo" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Minimizing E = (rho0/2)∫[g'h² + h(u²+v²)]dx subject to f + ∂v/∂x = (f/H)h: the integrand is strictly positive in u, so any u≠0 raises E with no compensating change in h or v, forcing u=0 at the minimum. The PV constraint then fixes v up to an additive constant, and the constant offset only adds kinetic energy, so the minimizing v is the geostrophic along-isobaric velocity (∂v/∂x = (f/H)h − f), i.e. the steady geostrophic state; the hemisphere sign f>0 only sets the sign of v. The block explicitly states the adjusted state is the minimum-energy state, so the statement is true. DeepSeek's parsed answer is False, which is incorrect regardless of its prose.
 
 ---
 
@@ -825,9 +842,8 @@ For the two-layer Boussinesq f-plane energy $E=\frac{\rho_0}{2}\int_{-\infty}^{0
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
@@ -865,7 +881,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false
 
 ---
 
@@ -898,10 +914,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** Varying F gives δh: g'h + (u²+v²)/2 + (f/H)λ = 0, δu: hu = 0, δv: hv + ∂λ/∂x = 0, and δλ: f + ∂v/∂x − (f/H)h = 0. Since h > 0, hu = 0 forces u = 0; eliminating λ between the δh and δv equations and using the δλ constraint yields g'∂h/∂x − fv = 0, exactly the stated geostrophic state. The unconstrained energy integrand g'h² + h(u²+v²) is positive definite for h > 0, so the stationary point is a minimum, and the statement asserts only this source-level reasoning rather than a stronger claim about the constrained surface. The model's answer false is therefore incorrect.
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -939,7 +952,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
@@ -977,7 +990,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false
 
 ---
 
@@ -1015,7 +1028,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
@@ -1053,7 +1066,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** With h = H − a, the offshore momentum equation (15.30a) linearizes to ∂u/∂t − fv = −g′∂h/∂x = +g′∂a/∂x, so A is correct. Equation (15.32) gives ∂v/∂t + fu = τ/(ρ₀H), so B is correct. Continuity (15.33) is −∂a/∂t + H∂u/∂x = 0, so C has the wrong sign and is false. The stated boundary conditions u(0)=0 and a→0 as x→+∞ make D correct. The model's {B, C, D} omits A and includes the false C, so it is incorrect.
 
 ---
 
@@ -1086,7 +1102,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -1114,7 +1130,7 @@ For the steady adjustment state of the reduced-gravity coastal upwelling model (
 {"answer": ["A", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recognized the standard reduced-gravity shallow-water deformation radius as √(g′H)/f, eliminating the dimensionally inconsistent B. For the amplitude, I noted the steady PV/geostrophic balance leaves a free constant fixed only by the wind-driven impulse condition, so C is not the determining statement while D is.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I used the standard reduced-gravity scaling R = √(g′H)/f, eliminating the dimensionally inconsistent g′H/f. For the amplitude, I reasoned that steady PV conservation plus geostrophy determines the structure and amplitude without needing the wind impulse, so the impulse relation is not the fixing condition.
 
 **3. Program verdict**
 
@@ -1123,9 +1139,8 @@ For the steady adjustment state of the reduced-gravity coastal upwelling model (
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
@@ -1163,10 +1178,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","D"]
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
 
-**Arbitration rationale:** From the stated conserved relation v + fx − fX = I and geostrophy v = (g′/f)h_x, the steady solution is h = H − A exp(−x/R) with v = A√(g′/H) exp(−x/R). For I < I_c, the coastal parcel has X = 0 and v(0) = I, so A = I√(H/g′) and no outcrop requires A ≤ H, making A correct. For I > I_c, h(d) = 0 gives A = H exp(d/R) and v(d) = √(g′H); substituting into the conserved relation gives d = I/f − R, making B correct and C false. At I = I_c, A = H and d = 0, not R, so D is false; the model's inclusion of D makes its answer {A, B, D} incorrect.
+**Arbitration rationale:** From the block's steady solution h = H − A exp(−x/R) and v = A√(g′/H) exp(−x/R), case I gives v(0) = A√(g′/H) = I, so A = I√(H/g′) and no outcrop requires A ≤ H (A true). In case II, h(d) = 0 gives A = H exp(d/R) and v(d) = √(g′H); the conserved relation v + fx − fX = I with the coastal particle at X = 0 yields √(g′H) + fd = I, so d = I/f − R (B true; C false, also dimensionally wrong). At I = I_c = √(g′H), A = H and d = I_c/f − R = R − R = 0, so the front is at the coast, not at d = R; D is literally false. The model's answer {A, B, D} therefore includes a false option and is incorrect.
 
 ---
 
@@ -1204,7 +1219,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
@@ -1237,7 +1252,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -1270,7 +1285,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -1302,13 +1317,18 @@ In the reduced-gravity two-layer upwelling model (Northern Hemisphere f-plane, f
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The source states that vertical squeezing gives the warm layer anticyclonic vorticity and downwind alongshore flow, while vertical stretching gives the exposed lower layer cyclonic vorticity and upwind flow. Option B matches both vorticity signs and both flow directions exactly; A, C, and D each reverse at least one of them. The parsed model answer is C, which keeps the vorticity signs but swaps the flow directions, so it is incorrect despite the model's prose apparently reaching B.
 
 ---
 
@@ -1335,13 +1355,18 @@ Determine whether the following statement is true or false: With $x = x(\xi,t)$ 
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With ξ_i = i, the computational grid has unit spacing, so the change of f between neighboring points is |∂f/∂ξ|·Δξ = |∂f/∂ξ|; requiring these changes to be uniform gives |∂f/∂ξ| ~ C (Eq. 15.51). Requiring that quantity to be constant in ξ is exactly the stationarity condition ∂/∂ξ|∂f/∂ξ| = 0 (Eq. 15.52), so the statement's equivalence matches the source and the stated assumptions. The parsed model answer is false, which contradicts the correct value true.
 
 ---
 
@@ -1374,7 +1399,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -1401,13 +1426,18 @@ Determine whether the following statement is true or false: In the grid-relocati
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The statement is true: Eq. (15.58) updates x_i by Δt α times the difference of the two absolute function differences, so the model's own reasoning actually supp" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Equation (15.58) in the source block is x_i^(k+1) = x_i^(k) + Δt α [|f_{i+1}^(k) − f_i^(k)| − |f_i^(k) − f_{i−1}^(k)|], with f_i^(k) = f(x_i^(k)) and Δξ = 1. The statement reproduces exactly this update structure: node i is updated using the difference of the two absolute function differences. The dimensional inconsistency of α = L/(TF) affects the magnitude of the step, not the structural form asserted by the statement, so the statement is unambiguously true. The parsed model answer is false, hence incorrect.
 
 ---
 
@@ -1445,10 +1475,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","D"]
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
 
-**Arbitration rationale:** From Eq. (15.64), ∂x/∂ξ multiplies c inside the time derivative and equals the local grid spacing when Δξ=1, so A is true. The advective flux is explicitly (u−∂x/∂t)c, the relative velocity times c, so B is true. C is false because the source states grid motion may be chosen freely and need not equal u. D is false because the diffusive flux is A(∂x/∂ξ)^−1 ∂c/∂ξ, containing the inverse metric, not the metric multiplying ∂c/∂ξ; the model's inclusion of D is therefore wrong.
+**Arbitration rationale:** From Eq. (15.64), the time term is ∂/∂t[(∂x/∂ξ)c], so with Δξ=1 the metric ∂x/∂ξ is the local grid spacing and multiplies c (A true). The advective flux is (u−∂x/∂t)c, i.e. relative velocity times c (B true). The source explicitly allows arbitrary grid motion, so C is false. The diffusive flux is A(∂x/∂ξ)^(−1)∂c/∂ξ, containing the inverse metric; D's claim that the metric multiplies ∂c/∂ξ is false. The model's {A,B,D} is therefore incorrect.
 
 ---
 
@@ -1486,7 +1516,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
@@ -1518,14 +1548,18 @@ For the one-dimensional two-point scheme $\tilde{c}_i^{n+1}=\tilde{c}_i^n-a_{i-1
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["B"], auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** Subtracting the update at i from that at i+1 gives Δ_{i+1/2}^{n+1} = (1−a_{i+1/2}−b_{i+1/2})Δ_{i+1/2}^n + b_{i+3/2}Δ_{i+3/2}^n + a_{i−1/2}Δ_{i−1/2}^n. Taking absolute values and summing, the triangle inequality yields TV^{n+1} ≤ TV^n provided 0≤a_{i+1/2}, 0≤b_{i+1/2}, and a_{i+1/2}+b_{i+1/2}≤1, which is exactly option B. Option A pairs a_{i−1/2} with b_{i+1/2} and does not control the central coefficient 1−a_{i+1/2}−b_{i+1/2}, so it is not sufficient; C reverses signs and D omits nonnegativity. The model's parsed answer A is therefore incorrect despite its prose stating the right condition.
 
 ---
 
@@ -1557,15 +1591,15 @@ For the three-point scheme $\tilde{c}_i^{n+1} = \tilde{c}_i^n - a_{i-1/2}(\tilde
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only_arbiter_overruled_audit · confidence medium
+**Fault: MODEL** — model_only_arbiter_overruled_audit · confidence medium · ⚠ needs manual review
 
-The first-pass audit/critic flagged a material question issue, but the arbitration (which sees both audits, the critic and the model answer) explicitly ruled the item valid and the DS answer incorrect: Differencing the update at i+1 and i and applying the triangle inequality yields exactly the three coefficients (1−a_{i+1/2}−b_{i+1/2}), b_{i+3/2}, and a_{i−1/2}, so A is true. Under periodicity the last two sums reindex to b_{i+1/2} and a_{i+1/2} (B true), and the combined coefficient of |c_{i+1}^n−c_i^n| is 1−a−b+b+a=1 (D true). Option C's claim of necessity is not established by the proof: the
+The first-pass audit/critic flagged a material question issue, but the arbitration (which sees both audits, the critic and the model answer) explicitly ruled the item valid and the DS answer incorrect: Taking the difference of the update at i+1 and i and applying the triangle inequality yields exactly the three terms with coefficients (1−a_{i+1/2}−b_{i+1/2}), b_{i+3/2}, and a_{i−1/2}, so A is true. On a periodic grid (or neglecting boundary effects), reindexing converts the b_{i+3/2} and a_{i−1/2} sums into b_{i+1/2} and a_{i+1/2} sums, so B is true. After the shift all three sums multiply |c̃_{
 
-- question audit: valid=false, key_correct=false, confidence=medium, defects: material/overstrong_claim; minor/ambiguous_wording
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- question audit: valid=false, key_correct=false, confidence=medium, defects: material/overstrong_claim; material/ambiguous_wording
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
 
-**Arbitration rationale:** Differencing the update at i+1 and i and applying the triangle inequality yields exactly the three coefficients (1−a_{i+1/2}−b_{i+1/2}), b_{i+3/2}, and a_{i−1/2}, so A is true. Under periodicity the last two sums reindex to b_{i+1/2} and a_{i+1/2} (B true), and the combined coefficient of |c_{i+1}^n−c_i^n| is 1−a−b+b+a=1 (D true). Option C's claim of necessity is not established by the proof: the conditions 0≤a, 0≤b, a+b≤1 are sufficient to make the coefficients nonnegative and the bound hold, but the derivation does not show they are necessary. The model's {A,B,C} therefore includes a false option and omits the true option D.
+**Arbitration rationale:** Taking the difference of the update at i+1 and i and applying the triangle inequality yields exactly the three terms with coefficients (1−a_{i+1/2}−b_{i+1/2}), b_{i+3/2}, and a_{i−1/2}, so A is true. On a periodic grid (or neglecting boundary effects), reindexing converts the b_{i+3/2} and a_{i−1/2} sums into b_{i+1/2} and a_{i+1/2} sums, so B is true. After the shift all three sums multiply |c̃_{i+1}^n−c̃_i^n| and the coefficients combine to 1−a−b+b+a=1, so D is true. Option C's literal claim that 0≤a, 0≤b, a+b≤1 are necessary for TVD is false: the block only uses them as sufficient conditions, and the proof only requires the combined coefficient to be at most 1 (e.g., a=b=0 is TVD). The model's {A,B,C} omits the true D and includes the false C, so it is incorrect.
 
 ---
 
@@ -1603,10 +1637,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source "B"
-- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
-
-**Arbitration rationale:** Subtracting the update at i from that at i+1 and applying the triangle inequality yields three terms with coefficients (1−a_{i+1/2}−b_{i+1/2}), b_{i+3/2}, and a_{i−1/2}. On a periodic grid, shifting the summation index rewrites the last two as b_{i+1/2} and a_{i+1/2}, so the combined coefficient multiplying |c̃_{i+1}^n−c̃_i^n| is (1−a−b)+b+a = 1, matching the block's final inequality. Option A is only the first term's coefficient before the shifted terms are added, so the model's answer A is wrong and B is uniquely correct.
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false
 
 ---
 
@@ -1639,7 +1670,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
@@ -1677,7 +1708,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
@@ -1710,10 +1741,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** The regrouped update is c_i^{n+1} = (1 - a_{i-1/2}) c_i^n + a_{i-1/2} c_{i-1}^n, a convex combination of two neighboring values exactly when 0 ≤ a_{i-1/2} ≤ 1; this is the standard sufficient TVD condition for the upwind-form update, and the source states it explicitly (15.77)-(15.80). Substituting r_{i+1/2} from (15.79) into (15.78) reproduces the coefficient in the statement exactly, and the expanded inequality (15.80) is identical to 0 ≤ a_{i-1/2} ≤ 1. The statement is a conditional ('is TVD if 0 ≤ a ≤ 1'), not a claim that C ∈ [0,1] alone forces the bound, so the model's False answer is wrong.
+**Arbitration rationale:** Factoring (c_i^n - c_{i-1}^n) from the weighted-flux update gives exactly a_{i-1/2} = C[1 - Phi_{i-1/2}(1-C)/2 + Phi_{i+1/2}(1-C)/(2 r_{i+1/2})], since (c_{i+1}^n - c_i^n)/(c_i^n - c_{i-1}^n) = 1/r_{i+1/2}. The update then reads c_i^{n+1} = (1 - a_{i-1/2}) c_i^n + a_{i-1/2} c_{i-1}^n, a convex combination of two neighboring values precisely when 0 <= a_{i-1/2} <= 1, which is the standard sufficient TVD condition (and the block's eq. 15.80). The statement asserts this conditional ('is TVD if 0 <= a <= 1'), not that C in [0,1] alone guarantees the bound, so the answer-audit's reading is an over-reading; the statement is true, and the model's 'false' is incorrect.
 
 ---
 
@@ -1751,7 +1782,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["C","D"]
+- answer audit: model answer correct, correct-from-source ["A","D"], auditor_true_options ["A","D"], per-option truth: A=true, B=false, C=false, D=true
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["C","D"]
+
+**Arbitration rationale:** From 0 ≤ C + C(1−C)/2[Φ_{i+1/2}/r_{i+1/2} − Φ_{i−1/2}] ≤ 1, the lower bound gives Φ_{i−1/2} ≤ 2/(1−C) and the upper bound gives Φ_{i+1/2}/r_{i+1/2} ≤ 2/C. Taking the worst case over C∈[0,1] yields Φ(r)≤2 and Φ(r)/r≤2, which are sufficient but not necessary because interior C permits weaker bounds; hence C is true and A/B are false. D correctly states that imposing the C-dependent bounds for all C yields those sufficient conditions. The model's {A,D} is therefore incorrect.
 
 ---
 
@@ -1778,58 +1812,22 @@ Determine whether the following statement is true or false: For $\Phi_{i+1/2}$, 
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
----
-
-### 49. `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::mc` — 15.7 / block 7 — multiChoice
-
-**1. Question (evaluated as written)**
-
-In the one-dimensional, $u>0$, explicit-Euler setting with CFL number $C\in[0,1]$ and gradient ratio $r=(\tilde c_i-\tilde c_{i-1})/(\tilde c_{i+1}-\tilde c_i)$, which of the following statements about constructing a TVD-respecting flux limiter $\Phi(r)$ are correct?
-
-- **A.** The requirement $\Phi(1)=1$ is imposed because for $r$ close to $1$ the solution is almost linear and a second-order method should be feasible.
-- **B.** The van Leer, minmod, superbee and MC limiters are obtained by interpolating between the Lax-Wendroff ($\Phi=1$) and Beam-Warming ($\Phi=r$) second-order methods while staying inside the TVD region.
-- **C.** Because $\Phi=1$ and $\Phi=r$ are both second-order, either one may be used unchanged for all $r>0$ without leaving the TVD region.
-- **D.** At a local extremum, where $r\le 0$, the limiter must be set to $\Phi=0$.
-
-**Evaluated key:** `["A","B"]`
-**Reference rationale:** Answer: A, B. A is correct: the source states that if $r$ is close to $1$ the solution is almost linear and a second-order method should be feasible, so $\Phi(1)=1$ is requested. B is correct: the listed limiters are described as interpolations of the two second-order methods that remain within the TVD region. C is wrong because $\Phi=1$ violates $\Phi/r\le 2$ for small $r$ and $\Phi=r$ violates $\Phi\le 2$ for large $r$. D is wrong as stated for this block: the block's text does not impose $\Phi=0$ at $r\le 0$; the listed limiters are defined by formulas such as $\max(0,\min(1,r))$ and the bl
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, D vs key A, B (extra D).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "B", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the TVD limiter region constraints: Φ(1)=1 ensures second-order accuracy near smooth linear regions, and the standard limiters are convex combinations of the Lax-Wendroff (Φ=1) and Beam-Warming (Φ=r) fluxes within the TVD bounds. At extrema r≤0, TVD requires Φ=0, while using either second-order flux unchanged for all r violates the TVD region, eliminating C.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source null
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's reasoning concludes the statement is true (it says the worst case and bound match the derivation), but its parsed final answer is false." (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** A is directly supported by the block's rationale for Φ(1)=1, and B matches its description of the four limiters as TVD-respecting interpolations of Φ=1 and Φ=r. C is false because Φ=1 violates Φ/r≤2 for small r and Φ=r violates Φ≤2 for large r. D is not a valid inference from the block: the listed limiters are defined by max(0,min(...)) formulas, and the block only says r must be adapted when the velocity changes sign, not that Φ must be zero at r≤0. The model's inclusion of D therefore makes its answer {A,B,D} incorrect against the literal item.
+**Arbitration rationale:** The source block states verbatim that for Φ_{i+1/2} the worst case is Φ_{i-1/2}=0 and that requiring a_{i-1/2} ≤ 1 yields Φ_{i+1/2}/r_{i+1/2} ≤ 2/C (Eq. 15.82). The statement reproduces this exactly, with no added quantifiers or altered conditions, so it is true under the block's assumptions. The model's parsed final answer is false, which contradicts both the source and its own reasoning; therefore it is incorrect.
 
 ---
 
-### 50. `Introduction to Geophysical Fluid Dynamics::c108::qb8::base2::tf` — 15.7 / block 8 — trueFalse
+### 49. `Introduction to Geophysical Fluid Dynamics::c108::qb8::base2::tf` — 15.7 / block 8 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1858,11 +1856,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 51. `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc` — 16.1 / block 3 — singleChoice
+### 50. `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc` — 16.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1895,13 +1893,12 @@ Which route to a small Rossby number $Ro=U/(\Omega L)$ defines quasi-geostrophic
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A"
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false
 
 ---
 
-### 52. `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf` — 16.1 / block 3 — trueFalse
+### 51. `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf` — 16.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1929,13 +1926,12 @@ Determine whether the following statement is true or false: Near-geostrophic mot
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 53. `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::mc` — 16.2 / block 1 — multiChoice
+### 52. `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::mc` — 16.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1969,11 +1965,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"]
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false
 
 ---
 
-### 54. `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf` — 16.2 / block 1 — trueFalse
+### 53. `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf` — 16.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2002,11 +1998,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 55. `Introduction to Geophysical Fluid Dynamics::c110::qb2::tf` — 16.2 / block 2 — trueFalse
+### 54. `Introduction to Geophysical Fluid Dynamics::c110::qb2::tf` — 16.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2034,13 +2030,12 @@ Determine whether the following statement is true or false: In the perturbation 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 56. `Introduction to Geophysical Fluid Dynamics::c110::qb4::mc` — 16.2 / block 4 — multiChoice
+### 55. `Introduction to Geophysical Fluid Dynamics::c110::qb4::mc` — 16.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2074,11 +2069,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
-### 57. `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc` — 16.2 / block 5 — multiChoice
+### 56. `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc` — 16.2 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2112,14 +2107,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C","D"]
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** From (16.10a), the u-correction contains -J(p',∂p'/∂x)/(ρ0²f0³), so A is true. From (16.10b), the v-correction contains -J(p',∂p'/∂y)/(ρ0²f0³); option B states +J(p',∂p'/∂y)/(ρ0²f0³), which is the negative of the actual term, so B is false (the antisymmetry rewrite J(p',∂p'/∂y) = -J(∂p'/∂y,p') does not make the stated expression equal to the source term). From (16.11), ∂w/∂z = (1/(ρ0f0²))[∂t∇²p' + (1/(ρ0f0))J(p',∇²p') + β0∂p'/∂x], so both C and D are literally present with the stated prefactors. The correct set is {A, C, D}; the model answered {A, D}, omitting the true option C.
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 58. `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::tf` — 16.2 / block 5 — trueFalse
+### 57. `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::tf` — 16.2 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2147,13 +2139,12 @@ Determine whether the following statement is true or false: In the quasi-geostro
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 59. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc` — 16.2 / block 6 — multiChoice
+### 58. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc` — 16.2 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2187,11 +2178,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 60. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::tf` — 16.2 / block 6 — trueFalse
+### 59. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::tf` — 16.2 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2220,11 +2211,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 61. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc` — 16.2 / block 6 — multiChoice
+### 60. `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc` — 16.2 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2258,11 +2249,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** Dividing (16.12) by N²/g gives (g/N²)∂ρ'/∂t + J(p',ρ')/(ρ0 f0 N²) − ρ0 w = 0; taking ∂/∂z yields a −ρ0 ∂w/∂z term, and substituting hydrostatic balance ∂p'/∂z = −gρ' converts the density term into the bracket of (16.13), leaving +ρ0 ∂w/∂z, so A is true. The block explicitly states hydrostatic balance (16.6c) eliminates density, so C is true, and that (16.11) and (16.13) form a two-by-two system for p' and ∂w/∂z whose elimination gives (16.14), so D is true. B is false because (16.11) involves p' and ∂w/∂z, not ρ'. The model's {C, D} omits the true option A and is therefore incorrect.
 
 ---
 
-### 62. `Introduction to Geophysical Fluid Dynamics::c110::qb7::base1::mc` — 16.2 / block 7 — multiChoice
+### 61. `Introduction to Geophysical Fluid Dynamics::c110::qb7::base1::mc` — 16.2 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2296,11 +2290,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
-### 63. `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf` — 16.2 / block 7 — trueFalse
+### 62. `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf` — 16.2 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2323,17 +2317,22 @@ Determine whether the following statement is true or false: In the approximate d
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's reasoning describes the statement as the standard approximate dissipative QG formulation and finds no inconsistency, which supports True; it then st" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Equation (16.18) literally has RHS ∂x(A ∂x q) + ∂y(A ∂y q) + ∂z(ν_E ∂z q), and the text states that q remains defined by (16.16), the inviscid definition. The statement reproduces exactly these features and adds no extra condition beyond the source's own 'approximation suitable for most numerical applications.' Hence the correct answer is True, while the parsed model answer is False; the model's prose agreeing with True does not change the exact parsed answer.
 
 ---
 
-### 64. `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc` — 16.3 / block 1 — multiChoice
+### 63. `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc` — 16.3 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2361,17 +2360,22 @@ Which statements correctly describe the scaling of the relative-vorticity and ve
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A and C" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** The block explicitly gives relative vorticity ~ U/L, so A is true, and vertical stretching ~ f0^2 U L/(N^2 H^2), so C is true and B (its reciprocal) is false. The ratio of relative vorticity to vertical stretching is (U/L)/(f0^2 U L/(N^2 H^2)) = N^2 H^2/(f0^2 L^2) = Bu, so D states the reciprocal and is false. The model's parsed answer A, D omits the true option C and includes the false option D, so it is incorrect.
 
 ---
 
-### 65. `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc` — 16.3 / block 1 — multiChoice
+### 64. `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc` — 16.3 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2399,18 +2403,22 @@ Which statements correctly describe the Burger-number limits in the linearized q
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "The model's reasoning says small Bu gives vertical stretching dominance and large Bu gives relative-vorticity dominance, which supports A and C." (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** The source gives the ratio of relative vorticity to vertical stretching as Bu = N^2 H^2/(f_0^2 L^2). Thus Bu << 1 means vertical stretching dominates and the flow resembles homogeneous rotating near-geostrophic flow (A true, B false), while Bu >> 1 means relative vorticity dominates and stratification reduces vertical coupling (C true, D false). The exact correct set is therefore A and C, whereas the parsed model answer is B and C, so it is incorrect.
 
 ---
 
-### 66. `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::sc` — 16.3 / block 2 — singleChoice
+### 65. `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::sc` — 16.3 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2438,17 +2446,22 @@ On an f-plane with $\Omega=f_0/2$, the quasi-geostrophic potential-vorticity equ
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** Cancelling Q in Q/T ~ (U/L)(Q/L) gives T ~ L/U, the advective time scale. Since Ro = U/(ΩL) ≪ 1, we have L/U ≫ 1/Ω, so T ≫ Ω⁻¹ and the slow-evolution assumption is satisfied. Option C is dimensionally wrong (U/L is an inverse time), A misidentifies the inertial time, and D has the right scale but the wrong conclusion. The model's parsed answer D is therefore incorrect, even though its prose reasoning pointed to B.
 
 ---
 
-### 67. `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::tf` — 16.3 / block 2 — trueFalse
+### 66. `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::tf` — 16.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2471,56 +2484,22 @@ Determine whether the following statement is true or false: In the quasi-geostro
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
-
----
-
-### 68. `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::sc` — 16.3 / block 3 — singleChoice
-
-**1. Question (evaluated as written)**
-
-In the potential-vorticity form of the quasi-geostrophic equation, the two left-hand-side terms are of the same order: $Q/T \sim (U/L)(Q/L)$, where $Q$ is the potential-vorticity scale, $L$ the horizontal length scale, $U$ the nominal speed, and $T$ the time scale. Which expression gives $T$?
-
-- **A.** $T \sim L^2/U$
-- **B.** $T \sim L/U$
-- **C.** $T \sim U/L$
-- **D.** $T \sim Q L/U$
-
-**Evaluated key:** `"B"`
-**Reference rationale:** Answer: B. Cancelling $Q$ from $Q/T \sim (U/L)(Q/L)$ gives $1/T \sim U/L^2$, so $T \sim L/U$, the advective time. Option A is dimensionally wrong for a time (it has units of time times length). Option C is the inverse of the correct scaling. Option D retains $Q$, which cancels and cannot appear in the time scale.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
-
-**Raw model answer:**
-
-```
-{"answer": "A"}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Setting Q/T equal to (U/L)(Q/L) and canceling Q gives 1/T ~ U/L^2, so T ~ L^2/U; the other options fail this dimensional balance.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Balancing the two PV terms gives Q/T ~ (U/L)(Q/L), hence T ~ L/U. With Ω = f0/2 and Ro = U/(ΩL) ≪ 1, one has U/L ≪ Ω, so T ~ L/U ≫ 1/Ω = Ω⁻¹. This is exactly the assumption T ≫ Ω⁻¹ used to treat ∂u/∂t and ∂v/∂t as small perturbations to geostrophic balance, so the statement is true and self-consistent. The parsed model answer is false, so it is incorrect; the earlier answer audit's claim of a mapping mismatch does not change the literal truth value.
 
 ---
 
-### 69. `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf` — 16.3 / block 3 — trueFalse
+### 67. `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf` — 16.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2549,11 +2528,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 70. `Introduction to Geophysical Fluid Dynamics::c112::qb1::base2::tf` — 16.4 / block 1 — trueFalse
+### 68. `Introduction to Geophysical Fluid Dynamics::c112::qb1::base2::tf` — 16.4 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2582,11 +2561,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 71. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base1::mc` — 16.4 / block 3 — multiChoice
+### 69. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base1::mc` — 16.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2620,11 +2599,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** From the block, N² = -(g/ρ0)dρ̄/dz, so ρ' = -a dρ̄/dz = (ρ0N²/g)a, i.e. a = (g/ρ0N²)ρ'. Option B states ρ' = -(ρ0N²/g)a, which is the sign-reversed relation and is therefore false. Option A is correct since APE = ∫∫∫ ½ρ0N²a² is quadratic and positive definite for ρ0>0, N²>0. Option C follows by substituting a = (f0/N²)∂ψ/∂z (from ρ' = (ρ0f0/g)∂ψ/∂z and ρ' = (ρ0N²/g)a) into (16.29), giving (16.31), the energy-budget integral. Option D is false because APE is quadratic, not linear. The model's answer {A,B,C} wrongly includes B, so it is incorrect against the literal item.
 
 ---
 
-### 72. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc` — 16.4 / block 3 — multiChoice
+### 70. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc` — 16.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2658,26 +2640,23 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** From d(APE)/dt = g∭ρ′w dV with g>0, the sign of the integrand is the sign of ρ′w. A (ρ′>0, w>0) gives ρ′w>0, so APE increases; C (ρ′<0, w<0) also gives ρ′w>0, so APE increases; D (ρ′>0, w<0) gives ρ′w<0, so APE decreases, making D true as written; B (ρ′<0, w>0) gives ρ′w<0, so APE decreases and B is false. The key A, C, D is therefore correct, and the model's answer [B, C] is wrong on both counts.
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 73. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::sc` — 16.4 / block 3 — singleChoice
+### 71. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::sc` — 16.4 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
-In a continuously stratified Boussinesq fluid with stable stratification and weak vertical displacements, which expression gives the time rate of change of the available potential energy $APE$, where $\rho'$ is the density perturbation and $w$ is the vertical velocity?
+In a continuously stratified Boussinesq fluid with constant reference density $\rho_0>0$, stable stratification $N^2>0$, and weak vertical displacements, which expression gives the time rate of change of the available potential energy $APE$, where $\rho'$ is the density perturbation and $w$ is the vertical velocity?
 
 - **A.** $d(APE)/dt=g\iiint \rho' w\,dxdydz$
 - **B.** $d(APE)/dt=-g\iiint \rho' w\,dxdydz$
-- **C.** $d(APE)/dt=\iiint \rho_0 N^2 a w\,dxdydz$
+- **C.** $d(APE)/dt=\frac{1}{g}\iiint \rho_0 N^2 a w\,dxdydz$
 - **D.** $d(APE)/dt=g\iiint \rho' \,dxdydz$
 
 **Evaluated key:** `"A"`
-**Reference rationale:** Answer: A. Option A is the stated result $d(APE)/dt=g\iiint \rho' w\,dxdydz$. Option B has the wrong sign. Option C replaces $\rho'$ by $\rho_0 N^2 a/g$ but omits the factor $g$ and misstates the coefficient. Option D omits the vertical velocity $w$ and therefore cannot represent a rate of change driven by vertical motion.
+**Reference rationale:** Answer: A. Option A is the stated result $d(APE)/dt=g\iiint \rho' w\,dxdydz$. Option B has the wrong sign. Option C is not equivalent: under the weak-displacement relation $\rho'=(\rho_0 N^2/g)a$, it reduces to $\iiint \rho' w\,dxdydz$, which is missing the factor $g$ and therefore differs from the correct expression. Option D omits the vertical velocity $w$ and so cannot represent a rate of change driven by vertical motion.
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -2689,7 +2668,7 @@ In a continuously stratified Boussinesq fluid with stable stratification and wea
 {"answer": "B"}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the APE budget for a Boussinesq fluid, where buoyancy flux converts potential energy: the rate of change is the volume integral of buoyancy times vertical velocity, giving a negative sign with -g ρ' w. I eliminated the positive-sign version and the options lacking w or using N²a.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** APE is released when buoyant fluid rises and dense fluid sinks, so its rate of change is the negative of the buoyancy flux g∫ρ′w dV; this sign convention eliminated A, while C and D lack the correct ρ′w structure.
 
 **3. Program verdict**
 
@@ -2699,11 +2678,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false
 
 ---
 
-### 74. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::tf` — 16.4 / block 3 — trueFalse
+### 72. `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::tf` — 16.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2732,11 +2711,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The block explicitly gives d(APE)/dt = g∭ρ′w dxdydz (16.32) and states that APE increases when heavy fluid rises (ρ′>0, w>0) or light fluid sinks (ρ′<0, w<0), since the integrand gρ′w is then positive. The item's statement reproduces exactly this identity and sign interpretation under the stated assumptions (stable N²>0, weak displacements). The model answered false, contradicting the source and the literal statement, so it is incorrect.
 
 ---
 
-### 75. `Introduction to Geophysical Fluid Dynamics::c113::qb1::tf` — 16.5 / block 1 — trueFalse
+### 73. `Introduction to Geophysical Fluid Dynamics::c113::qb1::tf` — 16.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2764,13 +2746,12 @@ Determine whether the following statement is true or false: In the quasi-geostro
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 76. `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc` — 16.5 / block 3 — singleChoice
+### 74. `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc` — 16.5 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2798,17 +2779,22 @@ In a continuously stratified quasi-geostrophic fluid with constant $N$, rigid bo
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** Substituting φ=A cos(k_z z) into dφ/dz+(N²/g)φ=0 at z=H gives −A k_z sin(k_zH)+(N²/g)A cos(k_zH)=0, hence tan(k_zH)=(N²/g)/k_z=(N²H/g)/(k_zH), which is exactly option B. Option A inverts the k_zH factor, while C and D use the wrong trigonometric function. The parsed model answer is A, so it is incorrect despite the model's prose deriving the B formula.
 
 ---
 
-### 77. `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf` — 16.5 / block 5 — trueFalse
+### 75. `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf` — 16.5 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2836,13 +2822,12 @@ Determine whether the following statement is true or false: In the quasi-geostro
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 78. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base1::tf` — 16.5 / block 6 — trueFalse
+### 76. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base1::tf` — 16.5 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2870,16 +2855,15 @@ Determine whether the following statement is true or false: For baroclinic quasi
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer correct, correct-from-source false
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** The baroclinic dispersion relation gives c_n = -β0/[k_x^2 + k_y^2 + (nπf0/NH)^2], which is negative for all horizontal wavenumbers, so every baroclinic mode propagates westward. Since the denominator is at least (nπf0/NH)^2 = 1/R_n^2, one has c_n > -β0 R_n^2, and the lower bound is approached as k_x^2 + k_y^2 → ∞. The statement reproduces the source's interval and limit exactly, so it is true; the model's false answer is incorrect.
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+**Arbitration rationale:** The baroclinic dispersion relation gives c_n = -β0/[k_x²+k_y²+(nπf0/NH)²], which is strictly negative for all real wavenumbers, so every baroclinic mode propagates westward. Since the denominator exceeds (nπf0/NH)² = 1/R_n², one has c_n > -β0R_n², and the lower bound is approached as k_x²+k_y² → ∞. The source's phrase 'longest waves' for this limit is physically loose, but the statement itself explicitly defines the limit as k_x²+k_y² → ∞, so the literal claim is true. The model answered false, so it is incorrect.
 
 ---
 
-### 79. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::mc` — 16.5 / block 6 — multiChoice
+### 77. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::mc` — 16.5 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2907,17 +2891,22 @@ For the first baroclinic quasi-geostrophic planetary mode ($n=1$) with $k_y=0$ a
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "The model's reasoning explicitly states u = -∂ψ/∂y = 0, which supports option A, and also supports C; it rejects B and D. Its reasoning therefore concludes A an" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** With k_y=0, ψ is independent of y, so u=-∂ψ/∂y=0 (A true). Differentiating in x gives v=∂ψ/∂x=-k_x A cos(k_z z) sin(k_x x-ωt) (C true). The pressure is p'=ρ0 f0 ψ=ρ0 f0 A cos(k_z z) cos(k_x x-ωt), so B's sin·sin form is false; and w=-(f0/N²)∂²ψ/∂t∂z=(f0 ω k_z/N²)A sin(k_z z) sin(k_x x-ωt), so D's cos·cos form is false. The parsed model answer {B, C} includes the false B and omits the true A, so it is incorrect despite the answer audit's failure to flag it.
 
 ---
 
-### 80. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc` — 16.5 / block 6 — singleChoice
+### 78. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc` — 16.5 / block 6 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2950,16 +2939,15 @@ For the first baroclinic quasi-geostrophic planetary mode ($n=1$) with $k_y=0$ a
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer correct, correct-from-source "B"
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** The source gives ρ' = −(ρ0 f0/g) ∂ψ/∂z. With ψ = A cos(kz z) cos(kx x − ωt), ∂ψ/∂z = −kz A sin(kz z) cos(kx x − ωt), so the two minus signs cancel, yielding ρ' = +(ρ0 f0 kz/g) A sin(kz z) cos(kx x − ωt), which is option B. Option A retains the wrong overall sign, C drops the kz factor and vertical derivative, and D has the wrong vertical and zonal phase factors. The model answered A, so it is incorrect.
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+**Arbitration rationale:** From the source relation ρ′ = −(ρ0 f0/g) ∂ψ/∂z and ψ = A cos(k_z z) cos(k_x x − ωt), we get ∂ψ/∂z = −k_z A sin(k_z z) cos(k_x x − ωt), so ρ′ = +(ρ0 f0 k_z/g) A sin(k_z z) cos(k_x x − ωt), which is option B. Option A carries an explicit leading minus sign, so it is the negative of the correct expression and is false; the answer audit's claim that A and B are identical is an error. Option C drops the z-derivative and k_z, and D has the wrong vertical and zonal phase factors. The model answered A, which is incorrect; the key B is correct and unique.
 
 ---
 
-### 81. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf` — 16.5 / block 6 — trueFalse
+### 79. `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf` — 16.5 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2988,11 +2976,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With ψ = A cos(k_z z) cos(k_x x − ωt) and k_y = 0, ψ is independent of y, so u = −∂ψ/∂y = 0 identically. Differentiating in x gives v = ∂ψ/∂x = −k_x A cos(k_z z) sin(k_x x − ωt), exactly as stated. For w = −(f_0/N²) ∂²ψ/∂t∂z, ∂_tψ = Aω cos(k_z z) sin(k_x x − ωt) and ∂_z brings down −k_z sin(k_z z), yielding w = +(f_0 ω k_z/N²) A sin(k_z z) sin(k_x x − ωt), again exactly as stated. All three expressions match equations (16.51b–d), so the statement is true and the model's false answer is incorrect.
 
 ---
 
-### 82. `Introduction to Geophysical Fluid Dynamics::c113::qb7::tf` — 16.5 / block 7 — trueFalse
+### 80. `Introduction to Geophysical Fluid Dynamics::c113::qb7::tf` — 16.5 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3020,13 +3011,12 @@ Determine whether the following statement is true or false: For the lowest baroc
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 83. `Introduction to Geophysical Fluid Dynamics::c113::qb8::sc` — 16.5 / block 8 — singleChoice
+### 81. `Introduction to Geophysical Fluid Dynamics::c113::qb8::sc` — 16.5 / block 8 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3054,17 +3044,22 @@ On a beta plane in the Northern Hemisphere (f > 0, β = df/dy > 0), a meridional
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source ["B"], auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** Under a uniform pressure gradient, geostrophic speed scales as 1/f; with β = df/dy > 0, northward flow decelerates and converges while southward flow diverges, eliminating A and D. The source states that subsidence/upwelling anomalies appear a quarter wavelength to the west of existing anomalies, inducing westward translation, eliminating C. Option B matches both the convergence–divergence sense and the westward quarter-wavelength offset, so the keyed answer B is correct and the model's parsed answer C is wrong.
 
 ---
 
-### 84. `Introduction to Geophysical Fluid Dynamics::c113::qb9::mc` — 16.5 / block 9 — multiChoice
+### 82. `Introduction to Geophysical Fluid Dynamics::c113::qb9::mc` — 16.5 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3098,11 +3093,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
-### 85. `Introduction to Geophysical Fluid Dynamics::c113::qb9::sc` — 16.5 / block 9 — singleChoice
+### 83. `Introduction to Geophysical Fluid Dynamics::c113::qb9::sc` — 16.5 / block 9 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3130,17 +3125,22 @@ In the lowest baroclinic mode of a quasi-geostrophic planetary wave in the North
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** A cold midlevel anomaly means denser fluid, so the column is heavier and bottom pressure is higher under the anomaly. In the Northern Hemisphere (f_0 > 0), geostrophic balance places higher pressure to the right of the velocity; east of a high-pressure region the meridional flow is therefore southward. Option B states both correctly, while C reverses the flow direction, and A and D reverse the pressure sign. The model's parsed answer C is wrong.
 
 ---
 
-### 86. `Introduction to Geophysical Fluid Dynamics::c113::qb9::tf` — 16.5 / block 9 — trueFalse
+### 84. `Introduction to Geophysical Fluid Dynamics::c113::qb9::tf` — 16.5 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3163,18 +3163,22 @@ Determine whether the following statement is true or false: For the lowest baroc
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly states that for the lowest baroclinic mode the vertical displacements have one maximum at midlevel, with zero displacement at the bottom and nil density anomaly at the surface. It also states that because the wave is baroclinic there is a vertical reversal, so velocities near the top are counter to those below. The statement reproduces these conditions and conclusions without adding unsupported claims, so it is true; the model's parsed answer of false is therefore incorrect.
 
 ---
 
-### 87. `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc` — 16.6 / block 3 — multiChoice
+### 85. `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc` — 16.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3208,11 +3212,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 88. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc` — 16.6 / block 4 — multiChoice
+### 86. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc` — 16.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3240,20 +3244,20 @@ For the discrete quasi-geostrophic Jacobian $J=(1-\alpha-\beta)J^{++}+\alpha J^{
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence medium
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","D"]
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** A is true because the source states that the sum of qJ is conserved for J^{++}+J^{×+}. B is false because anti-symmetry is automatic for J^{++}, not for J^{+×} alone. For the general combination, the cross terms must enter with equal weight to form the symmetric combination J^{+×}+J^{×+}, so α=β is required, making C true; with α=β=1/3 the weights are (1/3,1/3,1/3), the Arakawa Jacobian satisfying both constraints, so D is true. The model's answer {A,D} omits the valid option C and is therefore incorrect.
+**Arbitration rationale:** The block states that the sum of qJ is conserved for J^{++}+J^{×+} (A true), that anti-symmetry is automatic for J^{++} but not for J^{+×} or J^{×+} individually (B false), and that J^{+×}+J^{×+} yields the symmetric/anti-symmetric version. Since J^{++} is already anti-symmetric, the general combination J=(1-α-β)J^{++}+αJ^{+×}+βJ^{×+} is anti-symmetric only when the cross-term weights are equal, α=β (C true). With α=β=1/3 the weights are (1/3,1/3,1/3), the Arakawa Jacobian satisfying both integral and symmetry constraints (D true). The model answered only A and D, omitting the true option C, so it is incorrect.
 
 ---
 
-### 89. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf` — 16.6 / block 4 — trueFalse
+### 87. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf` — 16.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3282,11 +3286,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 90. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc` — 16.6 / block 4 — multiChoice
+### 88. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc` — 16.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3320,11 +3324,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 91. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf` — 16.6 / block 4 — trueFalse
+### 89. `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf` — 16.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3352,13 +3356,12 @@ Determine whether the following statement is true or false: In a rigid-lid, $f$-
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 92. `Introduction to Geophysical Fluid Dynamics::c91::qb1::base2::tf` — 13.1 / block 1 — trueFalse
+### 90. `Introduction to Geophysical Fluid Dynamics::c91::qb1::base2::tf` — 13.1 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3381,17 +3384,22 @@ Determine whether the following statement is true or false: Surface waves carry 
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "True — the statement is a near-verbatim restatement of the source sentence, so the model's reasoning should have concluded true." (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The statement is a near-verbatim restatement of the source: surface waves carry energy and no volume, and therefore occur wherever agitation causes no overall water displacement, with the bottle, stone, and storm as the source's own examples. The stated precondition ('no overall water displacements') is exactly the source's condition, so the model's objection that waves involve water displacement misreads the statement. The correct truth value is True, while the parsed model answer is false.
 
 ---
 
-### 93. `Introduction to Geophysical Fluid Dynamics::c92::qb1::mc` — 13.2 / block 1 — multiChoice
+### 91. `Introduction to Geophysical Fluid Dynamics::c92::qb1::mc` — 13.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3419,32 +3427,34 @@ For the idealized internal-wave problem in a non-rotating, inviscid, unbounded s
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, reasoning_conclusion "A and B" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
 
-**Arbitration rationale:** Evaluating each option against the block: A is literally stated (∂w/∂t reinstated, hydrostatic balance broken); B is literally stated (ρ0 a pure constant, ρ̄(z) the ambient equilibrium stratification). C is false because |ρ′| ≪ |ρ̄| is the linearization condition, not the Boussinesq condition; D is false because |ρ̄| ≪ ρ0 justifies the Boussinesq approximation, not linearization. The answer audit's inclusion of D misreads the option's stated purpose, so the key {A, B} is correct and complete. The model's {A, C} includes a false option and omits B, hence incorrect.
+**Arbitration rationale:** The source explicitly states that ∂w/∂t is reinstated in the vertical momentum equation and that this breaks hydrostatic balance, so A is true. It also defines ρ0 as a pure constant and ρ̄(z) as the ambient equilibrium stratification, so B is true. The source assigns |ρ̄| ≪ ρ0 to the Boussinesq approximation and |ρ′| ≪ |ρ̄| to linearization, so C and D swap these roles and are false. The model answered {A, C}, omitting B and including C, so it is incorrect.
 
 ---
 
-### 94. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::mc` — 13.2 / block 3 — multiChoice
+### 92. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::mc` — 13.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
-For linear internal gravity waves in a non-rotating, inviscid, unbounded, uniformly stratified fluid with constant buoyancy frequency $N>0$ and dispersion relation $\omega^2 = N^2 (k_x^2+k_y^2)/(k_x^2+k_y^2+k_z^2)$ (positive frequencies $\omega>0$), which of the following statements are correct?
+For linear internal gravity waves in a non-rotating, inviscid, unbounded, uniformly stratified fluid with constant buoyancy frequency $N>0$ and dispersion relation $\omega^2 = N^2 (k_x^2+k_y^2)/(k_x^2+k_y^2+k_z^2)$, with positive frequencies $\omega>0$ and $\theta\in[0,\pi/2]$ the angle between the wavenumber vector and the horizontal plane, which of the following statements are correct?
 
 - **A.** The frequency satisfies $\omega \le N$.
 - **B.** The frequency is proportional to the wavenumber magnitude $k$.
-- **C.** The frequency can be written $\omega = \pm N\cos\theta$, where $\theta$ is the angle between the wavenumber vector and the horizontal plane.
+- **C.** The frequency can be written $\omega = N\cos\theta$, where $\theta$ is the angle between the wavenumber vector and the horizontal plane.
 - **D.** For a fixed frequency, waves of different wavelengths all propagate at the same angle to the horizontal.
 
 **Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is true because $k_x^2+k_y^2 \le k_x^2+k_y^2+k_z^2$ gives $\omega^2\le N^2$. C is true by substituting $k_x=k\cos\theta\cos\phi$, $k_y=k\cos\theta\sin\phi$, $k_z=k\sin\theta$, which yields $\omega=\pm N\cos\theta$. D is true because $\omega$ depends only on $\theta$, so a given $\omega$ fixes $\theta$ regardless of $k$. B is false because $k$ cancels from the dispersion relation, leaving $\omega$ independent of $k$.
+**Reference rationale:** Answer: A, C, D. A is true because $k_x^2+k_y^2 \le k_x^2+k_y^2+k_z^2$ gives $\omega^2\le N^2$, and with $\omega>0$ this yields $\omega\le N$. C is true because substituting $k_x=k\cos\theta\cos\phi$, $k_y=k\cos\theta\sin\phi$, $k_z=k\sin\theta$ into the dispersion relation gives $\omega^2=N^2\cos^2\theta$; with $\theta\in[0,\pi/2]$ we have $\cos\theta\ge 0$, so the positive-frequency branch is $\omega=N\cos\theta$. D is true because $\omega$ depends only on $\theta$, so a given $\omega$ fixes $\theta$ regardless of $k$. B is false because $k$ cancels from the dispersion relation, leaving $\om
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -3456,7 +3466,7 @@ For linear internal gravity waves in a non-rotating, inviscid, unbounded, unifor
 {"answer": ["A", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** From the dispersion relation, ω²/N² is the squared horizontal fraction of k², so ω ≤ N and ω depends on propagation angle, not |k|; thus B is false. For fixed ω the angle to horizontal is fixed, making D true, while C's cosθ form is inconsistent with the horizontal-angle convention.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** From the dispersion relation, ω/N equals the horizontal wavenumber fraction, which is sinθ and never exceeds 1, so ω ≤ N (A). For fixed ω, that fraction is fixed, so the propagation angle is fixed regardless of wavelength (D); B fails since ω is scale-independent, and C fails because the relation involves sinθ, not cosθ.
 
 **3. Program verdict**
 
@@ -3466,11 +3476,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** From the stated dispersion relation, ω²/N² = (k_x²+k_y²)/(k_x²+k_y²+k_z²) ≤ 1, so ω ≤ N for ω>0, making A true. With θ measured from the horizontal plane, k_h = k cosθ and k_z = k sinθ, so ω²/N² = cos²θ and the positive branch is ω = N cosθ, making C true. The factor k cancels, so ω is independent of wavenumber magnitude (B false), and a fixed ω fixes cosθ and hence θ for all wavelengths (D true). The model's exact answer {A, D} omits the true option C and is therefore incorrect.
 
 ---
 
-### 95. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::mc` — 13.2 / block 3 — multiChoice
+### 93. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::mc` — 13.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3504,11 +3517,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 96. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::tf` — 13.2 / block 3 — trueFalse
+### 94. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::tf` — 13.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3537,14 +3550,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source false
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** The dispersion relation is ω² = N²(k_x²+k_y²)/(k_x²+k_y²+k_z²). Dropping ∂w/∂t removes the k_z² term from the denominator, leaving ω² = N²(k_x²+k_y²)/k_z², so the denominator is k_z² alone. The neglected term is small relative to the retained buoyancy term when k_x²+k_y² ≪ k_z², which is equivalent to horizontal wavelengths much longer than vertical wavelengths (λ_h ≫ λ_z). The statement reproduces both claims exactly, so it is true; the model's answer of false is incorrect.
+**Arbitration rationale:** The source dispersion relation is ω² = N²(k_x²+k_y²)/(k_x²+k_y²+k_z²). Dropping the vertical acceleration term removes the k_z² contribution from the denominator, leaving k_x²+k_y², so the hydrostatic approximation is valid when k_z² ≪ k_x²+k_y², i.e. horizontal wavelengths much longer than vertical. The statement's inequality k_x²+k_y² ≪ k_z² is therefore reversed, making the statement false; the model's answer False is correct, and the keyed True is wrong. The source block's own wording contains the same reversed inequality, so the item inherits a material defect from the source.
 
 ---
 
-### 97. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
+### 95. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3578,11 +3591,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 98. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
+### 96. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3616,11 +3629,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false
 
 ---
 
-### 99. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base1::tf` — 13.3 / block 2 — trueFalse
+### 97. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base1::tf` — 13.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3643,17 +3656,22 @@ Determine whether the following statement is true or false: For a linear interna
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source states explicitly that u and w are in quadrature with the density perturbation rho', so the velocity is nil at crests and troughs and maximum a quarter wavelength away. The stem's conditions (linear internal wave, k_y=0, u/w=-k_x/k_z) are consistent with that context and do not alter the phase relation; the ratio merely fixes the direction of the velocity vector perpendicular to the wavenumber. Hence the statement is true, and the parsed model answer of false is wrong.
 
 ---
 
-### 100. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base2::tf` — 13.3 / block 2 — trueFalse
+### 98. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base2::tf` — 13.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3682,14 +3700,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** With ω>0 and k_z>0, the stated group-velocity components give c_gz = -ωk_z/(k_x²+k_z²) < 0 for any k_x, so the vertical group velocity is downward. The dot product c_gx k_x + c_gz k_z = ωk_z²/(k_x²+k_z²) - ωk_z²/(k_x²+k_z²) = 0, so the group velocity is perpendicular to (k_x,k_z). The phase velocity is along the wavenumber vector, whose vertical component has the sign of k_z>0, so crests and troughs appear to move upward while energy propagates downward. The statement is therefore true, and the model's parsed answer false is incorrect.
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 101. `Introduction to Geophysical Fluid Dynamics::c94::qb1::sc` — 13.4 / block 1 — singleChoice
+### 99. `Introduction to Geophysical Fluid Dynamics::c94::qb1::sc` — 13.4 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3723,11 +3738,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false
 
 ---
 
-### 102. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::mc` — 13.4 / block 10 — multiChoice
+### 100. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::mc` — 13.4 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3761,11 +3776,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
-### 103. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::tf` — 13.4 / block 10 — trueFalse
+### 101. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::tf` — 13.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3794,11 +3809,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 104. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base1::mc` — 13.4 / block 11 — multiChoice
+### 102. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base1::mc` — 13.4 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3832,11 +3847,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 105. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
+### 103. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3870,11 +3885,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 106. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
+### 104. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3903,11 +3918,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 107. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
+### 105. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3941,14 +3956,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["B","C"]
+- answer audit: model answer correct, correct-from-source ["B","C"], auditor_true_options ["B","C"], per-option truth: A=false, B=true, C=true, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** Option A is a standard separability statement: if a function of (x,y) alone equals a function of z alone, both must equal the same constant; the stem's separated ansatz supplies exactly this structure. Option B matches the block's definition of the constant iω/(gh^(i)) with h^(i) of depth dimension, and C matches (13.15) after substitution into (13.14c). Option D is false because (13.16) has iωP/(gh^(i)), not iωgh^(i)P. The model omitted A, so its answer [B, C] is incomplete.
+**Arbitration rationale:** Option A is literally true: the block states that because the left side of (13.14d) depends only on (x,y) and the right side only on z, 'both terms are constant' — i.e., they equal one and the same constant, not the number one. Option B is true by the block's own definition of the constant as iω/(gh^(i)) with h^(i) of depth dimension. Option C is true: substituting (13.14d) into (13.14c) yields (13.15) exactly. Option D is false because (13.16) has iωP/(gh^(i)), not iωgh^(i)P. The model's answer {B, C} omits the true option A, so it is incorrect against the literal item.
 
 ---
 
-### 108. `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — 13.4 / block 5 — multiChoice
+### 106. `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — 13.4 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3976,17 +3991,22 @@ For the vertical eigenvalue problem $\frac{d^2\mathcal{W}}{dz^2}+k^2\frac{N^2(z)
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","C"] differs from the evaluated key ["A","C","D"]
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** From (13.20), the LHS is nonnegative, so for real ω the integrand sign with N²≥f² forces f²≤ω²≤N_max² (A true). For ω=iω_i, ω²<0 makes the RHS negative everywhere, so B is false; (13.22) is nonzero when ω_i≠0 and ω_r≠0, contradicting the real LHS, so C is true. The ODE and rigid-lid conditions depend on ω only through ω², so if ω is a frequency then −ω is too, corresponding to opposite propagation (D true). The model's {A, C} omits D, so it is incorrect against the literal item; the answer auditor's claim that D is not a consequence of the identities is too narrow, since D follows directly from the stated eigenvalue problem.
 
 ---
 
-### 109. `Introduction to Geophysical Fluid Dynamics::c94::qb6::sc` — 13.4 / block 6 — singleChoice
+### 107. `Introduction to Geophysical Fluid Dynamics::c94::qb6::sc` — 13.4 / block 6 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4014,17 +4034,22 @@ In a rotating $f$-plane ocean of constant depth $H$ with a rigid lid at $z=0$ an
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The source dispersion relation (13.24) is ω² = [(k_x²+k_y²)N² + k_z²f²]/(k_x²+k_y²+k_z²), which is exactly option B. Option A swaps the weights of N² and f², giving ω²→N² as k_z→0 instead of the required f²; option C omits the rotational term k_z²f²; option D is dimensionally inconsistent and lacks the denominator. The parsed model answer is A, so it is incorrect despite the answer audit's internally inconsistent status label.
 
 ---
 
-### 110. `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — 13.4 / block 6 — trueFalse
+### 108. `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — 13.4 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4047,17 +4072,22 @@ Determine whether the following statement is true or false: For constant $N^2$ i
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's reasoning supports true: it verified the rigid-lid eigenfunctions sin(iπz/H) and recalled the internal-wave bound f ≤ ω ≤ N, both of which match the" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With rigid-lid conditions W(0)=W(H)=0, W(z)=sin(k_z z) requires k_z=iπ/H (i=1,2,…), giving W(z)=sin(iπz/H). Substituting into (13.24), ω²=[(k_x²+k_y²)N²+k_z²f²]/(k_x²+k_y²+k_z²) is a convex combination of N² and f² with positive weights, so f²≤ω²≤N² for N²≥f². The statement is therefore true, while the parsed model answer is false.
 
 ---
 
-### 111. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
+### 109. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4091,11 +4121,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 112. `Introduction to Geophysical Fluid Dynamics::c94::qb9::tf` — 13.4 / block 9 — trueFalse
+### 110. `Introduction to Geophysical Fluid Dynamics::c94::qb9::tf` — 13.4 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4118,17 +4148,22 @@ Determine whether the following statement is true or false: In the direct determ
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The block states directly that the precision of the zeros found deteriorates as ω² approaches f², and attributes this to the analytical solution (13.23)–(13.24) showing increasing vertical wavenumber, together with the fact that high-wavenumber functions are poorly represented on a numerical grid. The statement reproduces this causal claim within the stated determinant-scanning context, with no added quantifiers or conditions. Therefore the correct answer is True, and the model's parsed answer of False is incorrect.
 
 ---
 
-### 113. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::mc` — 13.5 / block 2 — multiChoice
+### 111. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::mc` — 13.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4161,13 +4196,12 @@ Using the climatologically averaged density profile of the Western Mediterranean
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 114. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::tf` — 13.5 / block 2 — trueFalse
+### 112. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::tf` — 13.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4195,13 +4229,12 @@ Determine whether the following statement is true or false: For the climatologic
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 115. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
+### 113. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4235,11 +4268,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 116. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
+### 114. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4273,11 +4306,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false
 
 ---
 
-### 117. `Introduction to Geophysical Fluid Dynamics::c96::qb2::mc` — 13.6 / block 2 — multiChoice
+### 115. `Introduction to Geophysical Fluid Dynamics::c96::qb2::mc` — 13.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4311,11 +4344,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"]
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false
 
 ---
 
-### 118. `Introduction to Geophysical Fluid Dynamics::c96::qb3::tf` — 13.6 / block 3 — trueFalse
+### 116. `Introduction to Geophysical Fluid Dynamics::c96::qb3::tf` — 13.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4344,11 +4377,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 119. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::mc` — 13.6 / block 4 — multiChoice
+### 117. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::mc` — 13.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4382,11 +4415,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"]
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false
 
 ---
 
-### 120. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::sc` — 13.6 / block 4 — singleChoice
+### 118. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::sc` — 13.6 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4414,17 +4447,22 @@ In the linear model of a uniformly stratified flow of speed $U$ and constant buo
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, reasoning_conclusion "A" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** In the trapped regime N < k_x U, k_z = ±ia with a = sqrt(k_x^2 − N^2/U^2) real and positive, and the source gives u ∝ e^{−az} cos(k_x x − ωt) and w ∝ −e^{−az} sin(k_x x − ωt). These are in quadrature, so the time average uw̄ = 0 and the drag −ρ0 uw̄|_{z=0} = 0, which is exactly option A. Option D states the correct zero drag but gives a = sqrt(N^2/U^2 − k_x^2), which is imaginary in this regime, so D is false. The model's parsed answer D is therefore incorrect, even though its prose reasoning pointed to the right physics.
 
 ---
 
-### 121. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::tf` — 13.6 / block 4 — trueFalse
+### 119. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::tf` — 13.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4453,11 +4491,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 122. `Introduction to Geophysical Fluid Dynamics::c97::qb1::mc` — 14.1 / block 1 — multiChoice
+### 120. `Introduction to Geophysical Fluid Dynamics::c97::qb1::mc` — 14.1 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4485,17 +4523,22 @@ Two horizontal layers of equal thickness $H/2$ fill a total depth $H$: the lower
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, reasoning_conclusion "A, B, and D" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** With z upward from the bottom, initial PE = (1/2)ρ2 g(H/2)^2 + (1/2)ρ1 g(3H/2)^2 = (1/8)(ρ2+3ρ1)gH^2, while final PE = (1/2)ρ g H^2 = (1/4)(ρ1+ρ2)gH^2, so the gain is (1/8)(ρ2−ρ1)gH^2 > 0, exactly option B. The denser lower half places the initial center of gravity below H/2 and the uniform final state at H/2 (A true); raising the center of gravity requires energy input, so C is false; and the gain vanishes for ρ2=ρ1 (D true). The model answered only A and D, omitting the true option B.
 
 ---
 
-### 123. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
+### 121. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4523,17 +4566,22 @@ Two equal-thickness layers of total depth $H$ have densities $\rho_2>\rho_1$ and
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, reasoning_conclusion "A, B, and C" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** Full-depth mixing requires KE loss > PE gain: (1/8)ρ0(U1−U2)^2 H > (1/8)(ρ2−ρ1)gH^2, which reduces to (ρ2−ρ1)gH/[ρ0(U1−U2)^2] < 1, so A is true and D is false. The source explicitly states that when this criterion fails, mixing is confined near the initial interface, so B is true. The ratio tends to zero as ρ2−ρ1→0 or |U1−U2|→∞, so C is true. The parsed model answer [B, C] omits the true option A and is therefore incorrect.
 
 ---
 
-### 124. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
+### 122. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4567,11 +4615,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
-### 125. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::tf` — 14.1 / block 3 — trueFalse
+### 123. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::tf` — 14.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4594,17 +4642,22 @@ Determine whether the following statement is true or false: For an infinitely de
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With ρ2 > ρ1, ρ0 > 0, and U1 ≠ U2, the left side 2(ρ2−ρ1)g is a fixed positive constant while the right side ρ0 k (U1−U2)² grows linearly without bound as k → ∞. Hence for sufficiently large k (short wavelengths) the inequality always holds, and the source explicitly concludes that a two-layer shear flow is always Kelvin–Helmholtz unstable. The statement's preconditions (infinite depth, ρ2 > ρ1, nonzero shear, Boussinesq form) are all stated, so the key 'true' is correct and the model's parsed answer 'false' is wrong.
 
 ---
 
-### 126. `Introduction to Geophysical Fluid Dynamics::c97::qb4::mc` — 14.1 / block 4 — multiChoice
+### 124. `Introduction to Geophysical Fluid Dynamics::c97::qb4::mc` — 14.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4638,14 +4691,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"]
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** The source explicitly states that for finite depth the infinite-depth theory is not strictly applicable but dimensional analysis preserves the results within numerical factors (A), that for H > ΔH mixing must remain localized to a band of thickness ΔH (B), and that for H ≲ ρ0(U1−U2)^2/[(ρ2−ρ1)g] mixing engulfs the entire system (C). D is false because the text explicitly notes the similarity between Eq. (14.7) and the energy-based Eq. (14.3). The model omitted B, so its answer {A, C} is incomplete and incorrect.
+**Arbitration rationale:** The source block states verbatim that for H > ΔH, 'mixing must remain localized to a band of thickness ΔH,' so option B is a direct restatement of the source and is true; the stem supplies the ΔH definition, so the 'must' is grounded. Option A restates the finite-depth caveat, and option C reproduces Eq. (14.7) with the factor 2 absorbed by the ≲ symbol. Option D is false because the block explicitly notes the similarity between Eq. (14.7) and the energy criterion (14.3). The model's answer {A, C} omits the true option B, so it is incorrect.
 
 ---
 
-### 127. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::mc` — 14.2 / block 1 — multiChoice
+### 125. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::mc` — 14.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4679,11 +4732,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 128. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::tf` — 14.2 / block 1 — trueFalse
+### 126. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::tf` — 14.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4712,11 +4765,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 129. `Introduction to Geophysical Fluid Dynamics::c98::qb2::base2::mc` — 14.2 / block 2 — multiChoice
+### 127. `Introduction to Geophysical Fluid Dynamics::c98::qb2::base2::mc` — 14.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4744,18 +4797,22 @@ For a two-dimensional inviscid non-diffusive stratified shear flow with basic st
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Your workspace has reached the concurrency limit for this model (current limit: 20). We may adjust this…(291 chars)
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A,C,D" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** Eliminating p', rho', and u' from (14.12)-(14.15) with u'=∂ψ/∂z, w'=-∂ψ/∂x and exp[ik(x-ct)] reproduces (14.16) exactly, so A is true. At a rigid wall impermeability requires w'=0; since w'=-∂ψ/∂x=-ikψ, this gives ψ=0 at z=0 and z=H (C true), whereas dψ/dz=0 would impose u'=0, a no-slip condition inappropriate for inviscid flow (B false). With ψ(0)=ψ(H)=0 the ODE is a homogeneous eigenvalue problem for c at each k (D true). The parsed model answer [A,B,D] therefore omits C and includes the false B.
 
 ---
 
-### 130. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::mc` — 14.2 / block 3 — multiChoice
+### 128. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::mc` — 14.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4783,20 +4840,22 @@ Consider a two-dimensional inviscid, non-diffusive stratified parallel shear flo
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, reasoning_conclusion "A, B, and C" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** The source explicitly states that the Taylor–Goldstein eigenvalue problem with ψ(0)=ψ(H)=0 cannot be solved in the general case of arbitrary ū(z), so A is true and D is false. It also states that because of this, the analysis is limited to deriving integral constraints, making B true as a statement about the method. C is the standard Miles–Howard sufficient stability condition (Ri>1/4 everywhere) consistent with the section's Richardson-number context. The model answered only A and C, omitting the true option B, so its exact answer is incorrect.
+**Arbitration rationale:** The block explicitly states that the Taylor–Goldstein eigenvalue problem with ψ(0)=ψ(H)=0 cannot be solved in the general case of arbitrary ū(z), so A is true; it then says the analysis 'will limit ourselves ... to deriving integral constraints,' so B is true. The standard Miles–Howard integral constraint gives Ri > 1/4 everywhere as a sufficient condition for stability, so C is true, while D contradicts the stated non-solvability. The model's parsed answer [A, C] omits the true option B, so it is incorrect.
 
 ---
 
-### 131. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::tf` — 14.2 / block 3 — trueFalse
+### 129. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::tf` — 14.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4825,14 +4884,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** The block states that the Taylor–Goldstein equation with ψ(0)=ψ(H)=0 forms an eigenvalue problem in c, and that 'it is impossible to solve problem (14.16) and (14.17) in the general case of an arbitrary shear flow ū(z)', so the analysis is limited to integral constraints. The statement is explicitly hedged with 'cannot in general be solved explicitly', so special solvable profiles (e.g. constant shear with constant N²) do not falsify it; the stem also supplies all preconditions (2D, inviscid, non-diffusive, constant N², rigid lids, real k). Hence the statement is true, and the model's answer of false is incorrect.
+**Arbitration rationale:** The statement is a generic claim, not a universal one: for an arbitrary profile ū(z) the Taylor–Goldstein equation with ψ(0)=ψ(H)=0 is a variable-coefficient eigenvalue problem with no general closed-form solution, so the block's own conclusion — that the analysis is limited to integral constraints — follows. The answer audit's objection (special profiles or numerics) does not falsify 'cannot in general be solved explicitly', and the 'consequently' clause merely restates the source's stated restriction of the analysis. The model answered False, which contradicts the literal, source-grounded statement.
 
 ---
 
-### 132. `Introduction to Geophysical Fluid Dynamics::c98::qb4::base2::mc` — 14.2 / block 4 — multiChoice
+### 130. `Introduction to Geophysical Fluid Dynamics::c98::qb4::base2::mc` — 14.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4866,11 +4925,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 133. `Introduction to Geophysical Fluid Dynamics::c99::qb10::base2::mc` — 14.3 / block 10 — multiChoice
+### 131. `Introduction to Geophysical Fluid Dynamics::c99::qb10::base2::mc` — 14.3 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4904,11 +4963,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
-### 134. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
+### 132. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4942,11 +5001,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false
 
 ---
 
-### 135. `Introduction to Geophysical Fluid Dynamics::c99::qb12::mc` — 14.3 / block 12 — multiChoice
+### 133. `Introduction to Geophysical Fluid Dynamics::c99::qb12::mc` — 14.3 / block 12 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4979,13 +5038,12 @@ Consider the exact turbulent kinetic energy budget $dk/dt = P_s + P_b - \epsilon
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 136. `Introduction to Geophysical Fluid Dynamics::c99::qb12::tf` — 14.3 / block 12 — trueFalse
+### 134. `Introduction to Geophysical Fluid Dynamics::c99::qb12::tf` — 14.3 / block 12 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5013,13 +5071,12 @@ Determine whether the following statement is true or false: In the exact turbule
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 137. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base2::mc` — 14.3 / block 13 — multiChoice
+### 135. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base2::mc` — 14.3 / block 13 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5053,11 +5110,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true
 
 ---
 
-### 138. `Introduction to Geophysical Fluid Dynamics::c99::qb14::base2::tf` — 14.3 / block 14 — trueFalse
+### 136. `Introduction to Geophysical Fluid Dynamics::c99::qb14::base2::tf` — 14.3 / block 14 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5080,20 +5137,22 @@ Determine whether the following statement is true or false: For an incompressibl
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "The model's own substitution yields P_s = 2ν_E D:D ≥ 0 for incompressible flow, which supports the statement being true; its stated reasons for rejecting it are" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Contracting the closure with D gives P_s = -τ:D = 2ν_E D:D - (2k/3)tr(D). The stem explicitly assumes an incompressible mean flow, so tr(D) = ∂u/∂x + ∂v/∂y + ∂w/∂z = 0 and the isotropic term vanishes identically, leaving P_s = 2ν_E D:D. Since D:D ≥ 0 and ν_E > 0, this is non-negative and depends only on mean-flow quantities, so the statement is true; the model's answer of false is incorrect.
+**Arbitration rationale:** Contracting the closure with D gives P_s = -τ:D = 2ν_E D:D - (2k/3)tr(D). The stem stipulates an incompressible mean flow, so tr(D) = ∂u/∂x + ∂v/∂y + ∂w/∂z = 0 and the isotropic term drops out, leaving P_s = 2ν_E D:D. Since D is symmetric, D:D = Σ_ij D_ij² ≥ 0, and with ν_E > 0 the result is non-negative and contains only the mean strain-rate tensor and the eddy-viscosity coefficient, i.e. mean-flow characteristics. The statement is therefore true, while the parsed model answer is false.
 
 ---
 
-### 139. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::mc` — 14.3 / block 15 — multiChoice
+### 137. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::mc` — 14.3 / block 15 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5127,11 +5186,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"]
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true
 
 ---
 
-### 140. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::sc` — 14.3 / block 15 — singleChoice
+### 138. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::sc` — 14.3 / block 15 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5159,18 +5218,22 @@ In a Boussinesq fluid with constant reference density $\rho_0>0$, horizontally u
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B"
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** From the stated definitions, N² = −(g/ρ0)d⟨ρ⟩/dz, so d⟨ρ⟩/dz = −(ρ0/g)N². The eddy-diffusivity model gives ⟨ρ′w′⟩ = −κ_E d⟨ρ⟩/dz = κ_E(ρ0/g)N². Therefore P_b = −⟨ρ′w′⟩g/ρ0 = −κ_E N², which is exactly option B. Option A has the wrong sign, C carries a spurious 1/ρ0, and D is the intermediate expression rather than the closed form in N². The model's parsed answer A is therefore incorrect.
 
 ---
 
-### 141. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::tf` — 14.3 / block 15 — trueFalse
+### 139. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::tf` — 14.3 / block 15 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5198,13 +5261,12 @@ Determine whether the following statement is true or false: In a Boussinesq flui
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
-
-**Audit errors:** question critic failed: LLM 调用失败 (deepseek-v4.1-flash): HTTP 429: {"error":{"type":"rate_limit_error","message":"Rate limit exceeded. Please try again later."}}
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 142. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base2::tf` — 14.3 / block 15 — trueFalse
+### 140. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base2::tf` — 14.3 / block 15 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5233,11 +5295,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options []
 
 ---
 
-### 143. `Introduction to Geophysical Fluid Dynamics::c99::qb16::base2::mc` — 14.3 / block 16 — multiChoice
+### 141. `Introduction to Geophysical Fluid Dynamics::c99::qb16::base2::mc` — 14.3 / block 16 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5271,11 +5333,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 144. `Introduction to Geophysical Fluid Dynamics::c99::qb18::mc` — 14.3 / block 18 — multiChoice
+### 142. `Introduction to Geophysical Fluid Dynamics::c99::qb18::mc` — 14.3 / block 18 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5309,11 +5371,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"]
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 
 ---
 
-### 145. `Introduction to Geophysical Fluid Dynamics::c99::qb18::sc` — 14.3 / block 18 — singleChoice
+### 143. `Introduction to Geophysical Fluid Dynamics::c99::qb18::sc` — 14.3 / block 18 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5341,20 +5403,22 @@ In the uniform-density channel shear flow with mean fields depending only on $z$
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set "C" differs from the evaluated key "B"
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source "C"
+- answer audit: model answer incorrect, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** Multiplying the mean momentum equation by ⟨u⟩ gives the mean-kinetic-energy equation containing +⟨u'w'⟩∂⟨u⟩/∂z, while the k equation (14.77) contains −⟨u'w'⟩∂⟨u⟩/∂z. Thus the term appears with opposite signs, and the TKE production term P_s = −⟨u'w'⟩∂⟨u⟩/∂z removes energy from the mean flow and adds it to turbulence. Option B states exactly this sign pattern and mean-to-turbulence transfer; option C reverses the transfer direction. The model's answer C is therefore incorrect.
+**Arbitration rationale:** Multiplying (14.75) by ⟨u⟩ gives the mean-kinetic-energy equation containing +⟨u'w'⟩∂⟨u⟩/∂z, while (14.77) gives ∂k/∂t = −⟨u'w'⟩∂⟨u⟩/∂z − ε + ∂q_z/∂z. Thus the term has opposite signs: it removes mean kinetic energy and adds it to turbulence, i.e., transfer from mean flow to turbulence. Option B states exactly this sign pattern and direction; option C reverses the transfer direction, A ignores the sign change, and D falsely omits the term from the mean-energy equation. The model's parsed answer C is therefore incorrect.
 
 ---
 
-### 146. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base2::mc` — 14.3 / block 19 — multiChoice
+### 144. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base2::mc` — 14.3 / block 19 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5388,14 +5452,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"]
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** The source block explicitly gives the height-integrated mean-flow balance as (p1-p2)UH/(rho0 L) = ∫0^H (tilde-nu + nu)(∂⟨u⟩/∂z)^2 dz (Eq. 14.80), so option B is literally correct; the answer audit's claim that (14.80) contains only nu is a misreading of the displayed equation. Option A reproduces (14.81) exactly, and option C restates the block's laminar-limit argument under the stem's stated 'absence of turbulence and eddy viscosity' condition. Option D is false because the block says the extracted energy is dissipated in the viscous sink by molecular viscosity at smaller scales, not by eddy viscosity. Hence the correct set is A, B, C, and the model's {A, C} is incomplete.
+**Arbitration rationale:** Integrating the stationary TKE equation over the channel with zero turbulent flux at both walls gives ∫ε dz = ∫ν̃(∂⟨u⟩/∂z)² dz, so A is true. The integrated mean-flow balance is exactly (14.80), (p1−p2)UH/(ρ0L) = ∫(ν̃+ν)(∂⟨u⟩/∂z)² dz, so B is true. In the laminar limit ν̃→0, the same balance forces larger shear to dissipate larger pressure-gradient input, so C is true. D is false because the source states the extracted energy is ultimately dissipated by molecular viscosity at small scales; eddy viscosity only transfers energy from the mean flow to turbulence. The model's {A, C} omits the true option B and is therefore incorrect.
 
 ---
 
-### 147. `Introduction to Geophysical Fluid Dynamics::c99::qb5::tf` — 14.3 / block 5 — trueFalse
+### 145. `Introduction to Geophysical Fluid Dynamics::c99::qb5::tf` — 14.3 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5418,12 +5482,57 @@ Determine whether the following statement is true or false: In a three-dimension
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Under the stated assumptions, incompressibility (∇·u = 0) forces a stretched vortex tube's cross-sectional area to shrink, and conservation of circulation Γ = ωA then requires vorticity ω to increase as A decreases. The reduced cross section corresponds to shorter length scales, so vorticity appears at progressively smaller scales—exactly the source's three-dimensional vortex-stretching cascade. The statement is a faithful restatement with all needed preconditions supplied, so the keyed answer True is correct. The model's parsed answer of false is therefore incorrect, regardless of its prose.
 
 ---
+
+## Needs manual review
+
+- `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c105::qb2::base2::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c105::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c107::qb1::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c107::qb2::base3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb2::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc` — The first-pass audit/critic flagged a material question issue, but the arbitration (which sees both audits, the critic and the model answer) explicitly ruled the item valid and the DS answer incorrect
+- `Introduction to Geophysical Fluid Dynamics::c108::qb6::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c111::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c113::qb8::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c113::qb9::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c113::qb9::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c91::qb1::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c92::qb1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c93::qb2::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c94::qb6::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c94::qb9::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c97::qb1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c98::qb2::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c99::qb14::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c99::qb18::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c99::qb5::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
