@@ -1,6 +1,6 @@
 # Chapter 15–16 question-quality audit
 
-Eval: `section-ch15-16-block-qa-ds-iter3` · generated: 2026-12-28T21:16:55.063Z
+Eval: `section-ch15-16-block-qa-final-v3` · generated: 2026-12-29T09:44:26.086Z
 
 | kind | total | valid | defect |
 |---|---:|---:|---:|
