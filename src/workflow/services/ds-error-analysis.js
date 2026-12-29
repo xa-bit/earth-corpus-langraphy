@@ -379,6 +379,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     questionId: row.questionId, chunkId: row.chunkId, sectionKey: row.sectionKey, blockIndex: row.blockIndex, blockHeading: row.blockHeading,
     kind: row.kind, variant: row.variant, question: row.question, options: row.options || [], evaluatedKey: row.expectedKey,
     referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: (row.wrongReason || row.modelReason || ""),
+    answerParsed: row.answerParsed !== undefined ? row.answerParsed : null,
     grading: { verdict: row.verdict, score: row.score, reason: row.reason },
     evaluated_snapshot: snapshot, stale_fields: stale, stale: stale.length > 0,
     current_item: q ? { question: q.question, options: q.assessmentMeta?.options || q.options || [], key: q.kind === "trueFalse" ? q.expectedAnswer : (q.correctOptions || q.correctOption || null), rationale: q.rationale || "" } : null,
@@ -396,15 +397,15 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
   L.push(`# DeepSeek Wrong-Answer Post-Analysis — ${evalId}`, "");
   L.push(`Generated: ${generatedAt} · DS model: \`${modelKey}\` · schema: \`${SCHEMA_VERSION}\``, "");
   L.push("## Method (multi-step post-analysis)", "");
-  L.push("1. **Snapshot/value audit** — every evaluated row is compared with the current question source (`question`, `options`, `key`); a stale row is flagged `requires_reevaluation` and is never silently attributed to the model as if it were the current item.");
+  L.push("1. **Snapshot/value audit** — every evaluated row is compared with the current question source (`question`, `options`, `key`); a stale row is flagged `requires_reevaluation` and is never silently attributed to the model as if it were current.");
   L.push("2. **Blind question audit** — the auditor solves the **evaluated snapshot** from the exact source block, checks every option/statement, key completeness, missing constants/conditions, undefined symbols and boundary cases, and applies the stem-precondition rule: every option must be literally true under exactly the assumptions written in the public stem (universal_claims hints force the check; block context never supplies a precondition the stem omits); it does **not** see the DeepSeek answer.");
-  L.push("2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass runs a counterexample-state probe (construct a state satisfying all and only the stem's assumptions in which a keyed option fails or a non-keyed option holds), then checks constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps).");
-  L.push("3. **Independent DS answer audit + arbitration** — a second call solves the item from the literal text without seeing the project key and compares the **parsed model answer**; when the two audits disagree, a key/answer inconsistency is detected, or a question defect exists, an independent arbiter re-solves the item and settles question validity and DS-answer status.");
-  L.push("4. **Deterministic reconciliation** — question defect + DS incorrect → **both**; question defect + DS correct/defensible → **question**; valid item + DS incorrect → **model**; DS correct while marked wrong → **question (key/grading)**; missing audit → **unclassified**.");
+  L.push("2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass runs a counterexample-state probe (construct a state satisfying all and only the stem\'s assumptions in which a keyed option fails or a non-keyed option holds), then checks constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps.");
+  L.push("3. **Independent DS answer audit + arbitration** — a second call solves the item from the literal text without seeing the project key and compares the **parsed model answer**; when the two audits disagree, a key/answer inconsistency exists, or a defect was found, an arbitration pass sees everything and issues the final ruling.");
+  L.push("4. **Deterministic reconciliation** — question defect + DS incorrect → **both**; question defect + DS correct/defensible → **question**; valid item + DS incorrect → **model**; DS correct while marked wrong → **question (key/grading)**.");
   L.push("", "## Verdict summary", "");
   L.push("| fault | count |", "|---|---:|");
   for (const f of FAULTS) L.push(`| ${f} | ${summary.byFault[f] || 0} |`);
-  L.push("", `Non-correct DS answers analysed: **${summary.analyzed}/${summary.totalNonCorrect}**. Stale evaluated snapshots: **${summary.staleCount}** → ${summary.staleQuestionIds.length ? summary.staleQuestionIds.map((x) => `\`${x}\``).join(", ") : "none"}.`, "");
+  L.push("", `Non-correct DS answers analysed: **${summary.analyzed}/${summary.totalNonCorrect}**. Stale evaluated snapshots: **${summary.staleCount}** → ${summary.staleQuestionIds.length ? summary.staleQuestionIds.map((x) => `\`${x}\``).join(", ") : "none"}. Needs manual review: **${(summary.needsManualReview || []).length}**.`);
   L.push("| kind | non-correct | model | question | both | unclassified |", "|---|---:|---:|---:|---:|---:|");
   for (const k of Object.keys(summary.byKind)) {
     const x = summary.byKind[k];
@@ -412,53 +413,59 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
   }
   L.push("");
 
-  const stale = items.filter((x) => x.stale);
-  if (stale.length) {
-    L.push("## Items requiring re-evaluation (stale evaluated snapshot)", "");
-    L.push("These rows were evaluated on an older question/option/key version than the current question source. The verdict below describes the **evaluated snapshot** only; the row must be re-evaluated before it can be treated as a current result.", "");
-    for (const x of stale) {
-      L.push(`- \`${x.questionId}\` — stale fields: \`${x.stale_fields.join(", ")}\`; evaluated-snapshot verdict: **${x.fault}**${x.question_audit ? `; question_valid=${x.question_audit.question_valid}, key_correct=${x.question_audit.answer_key_correct}` : ""}.`);
-    }
+  const ordered = items.slice().sort((a, b) => String(a.questionId).localeCompare(String(b.questionId)));
+  const qFlagged = ordered.filter((x) => x.fault === "question" || x.fault === "both");
+  if (qFlagged.length) {
+    L.push("## Items flagged as question/key faults (quick index)", "");
+    for (const x of qFlagged) L.push(`- \`${x.questionId}\` — **${x.fault}**${x.subtype ? ` (${x.subtype})` : ""}`);
     L.push("");
   }
 
-  const qItems = items.filter((x) => x.fault === "question" || x.fault === "both");
-  L.push("## Question defects / both (material question problems)", "");
-  if (!qItems.length) L.push("None found by the blind audit.");
-  for (const x of qItems) {
-    L.push(`### ${x.questionId} — ${x.sectionKey} / block ${x.blockIndex} — ${x.kind}`, "");
-    L.push(`**Verdict:** **${x.fault}**${x.subtype ? ` (${x.subtype})` : ""}${x.stale ? " · **STALE SNAPSHOT — requires re-evaluation**" : ""}`, "");
-    L.push(`**Question (evaluated snapshot):** ${x.question}`, "");
-    if (x.options?.length) L.push(x.options.map((o) => `- ${o.label}. ${o.text}`).join("\n"), "");
-    L.push(`**Evaluated key:** ${JSON.stringify(x.evaluatedKey)}${x.question_audit?.corrected_key != null ? ` · **Audit corrected key:** ${JSON.stringify(x.question_audit.corrected_key)}` : ""}`, "");
-    L.push(`**Question audit:** valid=${x.question_audit?.question_valid}, key_correct=${x.question_audit?.answer_key_correct}, confidence=${x.question_audit?.confidence ?? "n/a"}`);
-    if (x.question_audit?.defects?.length) L.push("", ...x.question_audit.defects.map((d) => `- **${d.severity}/${d.type}:** ${d.description}`));
-    if (x.question_audit?.reason) L.push("", `**Question-audit reason:** ${x.question_audit.reason}`);
-    if (x.question_audit?.suggested_fix) L.push("", `**Suggested fix:** ${x.question_audit.suggested_fix}`);
-    if (x.question_critic) L.push("", `**Adversarial critic:** material_defect_found=${x.question_critic.material_defect_found}, confidence=${x.question_critic.confidence}${x.question_critic.reason ? ` — ${x.question_critic.reason}` : ""}`);
-    if (x.arbitration) L.push("", `**Arbitration:** question_valid=${x.arbitration.question_valid}, DS answer=${x.arbitration.ds_answer_status}, corrected_key=${JSON.stringify(x.arbitration.corrected_key)} — ${x.arbitration.reason}`);
-    L.push("", `**DeepSeek answer (raw):**`, "", "```", str(x.modelAnswer).slice(0, 2500), "```", "");
-    L.push(`**DS answer audit:** ${x.answer_audit?.model_answer_status ?? "n/a"} · correct-from-source=${JSON.stringify(x.answer_audit?.correct_answer_from_source ?? null)} · confidence=${x.answer_audit?.confidence ?? "n/a"}`);
-    if (x.answer_audit?.model_errors?.length) L.push("", ...x.answer_audit.model_errors.map((e) => `- ${e}`));
-    if (x.answer_audit?.reason) L.push("", `**DS-audit reason:** ${x.answer_audit.reason}`);
-    if (x.stale) {
-      L.push("", `**Current question D option / key now:** ${x.current_item?.options?.find((o) => o.label === "D")?.text || "(see current source)"} · key=${JSON.stringify(x.current_item?.key)}`);
-      L.push("", "> **Re-evaluation required:** this row is stale; do not count this evaluated-snapshot verdict as a current model error.");
+  L.push("## Per-item review (all non-correct DS answers)", "");
+  L.push("Each item below shows: **1. the evaluated question as written**, **2. what DeepSeek chose and the decision process it recorded**, **3. the pipeline\'s model-vs-question verdict with its evidence**.", "");
+  ordered.forEach((x, i) => {
+    L.push(`### ${i + 1}. \`${x.questionId}\` — ${x.sectionKey} / block ${x.blockIndex} — ${x.kind}`, "");
+    if (x.stale) L.push(`> **STALE SNAPSHOT — requires re-evaluation** (stale fields: \`${(x.stale_fields || []).join(", ") || "unknown"}\`). The verdict below describes the evaluated snapshot only.`, "");
+    L.push(`**1. Question (evaluated as written)**`, "");
+    L.push(x.question || "(missing)");
+    if (x.options?.length) {
+      L.push("");
+      for (const o of x.options) L.push(`- **${o.label}.** ${o.text}`);
     }
+    L.push("");
+    L.push(`**Evaluated key:** \`${JSON.stringify(x.evaluatedKey)}\``);
+    if (x.referenceAnswer) L.push(`**Reference rationale:** ${str(x.referenceAnswer).slice(0, 600)}`);
+    L.push("");
+    L.push(`**2. DeepSeek choice and recorded decision process**`, "");
+    L.push(`**Parsed answer:** \`${JSON.stringify(x.answerParsed ?? null)}\` · **Grading:** ${x.grading?.verdict || "n/a"} (score ${x.grading?.score ?? "n/a"}) — ${x.grading?.reason || ""}`);
+    L.push("");
+    L.push("**Raw model answer:**", "", "```", str(x.modelAnswer).slice(0, 1200) || "(empty)", "```");
+    if (x.modelReason) L.push("", `**Decision process (recorded in the eval stage, without revealing the verdict or key):** ${x.modelReason}`);
+    L.push("");
+    L.push(`**3. Program verdict**`, "");
+    L.push(`**Fault: ${x.fault.toUpperCase()}**${x.subtype ? ` — ${x.subtype}` : ""} · confidence ${x.confidence || "n/a"}${x.needs_manual_review ? " · ⚠ needs manual review" : ""}`);
+    L.push("");
+    L.push(str(x.why) || "(no rationale recorded)");
+    const auditBits = [];
+    if (x.question_audit) auditBits.push(`question audit: valid=${x.question_audit.question_valid}, key_correct=${x.question_audit.answer_key_correct}, confidence=${x.question_audit.confidence}${x.question_audit.defects?.length ? `, defects: ${x.question_audit.defects.map((d) => `${d.severity}/${d.type}`).join("; ")}` : ""}`);
+    if (x.question_critic) auditBits.push(`critic: material_defect_found=${x.question_critic.material_defect_found}, confidence=${x.question_critic.confidence}`);
+    if (x.answer_audit) auditBits.push(`answer audit: model answer ${x.answer_audit.model_answer_status}, correct-from-source ${JSON.stringify(x.answer_audit.correct_answer_from_source)}`);
+    if (x.arbitration) auditBits.push(`arbitration: question_valid=${x.arbitration.question_valid}, DS answer ${x.arbitration.ds_answer_status}${x.arbitration.correct_answer != null ? `, correct answer ${JSON.stringify(x.arbitration.correct_answer)}` : ""}`);
+    if (auditBits.length) {
+      L.push("");
+      for (const b of auditBits) L.push(`- ${b}`);
+    }
+    if (x.arbitration?.reason) L.push("", `**Arbitration rationale:** ${str(x.arbitration.reason).slice(0, 900)}`);
+    if (x.errors?.length) L.push("", `**Audit errors:** ${x.errors.join(" | ")}`);
     L.push("", "---", "");
-  }
+  });
 
-  const mItems = items.filter((x) => x.fault === "model" && !x.stale);
-  L.push("## Model-only errors (valid item, DS answer incorrect)", "");
-  if (!mItems.length) L.push("None.");
-  for (const x of mItems) {
-    L.push(`- \`${x.questionId}\` (${x.sectionKey} / block ${x.blockIndex}, ${x.kind})${x.arbitration_triggered ? " · arbitrated" : ""} — ${x.arbitration?.reason || x.answer_audit?.model_errors?.join("; ") || x.answer_audit?.reason || x.why}`);
+  const uItems = ordered.filter((x) => x.fault === "unclassified" || x.needs_manual_review);
+  if (uItems.length) {
+    L.push("## Needs manual review", "");
+    for (const x of uItems) L.push(`- \`${x.questionId}\` — ${str(x.why).slice(0, 200)}${x.errors?.length ? ` (${x.errors.join("; ")})` : ""}`);
+    L.push("");
   }
-  L.push("", "## Unclassified / needs manual review", "");
-  const uItems = items.filter((x) => x.fault === "unclassified" || x.needs_manual_review);
-  if (!uItems.length) L.push("None.");
-  for (const x of uItems) L.push(`- \`${x.questionId}\` — ${x.why || "manual review"}${x.errors?.length ? ` (${x.errors.join("; ")})` : ""}`);
-  L.push("");
   return L.join("\n");
 }
 
