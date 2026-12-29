@@ -3336,14 +3336,16 @@
     const byKindMap = new Map();
     const modelMap = new Map(byModel.map((row) => [row.modelKey, row]));
     let evaluated = 0;
+    let evaluatedQuestions = 0;
     for (const question of questions) {
       const cells = latest[question.questionId] || {};
       if (!byKindMap.has(question.kind)) byKindMap.set(question.kind, { kind: question.kind, total: 0, correct: 0, partial: 0, wrong: 0, score: 0, evaluated: 0, averageScore: null });
       const byKind = byKindMap.get(question.kind);
+      let questionCells = 0;
       for (const modelKey of models) {
         const row = cells[modelKey];
         if (!row) { dist.blank++; continue; }
-        evaluated++;
+        evaluated++; questionCells++;
         const bucket = row.verdict === "correct" ? "correct" : row.verdict === "partial" ? "partial" : "wrong";
         dist[bucket]++;
         byKind.total++;
@@ -3362,12 +3364,19 @@
       row.averageScore = row.total ? Math.round(row.score / row.total * 1000) / 10 : null;
       row.coverage = questions.length ? row.total / questions.length : 0;
     }
+    // A question is "evaluated" when every selected model has a result for it
+    // (the common-tested intersection already guarantees this for listed questions).
+    for (const question of questions) {
+      const cells = latest[question.questionId] || {};
+      if (models.every((m) => cells[m])) evaluatedQuestions++;
+    }
     const byKind = EVAL_KIND_ORDER.map((kind) => byKindMap.get(kind)).filter(Boolean);
     for (const row of byKind) row.averageScore = row.evaluated ? Math.round(row.score / row.evaluated * 1000) / 10 : null;
     const total = questions.length * models.length;
     const scoreSum = byModel.reduce((sum, row) => sum + row.score, 0);
     return {
       questions: questions.length,
+      evaluatedQuestions,
       total,
       evaluated,
       coverage: total ? evaluated / total : 0,
@@ -3423,7 +3432,7 @@
     ];
     const legend = legendItems.map(([key, label, color]) => `<div class="eval-legend-item"><span class="eval-legend-dot" style="background:${color}"></span><span>${label}</span><strong>${fmtNum(stats.dist[key])}</strong><span class="muted">${stats.total ? `${Math.round(stats.dist[key] / stats.total * 100)}%` : "—"}</span></div>`).join("");
     const donutCard = `<div class="eval-chart-card">
-      <div class="eval-chart-head"><div><div class="eval-chart-title">Score distribution</div><div class="eval-chart-sub">${fmtNum(stats.evaluated)} evaluated of ${fmtNum(stats.total)} cells</div></div><span class="eval-chart-tag">Verdict mix</span></div>
+      <div class="eval-chart-head"><div><div class="eval-chart-title">Score distribution</div><div class="eval-chart-sub">${fmtNum(stats.evaluatedQuestions)} of ${fmtNum(stats.questions)} questions evaluated · ${fmtNum(stats.evaluated)} of ${fmtNum(stats.total)} model cells</div></div><span class="eval-chart-tag">Verdict mix</span></div>
       <div class="eval-donut-wrap">${evalDonutSvg(stats)}<div class="eval-legend">${legend}</div></div>
     </div>`;
     const modelBars = stats.byModel.length ? stats.byModel.map((row) => evalBarRow(
