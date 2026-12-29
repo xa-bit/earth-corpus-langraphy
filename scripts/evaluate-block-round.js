@@ -92,12 +92,13 @@ function wrongAnswerReasonPrompt(row) {
   const prompt = getPrompt("wrong-answer-reason");
   const template = prompt && prompt.currentText;
   if (!template) throw new Error("wrong-answer-reason prompt not found");
+  // Design intent: never tell the model it was wrong and never reveal the key.
+  // The stage neutrally extracts the decision process behind the recorded answer.
   const payload = {
     kind: row.kind,
     question: row.kind === "trueFalse" ? String(row.question || "").replace(/^Determine whether the following statement is true or false:\s*/i, "") : row.question,
     options: row.kind === "trueFalse" ? [] : (row.options || []),
     model_answer: row.answerParsed !== undefined && row.answerParsed !== null ? row.answerParsed : row.modelAnswer,
-    correct_answer: row.expectedKey,
   };
   return template.split("{{payload}}").join(JSON.stringify(payload, null, 1));
 }
@@ -121,7 +122,7 @@ function normalizeWrongReason(raw) {
 
 async function generateWrongReasons(rows, models) {
   const wrongRows = rows.filter((r) => r.verdict === "wrong" && r.errorStage !== "answer");
-  log(`Eval stage: wrong-answer reason summaries for ${wrongRows.length} wrong rows only (same model; post-hoc; no reason requested while answering)`);
+  log(`Eval stage: decision-process extraction for ${wrongRows.length} wrong rows only (same model; the model is NOT told its verdict or the key)`);
   let doneAll = 0;
   for (const m of models) {
     const list = wrongRows.filter((r) => r.modelKey === m.key);
@@ -137,9 +138,9 @@ async function generateWrongReasons(rows, models) {
           { timeoutMs: 180000, retries: 1 }
         );
         const text = normalizeWrongReason(raw);
-        if (!text) throw new Error("empty wrong-answer reason");
+        if (!text) throw new Error("empty decision-process record");
         row.wrongReason = text;
-        row.wrongReasonSource = "wrong-answer-reason-v1";
+        row.wrongReasonSource = "wrong-answer-reason-v2";
         row.wrongReasonLatencyMs = Date.now() - t0;
       } catch (e) {
         row.wrongReason = "";
@@ -414,7 +415,7 @@ async function main() {
     kinds: selectedKinds, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
     judgeModel: null, grading: "deterministic-objective-key", attributionModel: "deepseek-v4.1-flash",
     answerFormat: "answer-only: T/F boolean or option letters; the answering stage never asks for or stores a reason",
-    wrongReasonStage: { stage: "eval", when: "verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", answerFormat: "answer-only" },
+    wrongReasonStage: { stage: "eval", when: "verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", contract: "neutral decision-process extraction; the model is never told its verdict and never sees the key", answerFormat: "answer-only" },
     judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
     temperature: 0, answerMaxTokens: 1200, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },

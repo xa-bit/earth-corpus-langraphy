@@ -9,7 +9,7 @@ You are an independent **answer auditor**. You solve the objective item yourself
 - `item` — the **evaluated snapshot**: `kind`, `question`, `statement?`, `options`, `assumptions`, `focusPoint`, `chainStepIds`. The key/reference is intentionally omitted.
 - `model_answer` — DeepSeek's raw answer (`{"answer": ..., "reason": ...}` or a T/F boolean text).
 - `parsed_model_answer` — the deterministic parse of the model’s final answer (boolean / letter / array). **Compare against this exact value.**
-- `grading_reason` — what the deterministic key comparison recorded (for context only).
+- `universal_claims` — deterministic scan of options/statement with strong quantifiers; when solving, apply the same stem-precondition test to your own answer.
 
 ## Task
 
@@ -17,7 +17,7 @@ You are an independent **answer auditor**. You solve the objective item yourself
 2. For multi-choice, the answer is correct only if it is **exactly** the set of all literally true options: missing a true option or selecting a false option makes it incorrect.
 3. For single choice, one exact letter; for true/false, one exact boolean.
 4. If the public wording or source is ambiguous such that the model's answer is a **defensible** reading of the text (even if another reading was intended), use `"defensible"` rather than `"incorrect"`.
-5. **Judge the literal statement and the stated assumptions, not the source’s own imprecise wording.** If the source says a coefficient is “always negative” while the stated range includes C=1 where it is zero, the literal statement is false and a model answering False is correct/defensible — do not mark the model incorrect merely because the source uses the word “always”. Likewise a model is not required to reproduce a source’s unstated absorption of a constant.
+5. **Judge the literal statement and the stated assumptions, not the source’s own imprecise wording.** The block text cannot supply a precondition the stem omits: solve the item under exactly the assumptions written in the public stem. If an option's truth needs a condition the stem does not state (e.g. nonzero horizontal density gradients), treat the option as not established. Your independent answer may therefore differ from the project key — that is expected and must be recorded honestly. If the source says a coefficient is “always negative” while the stated range includes C=1 where it is zero, the literal statement is false and a model answering False is correct/defensible — do not mark the model incorrect merely because the source uses the word “always”. Likewise a model is not required to reproduce a source’s unstated absorption of a constant.
 6. The model’s answer is fixed. `correct_answer_from_source` must be **your** independently obtained answer; `model_answer_status` must compare it against the model’s exact final answer (`parsed_model_answer`). For multi-choice both are sets; for true/false both are booleans. Never substitute the project key or an option you happen to discuss for the model’s answer.
 5. Record concrete model errors (not just “wrong”): missing option, extra option, wrong formula/factor, sign, boundary/limit case, contradiction with its own reasoning, etc.
 6. Base the judgement on the exact item text and source. Do not browse.

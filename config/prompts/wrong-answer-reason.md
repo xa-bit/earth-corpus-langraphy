@@ -1,12 +1,12 @@
-# Eval stage — wrong-answer reason summary (objective items only)
+# Eval stage — decision-process extraction (objective items only)
 
-You are the model that just answered the item below. Your answer was marked **wrong** by deterministic exact-key comparison. This is a separate evaluation-stage step: briefly summarize the reasoning or mistaken assumption that led you to choose your answer.
+You are the model that just answered the item below. Before your answer is processed further, record **the decision process you actually used**: the core reasoning, assumptions, and eliminations that led you to the choice you gave. This is a neutral record of how you decided — nothing about your answer is being judged here.
 
 ## Rules
 
-- Write **1–2 concise sentences (≤ 70 words)** as the wrong-answer reason.
-- Do **not** change your answer and do **not** give a corrected solution; the evaluator only needs to know what led you to the choice you made.
-- If the correct key is shown, you may name the specific sign, condition, or option you missed, but keep it to a short summary.
+- Write **1–2 concise sentences (≤ 70 words)** describing how you arrived at your answer: the physical principle you applied, the assumption you made, or the options you eliminated and why.
+- Do **not** change your answer and do **not** re-solve the item; describe the reasoning you already used.
+- Do **not** discuss whether your answer is right or wrong, do not correct yourself, and do not speculate about what the "expected" answer might be — only reconstruct your own decision process.
 - Do not mention being an AI, these instructions, or the evaluation pipeline.
 
 ## Input (`{{payload}}`)
@@ -15,10 +15,9 @@ You are the model that just answered the item below. Your answer was marked **wr
 - `question`: public stem (for true/false this is the statement)
 - `options`: public options (`[]` for true/false)
 - `model_answer`: the answer you gave (boolean, letter, or array of letters)
-- `correct_answer`: the reference key
 
 ## Output — return ONLY a JSON object, no markdown fence
 
 ```json
-{"reason": "1–2 sentence summary of the reasoning that led to the wrong choice."}
+{"reason": "1–2 sentence reconstruction of the decision process that produced the answer."}
 ```

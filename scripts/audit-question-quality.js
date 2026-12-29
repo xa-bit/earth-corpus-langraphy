@@ -26,6 +26,22 @@ const short = (c) => String(c).split("::").pop();
 const str = (v) => String(v == null ? "" : v).trim();
 const list = (v) => Array.isArray(v) ? v : [];
 const sha1 = (s) => crypto.createHash("sha1").update(String(s)).digest("hex");
+// Deterministic attention hints: options/statement with strong quantifiers need
+// their preconditions stated in the public stem (mirrors ds-error-analysis).
+const UNIVERSAL_RE = /\b(must|cannot|can't|always|never|only|requires|necessarily|whenever|forces|imply|guarantee|ensures?)\b/gi;
+const uniq = (a) => [...new Set(a)];
+function universalClaims(q) {
+  const texts = [];
+  if (q.kind === "trueFalse") texts.push({ label: "statement", text: str(q.statement || String(q.question || "").replace(/^Determine whether the following statement is true or false\s*:\s*/i, "")) });
+  for (const o of list(q.assessmentMeta?.options || q.options)) texts.push({ label: str(o.label).toUpperCase() || "?", text: str(o.text) });
+  const out = [];
+  for (const t of texts) {
+    UNIVERSAL_RE.lastIndex = 0;
+    const hits = uniq((t.text.match(UNIVERSAL_RE) || []).map((w) => w.toLowerCase()));
+    if (hits.length) out.push({ option: t.label, quantifiers: hits, text: t.text.slice(0, 300) });
+  }
+  return out;
+}
 const lower = (s) => str(s).toLowerCase();
 
 function buildSource() {
@@ -72,19 +88,19 @@ function objectiveSnapshot(q) {
       const i = next++; if (i >= qs.length) return;
       const q = qs[i]; const ck = `${short(q.chunkId)}#${q.blockIndex}`;
       const block = { section_key: q.sectionKey, block_heading: q.blockHeading, block_text: src.text.get(ck) || "", small_chain: src.bl.get(ck)?.smallChain || null };
-      const cacheFile = path.join(cacheDir, `${sha1(JSON.stringify({ q, block, v: 2 }))}.json`);
+      const cacheFile = path.join(cacheDir, `${sha1(JSON.stringify({ q, block, universal: universalClaims(q), v: 3 }))}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit) { results[i] = hit; console.log(`[qa-audit] ${i + 1}/${qs.length} cache ${q.questionId.split("::").slice(-3).join("::")} → ${hit.valid ? "ok" : "DEFECT"}`); continue; } }
       const out = { questionId: q.questionId, kind: q.kind, variant: q.variant, sectionKey: q.sectionKey, blockIndex: q.blockIndex, question: q.question, options: q.kind === "trueFalse" ? [] : (q.assessmentMeta?.options || q.options || []), key: q.kind === "trueFalse" ? q.expectedAnswer : q.kind === "singleChoice" ? q.correctOption : q.correctOptions, valid: true, defects: [], confidence: "high", reason: "", suggested_fix: "", objective: q.kind !== "qa" && q.kind !== "counterexample" };
       try {
         if (out.objective) {
           const snap = objectiveSnapshot(q);
-          const payload = { ...block, item: snap, item_kind: q.kind };
+          const payload = { ...block, item: snap, item_kind: q.kind, universal_claims: universalClaims(q) };
           const qa = await callJson("ds-question-audit", payload, cfg, 2600);
           const qaObj = { question_valid: qa.question_valid === true, answer_key_correct: qa.answer_key_correct === true, defects: list(qa.defects), corrected_key: qa.corrected_key ?? null, confidence: str(qa.confidence || "medium"), reason: str(qa.reason), suggested_fix: str(qa.suggested_fix) };
           const qaInvalid = qaObj.question_valid === false || qaObj.answer_key_correct === false || qaObj.defects.some((d) => lower(d?.severity) === "material");
           let critic = null;
           if (!qaInvalid) {
-            const cr = await callJson("ds-question-critic", { ...block, item: snap, item_kind: q.kind, first_pass_audit: qaObj }, cfg, 2200);
+            const cr = await callJson("ds-question-critic", { ...block, item: snap, item_kind: q.kind, universal_claims: universalClaims(q), first_pass_audit: qaObj }, cfg, 2200);
             critic = { material_defect_found: cr.material_defect_found === true, defects: list(cr.defects), corrected_key: cr.corrected_key ?? null, confidence: str(cr.confidence || "medium"), reason: str(cr.reason), suggested_fix: str(cr.suggested_fix) };
           }
           const invalid = qaInvalid || Boolean(critic?.material_defect_found);

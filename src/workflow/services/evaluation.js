@@ -298,8 +298,11 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
   }
   // Eval-stage reason: only for wrong objective answers, after the
   // deterministic key comparison (never part of the answering prompt).
+  // Design intent: never tell the model it was wrong and never reveal the key;
+  // neutrally extract the decision process behind the recorded answer.
   let wrongReason = "";
   let wrongReasonError = null;
+  let row_wrongReasonSource = null;
   if (OBJECTIVE.has(question.assessmentKind) && grade && grade.verdict === "wrong") {
     try {
       const reasonPayload = {
@@ -308,7 +311,6 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
         options: question.assessmentMeta?.options || [],
         model_answer: modelAnswer,
         parsed_answer: actual,
-        correct_answer: expected,
       };
       const rawReason = await chatCompletion(
         { ...modelCfg, temperature: 0.2, maxTokens: 700 },
@@ -316,6 +318,7 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
         { timeoutMs: 180000, retries: 1 }
       );
       wrongReason = normalizeWrongReasonText(rawReason, prompts);
+      if (wrongReason) row_wrongReasonSource = "wrong-answer-reason-v2";
     } catch (error) {
       wrongReasonError = error.message;
     }
@@ -335,7 +338,7 @@ async function evaluateOne({ question, reference, modelKey, modelCfg, judgeKey, 
     modelAnswer,
     ...grade,
     wrongReason,
-    wrongReasonSource: wrongReason ? "wrong-answer-reason-v1" : null,
+    wrongReasonSource: row_wrongReasonSource,
     wrongReasonError,
     errorStage: gradingError ? "judge" : null,
     error: gradingError,
@@ -718,7 +721,7 @@ async function runEvaluation(options = {}) {
     models,
     judgeModel,
     answerFormat: "answer-only for objective items: T/F word or option letters; no reason requested while answering",
-    wrongReasonStage: { stage: "eval", when: "objective verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words" },
+    wrongReasonStage: { stage: "eval", when: "objective verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", contract: "neutral decision-process extraction; the model is never told its verdict and never sees the key" },
     judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
     temperature,
     judgeTemperature: Number(options.judgeTemperature ?? 0),

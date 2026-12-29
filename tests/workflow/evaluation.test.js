@@ -46,7 +46,8 @@ function seedAssessment(book, runId) {
 test("model evaluation scores five forms, keeps counterexample annotations out of answers, and filters mistakes", async (t) => {
   const mock = await startMockLlmServer({
     customRespond(prompt, system, fallback) {
-      if (prompt.includes("Your answer was marked")) return JSON.stringify({ reason: "Post-hoc wrong-answer summary: treated amplification 2 as stable." });
+      if (prompt.includes("decision process you actually used")) return JSON.stringify({ reason: "Decision process: applied the amplification-stability rule and picked the option matching it." });
+      if (prompt.includes("correct_answer") || prompt.includes("marked **wrong**") || prompt.includes("was marked")) return "LEAK: prompt reveals the verdict or the key";
       if (prompt.includes("Reply with exactly one word: 'True' or 'False'")) return "True";
       if (prompt.includes("Start with exactly 'Answer: X'")) return "Answer: A. Unit amplification is stable.";
       if (prompt.includes("Start with exactly 'Answer: A, C'")) return "Answer: A, B. Both are at most one.";
@@ -112,8 +113,10 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   assert.match(tfWrong.reason, /模型 true；参考 false|model true vs key false/, "backend judgment stores only the short key comparison");
   assert.ok(tfWrong.reason.length < 120, "backend judgment stays short");
   assert.ok(!tfWrong.reason.includes("Model reasoning"), "backend judgment does not concatenate model reasoning");
-  assert.equal(tfWrong.wrongReason, "Post-hoc wrong-answer summary: treated amplification 2 as stable.", "wrong objective row gets the eval-stage reason summary");
-  assert.equal(tfWrong.wrongReasonSource, "wrong-answer-reason-v1");
+  assert.equal(tfWrong.wrongReason, "Decision process: applied the amplification-stability rule and picked the option matching it.", "wrong objective row gets the eval-stage decision-process record");
+  assert.equal(tfWrong.wrongReasonSource, "wrong-answer-reason-v2");
+  const reasonCall = tfWrong.wrongReason; // marker: prompt must not contain verdict/key leak sentinel
+  assert.ok(!String(reasonCall).startsWith("LEAK"), "reason stage prompt must not reveal the verdict or the key");
   for (const row of result.results.filter((r) => r.verdict === "correct").filter((r) => ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind))) {
     assert.equal(row.wrongReason, "", "correct objective rows do not get a reason");
   }

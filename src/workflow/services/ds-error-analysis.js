@@ -23,7 +23,7 @@ const { getPrompt } = require("./prompt-registry");
 const { chatCompletion } = require("../../core/answers/server/llm");
 const { extractJsonFromLLMOutput } = require("../../core/classification/server/llm-util");
 
-const SCHEMA_VERSION = "ds-post-analysis-v2.1";
+const SCHEMA_VERSION = "ds-post-analysis-v2.2";
 const DEFAULT_MODEL_KEY = "deepseek-v4.1-flash";
 const DEFAULT_RUN_ID = "section-chunks-review-v1";
 const FAULTS = ["model", "question", "both", "unclassified"];
@@ -64,6 +64,24 @@ function buildSourceContext(step4, results) {
     }
   } catch { /* no inner segments */ }
   return { blockLogic, blockText };
+}
+
+// Deterministic attention hints: options (or a true/false statement) asserting
+// universal/necessary consequences are exactly the ones whose preconditions the
+// stem must state. Injected into every audit payload so the auditors must
+// verify each one against the stem's assumptions alone.
+const UNIVERSAL_RE = /\b(must|cannot|can't|always|never|only|requires|necessarily|whenever|forces|imply|guarantee|ensures?)\b/gi;
+function universalClaims(row) {
+  const texts = [];
+  if (row.kind === "trueFalse") texts.push({ label: "statement", text: stripTfPrefix(row.question) });
+  for (const o of arr(row.options)) texts.push({ label: str(o.label).toUpperCase() || "?", text: str(o.text) });
+  const out = [];
+  for (const t of texts) {
+    UNIVERSAL_RE.lastIndex = 0;
+    const hits = uniq((t.text.match(UNIVERSAL_RE) || []).map((w) => w.toLowerCase()));
+    if (hits.length) out.push({ option: t.label, quantifiers: hits, text: t.text.slice(0, 300) });
+  }
+  return out;
 }
 
 function snapshotOfRow(row) {
@@ -218,7 +236,11 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
   const qaMaterial = Boolean(qa) && (qa.question_valid === false || qa.answer_key_correct === false || (qa.defects || []).some((d) => d.severity === "material"));
   const criticMaterial = Boolean(critic) && critic.material_defect_found === true;
   const arbInvalid = Boolean(arbitration) && (arbitration.question_valid === false || Boolean(arbitration.question_defect));
-  const qdef = qaMaterial || criticMaterial || arbInvalid;
+  // The arbitration sees both first-pass audits, the critic and the model answer,
+  // so when it explicitly rules the item valid (no question_defect), its verdict
+  // overrides a sticky first-pass material flag; the override is recorded in `why`.
+  const arbOverruledAudit = Boolean(arbitration) && !arbInvalid && (qaMaterial || criticMaterial);
+  const qdef = arbitration ? arbInvalid : (qaMaterial || criticMaterial);
   const dsStatus = arbitration ? arbitration.ds_answer_status : (aa?.model_answer_status || null);
   let fault = "unclassified", subtype = "", why = "";
   if (!qa || !aa || !dsStatus) {
@@ -230,8 +252,10 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null) {
     fault = "question"; subtype = arbitration?.question_defect ? "key_or_question_defect" : (criticMaterial ? "critic_found_question_defect" : (qaMaterial ? "question_defect" : "key_or_question_defect"));
     why = "The item/key has a material defect; the DS answer is correct or defensible under the literal text.";
   } else if (dsStatus === "incorrect") {
-    fault = "model"; subtype = "model_only";
-    why = "The item is valid and its key is correct; the DS answer is independently incorrect.";
+    fault = "model"; subtype = arbOverruledAudit ? "model_only_arbiter_overruled_audit" : "model_only";
+    why = arbOverruledAudit
+      ? `The first-pass audit/critic flagged a material question issue, but the arbitration (which sees both audits, the critic and the model answer) explicitly ruled the item valid and the DS answer incorrect: ${str(arbitration?.reason || "").slice(0, 400)}`
+      : "The item is valid and its key is correct; the DS answer is independently incorrect.";
   } else if (dsStatus === "correct") {
     fault = "question"; subtype = "grading_or_key_mismatch";
     why = "After arbitration the DS answer is correct although the recorded key comparison marked it wrong — the key/grading needs review.";
@@ -289,14 +313,15 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     block_text: blockText,
     small_chain: bl?.smallChain || null,
   };
-  const qPayload = { ...sourcePayload, item: snapshot, item_kind: row.kind };
+  const universal = universalClaims(row);
+  const qPayload = { ...sourcePayload, item: snapshot, item_kind: row.kind, universal_claims: universal };
   const aPayload = {
     ...sourcePayload,
     item: { ...snapshot, referenceAnswer: undefined, expected_answer: undefined, correct_option: undefined, correct_options: undefined, expected_key: undefined },
     model_answer: row.modelAnswer,
     model_reason: (row.wrongReason || row.modelReason || ""),
-    grading_reason: row.reason || "",
     parsed_model_answer: row.answerParsed,
+    universal_claims: universal,
   };
   let qaRaw = null, aaRaw = null, criticRaw = null, arbRaw = null;
   let qa = null, aa = null, critic = null, arbitration = null;
@@ -313,7 +338,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
   // step 1b — adversarial critic only when the first question audit says valid
   if (qa && qa.question_valid === true) {
     try {
-      const cRes = await callAuditJson("ds-question-critic", { ...sourcePayload, item: snapshot, item_kind: row.kind, first_pass_audit: qa }, cfg, { maxTokens: 2200 });
+      const cRes = await callAuditJson("ds-question-critic", { ...sourcePayload, item: snapshot, item_kind: row.kind, universal_claims: universal, first_pass_audit: qa }, cfg, { maxTokens: 2200 });
       criticRaw = cRes.raw; critic = normalizeCritic(cRes.parsed);
       if (!critic) errors.push("question critic schema invalid");
     } catch (e) { errors.push(`question critic failed: ${String(e.message || e)}`); }
@@ -372,8 +397,8 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
   L.push(`Generated: ${generatedAt} · DS model: \`${modelKey}\` · schema: \`${SCHEMA_VERSION}\``, "");
   L.push("## Method (multi-step post-analysis)", "");
   L.push("1. **Snapshot/value audit** — every evaluated row is compared with the current question source (`question`, `options`, `key`); a stale row is flagged `requires_reevaluation` and is never silently attributed to the model as if it were the current item.");
-  L.push("2. **Blind question audit** — the auditor solves the **evaluated snapshot** from the exact source block, checks every option/statement, key completeness, missing constants/conditions, undefined symbols and boundary cases; it does **not** see the DeepSeek answer.");
-  L.push("2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass tries to falsify that verdict (constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps).");
+  L.push("2. **Blind question audit** — the auditor solves the **evaluated snapshot** from the exact source block, checks every option/statement, key completeness, missing constants/conditions, undefined symbols and boundary cases, and applies the stem-precondition rule: every option must be literally true under exactly the assumptions written in the public stem (universal_claims hints force the check; block context never supplies a precondition the stem omits); it does **not** see the DeepSeek answer.");
+  L.push("2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass runs a counterexample-state probe (construct a state satisfying all and only the stem's assumptions in which a keyed option fails or a non-keyed option holds), then checks constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps).");
   L.push("3. **Independent DS answer audit + arbitration** — a second call solves the item from the literal text without seeing the project key and compares the **parsed model answer**; when the two audits disagree, a key/answer inconsistency is detected, or a question defect exists, an independent arbiter re-solves the item and settles question validity and DS-answer status.");
   L.push("4. **Deterministic reconciliation** — question defect + DS incorrect → **both**; question defect + DS correct/defensible → **question**; valid item + DS incorrect → **model**; DS correct while marked wrong → **question (key/grading)**; missing audit → **unclassified**.");
   L.push("", "## Verdict summary", "");
@@ -456,7 +481,13 @@ async function runDsErrorAnalysis(options = {}) {
   const src = buildSourceContext(P.step4, allRows);
   const cfg = getRawModel(modelKey);
   if (!cfg) throw new Error(`model not found in registry: ${modelKey}`);
-  const promptVersion = sha1([getPrompt("ds-question-audit")?.currentText || "", getPrompt("ds-answer-audit")?.currentText || "", SCHEMA_VERSION].join("\n---\n")).slice(0, 16);
+  const promptVersion = sha1([
+    getPrompt("ds-question-audit")?.currentText || "",
+    getPrompt("ds-question-critic")?.currentText || "",
+    getPrompt("ds-answer-audit")?.currentText || "",
+    getPrompt("ds-arbitration")?.currentText || "",
+    SCHEMA_VERSION,
+  ].join("\n---\n")).slice(0, 16);
   const cacheDir = path.join(P.evalDir, "ds-post-analysis-cache");
   const items = new Array(dsRows.length);
   let next = 0;

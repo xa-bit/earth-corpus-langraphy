@@ -88,7 +88,29 @@ function applyRepair(q, r) {
 }
 
 (async () => {
-  const audit = readJsonl(path.join(evalDir, "question-quality-audit.jsonl")).filter((x) => !x.valid);
+  // Defect source: the full quality audit (default) or the DS post-analysis
+  // verdicts (fault question/both). Both feed the same item-repair prompt so the
+  // regeneration always follows the current repair-prompt rules (flow fix, not
+  // hand edits).
+  const SOURCE = arg("source", "quality-audit");
+  let audit;
+  if (SOURCE === "ds-analysis") {
+    audit = readJsonl(path.join(evalDir, "ds-post-analysis.jsonl"))
+      .filter((x) => (x.fault === "question" || x.fault === "both") && !x.stale)
+      .map((x) => ({
+        questionId: x.questionId, valid: false, kind: x.kind,
+        defects: [
+          ...arr(x.question_audit?.defects).filter((d) => d.severity === "material"),
+          ...(x.arbitration?.question_defect ? [{ type: "missing_condition", severity: "material", description: str(x.arbitration.question_defect) }] : []),
+          ...(x.arbitration?.corrected_key != null && x.arbitration?.question_valid === false ? [{ type: "key_correction", severity: "material", description: `Arbitration corrected key: ${JSON.stringify(x.arbitration.corrected_key)}` }] : []),
+        ],
+        reason: [x.question_audit?.reason, x.arbitration?.reason].filter(Boolean).join(" | "),
+        suggested_fix: x.arbitration?.suggested_fix || x.question_audit?.suggested_fix || "",
+      }));
+    console.log(`repair source: ds-post-analysis (${audit.length} defective items)`);
+  } else {
+    audit = readJsonl(path.join(evalDir, "question-quality-audit.jsonl")).filter((x) => !x.valid);
+  }
   const qs = readJsonl(path.join(step4, "section-questions.jsonl"));
   const results = [];
   for (const a of audit) {
