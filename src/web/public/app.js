@@ -62,6 +62,7 @@
     evalView: null,
     evalDashboard: null,
     evalDsPost: null,
+    evalSavedScopeKey: null,
     evalSelection: new Set(),
     evalSelectionSig: "",
     evalRunModels: null,
@@ -3031,7 +3032,7 @@
   const EVAL_FOCUS_LABELS = { all: "All", missed: "Missed" };
   const EVAL_MODEL_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#6366f1", "#ef4444"];
   const EVAL_VIEW_STORAGE = "eclModelEvalConsoleV2";
-  const EVAL_VIEW_VERSION = 4;
+  const EVAL_VIEW_VERSION = 5;
 
   function evalSavedView() {
     try {
@@ -3043,17 +3044,25 @@
       // new judgement/choice default.
       if (saved.version !== EVAL_VIEW_VERSION && saved.view && typeof saved.view === "object") {
         const view = { ...saved.view, kinds: [...EVAL_DEFAULT_KINDS] };
-        // v4: the active Model Eval scope is the current question set and the
-        // default columns are the models that actually have results there.
-        // Drop old model subscriptions (removed free models, 0-result columns).
-        if (Number(saved.version || 0) < 4) view.models = null;
+        // v5: an evaluated question set may be replaced by a new iteration with
+        // a different model roster (e.g. the old 4-model Ch14–15 run → the
+        // 2-model Ch15–16 final run). Drop saved column selections from older
+        // versions so 0-result columns cannot silently empty the common set.
+        if (Number(saved.version || 0) < 5) view.models = null;
         return { ...saved, view };
       }
       return saved;
     } catch { return null; }
   }
   function evalStoreView(root, view) {
-    try { localStorage.setItem(EVAL_VIEW_STORAGE, JSON.stringify({ version: EVAL_VIEW_VERSION, root, view, savedAt: new Date().toISOString() })); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem(EVAL_VIEW_STORAGE, JSON.stringify({
+        version: EVAL_VIEW_VERSION, root, view,
+        scopeKey: evalScopeKey(state.evalDashboard || null),
+        modelsWithData: (state.evalDashboard && state.evalDashboard.modelsWithResults) || [],
+        savedAt: new Date().toISOString(),
+      }));
+    } catch { /* storage unavailable */ }
   }
   function evalDefaultView(root) {
     return { root, books: null, kinds: [...EVAL_DEFAULT_KINDS], models: null, display: "combined", groupBy: "book", focus: "all", search: "", cell: null };
@@ -3076,6 +3085,12 @@
   }
   function evalModelOptions(dash) {
     return [...new Set([...(state.evalRegistry || []).map((m) => m.key), ...((dash && dash.modelsWithResults) || [])])];
+  }
+  // Identifies the scoped evaluation snapshot. If a new eval replaces the
+  // previous one, saved model columns from the old roster must not block it.
+  function evalScopeKey(dash) {
+    const books = (dash && dash.books) || [];
+    return books.map((b) => `${b.bookId}:${(b.scope && b.scope.evalId) || (b.evalRuns && b.evalRuns[0] && b.evalRuns[0].evalId) || ""}`).sort().join("|");
   }
   function evalModelInfo(key) {
     return (state.evalRegistry || []).find((m) => m.key === key) || { key, name: key };
@@ -3196,11 +3211,18 @@
     // Every configured model is a possible column from the start. Cells for
     // pairs that have not been evaluated stay blank until a run fills them.
     const withData = options.filter((key) => ((dash && dash.modelsWithResults) || []).includes(key));
-    if (view.models === null) {
-      view.models = withData.length ? withData : [...options];
+    // If the scoped eval changed since this view was stored, old saved
+    // subscriptions (e.g. Qwen3.5/Hy4 from the Ch14–15 run) have zero cells in
+    // the new set and would make the common intersection empty. Reset once to
+    // the models that actually have results in the new scope.
+    const currentScopeKey = evalScopeKey(dash);
+    const scopeChanged = Boolean(state.evalSavedScopeKey && currentScopeKey && state.evalSavedScopeKey !== currentScopeKey);
+    if (scopeChanged) state.evalSavedScopeKey = currentScopeKey;
+    if (view.models === null || scopeChanged) {
+      view.models = withData.length ? [...withData] : [...options];
     } else {
       const kept = view.models.filter((k) => options.includes(k));
-      view.models = kept.length ? kept : (withData.length ? withData : [...options]);
+      view.models = kept.length ? kept : (withData.length ? [...withData] : [...options]);
     }
     return view;
   }
@@ -3885,6 +3907,7 @@
     setTitle("Model Eval");
     if (state.evalPoll) { clearInterval(state.evalPoll); state.evalPoll = null; }
     const saved = evalSavedView();
+    state.evalSavedScopeKey = (saved && saved.scopeKey) || null;
     const root = (saved && saved.root) || state.evalOutputRoot || getOutputRoot();
     if (!root) {
       content.innerHTML = `${pageHead("Model Eval · Results Console", "Configure an output root to load evaluation results.")}<div class="notice warn">Output root is required. Set it in Run settings after loading a workspace, or configure the Input & Workspace page.</div>`;

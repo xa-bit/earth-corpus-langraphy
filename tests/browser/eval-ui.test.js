@@ -216,7 +216,7 @@ async function waitForStoredKinds(page, expectedKinds) {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         return Boolean(
           saved &&
-            saved.version === 4 &&
+            saved.version === 5 &&
             Array.isArray(saved.view?.kinds) &&
             JSON.stringify([...saved.view.kinds].sort()) === JSON.stringify([...expected].sort())
         );
@@ -362,7 +362,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   // columns must migrate: objective kinds only + default data models
   // (alpha+beta+gamma), so the intersection is again the one common question.
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
-  assert.equal(saved.version, 4);
+  assert.equal(saved.version, 5);
   const legacy = {
     root: saved.root,
     savedAt: "2026-12-01T00:00:00.000Z",
@@ -377,6 +377,25 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.deepEqual(await cardIds(page), ["q-tf-all"], "legacy saved view cannot bypass the common-tested intersection");
   assert.deepEqual(dashboardRequests.at(-1).kinds, OBJECTIVE_KINDS);
   assert.equal(CJK.test(await page.locator("#content").innerText()), false);
+
+  // 3b. Regression: a version-4 saved view from the previous evaluation round
+  // may still subscribe to models that have 0 results in the new scope (the
+  // exact Ch14–15 → Ch15–16 situation). Version 5 must drop those stale model
+  // subscriptions so the completed results become visible instead of the
+  // console showing "No common tested questions".
+  const staleV4 = {
+    version: 4,
+    root: saved.root,
+    savedAt: "2026-12-28T21:00:00.000Z",
+    view: { ...saved.view, kinds: [...OBJECTIVE_KINDS], models: ["alpha", "beta", "gamma", "delta"], display: "combined", groupBy: "book", focus: "all", search: "", cell: null },
+  };
+  await page.evaluate(([key, payload]) => localStorage.setItem(key, JSON.stringify(payload)), [STORAGE_KEY, staleV4]);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
+  await waitForStoredKinds(page, OBJECTIVE_KINDS);
+  assert.deepEqual(await activeModels(page), ["alpha", "beta", "gamma"], "v4 saved 0-result model subscriptions are dropped on migration");
+  assert.deepEqual(await cardIds(page), ["q-tf-all"], "completed results are visible after stale v4 columns are reset");
+  assert.equal((await page.locator("#evalCommonCount").innerText()).trim(), "2");
 
   // 4. QA/counterexample remain explicit opt-ins with alpha only; localized
   // system text, literal model-written Chinese answers preserved.
@@ -401,14 +420,14 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.ok(ceText.includes("Answer connection/generation failed: LLM call failed (mock-provider): Empty response: upstream"), "legacy connection/generation failure prefix and nested LLM error phrases are localized");
   assert.ok(!CJK.test(ceText), "counterexample card shows no remaining Chinese system text");
 
-  // Explicit opt-ins and the chosen single model are saved with version 4.
+  // Explicit opt-ins and the chosen single model are saved with version 5.
   await waitForStoredKinds(page, ALL_KINDS);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
   assert.deepEqual((await activeKinds(page)).sort(), [...ALL_KINDS].sort(), "explicitly enabled QA/counterexample selection persists across reloads");
   assert.deepEqual(await activeModels(page), ["alpha"], "explicit single-model display choice persists");
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "persisted opt-in board stays on the single-model common set");
-  assert.deepEqual(await pageEvaluate(page), { version: 4 });
+  assert.deepEqual(await pageEvaluate(page), { version: 5 });
 
   assert.deepEqual(pageErrors, [], "no browser page errors");
 });
