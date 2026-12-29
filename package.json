@@ -25,7 +25,9 @@
     "diagram": "node scripts/render-workflow-diagram.js",
     "legacy": "node src/main.js",
     "graph": "node src/main.js --graph",
-    "list": "node src/main.js --list"
+    "list": "node src/main.js --list",
+    "stop": "node scripts/stop-web.js",
+    "restart": "npm run stop && npm start"
   },
   "engines": {
     "node": ">=20"

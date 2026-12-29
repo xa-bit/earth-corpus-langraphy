@@ -203,6 +203,16 @@ ECL_WEB_HOST=127.0.0.1 npm run web
 ECL_WEB_TOKEN=change-me npm run web   # required for non-loopback access
 ```
 
+### Stopping / restarting safely (no `lsof`)
+
+```bash
+npm run stop        # finds the Node server with ps/pgrep, SIGTERM → SIGKILL, verifies port 3000 is free
+npm run restart     # npm run stop && npm start
+npm run stop -- --port 3000
+```
+
+Avoid `kill -9 $(lsof -ti :3000)` when an external volume is unhealthy: **`lsof` enumerates every process/open file and can block in uninterruptible kernel wait (`U`) on a hung mount**, so the command substitution never returns and `kill` never runs. This happened on 2026-12-29 with `/Volumes/Elements SE` (stuck exFAT/fskit volume with CMIP7 downloaders); port 3000 itself was free. Use `npm run stop` instead, and see [docs/troubleshooting-lsof-hang.md](docs/troubleshooting-lsof-hang.md) for the diagnosis, safe manual commands and external-volume recovery steps.
+
 `npm start` with CLI flags (for example `npm start -- --help`, `npm start -- --list-models`, `npm start -- --mode full ...`) is forwarded to the CLI for compatibility with the previous entry point. Web-only flags (`--port`, `--host`, `--token`) also start the Web Control Center. Web startup is `npm start` with no arguments, `npm start -- --port ...`, or `npm run web`.
 
 ## 4. CLI usage
