@@ -128,5 +128,18 @@
   "recipe": "Local Stage Preview (#/workflow/local-preview) → 切换到 Lean 试点数据 (ch15.2 c104), or Output Root=/Users/xsc/d/try/book-lean-pilot; small-chain panel + per-question bottom-right 展开 Lean 验证",
   "standaloneLeanPageRemoved": true,
   "screenshot": "docs/lean-local-preview.png"
+ },
+ "mergedIntoMain": {
+  "at": "2026-12-30T14:27:42.266Z",
+  "mainOutputRoot": "/Users/xsc/d/try/book",
+  "replaced": [
+   "step04 section-questions ch15 rows (305)",
+   "section-questions caches c103-c108",
+   "step07 answers (61)",
+   "step08 thinking (61)",
+   "lean-gate ch15-lean-gate-v1 full artifacts"
+  ],
+  "mainEval": "section-ch13-16-block-qa-final-v5 spliced with repaired ch15 rows (DS 505/651=77.6%, 146 wrong: 145 model + 1 pre-existing ch16 question fault)",
+  "backup": "backup-pre-lean-merge-20261230"
  }
 }

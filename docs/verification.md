@@ -1145,3 +1145,22 @@ Patched deterministically by `scripts/apply-ch15-review-fixes.js` (kept for prov
 
 - `scripts/apply-ch15-review-fixes.js` (deterministic, re-runnable review patch), updated prompts (`ds-answer-audit`, `ds-question-audit`, `ds-question-critic`, `ds-arbitration`, `lean-math-audit`), `src/workflow/services/ds-error-analysis.js` subtype/report additions.
 - Reports: `docs/lean-pilot-ch15-ds-error-analysis.md` (regenerated), `docs/lean-pilot-ch15-quality-audit.md`, `docs/lean-verification-ch15.md`, `docs/lean-pilot-ch15-summary.json` (updated; main docs `chapter14-15-ds-error-analysis.md` / `chapter15-16-question-quality-audit.md` untouched).
+
+
+## 65. Lean pilot ch15 merged into the main dataset (2026-12-30 14:55–15:35 CET)
+
+Per user request, the Lean pilot's repaired chapter-15 content replaced the corresponding generated content in the main output root (`/Users/xsc/d/try/book`); the pilot root remains as provenance/backup. Pre-merge backups: `Introduction to Geophysical Fluid Dynamics/backup-pre-lean-merge-20261230/` (step04/07/08 files + full v5 eval copy).
+
+### Replaced in the main root
+
+- `step 04-knowledge-questions/section-chunks-review-v1/`: **section-questions.jsonl** ch15 rows (305: 245 kept ids with repaired text/keys/leanGate annotations + 60 regenerated ids), the six per-section caches (`section-questions/c103–c108.json`), `chapter14-15-block-qa-summary.json`, and the `qa-lean-<snapshot>` generation cache. section-logic/block-logic rows were already identical.
+- `step 07-answer` / `step 08-thinking`: ch15 rows (61 each) replaced with the pilot versions.
+- `earth corpus graphy/lean-gate/ch15-lean-gate-v1/`: full gate + natural-language artifacts copied from the pilot (lean-verification, equation-nl.json, lean-natural-language.jsonl, small-chain-verification.jsonl) so the **main root** Local Stage Preview now shows the Lean panels and per-question toggles for c103–c108 without switching output roots (26/51/26/86/61/60 toggles verified).
+
+### Eval consistency (no old/new mixing)
+
+- The main v5 eval `section-ch13-16-block-qa-final-v5` contained 366 rows for the **old** ch15 items. Replaced via a supplement run on the repaired content (`section-ch15-lean-main-v1`, DS+Qwen4, 4 rate-limit rows re-run to 0 errors) spliced into `results.jsonl`; summary recomputed. Merged v5: DS **505/651 = 77.6%** (146 wrong, 0 errors), Qwen4 **422/651 = 64.8%** (229 wrong, 0 errors), `wrongReasonMissing=0`.
+- DS post-analysis re-run over the merged eval (cache reused for ch13/14/16): **145 model / 1 question / 0 both / 0 unclassified**. The one question fault is **pre-existing ch16** (`c113::qb6::base1::tf`, §16.5): the **source block itself** states the baroclinic lower bound is approached at `k_x²+k_y²→∞`, which contradicts the dispersion relation (bound approached at k²→0; the source's parenthetical is wrong). Flagged for a source-aware repair; not silently altered during this merge.
+- Quality audit re-run for ch15 on the main eval (305/305 valid) and merged with the carried-over ch13/14/16 audit rows (1085 rows, 0 invalid); `docs/chapter15-16-question-quality-audit.md` regenerated.
+- `docs/chapter14-15-ds-error-analysis.md` regenerated from the merged eval (145 model / 1 question / 30 needs-manual-review).
+- All 156 main-root chunk previews regenerated; dashboard unchanged (277/24/4).
