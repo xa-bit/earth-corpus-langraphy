@@ -3,6 +3,7 @@
   "port": 3000,
   "maxBodyBytes": 1048576,
   "allowedRoots": [
-    "../../try/book"
+    "../../try/book",
+    "../../try/book-lean-pilot"
   ]
 }

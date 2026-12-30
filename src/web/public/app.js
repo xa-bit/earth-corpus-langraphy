@@ -243,7 +243,7 @@
     },
     {
       label: "Analytics",
-      items: [{ href: "#/statistics", label: "Statistics" }, { href: "#/workflow/eval", label: "Model Eval" }, { href: "#/lean", label: "Lean Verify" }],
+      items: [{ href: "#/statistics", label: "Statistics" }, { href: "#/workflow/eval", label: "Model Eval" }],
     },
     {
       label: "System",
@@ -2124,6 +2124,14 @@
     state.localPreviewRun = data.book ? data.book.runId || "" : "";
     state.localPreviewChunk = data.chunk ? data.chunk.chunkId : "";
     state.localPreview = data;
+    // If the main root carries a published Lean pilot, offer a one-click switch to
+    // the isolated pilot root where the Lean natural-language reviews live.
+    let leanPilotRoot = "";
+    try {
+      const ld = await api(`/api/lean/dashboard?${qs({ outputRoot: root })}`);
+      leanPilotRoot = ld.selected?.context?.pilotRoot || "";
+      if (leanPilotRoot && leanPilotRoot.replace(/\/+$/, "") === root.replace(/\/+$/, "")) leanPilotRoot = "";
+    } catch { /* Lean pilot is optional */ }
 
     const stepLabels = {
       1: "01 Clean",
@@ -2244,10 +2252,10 @@
       ? `/api/local-preview/chunk-preview?${qs({ outputRoot: root, book: book.bookId, runId: book.runId, chunk: chunk.chunkId, token: state.token })}`
       : "";
     content.innerHTML = `
-      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>Chapter 14–15 分块题轮（questions-only + 陷阱题参考 Thinking/Answer）</strong>：色条顶部只显示一次小节总任务与整节逻辑链；每个内切小节显示其负责的整节链部分 + 本小节小逻辑链 + 本块题目（1 道基础 QA、1 道陷阱 QA、1 道判断、1 道单选、1 道多选）。陷阱题附参考 Thinking + Answer，存 step 07/08，不在题面展示。其余 143 节仍为 v1 5 题；模型作答/Eval 在 Model Eval 页。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
+      ${pageHead("Local Stage Preview", `预览当前 run 的小节内容（含 Lean 数学审阅的自然语言版：小逻辑链下方 + 每题右下角“展开 Lean 验证”）。旧叙事 chunks 保持原文优先的折叠视图：每节先显示原文（交替高亮、MathML），点击右下角展开该节叙事分工、逻辑链、问题、Thinking 与 Answer。新的 <strong>Chapter 14–15 分块题轮（questions-only + 陷阱题参考 Thinking/Answer）</strong>：色条顶部只显示一次小节总任务与整节逻辑链；每个内切小节显示其负责的整节链部分 + 本小节小逻辑链 + 本块题目（1 道基础 QA、1 道陷阱 QA、1 道判断、1 道单选、1 道多选）。陷阱题附参考 Thinking + Answer，存 step 07/08，不在题面展示。其余 143 节仍为 v1 5 题；模型作答/Eval 在 Model Eval 页。`, `<button class="btn" id="localPreviewRefresh">Refresh</button><a class="btn" href="#/workflow/artifact-preview">Artifact Preview</a>`)}
       <div class="card">
         <div class="row" style="align-items:end;gap:12px;flex-wrap:wrap">
-          <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button></div></div>
+          <div class="field" style="flex:1;min-width:340px"><label for="localPreviewOutputRoot">Output Root</label><div class="row"><input id="localPreviewOutputRoot" value="${esc(root)}" /><button class="btn" id="localPreviewLoadRoot">加载目录</button>${leanPilotRoot ? `<button class="btn sm" id="localPreviewLeanPilot" title="切换到包含 Lean 自然语言审阅的试点数据（ch15）">切换到 Lean 试点数据</button>` : ""}</div>${leanPilotRoot ? `<div class="small muted" style="margin-top:5px">Lean 自然语言审阅在隔离试点 <span class="mono">${esc(leanPilotRoot)}</span>：点击按钮切换 Output Root 即可查看。</div>` : ""}</div>
           <div class="field" style="min-width:280px"><label for="localPreviewBook">Book</label><select id="localPreviewBook">${data.books.map(bookOption).join("")}</select></div>
           <div class="field" style="min-width:250px"><label for="localPreviewRun">Run</label><select id="localPreviewRun" ${(book.runs || []).length ? "" : "disabled"}>${(book.runs || []).map((r) => `<option value="${esc(r.runId)}" ${r.runId === book.runId ? "selected" : ""}>${esc(r.runId)} · ${esc(r.status)}</option>`).join("") || `<option value="">无 run</option>`}</select></div>
           <div class="field" style="min-width:360px;flex:1"><label for="localPreviewChunk">Chunk</label><select id="localPreviewChunk" ${book.chunks && book.chunks.length ? "" : "disabled"}>${(book.chunks || []).map((c) => `<option value="${esc(c.chunkId)}" ${chunk && c.chunkId === chunk.chunkId ? "selected" : ""}>#${esc(c.order)} · ${c.previewOnly ? "仅预览/不处理 · " : ""}${esc(c.title || "(无标题)")} · ${fmtNum(c.charLen)} chars · ${c.innerSegmentCount ? `内切${c.innerSegmentCount}块 · ` : ""}${c.hasSectionLogic ? `逻辑✓ · Q${fmtNum(c.sectionQuestionCount)} · ` : ""}${c.hasChunkLogic ? "叙事✓ · " : ""}K ${fmtNum(c.knowledgeCount)} / Q ${fmtNum(c.questionCount)}</option>`).join("") || `<option value="">尚无 chunks</option>`}</select></div>
@@ -2279,6 +2287,14 @@
       state.localPreviewBook = "";
       state.localPreviewRun = "";
       state.localPreviewChunk = "";
+      pageLocalPreview(content);
+    });
+    $("#localPreviewLeanPilot")?.addEventListener("click", () => {
+      state.localPreviewOutputRoot = leanPilotRoot;
+      state.localPreviewBook = "Introduction to Geophysical Fluid Dynamics";
+      state.localPreviewRun = "";
+      // Land directly on ch15.2 (Geostrophic adjustment) — 5 blocks with Lean small-chain + per-question reviews.
+      state.localPreviewChunk = "Introduction to Geophysical Fluid Dynamics::c104";
       pageLocalPreview(content);
     });
     $("#localPreviewBook").addEventListener("change", (e) => {
@@ -4079,7 +4095,7 @@
       if (parts[0] === "runs" && parts[1]) return await pageRunMonitor(content, decodeURIComponent(parts[1]));
       if (parts[0] === "artifacts" && parts[1]) return await pageArtifacts(content, parts[1]);
       if (parts[0] === "statistics") return await pageStatistics(content);
-      if (parts[0] === "lean") return await pageLean(content);
+      if (parts[0] === "lean") { location.hash = "#/workflow/local-preview"; return; } // Lean review now lives in Local Stage Preview
       if (parts[0] === "system") {
         const kind = parts[1] || "about";
         if (["environment", "logs", "about"].includes(kind)) return await pageSystem(content, kind);
@@ -4089,146 +4105,6 @@
       if (!isActiveView(content)) return;
       content.innerHTML = `${pageHead("Error", esc(errorMessage(err)), `<button class="btn" onclick="location.reload()">Reload</button>`)}<div class="notice error">${esc(errorMessage(err))}</div>`;
     }
-  }
-
-  // ---- Lean math verification page (textbook-lean published gate artifacts) ----
-  const LEAN_STATUS_META = {
-    pass: { label: "pass", cls: "green" },
-    pass_with_gaps: { label: "pass · coverage gap", cls: "amber" },
-    needs_lean_formalization: { label: "needs Lean formalization", cls: "purple" },
-    fail: { label: "fail", cls: "red" },
-    error: { label: "audit error", cls: "red" },
-  };
-  function leanBadge(status) {
-    const m = LEAN_STATUS_META[status] || { label: status || "unknown", cls: "gray" };
-    return `<span class="badge ${m.cls}">${esc(m.label)}</span>`;
-  }
-  function leanShort(id) { return String(id || "").split("::").slice(-3).join("::"); }
-  function leanKeyHtml(q) {
-    if (!q) return "";
-    let key = null;
-    if (q.kind === "trueFalse") key = q.expectedAnswer === true ? "True" : q.expectedAnswer === false ? "False" : null;
-    else if (q.kind === "multiChoice") key = (q.correctOptions || []).join(", ");
-    else if (q.kind === "singleChoice") key = q.correctOption || "";
-    return key ? `<span class="lean-key">key: ${esc(key)}</span>` : "";
-  }
-  function leanCardHtml(a) {
-    const q = a.question || null;
-    const meta = LEAN_STATUS_META[a.status] || { label: a.status, cls: "gray" };
-    const defectHtml = (a.defects || []).length ? `<div class="lean-defects">${a.defects.map((d) => `<div class="lean-defect ${esc(d.severity || "material")}"><span class="lean-dtype">${esc(d.severity || "material")} / ${esc(d.type || "defect")}</span><span>${esc(d.description || "")}</span>${d.fix ? `<span class="lean-fix">fix: ${esc(d.fix)}</span>` : ""}</div>`).join("")}</div>` : "";
-    const verified = (a.usedVerified || []).map((x) => `<span class="lean-eq ok">${esc(x)}</span>`).join("") || `<span class="lean-muted">none</span>`;
-    const unverified = (a.usedUnverified || []).map((x) => `<span class="lean-eq gap">${esc(x)}</span>`).join("");
-    const optionsHtml = q && Array.isArray(q.options) && q.options.length ? `<div class="lean-options">${q.options.map((o) => `<div class="lean-option"><span class="lean-optlabel">${esc(o.label)}</span><span>${esc(o.text || "")}</span></div>`).join("")}</div>` : "";
-    const detailJson = {
-      expression_checks: a.expression_checks || [], precondition_checks: a.precondition_checks || [],
-      derivation_checks: a.derivation_checks || [], cited_verified: a.cited_verified || [], cited_unverified: a.cited_unverified || [],
-      cited_unknown: a.cited_unknown || [], promptVersion: a.promptVersion, snapshotHash: a.snapshotHash,
-    };
-    const details = `<details class="lean-detail"><summary>Expression / precondition / derivation checks</summary><pre class="lean-json">${esc(JSON.stringify(detailJson, null, 1))}</pre></details>`;
-    const rat = q?.rationale ? `<details class="lean-detail"><summary>Reference rationale</summary><div class="lean-rationale">${esc(q.rationale)}</div></details>` : "";
-    return `<article class="lean-card" data-lean-status="${esc(a.status)}" data-lean-section="${esc(a.sectionKey || "")}">
-      <div class="lean-card-head"><span class="lean-qid">${esc(leanShort(a.questionId))}</span><span class="lean-loc">${esc(a.sectionKey || "")} · ${esc(a.kind || "")}</span>${leanBadge(a.status)}${a.coverage ? `<span class="lean-cov">coverage: ${esc(a.coverage)}</span>` : ""}<span class="lean-spacer"></span>${leanKeyHtml(q)}</div>
-      <div class="lean-qtext">${esc(q ? (q.question || q.statement || "") : "(question text not published for this item)")}</div>
-      ${optionsHtml}
-      <div class="lean-evidence"><span class="lean-eqlabel">Lean verified used</span>${verified}${unverified ? `<span class="lean-eqlabel">unverified / gap</span>${unverified}` : ""}</div>
-      ${defectHtml}
-      ${a.reason ? `<div class="lean-reason"><span class="lean-muted">Audit:</span> ${esc(a.reason)}</div>` : ""}
-      ${a.suggested_fix ? `<div class="lean-suggest"><strong>Suggested fix:</strong> ${esc(a.suggested_fix)}</div>` : ""}
-      ${rat}${details}
-    </article>`;
-  }
-  function leanRenderList(listEl, countEl) {
-    if (!listEl) return;
-    const f = state.leanFilter || { status: "all", section: "all", search: "" };
-    const all = state.leanItems || [];
-    const q = String(f.search || "").trim().toLowerCase();
-    const filtered = all.filter((a) => {
-      if (f.status !== "all" && a.status !== f.status) return false;
-      if (f.section !== "all" && a.sectionKey !== f.section) return false;
-      if (q) {
-        const blob = [a.questionId, a.sectionKey, a.kind, a.question?.question, a.question?.statement, a.reason, a.suggested_fix, ...(a.usedVerified || []), ...(a.usedUnverified || []), ...(a.defects || []).map((d) => `${d.type} ${d.description}`)].join(" ").toLowerCase();
-        if (!blob.includes(q)) return false;
-      }
-      return true;
-    });
-    listEl.innerHTML = filtered.length ? filtered.map(leanCardHtml).join("") : `<div class="card"><div class="empty">No items match the current filters.</div></div>`;
-    if (countEl) countEl.textContent = `${filtered.length} / ${all.length} items`;
-  }
-  async function pageLean(content) {
-    setTitle("Lean Verify");
-    const root = getOutputRoot();
-    if (!root) {
-      content.innerHTML = `${pageHead("Lean Verification", "textbook-lean → earth-corpus-langraphy")}<div class="notice warn">Output root is required. Set it in Run settings.</div>`;
-      return;
-    }
-    content.innerHTML = `<div class="empty">Loading Lean verification results…</div>`;
-    let dash;
-    try {
-      dash = await api(`/api/lean/dashboard?${qs({ outputRoot: root, gateId: state.leanGateId || "" })}`);
-    } catch (err) {
-      if (!isActiveView(content)) return;
-      content.innerHTML = `${pageHead("Lean Verification", "textbook-lean → earth-corpus-langraphy")}<div class="notice error">${esc(errorMessage(err))}</div>`;
-      return;
-    }
-    if (!isActiveView(content)) return;
-    if (!dash.selected) {
-      content.innerHTML = `${pageHead("Lean Verification", "textbook-lean → earth-corpus-langraphy")}<div class="notice warn">No published Lean gate artifacts found under <code>${esc(root)}</code>. Run <code>scripts/lean-verify-block-questions.js</code> and <code>scripts/publish-lean-pilot.js</code>, then refresh.</div>`;
-      return;
-    }
-    const sel = dash.selected;
-    state.leanGateId = sel.gateId;
-    state.leanItems = sel.items || [];
-    if (!state.leanFilter || state.leanFilter._gateId !== sel.gateId) state.leanFilter = { status: "all", section: "all", search: "", _gateId: sel.gateId };
-    const sm = sel.summary || {};
-    const bs = sm.byStatus || {};
-    const ctx = sel.context || {};
-    const ev = ctx.evaluation || null;
-    const ds = ctx.dsAnalysis || null;
-    const qa = ctx.qualityAudit || null;
-    const bySection = sm.bySection || {};
-    const statusCols = ["pass", "pass_with_gaps", "needs_lean_formalization", "fail", "error"];
-    const sectionRows = Object.keys(bySection).sort().map((sec) => `<tr><td><strong>${esc(sec)}</strong></td>${statusCols.map((k) => `<td>${bySection[sec]?.[k] || 0}</td>`).join("")}</tr>`).join("");
-    const gapCounts = {};
-    for (const a of state.leanItems) if (a.status === "pass_with_gaps" || a.status === "needs_lean_formalization") for (const u of a.usedUnverified || []) gapCounts[u] = (gapCounts[u] || 0) + 1;
-    const gapHtml = Object.entries(gapCounts).sort((a, b) => b[1] - a[1]).map(([u, n]) => `<span class="lean-eq gap" title="${esc(u)}">${esc(u.length > 58 ? u.slice(0, 56) + "…" : u)} <b>×${n}</b></span>`).join("") || `<span class="lean-muted">none</span>`;
-    const statusButtons = [["all", "All", sm.total || state.leanItems.length], ...statusCols.filter((k) => bs[k]).map((k) => [k, LEAN_STATUS_META[k]?.label || k, bs[k]])].map(([key, label, n]) => `<button type="button" class="lean-filter-btn ${state.leanFilter.status === key ? "active" : ""}" data-lean-status-filter="${esc(key)}">${esc(label)} <b>${n}</b></button>`).join("");
-    const sectionOpts = ['<option value="all">All sections</option>', ...Object.keys(bySection).sort().map((sec) => `<option value="${esc(sec)}" ${state.leanFilter.section === sec ? "selected" : ""}>${esc(sec)}</option>`)].join("");
-    const gateOpts = (dash.gates || []).map((g) => `<option value="${esc(g.gateId)}" ${g.gateId === sel.gateId ? "selected" : ""}>${esc(g.gateId)} · ${g.total} items · ${g.gateOk ? "gate OK" : "gate not OK"}</option>`).join("");
-    const evalModels = (ev?.models || []).map((m) => `<div class="lean-mini"><div><strong>${esc(m.key)}</strong></div><div class="lean-big">${m.correct}/${ev.questionCount || (m.correct + m.wrong + (m.errors || 0))} <span>${Number(m.accuracy || 0).toFixed(1)}%</span></div><div class="lean-muted">${m.wrong} wrong · ${m.errors || 0} errors</div></div>`).join("");
-    const dsFaults = ds?.byFault || {};
-    const dsLine = ds ? `DS post-analysis: <strong>model ${dsFaults.model || 0}</strong> · question ${dsFaults.question || 0} · both ${dsFaults.both || 0} · unclassified ${dsFaults.unclassified || 0}${ds.conflictCount ? ` · <span class="badge amber">${ds.conflictCount} conflicts / needs review</span>` : ""}${ds.auditIncompleteCount ? ` · audit-incomplete ${ds.auditIncompleteCount}` : ""}` : "";
-    const statusNote = sm.gateOk
-      ? (sm.coverageComplete ? `All ${sm.total} items pass with kernel-verified Lean support.` : `Gate OK — no Lean contradiction, missing material precondition or overclaim. <strong>${(bs.pass_with_gaps || 0) + (bs.needs_lean_formalization || 0)} items</strong> still rely on textbook equations not yet kernel-verified in textbook-lean (coverage gaps below).`)
-      : `Gate not OK — see failed / error items below.`;
-    content.innerHTML = `${pageHead("Lean Verification", "Post-generation Lean math gate for textbook-lean kernel-verified equations — expressions, public-stem preconditions, derivations and keys. This view reads published gate artifacts; the main dataset is not modified by the pilot.", `<button class="btn" onclick="location.reload()">Refresh</button>`)}
-      <div class="lean-hero ${sm.gateOk ? "ok" : "bad"}"><div class="lean-hero-main"><div class="lean-hero-title">${esc(sel.gateId)}</div><div class="lean-hero-sub">${esc(sel.bookTitle || sel.bookId)} · ${esc(sel.evalId || "no evaluation linked")} · snapshot ${esc((sel.scope?.snapshotHash || "").slice(0, 12))} · prompt ${esc((sel.scope?.promptVersion || "").slice(0, 12))}</div><div class="lean-hero-note">${statusNote}</div></div><div class="lean-hero-side"><span class="badge ${sm.gateOk ? "green" : "red"}">gateOk ${sm.gateOk}</span><span class="badge ${sm.coverageComplete ? "green" : "amber"}">coverage ${sm.coverageComplete ? "complete" : "gaps"}</span></div></div>
-      <div class="lean-stats">
-        <div class="lean-stat"><div class="lean-stat-n">${sm.total || 0}</div><div class="lean-stat-l">items audited</div></div>
-        <div class="lean-stat good"><div class="lean-stat-n">${bs.pass || 0}</div><div class="lean-stat-l">pass (verified)</div></div>
-        <div class="lean-stat warn"><div class="lean-stat-n">${bs.pass_with_gaps || 0}</div><div class="lean-stat-l">pass with coverage gaps</div></div>
-        <div class="lean-stat info"><div class="lean-stat-n">${bs.needs_lean_formalization || 0}</div><div class="lean-stat-l">needs Lean formalization</div></div>
-        <div class="lean-stat bad"><div class="lean-stat-n">${bs.fail || 0}</div><div class="lean-stat-l">fail</div></div>
-        <div class="lean-stat"><div class="lean-stat-n">${bs.error || 0}</div><div class="lean-stat-l">audit errors</div></div>
-      </div>
-      <div class="lean-grid">
-        <div class="card"><div class="lean-sec-title">Pilot evaluation & audit context</div>
-          ${ev ? `<div class="lean-models">${evalModels}</div>` : `<div class="lean-muted">No linked evaluation summary.</div>`}
-          ${qa ? `<div class="lean-contextline">Quality audit: <strong>${qa.valid}/${qa.total} valid</strong>${qa.invalid ? ` · ${qa.invalid} invalid` : ""}</div>` : ""}
-          ${dsLine ? `<div class="lean-contextline">${dsLine}</div>` : ""}
-          ${ds?.needsManualReview?.length ? `<details class="lean-detail"><summary>${ds.needsManualReview.length} conflict-flagged rows (not flattened)</summary><div class="lean-idlist">${ds.needsManualReview.map((id) => `<code>${esc(leanShort(id))}</code>`).join(" ")}</div></details>` : ""}
-          <div class="lean-contextline lean-muted">Pilot dataset: ${esc(ctx.pilotRoot || "isolated pilot copy")} — main v5 dataset untouched. Reports: ${esc(ctx.reports?.gate || "docs/lean-verification-ch15.md")} · ${esc(ctx.reports?.dsAnalysis || "docs/lean-pilot-ch15-ds-error-analysis.md")}</div>
-        </div>
-        <div class="card"><div class="lean-sec-title">Coverage gaps — unverified equations still used</div><div class="lean-eqlabel">These are NOT counted as Lean-verified; close by formalizing in textbook-lean or regenerating those items with block-scoped Lean references.</div><div class="lean-gapchips">${gapHtml}</div></div>
-      </div>
-      <div class="card"><div class="lean-sec-title">By section</div><table class="lean-table"><thead><tr><th>Section</th>${statusCols.map((k) => `<th>${esc(LEAN_STATUS_META[k]?.label || k)}</th>`).join("")}</tr></thead><tbody>${sectionRows}</tbody></table></div>
-      <div class="lean-controls"><div class="lean-filter-row">${statusButtons}</div><div class="lean-filter-row"><select id="leanSectionFilter">${sectionOpts}</select><input id="leanSearch" type="search" placeholder="Search question, equation, defect…" value="${esc(state.leanFilter.search)}" /><span id="leanCount" class="lean-muted"></span>${(dash.gates || []).length > 1 ? `<select id="leanGateSelect">${gateOpts}</select>` : ""}</div></div>
-      <div id="leanList" class="lean-list"></div>`;
-    // bind filters
-    for (const b of content.querySelectorAll("[data-lean-status-filter]")) b.addEventListener("click", () => { state.leanFilter.status = b.getAttribute("data-lean-status-filter"); for (const x of content.querySelectorAll("[data-lean-status-filter]")) x.classList.toggle("active", x === b); leanRenderList(content.querySelector("#leanList"), content.querySelector("#leanCount")); });
-    content.querySelector("#leanSectionFilter")?.addEventListener("change", (e) => { state.leanFilter.section = e.target.value; leanRenderList(content.querySelector("#leanList"), content.querySelector("#leanCount")); });
-    content.querySelector("#leanSearch")?.addEventListener("input", (e) => { state.leanFilter.search = e.target.value; leanRenderList(content.querySelector("#leanList"), content.querySelector("#leanCount")); });
-    content.querySelector("#leanGateSelect")?.addEventListener("change", async (e) => { state.leanGateId = e.target.value; state.leanFilter = null; await pageLean(content); });
-    leanRenderList(content.querySelector("#leanList"), content.querySelector("#leanCount"));
   }
 
   async function boot() {

@@ -99,5 +99,33 @@
   "mainDatasetUntouched": true,
   "mainEvalId": "section-ch13-16-block-qa-final-v5",
   "mainDSWrongAttribution": "145 model / 0 question / 37 needs review"
+ },
+ "naturalLanguage": {
+  "equationCards": 80,
+  "questions": 305,
+  "byStatus": {
+   "pass": 276,
+   "pass_with_gaps": 25,
+   "needs_lean_formalization": 4
+  },
+  "smallChains": {
+   "total": 34,
+   "byStatus": {
+    "verified": 2,
+    "partial": 32,
+    "fail": 0,
+    "error": 0
+   }
+  },
+  "artifacts": [
+   "equation-nl.json",
+   "lean-natural-language.jsonl",
+   "small-chain-verification.jsonl"
+  ]
+ },
+ "ui": {
+  "recipe": "Local Stage Preview (#/workflow/local-preview) → 切换到 Lean 试点数据 (ch15.2 c104), or Output Root=/Users/xsc/d/try/book-lean-pilot; small-chain panel + per-question bottom-right 展开 Lean 验证",
+  "standaloneLeanPageRemoved": true,
+  "screenshot": "docs/lean-local-preview.png"
  }
 }

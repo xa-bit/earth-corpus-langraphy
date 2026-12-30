@@ -56,16 +56,22 @@ Lean-reference runs use a separate cache (`qa-lean-<snapshot-hash>`), so enablin
 
 Failures are traced to **artifact** (question text/precondition/key/rationale → pipeline repair or regeneration) or **flow** (gate prompt/matcher/harness) and iterated; the gate report lists defect types and fixes.
 
-## Web view (Lean Verify page)
+## Web view: Local Stage Preview (Lean review, no separate page)
 
-The control center exposes the published gate as **Analytics → Lean Verify** (`#/lean`):
+Per user request (2026-12-30), the standalone **Analytics → Lean Verify** page and nav entry were removed. Lean review now lives inside **Local Stage Preview**, where the content is:
 
-- `GET /api/lean/dashboard?outputRoot=...&gateId=...` scans `<outputRoot>/<book>/earth corpus graphy/lean-gate/<gate-id>/` and returns gate metadata, the linked pilot evaluation/DS/quality summaries, and per-item audit records joined with their question text/options/key. Implemented by `src/workflow/services/lean-report.js`; page code in `src/web/public/app.js` (`pageLean`).
-- `node scripts/publish-lean-pilot.js` (or `npm run lean:publish`) copies the pilot gate files (without caches) into the main output root and writes `pilot-items.jsonl` + `pilot-context.json`, so the page works from the normal `outputRoot` without touching the main 651-question dataset.
-- The page shows: gate status/coverage banner, six counters (305 items; 276 pass, 25 pass_with_gaps, 4 needs_lean_formalization, 0 fail, 0 error), DS/Qwen4 pilot accuracy and DS fault/conflict counts, per-section table, aggregated unverified-equation coverage gaps, and all 305 items with used verified/unverified equations, defects, audit reason, suggested fix, optional rationale and expression/precondition/derivation detail JSON. Filters: status buttons, section select, full-text search.
-- Current published artifacts: `<main outputRoot>/Introduction to Geophysical Fluid Dynamics/earth corpus graphy/lean-gate/ch15-lean-gate-v1/`.
-- Screenshot: [`docs/lean-verify-page.png`](lean-verify-page.png).
-- To refresh after a new gate run: rerun the gate/publish script (and `npm start` if you changed server code).
+- **Open:** `http://127.0.0.1:3000/#/workflow/local-preview`. If the current root is the main dataset, click **切换到 Lean 试点数据** (the button lands on `ch15.2` / chunk `c104`); or set Output Root to `/Users/xsc/d/try/book-lean-pilot` and select a ch15 chunk (`c103`–`c108`). Pilot roots are allowed in `config/web.json` (`allowedRoots`).
+- **本小节小逻辑链 → LEAN 数学核验（自然语言）:** each block's small-chain panel now includes a natural-language Lean audit: status badge (`数学组分已验证 / 部分已验证 / 需补形式化 / 发现数学问题`), a self-contained Chinese review, step-by-step reviews, preconditions still missing, unverified equations, and collapsible audit notes. No Lean source code is rendered.
+- **Per-question toggle:** every generated question has a **展开 Lean 验证** button at the **bottom-right** of its card (→ **收起 Lean 验证**); clicking expands/collapses a panel with `Lean 已验证本题数学组分` or `部分覆盖 / 需 Lean 形式化 / 门禁未通过`, a Chinese natural-language verification, per-equation natural-language statements + preconditions, any unverified equations, and the natural-language audit note.
+- **Data:** `scripts/lean-natural-review.js` (prompts `lean-equation-nl.md`, `lean-small-chain-audit.md`; equation cards + deterministic Chinese composition + 34 small-chain audits) writes into `lean-gate/<gate-id>/`:
+  - `equation-nl.json` — 80 ch15 kernel-verified equations → Chinese natural-language cards;
+  - `lean-natural-language.jsonl` — 305 per-question natural-language reviews (status: 276 pass, 25 pass_with_gaps, 4 needs_lean_formalization);
+  - `small-chain-verification.jsonl` — **34 small logic chains: 2 verified · 32 partial · 0 fail · 0 error** (partials mostly state missing nonzero-denominator/precondition statements or overstrong derivation claims; unverified formulas in small chains are explicit gaps, not fails).
+- **Hash join:** `src/workflow/services/lean-natural.js` builds `itemHash` from question text/options/key/rationale and `chainHash` from the small-chain content. `chunk-preview.js` (`readLeanReviewArtifacts`) joins only by these hashes — **never by questionId alone** — so pilot reviews cannot attach to the different main-v5 ch15 questions.
+- **Shortcut discovery:** `/api/lean/dashboard` (`src/workflow/services/lean-report.js`) is kept for artifact discovery; it returns `pilotRoot` from the published `pilot-context.json`, which drives the Local Preview “切换到 Lean 试点数据” button. `scripts/publish-lean-pilot.js` still mirrors the main-root context (`lean-gate/<gate>/pilot-items.jsonl`, `pilot-context.json`); it does not change the main dataset.
+- **Screenshot:** [`docs/lean-local-preview.png`](lean-local-preview.png).
+- Current artifacts: pilot `lean-gate/ch15-lean-gate-v1/` contains `lean-verification.*`, `equation-nl.json`, `lean-natural-language.*`, `small-chain-verification.*`; main root carries the published gate/context for the shortcut, while the review is served from the pilot root.
+- To refresh after new audits: `node scripts/lean-natural-review.js --mode=all --output-root=/Users/xsc/d/try/book-lean-pilot --gate-id=ch15-lean-gate-v1` then open/refresh Local Stage Preview. `npm start` is needed only after server-side code changes.
 
 ## Usage
 

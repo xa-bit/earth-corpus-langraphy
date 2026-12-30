@@ -147,6 +147,8 @@ function createPromptService({ promptOverrides }) {
         "answer-repair",
         "wrong-answer-reason",
         "lean-math-audit",
+        "lean-equation-nl",
+        "lean-small-chain-audit",
         "counterexample-answer-check",
         "classification",
       ];

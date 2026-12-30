@@ -5,6 +5,7 @@ const path = require("path");
 const artifacts = require("../stages/artifacts");
 const { safeFilename, readJson, readJsonl } = require("./store");
 const { renderMarkdownWithMath } = require("../../web/server/markdown");
+const { questionHash, smallChainHash } = require("./lean-natural");
 
 /** Same 8-color review palette as wiki-qa overview preview. */
 const PALETTE = [
@@ -899,6 +900,46 @@ const SECTION_QA_CSS = `
 @media(max-width:760px){ .sec-chain-grid { grid-template-columns:1fr; } .sec-span-2 { grid-column:auto; } .sec-q-note { width:100%; margin-left:0; } .qa-block .section-range { margin-left:0; width:100%; } .qa-block .section-controls { padding:5px 11px 11px 13px; } .qa-block .section-source-wrap { padding:11px 11px 6px 13px; } .qa-block .section-generated { padding:11px 9px; } .sec-overview-body { padding:11px 9px 12px; } .sec-overview-actions { gap:6px; } .sec-block-logic-body { padding:10px 11px 12px; } }
 `;
 
+const LEAN_REVIEW_CSS = `
+.sec-lean-panel { margin:11px 15px 0; border:1px solid #cfe0f5; border-left:4px solid #2563eb; border-radius:10px; background:linear-gradient(135deg,#f7fbff,#f4f8ff); padding:10px 13px 11px; }
+.sec-lean-panel.lean-partial { border-left-color:#f79009; background:linear-gradient(135deg,#fffdf7,#f9fbff); }
+.sec-lean-panel.lean-fail { border-left-color:#d92d20; background:#fff8f7; }
+.sec-lean-panel.lean-verified { border-left-color:#12b76a; background:linear-gradient(135deg,#f7fdf9,#f5f9ff); }
+.sec-lean-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:12px; font-weight:750; color:#17304f; }
+.sec-lean-mark { display:inline-flex; align-items:center; justify-content:center; border-radius:6px; background:#17304f; color:#fff; font-size:9px; font-weight:800; letter-spacing:.06em; padding:2px 6px; }
+.sec-lean-head .sec-lean-sub { font-weight:500; font-size:10.5px; color:#7b8aa0; }
+.sec-lean-nl { margin-top:7px; font-size:12px; line-height:1.65; color:#243b53; }
+.sec-lean-steps { margin:7px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:5px; }
+.sec-lean-steps li { background:#fff; border:1px solid #e4edf7; border-radius:7px; padding:5px 8px; font-size:11.5px; line-height:1.55; color:#344054; }
+.sec-lean-steps b { color:#17304f; }
+.sec-lean-step-status { display:inline-block; border-radius:999px; padding:1px 6px; font-size:9.5px; font-weight:700; margin-left:4px; border:1px solid transparent; }
+.sec-lean-step-status.ok { background:#ecfdf3; color:#027a48; border-color:#abefc6; }
+.sec-lean-step-status.warn { background:#fffaeb; color:#b54708; border-color:#fedf89; }
+.sec-lean-step-status.bad { background:#fef3f2; color:#b42318; border-color:#fecdca; }
+.sec-lean-extra { margin-top:7px; font-size:11px; color:#526174; line-height:1.6; }
+.sec-lean-extra b { color:#344054; }
+.sec-lean-meta { margin-top:6px; font-size:10px; color:#8a98aa; }
+.sec-q-lean-footrow { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; width:100%; }
+.sec-q-lean-toggle { flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; border:1px solid #b8d2f5; background:linear-gradient(#fff,#f4f9ff); color:#1d4ed8; border-radius:999px; padding:4px 10px; font:inherit; font-size:10.5px; font-weight:700; cursor:pointer; }
+.sec-q-lean-toggle:hover { border-color:#84adff; background:#eff6ff; }
+.sec-q-lean-toggle .sec-lean-toggle-icon { font-size:9px; }
+.sec-q-lean-body { margin-top:8px; border:1px solid #d7e6f7; border-left:4px solid #2563eb; border-radius:9px; background:linear-gradient(135deg,#f7fbff,#f4f8ff); padding:9px 11px 10px; }
+.sec-q-lean-body[hidden] { display:none; }
+.sec-q-lean-body.lean-partial { border-left-color:#f79009; background:linear-gradient(135deg,#fffdf7,#f9fbff); }
+.sec-q-lean-body.lean-needs { border-left-color:#7a5af8; background:linear-gradient(135deg,#fbfaff,#f7fbff); }
+.sec-q-lean-body.lean-fail { border-left-color:#d92d20; background:#fff8f7; }
+.sec-q-lean-body .sec-lean-nl { margin-top:5px; }
+.sec-lean-points { margin:7px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:4px; }
+.sec-lean-points li { font-size:11.5px; line-height:1.55; color:#344054; }
+.sec-lean-points .eq { font-weight:750; color:#175cd3; margin-right:3px; }
+.sec-lean-points .pre { display:block; font-size:10.5px; color:#667085; margin-top:1px; }
+.sec-lean-points .scope { display:block; font-size:10.5px; color:#667085; margin-top:1px; }
+.sec-lean-details { margin-top:6px; font-size:11px; }
+.sec-lean-details summary { cursor:pointer; color:#526174; }
+.sec-lean-details .sec-lean-reason { margin-top:4px; padding:6px 7px; background:#fff; border:1px solid #e4edf7; border-radius:6px; line-height:1.55; color:#475467; }
+@media(max-width:760px){ .sec-lean-panel { margin:9px 9px 0; } }
+`;
+
 const SECTION_QUESTION_ORDER = ["qa", "counterexample", "trueFalse", "singleChoice", "multiChoice"];
 const SECTION_QUESTION_VARIANT_KIND = {
   base_qa: "qa",
@@ -933,7 +974,59 @@ function sectionSortQuestions(questions) {
   });
 }
 
-function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null, trapCounts = null, blockLogic = [] }) {
+const LEAN_CHAIN_META = {
+  verified: ["green", "数学组分已验证", "lean-verified"],
+  partial: ["amber", "部分已验证", "lean-partial"],
+  needs_formalization: ["purple", "需补形式化", "lean-partial"],
+  fail: ["red", "发现数学问题", "lean-fail"],
+  error: ["gray", "审核未完成", "lean-fail"],
+};
+const LEAN_STEP_META = { verified: ["ok", "已验证"], partial: ["warn", "部分"], gap: ["warn", "未验证"], fail: ["bad", "有误"] };
+const LEAN_DEFECT_ZH = {
+  missing_premise: "前提遗漏", overclaim_derivation: "推导/结论过度", unsupported_claim: "缺少依据",
+  unverified_math: "未验证公式", wrong_expression: "表达式有误", key_not_unique: "答案不唯一",
+  inconsistent_option: "选项/键不一致", key_correction: "答案键修正", wrong_key: "答案键有误", other: "提示",
+};
+
+function leanQuestionPanelHtml(l) {
+  if (!l) return "";
+  const st = l.status || "pass_with_gaps";
+  const cls = st === "pass" ? "" : st === "pass_with_gaps" ? " lean-partial" : st === "needs_lean_formalization" ? " lean-needs" : " lean-fail";
+  const badge = st === "pass" ? `<span class="review-badge green">Lean 已验证</span>` : st === "pass_with_gaps" ? `<span class="review-badge amber">部分覆盖</span>` : st === "needs_lean_formalization" ? `<span class="review-badge purple">需 Lean 形式化</span>` : `<span class="review-badge red">Lean 门禁未通过</span>`;
+  const points = Array.isArray(l.verified_points) && l.verified_points.length
+    ? `<ul class="sec-lean-points">${l.verified_points.map((p) => `<li><span class="eq">(${esc(p.equation)})</span>${esc(p.statement || "")}${Array.isArray(p.preconditions) && p.preconditions.length ? `<span class="pre">前提：${esc(p.preconditions.join("；"))}</span>` : ""}${p.scope ? `<span class="scope">边界：${esc(p.scope)}</span>` : ""}</li>`).join("")}</ul>`
+    : "";
+  const unv = Array.isArray(l.not_verified) && l.not_verified.length
+    ? `<div class="sec-lean-extra"><b>仍未通过 Lean 验证：</b>${esc(l.not_verified.join("、"))}</div>`
+    : "";
+  const reason = l.audit_reason ? `<details class="sec-lean-details"><summary>审核备注（自然语言）</summary><div class="sec-lean-reason">${esc(l.audit_reason)}</div></details>` : "";
+  return `<div class="sec-lean-head"><span class="sec-lean-mark">LEAN</span>${badge}<strong>数学核验 · 自然语言</strong><span class="sec-lean-sub">textbook-lean kernel-verified · 不含 Lean 源码</span></div>
+    <div class="sec-lean-nl"><strong>${esc(l.headline || "")}</strong> ${esc(l.natural_language || "")}</div>${points}${unv}${reason}`;
+}
+
+function leanSmallChainPanelHtml(l) {
+  if (!l) return "";
+  const meta = LEAN_CHAIN_META[l.status] || LEAN_CHAIN_META.error;
+  const steps = Array.isArray(l.step_reviews) && l.step_reviews.length
+    ? `<ol class="sec-lean-steps">${l.step_reviews.map((s) => {
+        const sm = LEAN_STEP_META[s.status] || LEAN_STEP_META.partial;
+        return `<li><b>步骤 ${Number(s.step_index) + 1}</b> <span class="sec-lean-step-status ${sm[0]}">${sm[1]}</span> ${esc(s.natural_language || s.math_claim || "")}${Array.isArray(s.verified_equations) && s.verified_equations.length ? ` <span class="sec-lean-sub">（Lean 已验：${esc(s.verified_equations.join("、"))}）</span>` : ""}</li>`;
+      }).join("")}</ol>`
+    : "";
+  const unv = Array.isArray(l.used_unverified_equations) && l.used_unverified_equations.length
+    ? `<div class="sec-lean-extra"><b>仍未通过 Lean 验证：</b>${esc(l.used_unverified_equations.join("、"))}</div>` : "";
+  const missing = Array.isArray(l.missing_preconditions) && l.missing_preconditions.length
+    ? `<div class="sec-lean-extra"><b>前提尚需补明：</b>${esc(l.missing_preconditions.join("；"))}</div>` : "";
+  const defects = Array.isArray(l.defects) && l.defects.length
+    ? `<details class="sec-lean-details"><summary>审核提示（${l.defects.length}）</summary><div class="sec-lean-reason">${l.defects.slice(0, 6).map((d) => `<div>· ${esc(LEAN_DEFECT_ZH[d.type] || d.type || "提示")}：${esc(d.description || "")}${d.fix ? `（建议：${esc(d.fix)}）` : ""}</div>`).join("")}</div></details>` : "";
+  return `<div class="sec-lean-panel ${meta[2]}" data-lean-small="1" data-lean-status="${esc(l.status || "")}">
+    <div class="sec-lean-head"><span class="sec-lean-mark">LEAN</span><span class="review-badge ${meta[0]}">${esc(meta[1])}</span><strong>本小节小逻辑链数学核验 · 自然语言</strong><span class="sec-lean-sub">textbook-lean kernel-verified · 不含 Lean 源码</span></div>
+    <div class="sec-lean-nl">${esc(l.natural_language || "")}</div>${steps}${unv}${missing}${defects}
+    <div class="sec-lean-meta">只显示经 Lean 核验的自然语言结论与缺口；不展示 Lean 源码。详见 Lean Verify 报告。</div>
+  </div>`;
+}
+
+function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null, trapCounts = null, blockLogic = [], lean = null }) {
   const chain = logic?.chain || {};
   const task = logic?.task || {};
   const legacy = task.legacyTask || {};
@@ -1048,10 +1141,14 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
     const foot = kind === "counterexample" && hasTrapArtifacts
       ? "陷阱题标注仅存内部元数据；该陷阱题的参考 Thinking / Answer 已生成并保存，题面不展示。"
       : `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。`;
+    const leanQ = lean?.questionByHash?.get(questionHash(q)) || null;
+    const leanId = "lean-q-" + questionHash(q).slice(0, 12) + "-" + number;
+    const leanToggle = leanQ ? `<button type="button" class="sec-q-lean-toggle" data-lean-toggle aria-expanded="false" aria-controls="${esc(leanId)}"><span class="sec-lean-toggle-label">展开 Lean 验证</span><span class="sec-lean-toggle-icon" aria-hidden="true">▾</span></button>` : "";
     return `<article ${attrs}>
       <div class="sec-q-head"><span class="sec-q-num">Q${number}</span><span class="sec-q-type ${esc(kind)}">${esc(typeLabels[kind] || kind || "问题")}</span>${relation}<span class="sec-q-note">仅题面 · 不生成回答 / Thinking</span></div>
       <div class="sec-q-body">${renderText(q.question || q.stem || "")}${opts}</div>
-      <div class="sec-q-foot"><span>${foot}</span></div>
+      <div class="sec-q-foot"><div class="sec-q-lean-footrow"><span>${foot}</span>${leanToggle}</div></div>
+      ${leanQ ? `<div class="sec-q-lean-body" id="${esc(leanId)}" data-lean-body hidden>${leanQuestionPanelHtml(leanQ)}</div>` : ""}
     </article>`;
   };
 
@@ -1090,6 +1187,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
     const smallConditions = Array.isArray(small.conditions) ? small.conditions : [];
     const heading = blockHeadingOf(row, meta.seg);
     const hasSmallChain = Boolean(small.chainTitle || small.problem || smallSteps.length || small.result || smallConditions.length);
+    const leanSmall = lean?.smallByHash?.get(smallChainHash(small)) || null;
     return `<section class="sec-panel sec-small-chain-panel" data-small-chain-panel="1" data-block-index="${meta.blockIndex}">
       <div class="sec-panel-head"><div class="sec-panel-title"><span class="sec-ico">S</span>本小节小逻辑链 <span class="sec-panel-sub">block small logic chain · 第 ${esc(String(meta.blockIndex))} 块${heading ? ` · ${esc(heading)}` : ""}</span></div><span class="review-badge blue">本块小链</span></div>
       ${hasSmallChain
@@ -1103,6 +1201,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
             </div>
           </div>`
         : `<div class="sec-block-logic-body">${placeholder("本小节小逻辑链尚未生成 — 占位", "compact")}</div>`}
+      ${hasSmallChain ? leanSmallChainPanelHtml(leanSmall) : ""}
     </section>`;
   };
 
@@ -1195,9 +1294,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       </section>`
     : "";
 
+  const leanNote = lean && (lean.questionByHash?.size || lean.smallByHash?.size) ? ` <strong>Lean 数学审阅：</strong>小逻辑链下方显示经 Lean 核验的中文自然语言结论；每题右下角 <strong>展开 Lean 验证</strong> 可查看该题的自然语言核验（不含 Lean 源码）。` : "";
   const introNote = blockScopedQuestions
-    ? `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>本块负责的整节链部分</strong>、<strong>本小节小逻辑链</strong>与<strong>本块问题</strong>，再次点击收起。`
-    : `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的问题，再次点击收起。`;
+    ? `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>本块负责的整节链部分</strong>、<strong>本小节小逻辑链</strong>与<strong>本块问题</strong>，再次点击收起。${leanNote}`
+    : `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的问题，再次点击收起。${leanNote}`;
   const scopeNote = blockScopedQuestions
     ? `本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；整节逻辑链固定顶部只展示一次；${segs.length} 个切分块${hasBlockLogic ? `各自展示本块负责的整节链部分与本小节小逻辑链（共 ${matchedBlockLogicCount} 条小逻辑链），并` : ""}只展示各自 blockIndex 对应的本块问题（全小节共 ${qTotal} 题：${esc(kindSummary)}），不再整节共用。`
     : `本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。`;
@@ -1216,7 +1316,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
 
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Section logic & questions — ${esc(book.bookId)} · ${esc(sectionTitle)}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}</style></head>
+<title>Section logic & questions — ${esc(book.bookId)} · ${esc(sectionTitle)}</title><style>${REVIEW_PAGE_CSS}${INNER_CSS}${SECTION_QA_CSS}${LEAN_REVIEW_CSS}</style></head>
 <body><main class="review-shell">
   <div class="inner-hero"><div><div class="review-eyebrow">Chunk Preview · Section Logic Chain + Questions Only</div><h1>${esc(book.bookId)} — ${esc(sectionTitle || `Chunk #${chunk.order}`)}</h1></div><span class="inner-script">Questions only · ${hasTrapArtifacts ? `${esc(trapRefNote)}` : "answers 0 · Thinking 0"}</span></div>
   <div class="review-meta"><span class="review-badge blue">逻辑链 + ${qTotal} 题</span><span class="review-badge gray">Chunk #${esc(String(chunk.order || ""))} · ${esc(chunk.chunkId || "")}</span><span>${esc(String(chunk.charLen || 0))} 字符</span><span>${segs.length} 个原文切分块</span><span>整节 1 条逻辑链 · ${qTotal} 题</span>${hasBlockLogic ? `<span>${matchedBlockLogicCount} 条块级小逻辑链</span>` : ""}${blockScopedQuestions ? `<span>每块仅显示本块问题</span>` : ""}<span>run ${esc(runId || "")}</span></div>
@@ -1250,6 +1350,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ setChainOpen(btn, btn.getAttribute("aria-expanded")!=="true"); }); });
   document.querySelectorAll("[data-qa-expand-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, true); }); document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ setChainOpen(btn, true); }); }); });
   document.querySelectorAll("[data-qa-collapse-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, false); }); document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ setChainOpen(btn, false); }); }); });
+  document.querySelectorAll("[data-lean-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ var body=document.getElementById(btn.getAttribute("aria-controls")||""); if(!body) return; var open=body.hidden; body.hidden=!open; btn.setAttribute("aria-expanded", String(open)); var label=btn.querySelector(".sec-lean-toggle-label"); if(label) label.textContent = open ? "收起 Lean 验证" : "展开 Lean 验证"; var icon=btn.querySelector(".sec-lean-toggle-icon"); if(icon) icon.textContent = open ? "▴" : "▾"; }); });
 })();
 </script></body></html>`;
 }
@@ -1333,7 +1434,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
     || (crossQuestions || []).length > 0
     || (mathTargets || []).length > 0;
   if (sectionArtifacts && sectionArtifacts.logic) {
-    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData, trapCounts: sectionArtifacts.trapCounts || null, blockLogic: sectionArtifacts.blockLogic || [] });
+    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData, trapCounts: sectionArtifacts.trapCounts || null, blockLogic: sectionArtifacts.blockLogic || [], lean: sectionArtifacts.lean || null });
   }
   if (!hasGeneratedContent) {
     if (innerData && Array.isArray(innerData.segments) && innerData.segments.length) {
@@ -1516,6 +1617,27 @@ function involvesChunk(row, chunkId) {
   return [row.chunkId, row.chunkAId, row.chunkBId].filter(Boolean).some((value) => String(value) === String(chunkId));
 }
 
+/** Read natural-language Lean review artifacts published under <bookDir>/earth corpus graphy/lean-gate/<gate>/.
+ *  Reviews join by content hash (question text/options/key; small-chain content), never by id alone,
+ *  so pilot reviews can never leak onto different main-v5 text. */
+function readLeanReviewArtifacts(book) {
+  const out = { questionByHash: new Map(), smallByHash: new Map(), gates: [] };
+  if (!book || !book.outputDir) return out;
+  const gateRoot = path.join(path.dirname(book.outputDir), "earth corpus graphy", "lean-gate");
+  if (!fs.existsSync(gateRoot)) return out;
+  for (const name of fs.readdirSync(gateRoot)) {
+    const dir = path.join(gateRoot, name);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    const nlFile = path.join(dir, "lean-natural-language.jsonl");
+    const scFile = path.join(dir, "small-chain-verification.jsonl");
+    if (!fs.existsSync(nlFile) && !fs.existsSync(scFile)) continue;
+    if (fs.existsSync(nlFile)) for (const r of readJsonl(nlFile)) if (r && r.itemHash) out.questionByHash.set(r.itemHash, { ...r, gateId: name });
+    if (fs.existsSync(scFile)) for (const r of readJsonl(scFile)) if (r && r.chainHash) out.smallByHash.set(r.chainHash, { ...r, gateId: name });
+    out.gates.push(name);
+  }
+  return out;
+}
+
 function writeChunkPreviews({ book, runId, chunkId = "" }) {
   if (!book || !book.outputDir) return [];
   const allChunks = artifacts.readChunks(book, runId);
@@ -1554,6 +1676,7 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
   // Block-level logic (newer runs): one row per inner block, grouped by chunk
   // and handed to the preview together with the chunk's section questions.
   // Missing file → [] so every legacy run keeps rendering unchanged.
+  const leanReview = readLeanReviewArtifacts(book);
   const sectionBlockLogicByChunk = new Map();
   for (const row of sectionBlockLogicRows) {
     if (!row || row.chunkId == null) continue;
@@ -1620,6 +1743,7 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
       logic: sectionLogic,
       questions: chunkSectionQuestions,
       blockLogic,
+      lean: leanReview,
       trapCounts: {
         answers: sectionAnswerRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId))).length,
         thinking: sectionThinkingRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId))).length,
@@ -1654,4 +1778,4 @@ function chunkPreviewFile(book, chunkId) {
   return path.join(book.outputDir, "previews", "chunks", `${safeFilename(chunkId)}.html`);
 }
 
-module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, previewOnlyChunkHtml, sourceOnlyPreviewHtml, innerSegmentedPreviewHtml, sectionLogicQuestionsPreviewHtml, PALETTE, buildReviewRows };
+module.exports = { writeChunkPreviews, chunkPreviewFile, previewHtml, previewOnlyChunkHtml, sourceOnlyPreviewHtml, innerSegmentedPreviewHtml, sectionLogicQuestionsPreviewHtml, readLeanReviewArtifacts, PALETTE, buildReviewRows };
