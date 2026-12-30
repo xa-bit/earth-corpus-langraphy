@@ -925,6 +925,15 @@ const LEAN_REVIEW_CSS = `
 .sec-q-lean-toggle .sec-lean-toggle-icon { font-size:9px; }
 .sec-q-lean-body { margin-top:8px; border:1px solid #d7e6f7; border-left:4px solid #2563eb; border-radius:9px; background:linear-gradient(135deg,#f7fbff,#f4f8ff); padding:9px 11px 10px; }
 .sec-q-lean-body[hidden] { display:none; }
+.sec-qa-artifact-body { border-left-color:#0f766e; background:linear-gradient(135deg,#f7fdfb,#f6fbfa); }
+.sec-qa-artifact-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:11.5px; font-weight:750; color:#0f3d36; }
+.sec-qa-artifact-head span { font-weight:500; font-size:10px; color:#6b7f7a; }
+.sec-qa-artifact-label { margin-top:7px; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#0f766e; }
+.sec-qa-artifact-text { margin-top:3px; font-size:11.5px; line-height:1.65; color:#243b53; white-space:pre-wrap; }
+.sec-qa-artifact-text p { margin:0 0 5px; }
+.sec-qa-artifact-toggle { border-color:#a9d8cd; color:#0f5f57; background:linear-gradient(#fff,#f4fbf9); }
+.sec-qa-artifact-toggle:hover { border-color:#6fbfb0; background:#ecfaf7; }
+.sec-q-foot-actions { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .sec-q-lean-body.lean-partial { border-left-color:#f79009; background:linear-gradient(135deg,#fffdf7,#f9fbff); }
 .sec-q-lean-body.lean-needs { border-left-color:#7a5af8; background:linear-gradient(135deg,#fbfaff,#f7fbff); }
 .sec-q-lean-body.lean-fail { border-left-color:#d92d20; background:#fff8f7; }
@@ -1026,7 +1035,7 @@ function leanSmallChainPanelHtml(l) {
   </div>`;
 }
 
-function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null, trapCounts = null, blockLogic = [], lean = null }) {
+function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions = [], innerData = null, trapCounts = null, blockLogic = [], lean = null, qaAnswerByQuestion = null, qaThinkingByQuestion = null }) {
   const chain = logic?.chain || {};
   const task = logic?.task || {};
   const legacy = task.legacyTask || {};
@@ -1042,6 +1051,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   const trapAnswers = Number(trapCounts?.answers || 0);
   const trapThinking = Number(trapCounts?.thinking || 0);
   const hasTrapArtifacts = trapAnswers > 0 || trapThinking > 0;
+  const hasQaArtifacts = Boolean((qaAnswerByQuestion && qaAnswerByQuestion.size) || (qaThinkingByQuestion && qaThinkingByQuestion.size));
   const trapRefNote = hasTrapArtifacts ? `陷阱题参考 Thinking ${trapThinking} · Answer ${trapAnswers}` : "0 回答 / 0 Thinking";
   const shortKindLabels = { qa: "QA", counterexample: "陷阱题", trueFalse: "判断", singleChoice: "单选", multiChoice: "多选" };
   const kindSummary = order.filter((k) => qList.some((q) => sectionQuestionKind(q) === k)).map((k) => shortKindLabels[k]).join(" / ");
@@ -1138,16 +1148,37 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       blockIndex != null ? `data-block-index="${esc(String(blockIndex))}"` : "",
       q.variant ? `data-question-variant="${esc(String(q.variant))}"` : "",
     ].filter(Boolean).join(" ");
-    const foot = kind === "counterexample" && hasTrapArtifacts
-      ? "陷阱题标注仅存内部元数据；该陷阱题的参考 Thinking / Answer 已生成并保存，题面不展示。"
-      : `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。`;
+    // Generated reference Answer / Thinking (base QA + trap QA), plus the
+    // legacy trap artifacts used when only step 07 / step 08 carry them.
+    const qaAnsRow = qaAnswerByQuestion?.get(String(q.questionId)) || null;
+    const qaThinkRow = qaThinkingByQuestion?.get(String(q.questionId)) || null;
+    const qaAnswerText = String(qaAnsRow?.answer || (q.answerStatus === "generated" ? q.answer : "") || "");
+    const qaThinkingText = String(qaThinkRow?.thinking || (q.thinkingStatus === "generated" ? q.thinking : "") || "");
+    const hasQaArtifact = Boolean(qaAnswerText || qaThinkingText);
+    const qaId = "qa-art-" + questionHash(q).slice(0, 12) + "-" + number;
+    const qaToggle = hasQaArtifact
+      ? `<button type="button" class="sec-q-lean-toggle sec-qa-artifact-toggle" data-qa-artifact-toggle aria-expanded="false" aria-controls="${esc(qaId)}"><span class="sec-qa-toggle-label">展开 Answer 与 Thinking</span><span class="sec-lean-toggle-icon" aria-hidden="true">▾</span></button>`
+      : "";
+    const qaArtifactHtml = hasQaArtifact
+      ? `<div class="sec-q-lean-body sec-qa-artifact-body" id="${esc(qaId)}" data-qa-artifact-body hidden>
+          <div class="sec-qa-artifact-head">参考 Answer + Thinking <span>generated reference · ${esc(qaAnsRow?.model || qaThinkRow?.model || q.model || "")}</span></div>
+          ${qaAnswerText ? `<div class="sec-qa-artifact-label">Answer</div><div class="sec-qa-artifact-text">${renderText(qaAnswerText)}</div>` : ""}
+          ${qaThinkingText ? `<div class="sec-qa-artifact-label">Thinking</div><div class="sec-qa-artifact-text">${renderText(String(qaThinkingText).replace(/\n(?=\d+[.)]\s)/g, "\n\n"))}</div>` : ""}
+        </div>`
+      : "";
+    const foot = hasQaArtifact
+      ? `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据；参考 Answer / Thinking 已生成，点击右下角展开查看。`
+      : kind === "counterexample" && hasTrapArtifacts
+        ? "陷阱题标注仅存内部元数据；该陷阱题的参考 Thinking / Answer 已生成并保存，题面不展示。"
+        : `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。`;
     const leanQ = lean?.questionByHash?.get(questionHash(q)) || null;
     const leanId = "lean-q-" + questionHash(q).slice(0, 12) + "-" + number;
     const leanToggle = leanQ ? `<button type="button" class="sec-q-lean-toggle" data-lean-toggle aria-expanded="false" aria-controls="${esc(leanId)}"><span class="sec-lean-toggle-label">展开 Lean 验证</span><span class="sec-lean-toggle-icon" aria-hidden="true">▾</span></button>` : "";
     return `<article ${attrs}>
-      <div class="sec-q-head"><span class="sec-q-num">Q${number}</span><span class="sec-q-type ${esc(kind)}">${esc(typeLabels[kind] || kind || "问题")}</span>${relation}<span class="sec-q-note">仅题面 · 不生成回答 / Thinking</span></div>
+      <div class="sec-q-head"><span class="sec-q-num">Q${number}</span><span class="sec-q-type ${esc(kind)}">${esc(typeLabels[kind] || kind || "问题")}</span>${relation}<span class="sec-q-note">${hasQaArtifact ? "参考 Answer / Thinking 可展开" : "仅题面 · 不生成回答 / Thinking"}</span></div>
       <div class="sec-q-body">${renderText(q.question || q.stem || "")}${opts}</div>
-      <div class="sec-q-foot"><div class="sec-q-lean-footrow"><span>${foot}</span>${leanToggle}</div></div>
+      <div class="sec-q-foot"><div class="sec-q-lean-footrow"><span>${foot}</span><span class="sec-q-foot-actions">${qaToggle}${leanToggle}</span></div></div>
+      ${qaArtifactHtml}
       ${leanQ ? `<div class="sec-q-lean-body" id="${esc(leanId)}" data-lean-body hidden>${leanQuestionPanelHtml(leanQ)}</div>` : ""}
     </article>`;
   };
@@ -1237,7 +1268,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
     </div>
   </section>`;
 
-  const secNote = `<p class="sec-note">${hasTrapArtifacts ? "仅展示问题与内部评分说明：基础题用答案键，陷阱题的参考 Thinking / Answer 已生成并存内部元数据（step 07-answer / step 08-thinking），不在题面展示；模型作答与评测另见 Model Eval。" : "仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与陷阱题标注为内部元数据，不在题面展示。"}</p>`;
+  const secNote = `<p class="sec-note">${hasQaArtifacts ? "参考 Answer / Thinking 已生成（step 07-answer / step 08-thinking）：点击每题右下角 <strong>展开 Answer 与 Thinking</strong> 查看；答案键与陷阱题标注仍在内部元数据，不作为题面展示。模型作答与评测另见 Model Eval。" : hasTrapArtifacts ? "仅展示问题与内部评分说明：基础题用答案键，陷阱题的参考 Thinking / Answer 已生成并存内部元数据（step 07-answer / step 08-thinking），不在题面展示；模型作答与评测另见 Model Eval。" : "仅展示问题与内部评分说明：本阶段没有生成模型回答 / 参考答案 / Thinking；答案键与陷阱题标注为内部元数据，不在题面展示。"}</p>`;
 
   const blocksHtml = segs.map((seg, i) => {
     const col = PALETTE[i % PALETTE.length];
@@ -1294,25 +1325,33 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       </section>`
     : "";
 
-  const leanNote = lean && (lean.questionByHash?.size || lean.smallByHash?.size) ? ` <strong>Lean 数学审阅：</strong>小逻辑链下方显示经 Lean 核验的中文自然语言结论；每题右下角 <strong>展开 Lean 验证</strong> 可查看该题的自然语言核验（不含 Lean 源码）。` : "";
+  const leanNote = (hasQaArtifacts ? ` <strong>参考 Answer / Thinking：</strong>每题右下角 <strong>展开 Answer 与 Thinking</strong> 可查看生成的基础题 / 陷阱题参考回答与推理。` : "") + (lean && (lean.questionByHash?.size || lean.smallByHash?.size) ? ` <strong>Lean 数学审阅：</strong>小逻辑链下方显示经 Lean 核验的中文自然语言结论；每题右下角 <strong>展开 Lean 验证</strong> 可查看该题的自然语言核验（不含 Lean 源码）。` : "");
   const introNote = blockScopedQuestions
     ? `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>本块负责的整节链部分</strong>、<strong>本小节小逻辑链</strong>与<strong>本块问题</strong>，再次点击收起。${leanNote}`
     : `默认只显示交替高亮的原文切分块；<strong>整节逻辑链与复用任务固定在页面顶部</strong>（默认展开，可收起，只展示一次）。点击每个切分块右下角的 <strong>展开生成内容</strong>，即可查看<strong>所属小节 ${esc(sectionTitle)}</strong> 的问题，再次点击收起。${leanNote}`;
   const scopeNote = blockScopedQuestions
     ? `本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；整节逻辑链固定顶部只展示一次；${segs.length} 个切分块${hasBlockLogic ? `各自展示本块负责的整节链部分与本小节小逻辑链（共 ${matchedBlockLogicCount} 条小逻辑链），并` : ""}只展示各自 blockIndex 对应的本块问题（全小节共 ${qTotal} 题：${esc(kindSummary)}），不再整节共用。`
     : `本页一个 chunk 属于一个小节（${esc(sectionTitle)}）；${segs.length} 个切分块共用这一节的 1 条逻辑链与 ${qTotal} 题（${esc(kindSummary)}；每个切分块均标注所属小节；证据落在本块的题目标 <strong>本块证据</strong>，其余标 <strong>整节共用</strong>）。`;
-  const trapBanner = hasTrapArtifacts
+  const trapBanner = hasQaArtifacts
     ? (blockScopedQuestions
-        ? `本小节的陷阱题参考 Thinking / Answer 已生成并存内部元数据（${esc(trapRefNote)}；不显示在题面）；模型作答与评测结果见 Model Eval。`
-        : `本小节为 Chapter 15 目标题轮：<strong>基础题 6 道按答案键、陷阱题 6 道附参考 Thinking + Answer</strong>（3 陈述句 / 3 问句；不显示在题面，存内部元数据）；其余小节仍为 questions-only。`)
-    : "<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/陷阱题标注只存内部元数据，不在此展示。";
+        ? `本小节的参考 Answer / Thinking 已生成（${esc(trapRefNote)}；基础题与陷阱题均可展开查看）；模型作答与评测结果见 Model Eval。`
+        : `本小节为 Chapter 15 目标题轮：<strong>基础题与陷阱题均附参考 Answer + Thinking</strong>（可展开查看）；其余小节仍为 questions-only。`)
+    : hasTrapArtifacts
+      ? (blockScopedQuestions
+          ? `本小节的陷阱题参考 Thinking / Answer 已生成并存内部元数据（${esc(trapRefNote)}；不显示在题面）；模型作答与评测结果见 Model Eval。`
+          : `本小节为 Chapter 15 目标题轮：<strong>基础题 6 道按答案键、陷阱题 6 道附参考 Thinking + Answer</strong>（3 陈述句 / 3 问句；不显示在题面，存内部元数据）；其余小节仍为 questions-only。`)
+      : "<strong>只生成问题</strong>：0 回答、0 Thinking；答案键/陷阱题标注只存内部元数据，不在此展示。";
   const pageNote = blockScopedQuestions
-    ? (hasTrapArtifacts
-        ? "本页展示切分后的原文、整节逻辑链、各块负责的整节链部分与小逻辑链以及题目；基础题按答案键评测，陷阱题附内部参考 Thinking + Answer（已生成，不在题面展示）；模型作答与评测结果见 Model Eval。"
-        : "本页只展示切分后的原文、整节逻辑链、块内逻辑与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。")
-    : (hasTrapArtifacts
-        ? "本页展示切分后的原文、小节逻辑链与题目；基础题按答案键评测，陷阱题附内部参考 Thinking + Answer（已生成，不在题面展示）；模型作答与评测结果见 Model Eval。"
-        : "本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。");
+    ? (hasQaArtifacts
+        ? "本页展示切分后的原文、整节逻辑链、各块负责的整节链部分与小逻辑链以及题目；参考 Answer / Thinking 已生成，可逐题展开查看；模型作答与评测结果见 Model Eval。"
+        : hasTrapArtifacts
+          ? "本页展示切分后的原文、整节逻辑链、各块负责的整节链部分与小逻辑链以及题目；基础题按答案键评测，陷阱题附内部参考 Thinking + Answer（已生成，不在题面展示）；模型作答与评测结果见 Model Eval。"
+          : "本页只展示切分后的原文、整节逻辑链、块内逻辑与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。")
+    : (hasQaArtifacts
+        ? "本页展示切分后的原文、小节逻辑链与题目；参考 Answer / Thinking 已生成，可逐题展开查看；模型作答与评测结果见 Model Eval。"
+        : hasTrapArtifacts
+          ? "本页展示切分后的原文、小节逻辑链与题目；基础题按答案键评测，陷阱题附内部参考 Thinking + Answer（已生成，不在题面展示）；模型作答与评测结果见 Model Eval。"
+          : "本页只展示切分后的原文、小节逻辑链与五类问题；本阶段没有生成模型回答、Thinking、统计或测评。答案键 / 陷阱题标注存内部元数据供后续评分阶段使用，不在题面展示。");
 
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1350,6 +1389,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
   document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ setChainOpen(btn, btn.getAttribute("aria-expanded")!=="true"); }); });
   document.querySelectorAll("[data-qa-expand-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, true); }); document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ setChainOpen(btn, true); }); }); });
   document.querySelectorAll("[data-qa-collapse-all]").forEach(function(b){ b.addEventListener("click", function(){ document.querySelectorAll("[data-qa-toggle]").forEach(function(btn){ setOpen(btn, false); }); document.querySelectorAll("[data-section-chain-toggle]").forEach(function(btn){ setChainOpen(btn, false); }); }); });
+  document.querySelectorAll("[data-qa-artifact-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ var body=document.getElementById(btn.getAttribute("aria-controls")||""); if(!body) return; var open=body.hidden; body.hidden=!open; btn.setAttribute("aria-expanded", String(open)); var label=btn.querySelector(".sec-qa-toggle-label"); if(label) label.textContent = open ? "收起 Answer 与 Thinking" : "展开 Answer 与 Thinking"; var icon=btn.querySelector(".sec-lean-toggle-icon"); if(icon) icon.textContent = open ? "▴" : "▾"; }); });
   document.querySelectorAll("[data-lean-toggle]").forEach(function(btn){ btn.addEventListener("click", function(){ var body=document.getElementById(btn.getAttribute("aria-controls")||""); if(!body) return; var open=body.hidden; body.hidden=!open; btn.setAttribute("aria-expanded", String(open)); var label=btn.querySelector(".sec-lean-toggle-label"); if(label) label.textContent = open ? "收起 Lean 验证" : "展开 Lean 验证"; var icon=btn.querySelector(".sec-lean-toggle-icon"); if(icon) icon.textContent = open ? "▴" : "▾"; }); });
 })();
 </script></body></html>`;
@@ -1434,7 +1474,7 @@ function previewHtml({ book, runId, chunk, chunksById, withinKnowledge, crossKno
     || (crossQuestions || []).length > 0
     || (mathTargets || []).length > 0;
   if (sectionArtifacts && sectionArtifacts.logic) {
-    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData, trapCounts: sectionArtifacts.trapCounts || null, blockLogic: sectionArtifacts.blockLogic || [], lean: sectionArtifacts.lean || null });
+    return sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic: sectionArtifacts.logic, questions: sectionArtifacts.questions || [], innerData, trapCounts: sectionArtifacts.trapCounts || null, blockLogic: sectionArtifacts.blockLogic || [], lean: sectionArtifacts.lean || null, qaAnswerByQuestion: sectionArtifacts.answerByQuestion || null, qaThinkingByQuestion: sectionArtifacts.thinkingByQuestion || null });
   }
   if (!hasGeneratedContent) {
     if (innerData && Array.isArray(innerData.segments) && innerData.segments.length) {
@@ -1739,14 +1779,20 @@ function writeChunkPreviews({ book, runId, chunkId = "" }) {
     // answers from the replaced section family must not inflate the displayed
     // "陷阱题参考 Thinking / Answer" counts.
     const chunkQuestionIds = new Set(chunkSectionQuestions.map((row) => String(row.questionId || row.id || "")).filter(Boolean));
+    const chunkTrapQuestionIds = new Set(chunkSectionQuestions.filter((row) => row.kind === "counterexample").map((row) => String(row.questionId || row.id || "")).filter(Boolean));
+    const isAcceptedArtifact = (row) => ["accepted", "completed"].includes(String(row.status || ""));
+    const chunkAnswerRows = sectionAnswerRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId)) && isAcceptedArtifact(row));
+    const chunkThinkingRows = sectionThinkingRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId)) && isAcceptedArtifact(row));
     const sectionArtifacts = sectionLogic ? {
       logic: sectionLogic,
       questions: chunkSectionQuestions,
       blockLogic,
       lean: leanReview,
+      answerByQuestion: new Map(chunkAnswerRows.map((row) => [String(row.questionId), row])),
+      thinkingByQuestion: new Map(chunkThinkingRows.map((row) => [String(row.questionId), row])),
       trapCounts: {
-        answers: sectionAnswerRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId))).length,
-        thinking: sectionThinkingRows.filter((row) => String(row.chunkId) === String(cid) && chunkQuestionIds.has(String(row.questionId))).length,
+        answers: chunkAnswerRows.filter((row) => chunkTrapQuestionIds.has(String(row.questionId))).length,
+        thinking: chunkThinkingRows.filter((row) => chunkTrapQuestionIds.has(String(row.questionId))).length,
       },
     } : null;
     const html = previewHtml({

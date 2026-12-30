@@ -1,0 +1,32 @@
+# QA Answer + Thinking Reviewer — strict physics referee
+
+You audit ONE generated `{answer, thinking}` pair for a block-based base QA or trap QA item. Be strict about mathematics and about the trap logic.
+
+## Input (`{{payload}}`)
+
+- `section`, `block`, `small_chain` — source context for the item.
+- `item` — `{artifact_type: "base_qa"|"trap_qa", question_id, question, reference_answer, assumptions, focus_point, trap}` (`trap` is `{false_premise, why_false, expected_correction, flaw_type}` for trap items).
+- `known_source_errors` — verified corrections that override the printed source, if any.
+- `candidate` — `{answer, thinking}` under review.
+- `related_base` — for a trap item, the generated answer/thinking for its source base QA (same `baseQuestionId`), if available; use it to catch inconsistent facts/signs. For a base item this is `null`.
+
+## Checks — all must pass
+
+1. **Mathematical correctness** — derive the decisive relations yourself in the given sign convention and check every sign, factor, domain condition (`f\ne0`, etc.) and stated assumption. Compare `answer` and each numbered step of `thinking`; a wrong sign anywhere is a failure. For example, in the convention $-fv=-\rho_0^{-1}\partial p/\partial x$ and $fu=-\rho_0^{-1}\partial p/\partial y$ with $\partial p/\partial z=-\rho g$, steady geostrophic-hydrostatic balance gives $\partial v/\partial z=-g(\rho_0 f)^{-1}\partial\rho/\partial x$ and $\partial u/\partial z=+g(\rho_0 f)^{-1}\partial\rho/\partial y$ — never flip the sign of one component relative to its derivation.
+2. **Answer quality** — directly answers the actual question, is standalone and complete, states the conclusion; not merely a restatement. For `base_qa`, do not reject the question or invent a false premise. For `trap_qa`, the answer must explicitly state the claim/premise is incorrect/false, identify the specific faulty relation/step, and give the corrected relation/result (matching `trap.expected_correction` / `reference_answer`).
+3. **Trap consistency** — the trap's hidden false premise is addressed, the "why false" is respected, and the answer does not accidentally accept or reproduce the false premise (including in the thinking).
+4. **Thinking coherence** — at least 3 numbered reasoning steps, real derivation rather than filler/restatement, consistent with the final answer, at least one decisive equation where relevant, no contradictions between steps.
+5. **Grounding** — consistent with `block` and `reference_answer`; no facts/results from other blocks; no fabricated citations/numbers. If `known_source_errors` is present, the corrected fact must win.
+6. **Anti-leakage / style** — no "according to the passage/source/text/chunk/section/block/textbook", no "the source states", no meta-talk about prompts, keys, grading, traps, hidden premises, reference answers, or counterexamples. English only; math in `$...$`/`$$...$$`; no markdown headings/code fences.
+
+## Output — return ONLY JSON, no markdown fence
+
+Pass:
+```json
+{"passed": true, "issues": []}
+```
+Fail (list concrete, actionable issues, especially the exact wrong equation and what it should be):
+```json
+{"passed": false, "issues": ["...", "..."]}
+```
+Do not rewrite the candidate; only report issues. Do not fail for minor style preferences if all checks above pass.

@@ -1245,3 +1245,23 @@ Fixes:
 - `scripts/evaluate-block-round.js`: `--question-ids` / `--limit` / `--kinds` selections now automatically set `evaluationScope: "supplement"` even if `--supplement` is omitted.
 - `src/workflow/services/evaluation.js`: guard — a tiny same-version, newer `current-question-set` run (<50% of the largest scoped run) cannot replace the full scoped question set; added regression assertions in `tests/workflow/evaluation.test.js`.
 - Verified Model Eval page: **651 questions · 1,302 evaluated cells · 651/651 evaluated · DS 506 correct / 145 wrong · Qwen4 423 correct / 228 wrong**, scope `section-ch13-16-block-qa-final-v5`. Screenshot: `docs/model-eval-651.png`. `npm test` 104/104.
+
+## 73. Chapter 15 base/trap Answer + Thinking — c103 experiment (2026-12-30 20:10–20:50 CET)
+
+Request: generate Answer + Thinking for chapter 15's generated **base questions and traps**, starting with the first chunk (c103).
+
+Scope: c103 = §15.1 Thermal wind (3 inner blocks) → **5 base QA + 5 trap QA = 10 items**. The 5 traps already had block-round reference answer/thinking rows; the base QA had only reference answer keys (`answerStatus: reference-answer`, `thinkingStatus: not-generated`), so this round adds base Answer + Thinking and refreshes trap Answer + Thinking through one uniform stage.
+
+Implementation:
+- New prompts: `config/prompts/ch15-qa-answer-thinking.md` (standalone answer + 4–8 numbered-step thinking per item; trap answers must reject the false premise and give the corrected fact) and `config/prompts/ch15-qa-artifact-review.md` (independent strict physics referee; checks signs, derivation, trap consistency with related base QA, grounding, leakage).
+- New `scripts/generate-ch15-qa-artifacts.js`: reads section questions, block logic, inner source segments, Lean/known source errors; selects base QA (`qa`) + trap QA (`counterexample`) for the requested chunks; calls `deepseek-v4.1-flash`; caches per-item prompt-hash; writes both `step 07-answer` and `step 08-thinking` rows (12 fields mirroring existing trap rows), updates question `answer`/`thinking`/`answerStatus`/`thinkingStatus` + `qaArtifact`, syncs the per-chunk section-questions cache; emits a review report.
+- Deterministic validation: answer/thinking length, balanced `$` delimiters, no raw LaTeX outside math, ≥3 numbered steps, no source-leakage/meta phrases, trap answer opens by rejecting the claim, and **thermal-wind sign consistency** (with the standard $f$-plane convention, $\partial u/\partial z=+g/(ho_0 f)\partialho/\partial y$ and $\partial v/\partial z=-g/(ho_0 f)\partialho/\partial x$ must have opposite signs). Reviewer failure triggers regeneration with the referee's issues.
+- UI: `src/workflow/services/chunk-preview.js` now shows a per-question **展开 Answer 与 Thinking** toggle for generated QA/trap artifacts (Answer + Thinking blocks; model tag; note updated); trap reference counts now count only counterexample rows (not the newly added base QA rows). `writeChunkPreviews` re-run for c103; preview screenshot `docs/graphy-c103-preview-answer.png`.
+
+Result (10/10 accepted):
+- **5 base QA**: qb1::base, qb2::base1, qb2::base2, qb3::base1, qb3::base2 → answer 898–1,122 chars, thinking 1,357–1,909 chars.
+- **5 trap QA**: qb1::trap, qb2::base1::trap, qb2::base2::trap, qb3::base1::trap, qb3::base2::trap → answer 597–930 chars, thinking 1,165–1,588 chars.
+- **Caught + fixed during QC:** the first draft of `c103::qb2::base1::trap` wrote both thermal-wind component equations with reversed signs (inconsistent with its base QA); the deterministic sign check rejected it and regeneration produced the correct $\partial u/\partial z=+g/(ho_0 f)\partialho/\partial y$, $\partial v/\partial z=-g/(ho_0 f)\partialho/\partial x$. All 10 then passed the independent referee.
+- Files: `step 07-answer/section-chunks-review-v1/answers.jsonl` (217 → **222** rows; c103 has 10), `step 08-thinking/.../thinking.jsonl` (217 → **222**; c103 has 10); other chunks untouched; c103 questions show `answerStatus=generated`, `thinkingStatus=generated`. Report: `docs/ch15-c103-qa-answers-thinking.md` (all 10 full answers + thinking, summary table, review status).
+- Tests: `npm test` 104/104, `npm run test:browser` 2/2.
+
