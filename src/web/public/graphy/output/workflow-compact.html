@@ -47,7 +47,7 @@ td.conn { width: 250px; color: #475569; }
 <header>
   <div class="eyebrow">Workflow Graph · Compact Steps</div>
   <h1>Workflow Steps · Detailed Compact View</h1>
-  <p class="subtitle">16 near-square rounded nodes · each box contains only the node name · the table below the image explains every step and arrow type · scroll to zoom, drag to pan</p>
+  <p class="subtitle">20 near-square rounded nodes (including every quality and format check) · each box contains only the node name · the table below the image explains every step and arrow type · scroll to zoom, drag to pan</p>
 </header>
 <main>
   <div class="zoom-wrap" data-zoomable>
@@ -57,7 +57,7 @@ td.conn { width: 250px; color: #475569; }
       <button type="button" data-zoom-act="out" aria-label="Zoom out">&minus;</button>
       <button type="button" data-zoom-act="reset" aria-label="Reset zoom">&#8634;</button>
     </div>
-    <svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Workflow steps: 16 named nodes and typed arrows; see the table below the image for details">
+    <svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Workflow steps: 20 named nodes including quality and format checks and typed arrows; see the table below the image for details">
   <defs>
     <filter id="softShadow" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#17304F" flood-opacity="0.10"/></filter>
     <marker id="arrowMain" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#64748B"/></marker>
@@ -65,105 +65,127 @@ td.conn { width: 250px; color: #475569; }
     <marker id="arrowDot" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#B42318"/></marker>
   </defs>
   <rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF"/>
-  <path d="M 226.0 150 L 311.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 451.5 150 L 545.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 685.5 150 L 792.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 226.0 617 L 304.0 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 459.0 617 L 538.0 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 693.0 617 L 785.5 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 211.5 850 L 311.5 850" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 774.0 383 L 688.5 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 548.5 383 L 434.0 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 335.0 383 L 221.5 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 850 198.0 L 850 332.0" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 150 446.5 L 150 550.5" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 383 680.5 L 383 733.5 L 150 733.5 L 150 783.5" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
-  <path d="M 459.0 617 L 538.0 617" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
-  <path d="M 693.0 617 L 785.5 617" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
-  <path d="M 617 665.0 L 617 783.5" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
-  <path d="M 575 665.0 L 430 802.0" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
-  <path d="M 850 665.0 L 850 783.5" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
-  <path d="M 685.5 850 L 733 850 L 733 383 L 771.0 383" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
-  <path d="M 911.5 850 L 950 850 L 950 383 L 929.0 383" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <path d="M 186.0 150 L 233.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 373.5 150 L 428.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 568.5 150 L 637.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 749.5 150 L 832.5 150" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 186.0 617 L 240.5 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 366.5 617 L 428.5 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 568.5 617 L 616.0 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 771.0 617 L 825.5 617" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 828.5 383 L 774.0 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 619.0 383 L 571.5 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 431.5 383 L 356.0 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 257.0 383 L 181.5 383" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 890 198.0 L 890 332.0" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 110 446.5 L 110 550.5" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 695 680.5 L 695 733.5 L 110 733.5 L 110 799.0" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
+  <path d="M 186.0 850 L 240.5 850" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
+  <path d="M 366.5 850 L 435.5 850" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <path d="M 110 898.0 L 110 938 L 695 938 L 695 913.5" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
+  <path d="M 763.5 850 L 792 850 L 792 383 L 774.0 383" fill="none" stroke="#B42318" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
+  <path d="M 561.5 850 L 598 850 L 598 383 L 616.0 383" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <path d="M 500 913.5 L 500 955 L 890 955 L 890 898.0" fill="none" stroke="#B45309" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <path d="M 890 680.5 L 890 799.0" fill="none" stroke="#64748B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"  marker-end="url(#arrowMain)"/>
   <g aria-label="Input Manifest">
     <title>Input Manifest</title>
-    <rect class="node-box" x="79.0" y="107.0" width="142" height="86" rx="22" ry="22" fill="#F8FAFD" stroke="#B9C9DA" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#17304F"><tspan x="150" y="143.5">Input</tspan><tspan x="150" y="174.5">Manifest</tspan></text>
+    <rect class="node-box" x="39.0" y="107.0" width="142" height="86" rx="22" ry="22" fill="#F8FAFD" stroke="#B9C9DA" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#17304F"><tspan x="110" y="143.5">Input</tspan><tspan x="110" y="174.5">Manifest</tspan></text>
   </g>
   <g aria-label="Section Chunks">
     <title>Section Chunks</title>
-    <rect class="node-box" x="319.5" y="107.0" width="127" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="383" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="383" y="143.5">Section</tspan><tspan x="383" y="174.5">Chunks</tspan></text>
+    <rect class="node-box" x="241.5" y="107.0" width="127" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="305" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="305" y="143.5">Section</tspan><tspan x="305" y="174.5">Chunks</tspan></text>
   </g>
   <g aria-label="Section Chain">
     <title>Section Chain</title>
-    <rect class="node-box" x="553.5" y="107.0" width="127" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="617" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="617" y="143.5">Section</tspan><tspan x="617" y="174.5">Chain</tspan></text>
+    <rect class="node-box" x="436.5" y="107.0" width="127" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="500" y="143.5">Section</tspan><tspan x="500" y="174.5">Chain</tspan></text>
+  </g>
+  <g aria-label="Chain Audit">
+    <title>Chain Audit</title>
+    <rect class="node-box" x="645.5" y="107.0" width="99" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="695" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="695" y="143.5">Chain</tspan><tspan x="695" y="174.5">Audit</tspan></text>
   </g>
   <g aria-label="Block Logic">
     <title>Block Logic</title>
-    <rect class="node-box" x="800.5" y="107.0" width="99" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="850" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="850" y="143.5">Block</tspan><tspan x="850" y="174.5">Logic</tspan></text>
+    <rect class="node-box" x="840.5" y="107.0" width="99" height="86" rx="22" ry="22" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="890" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#0F766E"><tspan x="890" y="143.5">Block</tspan><tspan x="890" y="174.5">Logic</tspan></text>
+  </g>
+  <g aria-label="Format Check">
+    <title>Format Check</title>
+    <rect class="node-box" x="833.5" y="340.0" width="113" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="890" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="890" y="376.5">Format</tspan><tspan x="890" y="407.5">Check</tspan></text>
   </g>
   <g aria-label="Question Set">
     <title>Question Set</title>
-    <rect class="node-box" x="779.0" y="340.0" width="142" height="86" rx="22" ry="22" fill="#F5F9FE" stroke="#AFC8E6" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="850" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#2563A9"><tspan x="850" y="376.5">Question</tspan><tspan x="850" y="407.5">Set</tspan></text>
+    <rect class="node-box" x="624.0" y="340.0" width="142" height="86" rx="22" ry="22" fill="#F5F9FE" stroke="#AFC8E6" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="695" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#2563A9"><tspan x="695" y="376.5">Question</tspan><tspan x="695" y="407.5">Set</tspan></text>
   </g>
   <g aria-label="Quality Audit">
     <title>Quality Audit</title>
-    <rect class="node-box" x="553.5" y="340.0" width="127" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="617" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="617" y="376.5">Quality</tspan><tspan x="617" y="407.5">Audit</tspan></text>
+    <rect class="node-box" x="436.5" y="340.0" width="127" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="500" y="376.5">Quality</tspan><tspan x="500" y="407.5">Audit</tspan></text>
   </g>
   <g aria-label="Lean Gate">
     <title>Lean Gate</title>
-    <rect class="node-box" x="340.0" y="340.0" width="86" height="86" rx="22" ry="22" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="383" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#4B3FA8"><tspan x="383" y="376.5">Lean</tspan><tspan x="383" y="407.5">Gate</tspan></text>
+    <rect class="node-box" x="262.0" y="340.0" width="86" height="86" rx="22" ry="22" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="305" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#4B3FA8"><tspan x="305" y="376.5">Lean</tspan><tspan x="305" y="407.5">Gate</tspan></text>
   </g>
   <g aria-label="Closed-Book Eval">
     <title>Closed-Book Eval</title>
-    <rect class="node-box" x="86.5" y="324.5" width="127" height="117" rx="22" ry="22" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#4B3FA8"><tspan x="150" y="361.0">Closed-</tspan><tspan x="150" y="392.0">Book</tspan><tspan x="150" y="423.0">Eval</tspan></text>
+    <rect class="node-box" x="46.5" y="324.5" width="127" height="117" rx="22" ry="22" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#4B3FA8"><tspan x="110" y="361.0">Closed-</tspan><tspan x="110" y="392.0">Book</tspan><tspan x="110" y="423.0">Eval</tspan></text>
   </g>
   <g aria-label="Wrong-Answer Analysis">
     <title>Wrong-Answer Analysis</title>
-    <rect class="node-box" x="79.0" y="558.5" width="142" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="150" y="595.0">Wrong-</tspan><tspan x="150" y="626.0">Answer</tspan><tspan x="150" y="657.0">Analysis</tspan></text>
+    <rect class="node-box" x="39.0" y="558.5" width="142" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="110" y="595.0">Wrong-</tspan><tspan x="110" y="626.0">Answer</tspan><tspan x="110" y="657.0">Analysis</tspan></text>
+  </g>
+  <g aria-label="Answer Audit">
+    <title>Answer Audit</title>
+    <rect class="node-box" x="248.5" y="574.0" width="113" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="305" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="305" y="610.5">Answer</tspan><tspan x="305" y="641.5">Audit</tspan></text>
+  </g>
+  <g aria-label="Arbitration">
+    <title>Arbitration</title>
+    <rect class="node-box" x="436.5" y="574.0" width="127" height="86" rx="22" ry="22" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B45309"><tspan x="500" y="610.5">Arbi-</tspan><tspan x="500" y="641.5">tration</tspan></text>
   </g>
   <g aria-label="Fault Attribution">
     <title>Fault Attribution</title>
-    <rect class="node-box" x="312.0" y="558.5" width="142" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="383" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="383" y="595.0">Fault</tspan><tspan x="383" y="626.0">Attribu-</tspan><tspan x="383" y="657.0">tion</tspan></text>
-  </g>
-  <g aria-label="Textbook Errors">
-    <title>Textbook Errors</title>
-    <rect class="node-box" x="546.0" y="574.0" width="142" height="86" rx="22" ry="22" fill="#FFF8F7" stroke="#EABFBA" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="617" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B42318"><tspan x="617" y="610.5">Textbook</tspan><tspan x="617" y="641.5">Errors</tspan></text>
-  </g>
-  <g aria-label="Item Repair">
-    <title>Item Repair</title>
-    <rect class="node-box" x="793.5" y="574.0" width="113" height="86" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="850" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="850" y="610.5">Item</tspan><tspan x="850" y="641.5">Repair</tspan></text>
+    <rect class="node-box" x="624.0" y="558.5" width="142" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="695" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="695" y="595.0">Fault</tspan><tspan x="695" y="626.0">Attribu-</tspan><tspan x="695" y="657.0">tion</tspan></text>
   </g>
   <g aria-label="Model-Error Report">
     <title>Model-Error Report</title>
-    <rect class="node-box" x="93.5" y="791.5" width="113" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="150" y="828.0">Model-</tspan><tspan x="150" y="859.0">Error</tspan><tspan x="150" y="890.0">Report</tspan></text>
+    <rect class="node-box" x="833.5" y="558.5" width="113" height="117" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="890" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="890" y="595.0">Model-</tspan><tspan x="890" y="626.0">Error</tspan><tspan x="890" y="657.0">Report</tspan></text>
   </g>
-  <g aria-label="Final Reports">
-    <title>Final Reports</title>
-    <rect class="node-box" x="319.5" y="807.0" width="127" height="86" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="383" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="383" y="843.5">Final</tspan><tspan x="383" y="874.5">Reports</tspan></text>
+  <g aria-label="Textbook Errors">
+    <title>Textbook Errors</title>
+    <rect class="node-box" x="39.0" y="807.0" width="142" height="86" rx="22" ry="22" fill="#FFF8F7" stroke="#EABFBA" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="110" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#B42318"><tspan x="110" y="843.5">Textbook</tspan><tspan x="110" y="874.5">Errors</tspan></text>
   </g>
-  <g aria-label="Generation Guard">
-    <title>Generation Guard</title>
-    <rect class="node-box" x="553.5" y="791.5" width="127" height="117" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="617" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="617" y="828.0">Genera-</tspan><tspan x="617" y="859.0">tion</tspan><tspan x="617" y="890.0">Guard</tspan></text>
+  <g aria-label="Item Repair">
+    <title>Item Repair</title>
+    <rect class="node-box" x="248.5" y="807.0" width="113" height="86" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="305" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="305" y="843.5">Item</tspan><tspan x="305" y="874.5">Repair</tspan></text>
   </g>
   <g aria-label="Re-Audit & Eval">
     <title>Re-Audit & Eval</title>
-    <rect class="node-box" x="793.5" y="791.5" width="113" height="117" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
-    <text x="850" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="850" y="828.0">Re-</tspan><tspan x="850" y="859.0">Audit</tspan><tspan x="850" y="890.0">& Eval</tspan></text>
+    <rect class="node-box" x="443.5" y="791.5" width="113" height="117" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="500" y="828.0">Re-</tspan><tspan x="500" y="859.0">Audit</tspan><tspan x="500" y="890.0">& Eval</tspan></text>
+  </g>
+  <g aria-label="Generation Guard">
+    <title>Generation Guard</title>
+    <rect class="node-box" x="631.5" y="791.5" width="127" height="117" rx="22" ry="22" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="695" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#1E7A54"><tspan x="695" y="828.0">Genera-</tspan><tspan x="695" y="859.0">tion</tspan><tspan x="695" y="890.0">Guard</tspan></text>
+  </g>
+  <g aria-label="Final Reports">
+    <title>Final Reports</title>
+    <rect class="node-box" x="826.5" y="807.0" width="127" height="86" rx="22" ry="22" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.8" filter="url(#softShadow)"/>
+    <text x="890" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="650" fill="#9A3412"><tspan x="890" y="843.5">Final</tspan><tspan x="890" y="874.5">Reports</tspan></text>
   </g>
 </svg>
   </div>
@@ -193,85 +215,109 @@ td.conn { width: 250px; color: #475569; }
       <td class="num">03</td>
       <td class="node"><span class="dot" style="background:#0F766E"></span>Section Chain</td>
       <td>Derives the section reasoning steps, conditions and logic.</td>
+      <td class="conn">Chain Audit</td>
+    </tr>
+    <tr data-node-row="chainaudit">
+      <td class="num">04</td>
+      <td class="node"><span class="dot" style="background:#B45309"></span>Chain Audit</td>
+      <td>Quality check: audits every section-chain step against the exact source; failures trigger chain repair.</td>
       <td class="conn">Block Logic</td>
     </tr>
     <tr data-node-row="blocklogic">
-      <td class="num">04</td>
+      <td class="num">05</td>
       <td class="node"><span class="dot" style="background:#0F766E"></span>Block Logic</td>
       <td>Builds each block's small chain and step mapping.</td>
+      <td class="conn">Format Check</td>
+    </tr>
+    <tr data-node-row="formatcheck">
+      <td class="num">06</td>
+      <td class="node"><span class="dot" style="background:#B45309"></span>Format Check</td>
+      <td>Format check: deterministic schema, hint, source-scaffolding and evidence-quote validators on chain, block logic and question sets.</td>
       <td class="conn">Question Set</td>
     </tr>
     <tr data-node-row="questions">
-      <td class="num">05</td>
+      <td class="num">07</td>
       <td class="node"><span class="dot" style="background:#2563A9"></span>Question Set</td>
-      <td>Generates QA, true/false, single-choice and multi-choice items.</td>
+      <td>Generates QA, true/false, single-choice and multi-choice items (one trap QA per block).</td>
       <td class="conn">Quality Audit</td>
     </tr>
     <tr data-node-row="quality">
-      <td class="num">06</td>
+      <td class="num">08</td>
       <td class="node"><span class="dot" style="background:#B45309"></span>Quality Audit</td>
-      <td>Runs source grounding and blind review; repairs defects.</td>
+      <td>Quality check: source-grounded question audit plus adversarial critic.</td>
       <td class="conn">Lean Gate</td>
     </tr>
     <tr data-node-row="lean">
-      <td class="num">07</td>
+      <td class="num">09</td>
       <td class="node"><span class="dot" style="background:#4B3FA8"></span>Lean Gate</td>
-      <td>Checks items against Lean-kernel math and trap rules.</td>
+      <td>Quality check: Lean-kernel math audit plus the trap checklist.</td>
       <td class="conn">Closed-Book Eval</td>
     </tr>
     <tr data-node-row="eval">
-      <td class="num">08</td>
+      <td class="num">10</td>
       <td class="node"><span class="dot" style="background:#4B3FA8"></span>Closed-Book Eval</td>
       <td>Runs DeepSeek and Qwen4 closed-book answers.</td>
       <td class="conn">Wrong-Answer Analysis</td>
     </tr>
     <tr data-node-row="analysis">
-      <td class="num">09</td>
+      <td class="num">11</td>
       <td class="node"><span class="dot" style="background:#9A3412"></span>Wrong-Answer Analysis</td>
-      <td>Reads wrong-answer reasoning and arbitrates the true answer.</td>
+      <td>Collects wrong answers and the model's recorded reasoning.</td>
+      <td class="conn">Answer Audit</td>
+    </tr>
+    <tr data-node-row="answeraudit">
+      <td class="num">12</td>
+      <td class="node"><span class="dot" style="background:#B45309"></span>Answer Audit</td>
+      <td>Quality check: independently solves the item and compares the exact parsed answer; records mathematical vs mapping errors.</td>
+      <td class="conn">Arbitration</td>
+    </tr>
+    <tr data-node-row="arbitration">
+      <td class="num">13</td>
+      <td class="node"><span class="dot" style="background:#B45309"></span>Arbitration</td>
+      <td>Quality check: tie-breaks disputed items where audits or keys conflict.</td>
       <td class="conn">Fault Attribution</td>
     </tr>
     <tr data-node-row="attribute">
-      <td class="num">10</td>
+      <td class="num">14</td>
       <td class="node"><span class="dot" style="background:#9A3412"></span>Fault Attribution</td>
       <td>Classifies each wrong answer as model, question or both.</td>
       <td class="conn">Model-Error Report; Textbook Errors</td>
     </tr>
-    <tr data-node-row="srcerr">
-      <td class="num">11</td>
-      <td class="node"><span class="dot" style="background:#B42318"></span>Textbook Errors</td>
-      <td>Registers the wrong source span and the corrected fact.</td>
-      <td class="conn">Item Repair; Generation Guard; Final Reports</td>
-    </tr>
-    <tr data-node-row="repair">
-      <td class="num">12</td>
-      <td class="node"><span class="dot" style="background:#1E7A54"></span>Item Repair</td>
-      <td>Corrects affected items; the objective fact wins over the source.</td>
-      <td class="conn">Re-Audit & Eval</td>
-    </tr>
     <tr data-node-row="modelerr">
-      <td class="num">13</td>
+      <td class="num">15</td>
       <td class="node"><span class="dot" style="background:#9A3412"></span>Model-Error Report</td>
       <td>Records capability-only errors for review.</td>
       <td class="conn">Final Reports</td>
     </tr>
-    <tr data-node-row="reports">
-      <td class="num">14</td>
-      <td class="node"><span class="dot" style="background:#9A3412"></span>Final Reports</td>
-      <td>Updates docs, the summary and the web views.</td>
-      <td class="conn">— (terminal)</td>
+    <tr data-node-row="srcerr">
+      <td class="num">16</td>
+      <td class="node"><span class="dot" style="background:#B42318"></span>Textbook Errors</td>
+      <td>Registers the wrong source span and the corrected fact.</td>
+      <td class="conn">Item Repair; Generation Guard</td>
+    </tr>
+    <tr data-node-row="repair">
+      <td class="num">17</td>
+      <td class="node"><span class="dot" style="background:#1E7A54"></span>Item Repair</td>
+      <td>Corrects affected items; the objective fact wins over the source.</td>
+      <td class="conn">Re-Audit & Eval</td>
+    </tr>
+    <tr data-node-row="reaudit">
+      <td class="num">18</td>
+      <td class="node"><span class="dot" style="background:#1E7A54"></span>Re-Audit & Eval</td>
+      <td>Re-runs quality checks, Lean gate and evaluation after repair.</td>
+      <td class="conn">Question Set (repair loop); Final Reports</td>
     </tr>
     <tr data-node-row="guard">
-      <td class="num">15</td>
+      <td class="num">19</td>
       <td class="node"><span class="dot" style="background:#1E7A54"></span>Generation Guard</td>
       <td>Injects known_source_errors into prompts and cache keys.</td>
       <td class="conn">Question Set (guard loop)</td>
     </tr>
-    <tr data-node-row="reaudit">
-      <td class="num">16</td>
-      <td class="node"><span class="dot" style="background:#1E7A54"></span>Re-Audit & Eval</td>
-      <td>Re-runs quality, Lean and evaluation after repair.</td>
-      <td class="conn">Question Set (repair loop)</td>
+    <tr data-node-row="reports">
+      <td class="num">20</td>
+      <td class="node"><span class="dot" style="background:#9A3412"></span>Final Reports</td>
+      <td>Updates docs, the summary and the web views.</td>
+      <td class="conn">— (terminal)</td>
     </tr>
     </tbody>
   </table>

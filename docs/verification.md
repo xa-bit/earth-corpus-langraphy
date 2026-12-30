@@ -1219,3 +1219,16 @@ Per follow-up request: remove the excessive padding and small annotations inside
 - `scripts/render-compact-graphy.js` rewritten: 16 content-fitted rounded boxes (widths 86–142 px, heights 86 or 117 px; 26 px bold name, 14 px horizontal / 12 px vertical padding; 3-line hyphenated names where needed), each containing **only the node name** (no step numbers, no detail lines, no legend text inside the SVG). 4×4 grid on the square canvas; arrows unchanged in meaning (solid main flow, dashed repair/re-audit loop, dotted source-error correction).
 - **Outside the image, directly below it**: an arrow key (three CSS line samples + labels) and a 16-row explanation table (`#`, `Node`, `What it does`, `Connects to`), rendered as normal HTML outside the SVG.
 - Page remains English-only; zoom toolbar/wheel/drag still applies to the image. Tests rewritten (`tests/workflow/graphy-compact.test.js`: 16 compact boxes, one 26px text element per node, no detail/legend strings inside SVG, table + arrow key after `</svg>`, 16 explanation rows, English-only, output==generator). `npm test` 104/104, `test:browser` 2/2, render `--check` consistent. Screenshots refreshed (`docs/graphy-compact.png` full page with table, `docs/graphy-compact-zoom.png`, `docs/graphy-compact-tab.png`).
+
+## 71. Compact graphy: all quality/format check nodes included (2026-12-30 18:55–19:15 CET)
+
+Per follow-up request: the graph now explicitly shows every quality check and format check node.
+
+- Layout expands to **20 nodes in a 5×4 grid** (same content-fitted name-only rounded boxes, same arrows/table):
+  - row 0: Input Manifest → Section Chunks → Section Chain → **Chain Audit** → Block Logic
+  - row 1: **Format Check** → Question Set → **Quality Audit** → **Lean Gate** → Closed-Book Eval
+  - row 2: Wrong-Answer Analysis → **Answer Audit** → **Arbitration** → Fault Attribution → Model-Error Report
+  - row 3: Textbook Errors → Item Repair → Re-Audit & Eval → Generation Guard → Final Reports
+- Check nodes (amber, plus Lean Gate indigo): **Chain Audit** (source-grounded section-chain audit; 4), **Format Check** (deterministic schema / hint / source-scaffolding / evidence-quote validators; 6), **Quality Audit** (source-grounded audit + adversarial critic; 8), **Lean Gate** (Lean-kernel math + trap checklist; 9), **Answer Audit** (independent solve + exact parsed-answer comparison; 12), **Arbitration** (tie-break disputed items; 13), plus **Re-Audit & Eval** (re-run quality/Lean/eval after repair; 18). The table below the image describes each check and its outgoing links.
+- Arrows updated: Chain Audit inserted before Block Logic; Format Check between Block Logic and Question Set; Answer Audit/Arbitration between Wrong-Answer Analysis and Fault Attribution; dotted source-error branch now runs Fault Attribution → Textbook Errors (row gap) → Item Repair / Generation Guard; dashed repair loop runs Item Repair → Re-Audit & Eval → Question Set and Re-Audit & Eval → Final Reports; model-error branch runs Fault Attribution → Model-Error Report → Final Reports.
+- Tests updated to 20 boxes / 20 table rows / 6 explicit check nodes; `npm test` 104/104, `test:browser` 2/2, render `--check` consistent. Screenshots refreshed.

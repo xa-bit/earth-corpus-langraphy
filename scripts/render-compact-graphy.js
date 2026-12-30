@@ -28,114 +28,63 @@ const FONT_SIZE = 26;
 const LINE_H = 31;
 const PAD_X = 14;
 const PAD_Y = 12;
-const COL_X = [150, 383, 617, 850];
+const COL_X = [110, 305, 500, 695, 890];
 const ROW_Y = [150, 383, 617, 850];
 
 const NODES = [
-  {
-    id: "manifest", step: 1, col: 0, row: 0, lines: ["Input", "Manifest"],
-    color: "#17304F", soft: "#F8FAFD", stroke: "#B9C9DA",
-    desc: "Loads the book, run and configuration manifest.",
-    connects: "Section Chunks",
-  },
-  {
-    id: "chunks", step: 2, col: 1, row: 0, lines: ["Section", "Chunks"],
-    color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
-    desc: "Splits the chapter into numbered sections and inner blocks.",
-    connects: "Section Chain",
-  },
-  {
-    id: "chain", step: 3, col: 2, row: 0, lines: ["Section", "Chain"],
-    color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
-    desc: "Derives the section reasoning steps, conditions and logic.",
-    connects: "Block Logic",
-  },
-  {
-    id: "blocklogic", step: 4, col: 3, row: 0, lines: ["Block", "Logic"],
-    color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
-    desc: "Builds each block's small chain and step mapping.",
-    connects: "Question Set",
-  },
-  {
-    id: "questions", step: 5, col: 3, row: 1, lines: ["Question", "Set"],
-    color: "#2563A9", soft: "#F5F9FE", stroke: "#AFC8E6",
-    desc: "Generates QA, true/false, single-choice and multi-choice items.",
-    connects: "Quality Audit",
-  },
-  {
-    id: "quality", step: 6, col: 2, row: 1, lines: ["Quality", "Audit"],
-    color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
-    desc: "Runs source grounding and blind review; repairs defects.",
-    connects: "Lean Gate",
-  },
-  {
-    id: "lean", step: 7, col: 1, row: 1, lines: ["Lean", "Gate"],
-    color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB",
-    desc: "Checks items against Lean-kernel math and trap rules.",
-    connects: "Closed-Book Eval",
-  },
-  {
-    id: "eval", step: 8, col: 0, row: 1, lines: ["Closed-", "Book", "Eval"],
-    color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB",
-    desc: "Runs DeepSeek and Qwen4 closed-book answers.",
-    connects: "Wrong-Answer Analysis",
-  },
-  {
-    id: "analysis", step: 9, col: 0, row: 2, lines: ["Wrong-", "Answer", "Analysis"],
-    color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
-    desc: "Reads wrong-answer reasoning and arbitrates the true answer.",
-    connects: "Fault Attribution",
-  },
-  {
-    id: "attribute", step: 10, col: 1, row: 2, lines: ["Fault", "Attribu-", "tion"],
-    color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
-    desc: "Classifies each wrong answer as model, question or both.",
-    connects: "Model-Error Report; Textbook Errors",
-  },
-  {
-    id: "srcerr", step: 11, col: 2, row: 2, lines: ["Textbook", "Errors"],
-    color: "#B42318", soft: "#FFF8F7", stroke: "#EABFBA",
-    desc: "Registers the wrong source span and the corrected fact.",
-    connects: "Item Repair; Generation Guard; Final Reports",
-  },
-  {
-    id: "repair", step: 12, col: 3, row: 2, lines: ["Item", "Repair"],
-    color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
-    desc: "Corrects affected items; the objective fact wins over the source.",
-    connects: "Re-Audit & Eval",
-  },
-  {
-    id: "modelerr", step: 13, col: 0, row: 3, lines: ["Model-", "Error", "Report"],
-    color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
-    desc: "Records capability-only errors for review.",
-    connects: "Final Reports",
-  },
-  {
-    id: "reports", step: 14, col: 1, row: 3, lines: ["Final", "Reports"],
-    color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
-    desc: "Updates docs, the summary and the web views.",
-    connects: "— (terminal)",
-  },
-  {
-    id: "guard", step: 15, col: 2, row: 3, lines: ["Genera-", "tion", "Guard"],
-    color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
-    desc: "Injects known_source_errors into prompts and cache keys.",
-    connects: "Question Set (guard loop)",
-  },
-  {
-    id: "reaudit", step: 16, col: 3, row: 3, lines: ["Re-", "Audit", "& Eval"],
-    color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
-    desc: "Re-runs quality, Lean and evaluation after repair.",
-    connects: "Question Set (repair loop)",
-  },
+  // row 0 — left to right
+  { id: "manifest", step: 1, col: 0, row: 0, lines: ["Input", "Manifest"], color: "#17304F", soft: "#F8FAFD", stroke: "#B9C9DA",
+    desc: "Loads the book, run and configuration manifest.", connects: "Section Chunks" },
+  { id: "chunks", step: 2, col: 1, row: 0, lines: ["Section", "Chunks"], color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
+    desc: "Splits the chapter into numbered sections and inner blocks.", connects: "Section Chain" },
+  { id: "chain", step: 3, col: 2, row: 0, lines: ["Section", "Chain"], color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
+    desc: "Derives the section reasoning steps, conditions and logic.", connects: "Chain Audit" },
+  { id: "chainaudit", step: 4, col: 3, row: 0, lines: ["Chain", "Audit"], color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
+    desc: "Quality check: audits every section-chain step against the exact source; failures trigger chain repair.", connects: "Block Logic" },
+  { id: "blocklogic", step: 5, col: 4, row: 0, lines: ["Block", "Logic"], color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD",
+    desc: "Builds each block's small chain and step mapping.", connects: "Format Check" },
+  // row 1 — right to left
+  { id: "formatcheck", step: 6, col: 4, row: 1, lines: ["Format", "Check"], color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
+    desc: "Format check: deterministic schema, hint, source-scaffolding and evidence-quote validators on chain, block logic and question sets.", connects: "Question Set" },
+  { id: "questions", step: 7, col: 3, row: 1, lines: ["Question", "Set"], color: "#2563A9", soft: "#F5F9FE", stroke: "#AFC8E6",
+    desc: "Generates QA, true/false, single-choice and multi-choice items (one trap QA per block).", connects: "Quality Audit" },
+  { id: "quality", step: 8, col: 2, row: 1, lines: ["Quality", "Audit"], color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
+    desc: "Quality check: source-grounded question audit plus adversarial critic.", connects: "Lean Gate" },
+  { id: "lean", step: 9, col: 1, row: 1, lines: ["Lean", "Gate"], color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB",
+    desc: "Quality check: Lean-kernel math audit plus the trap checklist.", connects: "Closed-Book Eval" },
+  { id: "eval", step: 10, col: 0, row: 1, lines: ["Closed-", "Book", "Eval"], color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB",
+    desc: "Runs DeepSeek and Qwen4 closed-book answers.", connects: "Wrong-Answer Analysis" },
+  // row 2 — left to right
+  { id: "analysis", step: 11, col: 0, row: 2, lines: ["Wrong-", "Answer", "Analysis"], color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
+    desc: "Collects wrong answers and the model's recorded reasoning.", connects: "Answer Audit" },
+  { id: "answeraudit", step: 12, col: 1, row: 2, lines: ["Answer", "Audit"], color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
+    desc: "Quality check: independently solves the item and compares the exact parsed answer; records mathematical vs mapping errors.", connects: "Arbitration" },
+  { id: "arbitration", step: 13, col: 2, row: 2, lines: ["Arbi-", "tration"], color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F",
+    desc: "Quality check: tie-breaks disputed items where audits or keys conflict.", connects: "Fault Attribution" },
+  { id: "attribute", step: 14, col: 3, row: 2, lines: ["Fault", "Attribu-", "tion"], color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
+    desc: "Classifies each wrong answer as model, question or both.", connects: "Model-Error Report; Textbook Errors" },
+  { id: "modelerr", step: 15, col: 4, row: 2, lines: ["Model-", "Error", "Report"], color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
+    desc: "Records capability-only errors for review.", connects: "Final Reports" },
+  // row 3 — left to right
+  { id: "srcerr", step: 16, col: 0, row: 3, lines: ["Textbook", "Errors"], color: "#B42318", soft: "#FFF8F7", stroke: "#EABFBA",
+    desc: "Registers the wrong source span and the corrected fact.", connects: "Item Repair; Generation Guard" },
+  { id: "repair", step: 17, col: 1, row: 3, lines: ["Item", "Repair"], color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
+    desc: "Corrects affected items; the objective fact wins over the source.", connects: "Re-Audit & Eval" },
+  { id: "reaudit", step: 18, col: 2, row: 3, lines: ["Re-", "Audit", "& Eval"], color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
+    desc: "Re-runs quality checks, Lean gate and evaluation after repair.", connects: "Question Set (repair loop); Final Reports" },
+  { id: "guard", step: 19, col: 3, row: 3, lines: ["Genera-", "tion", "Guard"], color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2",
+    desc: "Injects known_source_errors into prompts and cache keys.", connects: "Question Set (guard loop)" },
+  { id: "reports", step: 20, col: 4, row: 3, lines: ["Final", "Reports"], color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC",
+    desc: "Updates docs, the summary and the web views.", connects: "— (terminal)" },
 ];
 
 const NAMES = {
-  manifest: "Input Manifest", chunks: "Section Chunks", chain: "Section Chain", blocklogic: "Block Logic",
-  questions: "Question Set", quality: "Quality Audit", lean: "Lean Gate", eval: "Closed-Book Eval",
-  analysis: "Wrong-Answer Analysis", attribute: "Fault Attribution", srcerr: "Textbook Errors",
-  repair: "Item Repair", modelerr: "Model-Error Report", reports: "Final Reports",
-  guard: "Generation Guard", reaudit: "Re-Audit & Eval",
+  manifest: "Input Manifest", chunks: "Section Chunks", chain: "Section Chain", chainaudit: "Chain Audit",
+  blocklogic: "Block Logic", formatcheck: "Format Check", questions: "Question Set", quality: "Quality Audit",
+  lean: "Lean Gate", eval: "Closed-Book Eval", analysis: "Wrong-Answer Analysis", answeraudit: "Answer Audit",
+  arbitration: "Arbitration", attribute: "Fault Attribution", modelerr: "Model-Error Report",
+  srcerr: "Textbook Errors", repair: "Item Repair", reaudit: "Re-Audit & Eval", guard: "Generation Guard",
+  reports: "Final Reports",
 };
 for (const n of NODES) n.name = NAMES[n.id];
 
@@ -168,30 +117,34 @@ function arrowPath(d, type) {
 
 function buildSvg() {
   const parts = [];
-  const hRight = [["manifest", "chunks"], ["chunks", "chain"], ["chain", "blocklogic"], ["analysis", "attribute"], ["attribute", "srcerr"], ["srcerr", "repair"], ["modelerr", "reports"]];
-  for (const [a, b] of hRight) parts.push(arrowPath(`M ${(g(a).right + 5).toFixed(1)} ${g(a).cy} L ${(g(b).left - 8).toFixed(1)} ${g(b).cy}`, "main"));
-  const hLeft = [["questions", "quality"], ["quality", "lean"], ["lean", "eval"]];
-  for (const [a, b] of hLeft) parts.push(arrowPath(`M ${(g(a).left - 5).toFixed(1)} ${g(a).cy} L ${(g(b).right + 8).toFixed(1)} ${g(b).cy}`, "main"));
-  for (const [a, b] of [["blocklogic", "questions"], ["eval", "analysis"]]) {
+  const right = [["manifest", "chunks"], ["chunks", "chain"], ["chain", "chainaudit"], ["chainaudit", "blocklogic"],
+    ["analysis", "answeraudit"], ["answeraudit", "arbitration"], ["arbitration", "attribute"], ["attribute", "modelerr"]];
+  for (const [a, b] of right) parts.push(arrowPath(`M ${(g(a).right + 5).toFixed(1)} ${g(a).cy} L ${(g(b).left - 8).toFixed(1)} ${g(b).cy}`, "main"));
+  const left = [["formatcheck", "questions"], ["questions", "quality"], ["quality", "lean"], ["lean", "eval"]];
+  for (const [a, b] of left) parts.push(arrowPath(`M ${(g(a).left - 5).toFixed(1)} ${g(a).cy} L ${(g(b).right + 8).toFixed(1)} ${g(b).cy}`, "main"));
+  for (const [a, b] of [["blocklogic", "formatcheck"], ["eval", "analysis"]]) {
     parts.push(arrowPath(`M ${g(a).cx} ${(g(a).bottom + 5).toFixed(1)} L ${g(b).cx} ${(g(b).top - 8).toFixed(1)}`, "main"));
   }
-  // model-error branch: fault attribution -> model-error report through the row gap
-  parts.push(arrowPath(`M ${g("attribute").cx} ${(g("attribute").bottom + 5).toFixed(1)} L ${g("attribute").cx} 733.5 L ${g("modelerr").cx} 733.5 L ${g("modelerr").cx} ${(g("modelerr").top - 8).toFixed(1)}`, "main"));
-  // source-error branch
-  parts.push(arrowPath(`M ${(g("attribute").right + 5).toFixed(1)} ${g("attribute").cy} L ${(g("srcerr").left - 8).toFixed(1)} ${g("srcerr").cy}`, "dot"));
+  // source-error branch: fault attribution -> textbook errors through the row gap
+  parts.push(arrowPath(`M ${g("attribute").cx} ${(g("attribute").bottom + 5).toFixed(1)} L ${g("attribute").cx} 733.5 L ${g("srcerr").cx} 733.5 L ${g("srcerr").cx} ${(g("srcerr").top - 8).toFixed(1)}`, "dot"));
+  // textbook errors -> item repair
   parts.push(arrowPath(`M ${(g("srcerr").right + 5).toFixed(1)} ${g("srcerr").cy} L ${(g("repair").left - 8).toFixed(1)} ${g("repair").cy}`, "dot"));
-  parts.push(arrowPath(`M ${g("srcerr").cx} ${(g("srcerr").bottom + 5).toFixed(1)} L ${g("guard").cx} ${(g("guard").top - 8).toFixed(1)}`, "dot"));
-  parts.push(arrowPath(`M 575 ${(g("srcerr").bottom + 5).toFixed(1)} L 430 ${(g("reports").top - 5).toFixed(1)}`, "dot"));
-  // item repair -> re-audit & eval (dashed)
-  parts.push(arrowPath(`M ${g("repair").cx} ${(g("repair").bottom + 5).toFixed(1)} L ${g("reaudit").cx} ${(g("reaudit").top - 8).toFixed(1)}`, "dash"));
-  // generation guard -> question set through the column channel (dotted)
-  parts.push(arrowPath(`M ${(g("guard").right + 5).toFixed(1)} ${g("guard").cy} L 733 ${g("guard").cy} L 733 ${g("questions").cy} L ${(g("questions").left - 8).toFixed(1)} ${g("questions").cy}`, "dot"));
-  // re-audit & eval -> question set along the right margin (dashed loop)
-  parts.push(arrowPath(`M ${(g("reaudit").right + 5).toFixed(1)} ${g("reaudit").cy} L 950 ${g("reaudit").cy} L 950 ${g("questions").cy} L ${(g("questions").right + 8).toFixed(1)} ${g("questions").cy}`, "dash"));
+  // item repair -> re-audit & eval (dashed repair loop)
+  parts.push(arrowPath(`M ${(g("repair").right + 5).toFixed(1)} ${g("repair").cy} L ${(g("reaudit").left - 8).toFixed(1)} ${g("reaudit").cy}`, "dash"));
+  // textbook errors -> generation guard (dotted, below the row)
+  parts.push(arrowPath(`M ${g("srcerr").cx} ${(g("srcerr").bottom + 5).toFixed(1)} L ${g("srcerr").cx} 938 L ${g("guard").cx} 938 L ${g("guard").cx} ${(g("guard").bottom + 5).toFixed(1)}`, "dot"));
+  // generation guard -> question set (dotted, channel between columns 3 and 4)
+  parts.push(arrowPath(`M ${(g("guard").right + 5).toFixed(1)} ${g("guard").cy} L 792 ${g("guard").cy} L 792 ${g("questions").cy} L ${(g("questions").right + 8).toFixed(1)} ${g("questions").cy}`, "dot"));
+  // re-audit & eval -> question set (dashed, channel between columns 2 and 3)
+  parts.push(arrowPath(`M ${(g("reaudit").right + 5).toFixed(1)} ${g("reaudit").cy} L 598 ${g("reaudit").cy} L 598 ${g("questions").cy} L ${(g("questions").left - 8).toFixed(1)} ${g("questions").cy}`, "dash"));
+  // re-audit & eval -> final reports (dashed, below the row)
+  parts.push(arrowPath(`M ${g("reaudit").cx} ${(g("reaudit").bottom + 5).toFixed(1)} L ${g("reaudit").cx} 955 L ${g("reports").cx} 955 L ${g("reports").cx} ${(g("reports").bottom + 5).toFixed(1)}`, "dash"));
+  // model-error report -> final reports (solid)
+  parts.push(arrowPath(`M ${g("modelerr").cx} ${(g("modelerr").bottom + 5).toFixed(1)} L ${g("reports").cx} ${(g("reports").top - 8).toFixed(1)}`, "main"));
 
   for (const n of NODES) parts.push(box(g(n.id)));
 
-  return `<svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="Workflow steps: 16 named nodes and typed arrows; see the table below the image for details">
+  return `<svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="Workflow steps: 20 named nodes including quality and format checks and typed arrows; see the table below the image for details">
   <defs>
     <filter id="softShadow" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#17304F" flood-opacity="0.10"/></filter>
     <marker id="arrowMain" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#64748B"/></marker>
@@ -331,7 +284,7 @@ td.conn { width: 250px; color: #475569; }
 <header>
   <div class="eyebrow">Workflow Graph · Compact Steps</div>
   <h1>Workflow Steps · Detailed Compact View</h1>
-  <p class="subtitle">16 near-square rounded nodes · each box contains only the node name · the table below the image explains every step and arrow type · scroll to zoom, drag to pan</p>
+  <p class="subtitle">20 near-square rounded nodes (including every quality and format check) · each box contains only the node name · the table below the image explains every step and arrow type · scroll to zoom, drag to pan</p>
 </header>
 <main>
   <div class="zoom-wrap" data-zoomable>

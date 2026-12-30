@@ -1237,7 +1237,7 @@ function buildSelectorPage() {
   <div class="topline">
     <div>
       <h1>Workflow · Compact Detailed Steps + Block-Based QA and Legacy Routes</h1>
-      <p class="subtitle">The default tab is the <b>compact detailed steps view</b>: 16 near-square rounded step nodes (name only inside each box) and typed arrows on a square canvas with zoom + pan; a table below the image explains every node and arrow type. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
+      <p class="subtitle">The default tab is the <b>compact detailed steps view</b>: 20 near-square rounded step nodes (name only inside each box, including every quality/format check) and typed arrows on a square canvas with zoom + pan; a table below the image explains every node and arrow type. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
     </div>
     <div class="open-links" id="routeOpenLinks"></div>
   </div>
