@@ -1352,3 +1352,39 @@ ho/\partial x$. All 10 then passed the independent referee.
 - 旧 `chapter15-16-question-quality-audit.md` 的 0 invalid 不能作为 base/trap 无缺陷证据；未重跑全 545 项（成本/429），下一轮 QA 用 `--out-suffix=-v2` 走新流程。
 - `npm test` **107/107**（新增 3 个守卫测试 `tests/workflow/base-trap-lessons.test.js`）；`npm run test:browser` **2/2**。
 
+
+## 77. 第三章“每节 1 base”确认 + 前三章新生产线生成 + Model Eval 合并 + 错题分析改为 DS→Qwen (2026-12-30 21:40–23:10 CET)
+
+### 1) Ch3 “一个小节只有 1 个 base question” 确认
+- 改动前 Ch1–3 全部是 **旧 `section_logic_questions_only` 生产线** (`legacy-section-v1`)：每 chunk = 1 base + 1 trap + 1 TF + 1 SC + 1 MC；Ch1 12 chunks/12 sections/12 base、Ch2 9/9/9、Ch3 8/8/8。**不是浏览/渲染错误**。
+- 新 block 生产线 (`chapter14-15-block-qa-round` / `block-qa-v2`) 的规则一直是 **≥1 base per inner block**（`base_qa_min=1`，N≤small_chain.steps.length，覆盖整条 small chain）；从未强制 1 base/小节。旧 chunk preview 无 `blockIndex`，按 legacy 5 项渲染；新 block 行自动走 block-scoped preview。
+- 备份：`/tmp/ch1-3-pre-block-backup-20261230-213854/`。
+
+### 2) 新生产线生成 Ch1–3
+- 命令：`node scripts/generate-chapter14-15-block-questions.js --target-prefixes=1.,2.,3. --concurrency=4`。
+- 修复管线 bug：block-logic payload 的 `knownSourceErrors` 作用域错误、question 循环 TDZ、`isQuestionForm` 过严（Name/Define/Based on…list/A particle…, determine 等）、`--max-base=1` 短 block fallback（3.8#1）、证据失败/MC 失败反馈更可操作。
+- 生成：**29 sections / 89 inner blocks / 170 base QA / 850 items**（Ch1 73 bases/365；Ch2 59/295；Ch3 38/190）。**89/89 blocks 都有 base**；**62/89 blocks 多 base**（Ch1 26/35, Ch2 22/32, Ch3 14/22）；Ch3 旧 8 bases → 新 38 bases；3.1 1 block 2 bases；3.7 10 bases；3.8 3 bases。
+- Block round 合计：**220 blocks / 387 base / 1,935 items**（旧 131/217/1,085）；summary 已加 `chapters`。850 题 deterministic 扫描（source-scaffolding、pseudo-trap、hint、math balance、base↔trap chain）0 缺陷。
+- 失败块重试：首轮 7 个失败块（1.1#1, 1.2#2, 1.5#1, 1.12#3, 2.4#2, 2.7#6, 3.8#1）；修 validator 后 6 个重跑成功；3.8#1 因第二次 base 的证据落在下一 inner block，以 `--max-base=1` 重试成功（1 base 覆盖整条 small chain）。
+
+### 3) 选择/判断题加入 Model Eval
+- Ch1–3：`node scripts/evaluate-block-round.js --target-prefixes=1.,2.,3. --eval-id=section-ch1-3-block-qa-eval-v1 --models=deepseek-v4.1-flash,qwen4 --supplement=1 --no-ds-analysis=1 --concurrency=3`。**510 objective（170×3）**。首跑 16 个 DS 429 error；`--question-ids=<16>` 重跑到 `section-ch1-3-ds-error-rerun-v1`（16/16 正确）；`scripts/merge-supplement-rows.js` 回填。最终 DS **441/510=86.5%**, Qwen **375/510=73.5%**, 0 errors。
+- 合并：`scripts/merge-evals.js --base-eval=section-ch13-16-block-qa-final-v5 --add-eval=section-ch1-3-block-qa-eval-v1 --eval-id=section-ch1-3-13-16-block-qa-final-v1 --target-prefixes=1.,2.,3.,13.,14.,15.,16.`（修复 `x.key === m.key` bug；复制两侧 DS cache）。
+- 新 current 评测：**1,161 objective（387 TF/SC/MC）× DS + Qwen4，0 errors**；DS **947/1161=81.6%**（214 wrong；TF 318/387, SC 355/387, MC 274/387）；Qwen **798/1161=68.7%**（363 wrong；TF 270, SC 330, MC 198）。v5 保留为历史。
+
+### 4) 错题分析新顺序：DS → 优化 → Qwen 确认
+- **DS stage**：合并评测 214 wrong → `model 214 / question 0 / both 0 / unclassified 0`，stale=0，DS error=0；14 行模型侧 `audit_conflicts` 经 arbitration 裁决（单列，不阻塞）。gate 通过。
+- 修 DS false-conflict bug：旧逻辑把“arbitration correct answer ≠ 错误模型答案”也计为 conflict；修复后 v5 flagged 28→11，合并后 14。
+- Ch1–3 DS 首轮 flagged 2 题（已修正，最终 0 question）：
+  - `c16::qb3::base3::tf`：`For arbitrary initial conditions…` 对 special initial conditions 为假（点/过原点圆）；**key True→False**，改 rationale；DS/Qwen 原答案 false，直接 rescore，无需重新询问模型。
+  - `c5::qb1::base1::mc`：arbitration 数值符号误判；$2π/24h + 2π/365.24d = 7.2921e-5 s^{-1} = 2π/(23h56m4.1s)$，B true，key A,B,D 正确；DS/Qwen 都漏选 B，属 model error；cache 中 arbitration 改为 model。脚本 `scripts/repair-ch1-3-ds-adjudications.js`。
+- **Qwen stage**（`scripts/analyze-qwen-wrong-answers.js` / `runQwenWrongAnswerReview`）：DS clean gate（question/both/unclassified/stale/auditIncomplete/DS error 都必须 0；model 侧 arbitrated conflicts 允许单列）通过后才运行。363 个 Qwen wrong：**152 复用 DS clean audit + 211 由 DeepSeek 独立复核**（`qwen-wrong-answer-confirm.md`，不是 Qwen 自审）；**363/363 全部确认 LLM error，allLlmErrors=true，unconfirmed=0，unresolvedIds=[]**。报告 `docs/qwen-wrong-answer-review.md`。
+- 流程文档：`docs/wrong-answer-analysis-flow.md`；Model Eval 面板标题改为 **Wrong-answer analysis · DS first → Qwen confirmation**，显示 DS clean / Qwen pending / locked / Qwen counts & unresolved；API `GET /api/eval/ds-analysis` 返回 `qwenReview`，POST 支持 `{stage:"qwen"}`。
+- `manifest.chapter1415BlockEval` / `run-state` 指向合并评测 + DS + Qwen 结果。
+- `evaluate-block-round.js` 默认 DS 后若 clean 会自动尝试 Qwen stage（`--qwen-review=0` 可关）；DS gate 不过只记录 locked，不会落到 Qwen。
+- qwen4 tunnel 曾 503，重启 `/Users/xsc/.local/bin/tethys-llm-tunnel` 后恢复；最终评测 0 errors。
+
+### 5) 文档/守卫/测试
+- 新增：`docs/ch1-3-block-qa-round.md`、`docs/wrong-answer-analysis-flow.md`、`docs/qwen-wrong-answer-review.md`；更新 README、config/prompts/README、verification。
+- 新增脚本：`scripts/analyze-qwen-wrong-answers.js`、`scripts/merge-evals.js`、`scripts/merge-supplement-rows.js`、`scripts/repair-ch1-3-ds-adjudications.js`、service `src/workflow/services/qwen-wrong-answer-review.js`、prompt `config/prompts/qwen-wrong-answer-confirm.md`。
+- 测试：`npm test` **110/110**（新增 `tests/workflow/wrong-answer-flow.test.js` 3 tests）；`npm run test:browser` **2/2**；live Model Eval 页面实测（Chrome headless）：`Wrong-answer analysis · DS first → Qwen confirmation` 显示 DS 214/0/0/0、14 arbitrated conflicts、`Qwen: 363/363 LLM errors · all confirmed`，无 page errors。

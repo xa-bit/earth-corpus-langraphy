@@ -59,6 +59,7 @@ const {
   cancelEvaluation,
 } = require("../../workflow/services/evaluation");
 const { runDsErrorAnalysis, getDsAnalysis } = require("../../workflow/services/ds-error-analysis");
+const { runQwenWrongAnswerReview, getQwenWrongAnswerReview } = require("../../workflow/services/qwen-wrong-answer-review");
 const { getLeanDashboard } = require("../../workflow/services/lean-report");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -1132,7 +1133,8 @@ function registerApi(router, { service, security, settings }) {
       const evalId = query.evalId || "";
       if (!bookId || !evalId) throw new Error("bookId and evalId are required.");
       const analysis = getDsAnalysis({ outputRoot, bookId, evalId });
-      json(res, 200, { analysis, outputRoot, bookId, evalId });
+      const qwenReview = getQwenWrongAnswerReview({ outputRoot, bookId, evalId });
+      json(res, 200, { analysis, qwenReview, outputRoot, bookId, evalId });
     })
   );
   router.post(
@@ -1143,9 +1145,17 @@ function registerApi(router, { service, security, settings }) {
       const bookId = body.bookId || "";
       const evalId = body.evalId || "";
       if (!bookId || !evalId) throw new Error("bookId and evalId are required.");
+      if (body.stage === "qwen") {
+        // Stage 2 is gated: it will refuse unless the DS wrong-answer pass has no
+        // question/both/stale/unclassified defects left.
+        void runQwenWrongAnswerReview({ outputRoot, bookId, evalId, modelKey: body.model || "qwen4", concurrency: Number(body.concurrency) || 4, force: Boolean(body.force) })
+          .catch((e) => console.error("Qwen wrong-answer review failed:", e.code || "", e.message || e));
+        json(res, 202, { ok: true, started: true, stage: "qwen", evalId });
+        return;
+      }
       void runDsErrorAnalysis({ outputRoot, bookId, evalId, modelKey: body.model || "deepseek-v4.1-flash", concurrency: Number(body.concurrency) || 4, force: Boolean(body.force) })
         .catch((e) => console.error("DS post-analysis failed:", e.message || e));
-      json(res, 202, { ok: true, started: true, evalId });
+      json(res, 202, { ok: true, started: true, stage: "ds", evalId });
     })
   );
 

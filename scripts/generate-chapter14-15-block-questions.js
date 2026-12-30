@@ -2,14 +2,19 @@
 "use strict";
 
 /**
- * Chapters 14–15 block-based QA round.
+ * Block-based QA round (legacy round id: chapter14-15-block-qa-round; also used
+ * for Chapters 1–3 via --target-prefixes=1.,2.,3. and 13–16).
  *
  * Pipeline per chunk:
  *   section chain (audited against source) → per-inner-block logic
  *   (assigned section-chain steps + block small chain) → per block:
- *   1 base QA (question form, covers the block's whole small chain)
- *   + exactly 1 trap QA, 1 true/false, 1 single choice, 1 multiple choice
- *   (same knowledge point).
+ *   N >= 1 base QA (N chosen by the model, <= small_chain.steps.length; the
+ *   union of base chain_step_ids must cover the block's whole small chain)
+ *   + for EACH base QA exactly 1 trap QA, 1 true/false, 1 single choice,
+ *   1 multiple choice (same knowledge point).
+ *
+ * Ch1–3 note: old legacy-section-v1 rows had exactly 1 base QA per chunk/section;
+ * the new block round replaces them with >=1 base QA per inner block (often 2–4).
  *
  * Artifacts written:
  *   step 04-knowledge-questions/<run>/block-logic.jsonl
@@ -59,7 +64,7 @@ function seededShuffle(arr, seedStr) { const a = arr.slice(); let s = seedFrom(s
 
 const HINT_RE = /\b(if not|if any|whether|is (?:this|it|the (?:statement|claim|assertion)) (?:correct|true|valid)|do you agree|check whether|identify (?:the )?(?:error|mistake|issue|problem|flaw)|what is wrong|what is the (?:error|problem|mistake)|comment on|spot the error|false premise|counterexample|trap|explain why or why not|is it possible that|can (?:this|these|the) .* (?:exist|hold|coexist))\b/i;
 const META_RE = /\b(according to (?:the )?(?:passage|text|source|section|chunk|block|excerpt)|in this (?:passage|chunk|section|block|excerpt)|the (?:passage|chunk|source|section|block|excerpt) (?:states|explains|mentions|provides)|from the (?:passage|section|text|chunk|block)|logic (?:chain|network)|main thread|master thread)\b/i;
-const QUESTION_START_RE = /^(Explain|Derive|Determine|What|Why|How|Which|Show|Compute|Calculate|Describe|Discuss|State|Find|Give|Identify|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Prove|Use|Using|Consider|Suppose|Assume|In |For |Given |Starting |Take |Begin |Write |Express |Estimate |Obtain |Solve |Outline |Summarize)\b/i;
+const QUESTION_START_RE = /^(Explain|Derive|Determine|Define|List|Name|Mention|Specify|What|Why|How|Which|Show|Compute|Calculate|Describe|Discuss|State|Find|Give|Identify|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Prove|Use|Using|Consider|Suppose|Assume|Characterize|Relate|Verify|Demonstrate|Construct|Apply|Sketch|Draw|Label|Classify|Distinguish|Enumerate|Convert|Infer|Predict|Match|Select|Choose|Indicate|Provide|Highlight|Recall|In |For |Given |Starting |Take |Begin |Write |Express |Estimate |Obtain |Solve |Outline |Summarize|Based on)\b/i;
 
 function cleanPublic(text, label, { allowQuestion = true, allowStatement = true } = {}) {
   const v = str(text);
@@ -69,7 +74,7 @@ function cleanPublic(text, label, { allowQuestion = true, allowStatement = true 
 }
 function assertEvidence(blockTextOrSection, quotes, label) {
   const qs = list(quotes).map(str).filter(Boolean);
-  if (!qs.length || !evidenceMatches(blockTextOrSection, qs).length) throw new Error(`${label}: at least one verbatim block evidence quote is required`);
+  if (!qs.length || !evidenceMatches(blockTextOrSection, qs).length) throw new Error(`${label}: at least one verbatim evidence quote must occur in THIS inner block's block.text. Evidence from another inner block or later in the section is invalid here: drop or rewrite that base QA, and keep only base QAs fully grounded in this block (emitting just 1 base QA is fine if the block only covers that much).`);
   return qs;
 }
 function isQuestionForm(question) {
@@ -77,10 +82,10 @@ function isQuestionForm(question) {
   if (/\?/.test(q) || QUESTION_START_RE.test(q)) return true;
   // Imperative after a leading condition/prepositional phrase:
   // e.g. "Under the Boussinesq approximation ..., derive the APE ..." / "For a two-layer ..., determine ...".
-  if (/^(?:Under|For|In|On|At|Across|Near|Over|Throughout|Within|Given|Using|With|Consider|Assume|Suppose|When|If)\b[^.!?]*[,;:]\s*(?:derive|determine|show|explain|find|compute|calculate|describe|state|prove|estimate|obtain|compare|discuss|identify|write|express|evaluate|justify|verify|demonstrate|characterize|relate|define|construct|apply|analyze|assess|outline|summarize)\b/i.test(q)) return true;
+  if (/^(?:Under|For|In|On|At|Across|Near|Over|Throughout|Within|Given|Using|With|Consider|Assume|Suppose|When|If|Based on)\b[^.!?]*[,;:]\s*(?:derive|determine|show|explain|find|compute|calculate|describe|state|prove|estimate|obtain|compare|discuss|identify|write|express|evaluate|justify|verify|demonstrate|characterize|relate|define|construct|apply|analyze|assess|outline|summarize|list)\b/i.test(q)) return true;
   // A context sentence followed by an explicit imperative prompt:
   // e.g. "A frontal zone has ... . Explain why ... and what ... ." / "In 1D advection, ... . Explain how ... and state ... ."
-  if (/[.!?]\s*(?:Explain|Derive|Determine|Show|Find|Compute|Calculate|Describe|Discuss|State|Prove|Estimate|Obtain|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Identify|Write|Express|Verify|Demonstrate|Characterize|Relate|Define|Construct|Apply|Outline|Summarize)\b/i.test(q)) return true;
+  if (/[.!?,;:]\s*(?:Explain|Derive|Determine|Show|Find|Compute|Calculate|Describe|Discuss|State|Prove|Estimate|Obtain|Compare|Contrast|Evaluate|Assess|Analyze|Justify|Identify|Write|Express|Verify|Demonstrate|Characterize|Relate|Define|Construct|Apply|Outline|Summarize|List|Name|Give|Mention|Specify)\b/i.test(q)) return true;
   return false;
 }
 
@@ -269,7 +274,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   const mcOpts = list(mcv.options).map((x) => ({ label: str(x && x.label).toUpperCase(), text: str(x && x.text) }));
   if (mcOpts.length !== 4 || unique(mcOpts.map((x) => x.label)).sort().join("") !== "ABCD" || mcOpts.some((x) => !x.text)) throw new Error("multi_choice needs exactly 4 options A-D with text");
   const mcCorrect = unique(list(mcv.correct_options || mcv.correctOptions).map((x) => str(x).toUpperCase()));
-  if (mcCorrect.length < 2 || mcCorrect.length > 3 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error(`multi_choice must have 2 or 3 correct options among A-D (got ${mcCorrect.length}: ${JSON.stringify(mcCorrect)}); key must be all and only the true options`);
+  if (mcCorrect.length < 2 || mcCorrect.length > 3 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error(`multi_choice must have 2 or 3 correct options among A-D (got ${mcCorrect.length}: ${JSON.stringify(mcCorrect)}); key must be all and only the true options. Rewrite at least one option into a clearly false statement or add a needed precondition; do NOT key all four or fewer than two, and keep options grounded in the block.`);
   const mcRat = str(mcv.rationale);
   if (!mcRat) throw new Error("multi_choice.rationale is required");
   assertOpenMath(mcRat, "multi_choice.rationale");
@@ -317,6 +322,9 @@ async function main() {
   const wanted = new Set(str(arg("sections", "")).split(",").map((x) => x.trim()).filter(Boolean));
   const skipChainAudit = arg("skip-chain-audit", "") === "1";
   const onlyBlocks = arg("only-blocks", "") === "1";
+  // Fallback for short inner blocks whose later chain step can only be grounded
+  // in the next block: retry with at most 1 base QA covering the whole block.
+  const maxBaseOverride = Math.max(0, Number(arg("max-base", "0")) || 0);
   const runDir = path.join(outputRoot, "earth corpus graphy", "runs", RUN);
   const manifest = readJson(path.join(runDir, "manifest.json"), null);
   if (!manifest) throw new Error("missing manifest");
@@ -433,6 +441,11 @@ async function main() {
         if (hit && hit.version === BLOCK_LOGIC_VERSION) return hit.data;
       }
       let feedback = null;
+      // Known source errors are block-local; build them inside this task (the
+      // old reference to the question-loop variable threw for every new block).
+      const knownSourceErrors = activeErrorsForChunk(textbookErrorRows, cd.chunk.chunkId, cd.chunk.sectionKey)
+        .filter((r) => r.wrongQuote)
+        .map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Do not copy this source text; generate from the corrected fact.", status: r.status }));
       for (let a = 1; a <= 4; a++) {
         try {
           const raw = await logCall("block-logic", {
@@ -493,20 +506,21 @@ async function main() {
     const rows = blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex);
     const results = await pool(rows, concurrency, async (bl) => {
       const seg = cd.segs[bl.blockIndex - 1] || {};
+      const knownSourceErrors = activeErrorsForChunk(textbookErrorRows, cd.chunk.chunkId, cd.chunk.sectionKey)
+        .filter((r) => r.wrongQuote)
+        .map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Do not copy this source text; generate from the corrected fact.", status: r.status }));
       const texErrHash = knownSourceErrors.length ? require("crypto").createHash("sha256").update(JSON.stringify(knownSourceErrors)).digest("hex").slice(0, 8) : "";
       const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}${texErrHash ? `__texerr${texErrHash}` : ""}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION && hit.promptRevision === QA_PROMPT_REV) return hit.data; }
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";
       const leanReference = useLeanRefs ? leanKnowledge.generationReference(leanSnapshot, cd.chunk.sectionKey, { blockText: seg.text || "", smallChain: bl.smallChain }) : null;
-      const knownSourceErrors = activeErrorsForChunk(textbookErrorRows, cd.chunk.chunkId, cd.chunk.sectionKey)
-        .filter((r) => r.wrongQuote)
-        .map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Do not copy this source text; generate from the corrected fact.", status: r.status }));
       let feedback = null;
       let lastRaw = "";
       for (let a = 1; a <= 5; a++) {
         try {
-          const baseMax = Math.max(BASE_QA_MIN, bl.smallChain?.steps?.length || 1);
+          const naturalBaseMax = Math.max(BASE_QA_MIN, bl.smallChain?.steps?.length || 1);
+          const baseMax = maxBaseOverride ? Math.min(maxBaseOverride, naturalBaseMax) : naturalBaseMax;
           const raw = await logCall("block-qa-set", {
             section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
             block: { block_index: bl.blockIndex, heading: seg.heading || bl.heading || "", text: seg.text || "" },
@@ -516,13 +530,14 @@ async function main() {
             ...(knownSourceErrors.length ? { known_source_errors: knownSourceErrors } : {}),
             base_qa_min: BASE_QA_MIN,
             base_qa_max: baseMax,
-            base_qa_policy: "Choose N >= 1 base QAs (N <= small_chain.steps.length). The union of chain_step_ids over the base QAs must cover every small-chain step 0..n-1, including the final result step; each base covers at least one step; no two bases may have identical chain_step_ids. Use more than one base when the block contains distinct mechanisms/derivations; do not mechanically split every step. Each base anchors exactly one trap + one true/false + one single-choice + one multiple-choice.",
+            base_qa_policy: "Choose N >= 1 base QAs (N <= base_qa_max for this block). The union of chain_step_ids over the base QAs must cover every small-chain step 0..n-1, including the final result step; each base covers at least one step; no two bases may have identical chain_step_ids. Use more than one base when the block contains distinct mechanisms/derivations; do not mechanically split every step. Each base anchors exactly one trap + one true/false + one single-choice + one multiple-choice.",
             trap_form: trapForm,
             ...(leanReference ? { lean_reference: leanReference } : {}),
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep collective coverage and all derived items valid." } } : {}),
           }, { maxTokens: 24576, temperature: 0.25 });
           lastRaw = typeof raw === "string" ? raw : JSON.stringify(raw);
           const v = validateQuestionSet(raw, { blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, smallChainStepCount: bl.smallChain.steps.length, trapForm, blockIndex: bl.blockIndex });
+          if (maxBaseOverride && v.baseQas.length > maxBaseOverride) throw new Error(`base_qas has ${v.baseQas.length} bases but --max-base=${maxBaseOverride} for this retry; emit at most ${maxBaseOverride} base QA covering the whole small chain inside this inner block`);
           writeJson(cacheFile, { version: VERSION, promptRevision: QA_PROMPT_REV, data: v, at: new Date().toISOString() });
           return v;
         } catch (e) { feedback = e.message; }
@@ -662,6 +677,7 @@ async function main() {
   const summary = {
     round: ROUND, version: VERSION, generatedAt: new Date().toISOString(),
     targetSections: targets.map((c) => c.sectionKey),
+    chapters: unique(allBlockQs.map((q) => String(q.sectionKey || "").split(".")[0])).filter(Boolean).sort((a, b) => Number(a) - Number(b)),
     sections: unique(allBlockQs.map((q) => q.sectionKey)),
     chunks: unique(allBlockQs.map((q) => q.chunkId)).length,
     innerBlocks: blockCredits.length,

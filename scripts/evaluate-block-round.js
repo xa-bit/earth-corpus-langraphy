@@ -10,6 +10,9 @@
  * LM Studio Qwen3.5-9B. OpenCode CLI models are evaluated in JSON batches to keep the
  * free tier practical; HTTP models are evaluated one question per call.
  *
+ * After DS is clean (question=0, both=0, stale=0, unclassified=0, no DS errors), the Qwen wrong-answer
+ * confirmation stage runs automatically unless --qwen-review=0; it is gated and never runs on a dirty DS pass.
+ *
  * The DeepSeek wrong-answer analysis is part of the default pipeline (no opt-in flag):
  * every non-correct DS answer is attributed to question / model / both, with source block
  * text and an English report written to docs/chapter14-15-ds-error-analysis.md.
@@ -24,6 +27,7 @@ const { chatCompletion, testModel } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { extractJson } = require("./generate-section-logic-questions");
 const { runDsErrorAnalysis } = require("../src/workflow/services/ds-error-analysis");
+const { runQwenWrongAnswerReview } = require("../src/workflow/services/qwen-wrong-answer-review");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
@@ -528,7 +532,21 @@ async function main() {
   writeJson(path.join(runDir, "manifest.json"), manifest);
   const st = readJson(path.join(runDir, "run-state.json"), {}) || {};
   writeJson(path.join(runDir, "run-state.json"), { ...st, status: "chapter14-15-block-qa-evaluated", phase: "ds-post-analysis-v2-complete", chapter1415BlockEval: manifest.chapter1415BlockEval, updatedAt: now() });
-  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, report: "docs/chapter14-15-ds-error-analysis.md" }, null, 2));
+
+  // Stage 2: only after the DS pass is clean do we review Qwen wrong answers and
+  // confirm whether they are all LLM errors. DS question/both/stale defects block
+  // this stage and must be optimized first (disable with --qwen-review=0).
+  let qwen = null;
+  if (arg("qwen-review", "1") !== "0") {
+    try {
+      qwen = await runQwenWrongAnswerReview({ outputRoot, bookId: BOOK, evalId: EVAL_ID, concurrency: 4 });
+      log(`Qwen wrong-answer confirmation: ${qwen.summary.confirmedLlmErrors}/${qwen.summary.totalQwenWrong} LLM errors; all=${qwen.summary.allLlmErrors}`);
+    } catch (e) {
+      if (e.code === "DS_GATE_BLOCKED") log(`Qwen stage locked until DS is clean: ${(e.blockers || []).join("; ")}`);
+      else log(`Qwen wrong-answer review failed: ${e.message || e}`);
+    }
+  }
+  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, qwenReview: qwen ? { totalQwenWrong: qwen.summary.totalQwenWrong, confirmedLlmErrors: qwen.summary.confirmedLlmErrors, unconfirmed: qwen.summary.unconfirmed, allLlmErrors: qwen.summary.allLlmErrors, unresolvedIds: qwen.summary.unresolvedIds } : null, report: "docs/chapter14-15-ds-error-analysis.md", qwenReport: "docs/qwen-wrong-answer-review.md" }, null, 2));
 }
 
 main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

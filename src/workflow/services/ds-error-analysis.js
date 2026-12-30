@@ -347,10 +347,16 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     if (hit && hit.schemaVersion === SCHEMA_VERSION && !((hit.errors || []).length) && !(hit.fault === "unclassified" && String(hit.subtype || "").startsWith("audit_incomplete"))) {
       // Recompute the verdict from the cached audits with the CURRENT combine logic.
       // This keeps cached analyses coherent after workflow fixes without re-calling models.
-      const conflicts = [...(hit.audit_conflicts || [])];
+      // A wrong model answer SHOULD differ from the arbitration's correct
+      // answer; only a status/answer contradiction is a real conflict. Drop the
+      // old false-positive string and recompute consistency from the fields.
+      const conflicts = (hit.audit_conflicts || []).filter((c) => !/^arbitration correct answer .* differs from the DS answer it called (?:incorrect|correct)$/.test(c) && !/^arbitration corrected key .* differs from the evaluated key/.test(c));
       if (hit.arbitration && hit.arbitration.correct_answer !== undefined && hit.arbitration.correct_answer !== null) {
-        if (!answersEqual(hit.arbitration.correct_answer, row.answerParsed, row.kind) && !conflicts.some((c) => c.startsWith("arbitration correct answer"))) conflicts.push(`arbitration correct answer ${JSON.stringify(hit.arbitration.correct_answer)} differs from the DS answer it called ${hit.arbitration.ds_answer_status}`);
-        if (!answersEqual(hit.arbitration.correct_answer, row.expectedKey, row.kind) && !conflicts.some((c) => c.startsWith("arbitration corrected key"))) conflicts.push(`arbitration corrected key ${JSON.stringify(hit.arbitration.correct_answer)} differs from evaluated key ${JSON.stringify(row.expectedKey)}`);
+        const arbEqModel = answersEqual(hit.arbitration.correct_answer, row.answerParsed, row.kind);
+        const arbStatus = str(hit.arbitration.ds_answer_status || (arbEqModel ? "correct" : "incorrect"));
+        if (arbStatus === "correct" && !arbEqModel) conflicts.push(`arbitration called the DS answer correct but its correct answer ${JSON.stringify(hit.arbitration.correct_answer)} differs from the parsed DS answer ${JSON.stringify(row.answerParsed)}`);
+        if (arbStatus === "incorrect" && arbEqModel) conflicts.push(`arbitration called the DS answer incorrect but its correct answer ${JSON.stringify(hit.arbitration.correct_answer)} equals the parsed DS answer ${JSON.stringify(row.answerParsed)}`);
+        if (!answersEqual(hit.arbitration.correct_answer, row.expectedKey, row.kind)) conflicts.push(`arbitration corrected key ${JSON.stringify(hit.arbitration.correct_answer)} differs from the evaluated key ${JSON.stringify(row.expectedKey)}`);
       }
       const reVerdict = combineVerdict(hit.question_audit, hit.answer_audit, hit.stale, hit.question_critic, hit.arbitration, {
         criticAttempted: hit.critic_attempted, arbitrationAttempted: hit.arbitration_attempted, needArb: hit.arbitration_triggered, auditConflicts: conflicts, modelAnswer: row.answerParsed, expectedKey: row.expectedKey, kind: row.kind,
@@ -435,11 +441,12 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
       else {
         // record any remaining inconsistency between the arbiter's own correct answer and the parsed model answer;
         // combineVerdict recomputes ds_answer_status from correct_answer so the record stays coherent.
-        if (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.answerParsed, row.kind)) {
-          auditConflicts.push(`arbitration correct answer ${JSON.stringify(arbitration.correct_answer)} differs from the DS answer it called ${arbitration.ds_answer_status}`);
-        }
-        if (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.expectedKey, row.kind)) {
-          auditConflicts.push(`arbitration corrected key ${JSON.stringify(arbitration.correct_answer)} differs from evaluated key ${JSON.stringify(row.expectedKey)}`);
+        if (arbitration.correct_answer != null) {
+          const arbEqModel = answersEqual(arbitration.correct_answer, row.answerParsed, row.kind);
+          const arbStatus = str(arbitration.ds_answer_status || (arbEqModel ? "correct" : "incorrect"));
+          if (arbStatus === "correct" && !arbEqModel) auditConflicts.push(`arbitration called the DS answer correct but its correct answer ${JSON.stringify(arbitration.correct_answer)} differs from the parsed DS answer ${JSON.stringify(row.answerParsed)}`);
+          if (arbStatus === "incorrect" && arbEqModel) auditConflicts.push(`arbitration called the DS answer incorrect but its correct answer ${JSON.stringify(arbitration.correct_answer)} equals the parsed DS answer ${JSON.stringify(row.answerParsed)}`);
+          if (!answersEqual(arbitration.correct_answer, row.expectedKey, row.kind)) auditConflicts.push(`arbitration corrected key ${JSON.stringify(arbitration.correct_answer)} differs from the evaluated key ${JSON.stringify(row.expectedKey)}`);
         }
       }
     } catch (e) { errors.push(`arbitration failed: ${String(e.message || e)}`); }
@@ -659,4 +666,4 @@ function getDsAnalysis({ outputRoot, bookId, evalId }) {
   return { ...summary, items };
 }
 
-module.exports = { SCHEMA_VERSION, FAULTS, DEFAULT_MODEL_KEY, evalPaths, snapshotOfRow, staleFields, combineVerdict, runDsErrorAnalysis, getDsAnalysis };
+module.exports = { SCHEMA_VERSION, FAULTS, DEFAULT_MODEL_KEY, evalPaths, snapshotOfRow, staleFields, combineVerdict, runDsErrorAnalysis, getDsAnalysis, buildSourceContext, universalClaims };

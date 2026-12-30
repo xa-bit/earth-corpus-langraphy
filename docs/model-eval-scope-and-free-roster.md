@@ -1,5 +1,7 @@
 # Model Eval scope, round counts, and free-model roster (2026-12-28)
 
+> **2026-12-30 update:** the dashboard's current scoped evaluation is now **`section-ch1-3-13-16-block-qa-final-v1`** — **1,161 objective questions** (Ch1–3 + Ch13–16 current block round: 387 TF / 387 SC / 387 MC) × DS + Qwen4. DS **947/1161 = 81.6%**, Qwen **798/1161 = 68.7%**, 0 errors. The v5 note below is the historical 651-item state; see `docs/ch1-3-block-qa-round.md` and `docs/wrong-answer-analysis-flow.md`.
+
 > **Later update (2026-12-28):** **Hy4.1 Flash was restored** to the model registry as a normal model (`hy4-flash`, OpenCode CLI `opencode/hy4-flash-free`) and fully evaluated on the current 225 objective items (216 correct / 5 wrong / 4 free-usage-limit errors; supplement merged). Only **Beam Contributor** and **Iceman Contributor Free** remain as free models; the nine Zen `free-*` models stay removed. See §7 for the restored-Hy4 details and the final column counts. Sections below preserve the earlier cleanup record; where they say `Hy4` was removed, §7 supersedes them.
 
 This note records the 2026-12-28 cleanup requested after the Chapter 14–15 block round:

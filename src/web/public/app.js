@@ -64,6 +64,7 @@
     evalView: null,
     evalDashboard: null,
     evalDsPost: null,
+    evalQwenReview: null,
     evalSavedScopeKey: null,
     evalSelection: new Set(),
     evalSelectionSig: "",
@@ -3914,18 +3915,31 @@
     }, 3000);
   }
 
-  function evalDsPostHtml(a) {
+  function evalDsPostHtml(a, q) {
     if (!a) {
-      return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>DS wrong-answer post-analysis</b><span class="tag">v2.1</span><span class="muted">not run for this evaluation yet — <code>node scripts/analyze-ds-errors.js --eval-id=${esc(state.evalDashboard?.books?.[0]?.evalRuns?.[0]?.evalId || "<eval-id>")}</code></span></div></div>`;
+      return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>Wrong-answer analysis · DS first → Qwen confirmation</b><span class="tag">v2.3</span><span class="muted">not run for this evaluation yet — <code>node scripts/analyze-ds-errors.js --eval-id=${esc(state.evalDashboard?.books?.[0]?.evalRuns?.[0]?.evalId || "<eval-id>")} --with-qwen</code></span></div></div>`;
     }
     const f = a.byFault || {};
     const bad = (a.items || []).filter((x) => x.fault === "question" || x.fault === "both" || x.stale);
     const badges = [["model", f.model || 0], ["question", f.question || 0], ["both", f.both || 0], ["unclassified", f.unclassified || 0]].map(([k, n]) => `<span class="tag" style="margin-right:6px">${esc(k)} ${esc(String(n))}</span>`).join("");
     const flagged = (a.items || []).filter((x) => x.needs_manual_review || (x.audit_conflicts || []).length);
-    const reviewBadge = flagged.length ? `<span class="tag" style="margin-right:6px;background:#fef3c7;border-color:#f59e0b">needs review ${flagged.length}</span>` : "";
+    const reviewBadge = flagged.length ? `<span class="tag" style="margin-right:6px;background:#fef3c7;border-color:#f59e0b">arbitrated conflicts ${flagged.length}</span>` : "";
+    const dsClean = (f.question || 0) === 0 && (f.both || 0) === 0 && (f.unclassified || 0) === 0 && !(a.staleCount || 0) && !(a.auditIncompleteCount || 0);
     const list = bad.map((x) => `<li><code>${esc(String(x.questionId).split("::").slice(-3).join("::"))}</code> · <b>${esc(x.fault)}</b>${x.stale ? ' · <span style="color:#b45309">stale — needs re-evaluation</span>' : ""}${x.question_audit?.reason ? ` — ${esc(String(x.question_audit.reason).slice(0, 180))}` : ""}</li>`).join("");
     const flaggedList = flagged.map((x) => `<li><code>${esc(String(x.questionId).split("::").slice(-3).join("::"))}</code> · <b>${esc(x.fault)}</b>${(x.audit_conflicts || []).length ? ` — ${esc(x.audit_conflicts.join("; ").slice(0, 200))}` : " — arbitration overruled first-pass audit"}</li>`).join("");
-    return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>DS wrong-answer post-analysis</b><span class="tag">${esc(a.schemaVersion || "v2")}</span>${badges}${reviewBadge}<span class="muted" style="margin-left:auto">${esc(a.method || "")}</span></div>${bad ? `<div class="muted" style="margin:8px 0 4px">Snapshot staleness check → blind question/key audit → adversarial critic → independent DS answer audit → arbitration. ${a.staleCount ? `<b>${a.staleCount}</b> stale snapshot(s) require re-evaluation before counting as a current model error.` : ""}</div><ul style="margin:6px 0 0 18px;line-height:1.6">${list}</ul>` : ""}${flagged.length ? `<div class="muted" style="margin:10px 0 4px"><b>${flagged.length}</b> row(s) need manual review — cross-stage conflicts are kept, not flattened: audit failures never count as valid, and disagreements (answer audit says correct / auditor true set differs from key / reasoning→option mapping mismatch) are recorded in <code>audit_conflicts</code>. Audit-incomplete rows: <b>${a.auditIncompleteCount || 0}</b>.</div><ul style="margin:6px 0 0 18px;line-height:1.6">${flaggedList}</ul>` : ""}</div>`;
+    const qBadge = q
+      ? `<span class="tag" style="margin-right:6px;background:${q.allLlmErrors ? "#dcfce7" : "#fef3c7"};border-color:${q.allLlmErrors ? "#16a34a" : "#f59e0b"}">Qwen: ${esc(String(q.confirmedLlmErrors))}/${esc(String(q.totalQwenWrong))} LLM errors${q.allLlmErrors ? " · all confirmed" : ` · ${q.unconfirmed} unresolved`}</span>`
+      : dsClean ? `<span class="tag" style="margin-right:6px;background:#eff6ff;border-color:#60a5fa">DS clean · Qwen stage pending</span>` : `<span class="tag" style="margin-right:6px">Qwen stage locked</span>`;
+    let qBlock = "";
+    if (q) {
+      const unresolved = (q.unresolved || []).map((u) => `<li><code>${esc(String(u.questionId).split("::").slice(-3).join("::"))}</code> · <b>${esc(u.issue_type || "unclear")}</b> — ${esc(String(u.reason || "").slice(0, 220))}</li>`).join("");
+      qBlock = `<div class="muted" style="margin:10px 0 4px"><b>Stage 2 — Qwen4 wrong-answer confirmation:</b> ${esc(String(q.confirmedLlmErrors))}/${esc(String(q.totalQwenWrong))} confirmed LLM errors (reused from clean DS audit: ${esc(String(q.reusedFromDsCleanAudit || 0))}; independently reviewed: ${esc(String(q.independentlyReviewed || 0))}); ${esc(String(q.unconfirmed || 0))} returned to the DS loop.</div>${unresolved ? `<ul style="margin:6px 0 0 18px;line-height:1.6">${unresolved}</ul>` : (q.allLlmErrors ? `<div class="muted" style="margin-top:4px">All Qwen wrong answers are LLM errors — no further question/key defect found in this pass.</div>` : "")}`;
+    } else {
+      qBlock = dsClean
+        ? `<div class="muted" style="margin:10px 0 0">DS pass is clean. Run the gated Qwen stage to confirm whether every Qwen wrong answer is an LLM error: <code>node scripts/analyze-qwen-wrong-answers.js --eval-id=${esc(a.evalId || "<eval-id>")}</code>.</div>`
+        : `<div class="muted" style="margin:10px 0 0">Qwen stage is <b>locked</b>: optimize DS wrong answers first (question=0, both=0, stale=0, unclassified=0). The DS analysis is rerun after repairs/re-evaluation.</div>`;
+    }
+    return `<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><b>Wrong-answer analysis · DS first → Qwen confirmation</b><span class="tag">${esc(a.schemaVersion || "v2")}</span>${badges}${reviewBadge}${qBadge}<span class="muted" style="margin-left:auto">${esc(a.method || "")}</span></div>${bad ? `<div class="muted" style="margin:8px 0 4px">Snapshot staleness check → blind question/key audit → adversarial critic → independent DS answer audit → arbitration (Stage 1). ${a.staleCount ? `<b>${a.staleCount}</b> stale snapshot(s) require re-evaluation before counting as a current model error.` : ""}</div><ul style="margin:6px 0 0 18px;line-height:1.6">${list}</ul>` : ""}${flagged.length ? `<div class="muted" style="margin:10px 0 4px"><b>${flagged.length}</b> row(s) had conflicting audit signals; arbitration resolved them (not flattened): audit failures never count as valid, and disagreements are kept in <code>audit_conflicts</code>. Audit-incomplete rows: <b>${a.auditIncompleteCount || 0}</b>.</div><ul style="margin:6px 0 0 18px;line-height:1.6">${flaggedList}</ul>` : ""}${qBlock}</div>`;
   }
 
   function evalRenderShell(content) {
@@ -3948,7 +3962,7 @@
     content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model for the current generation round only. When several models are selected, only questions tested by all of them are counted and shown. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
       <div class="eval-page-stack">
         <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
-        <div id="evalDsPost">${evalDsPostHtml(state.evalDsPost)}</div>
+        <div id="evalDsPost">${evalDsPostHtml(state.evalDsPost, state.evalQwenReview)}</div>
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>
         <div id="evalBoard">${evalBoardHtml(view, dash)}</div>
         <div id="evalRunSettings">${evalRunCardHtml(view, dash)}</div>
@@ -3979,12 +3993,14 @@
     state.evalDashboard = dash;
     const view = state.evalView;
     state.evalDsPost = null;
+    state.evalQwenReview = null;
     try {
       const bk = (dash.books || []).find((b) => (view.books || []).includes(b.bookId)) || (dash.books || [])[0];
       const run = bk?.evalRuns?.[0];
       if (bk && run?.evalId) {
         const r = await api(`/api/eval/ds-analysis?${qs({ outputRoot: view.root, bookId: bk.bookId, evalId: run.evalId })}`);
         state.evalDsPost = r.analysis || null;
+        state.evalQwenReview = r.qwenReview || null;
       }
     } catch { /* analysis is optional */ }
     evalAdoptDashboard(view, dash);
