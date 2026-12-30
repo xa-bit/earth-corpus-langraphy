@@ -1,0 +1,1621 @@
+{
+  "generatedAt": "2026-12-30T19:34:53.499Z",
+  "scope": "Chapters 15 and 16 — all objective questions answered wrong by BOTH models in the current v5 evaluation; their unique base QA + trap QA pairs",
+  "evaluationId": "section-ch13-16-block-qa-final-v5",
+  "models": [
+    "deepseek-v4.1-flash",
+    "qwen4"
+  ],
+  "newProductionLine": {
+    "generationType": "chapter14-15-block-qa-round",
+    "questionSetVersion": "block-qa-v2",
+    "allChapter15And16NewLine": true
+  },
+  "provenance": {
+    "chapter15": {
+      "totalQuestions": 305,
+      "uniqueQuestionIds": 305,
+      "generationTypes": {
+        "chapter14-15-block-qa-round": 305
+      },
+      "questionSetVersions": {
+        "block-qa-v2": 305
+      },
+      "kinds": {
+        "qa": 61,
+        "counterexample": 61,
+        "trueFalse": 61,
+        "singleChoice": 61,
+        "multiChoice": 61
+      },
+      "withBlockIndex": 305,
+      "withBaseQuestionId": 305,
+      "evaluatedObjectiveQuestions": 183,
+      "nonNewLineRows": 0,
+      "rowsMissingBlockOrBase": 0,
+      "allNewLine": true
+    },
+    "chapter16": {
+      "totalQuestions": 240,
+      "uniqueQuestionIds": 240,
+      "generationTypes": {
+        "chapter14-15-block-qa-round": 240
+      },
+      "questionSetVersions": {
+        "block-qa-v2": 240
+      },
+      "kinds": {
+        "qa": 48,
+        "counterexample": 48,
+        "trueFalse": 48,
+        "singleChoice": 48,
+        "multiChoice": 48
+      },
+      "withBlockIndex": 240,
+      "withBaseQuestionId": 240,
+      "evaluatedObjectiveQuestions": 144,
+      "nonNewLineRows": 0,
+      "rowsMissingBlockOrBase": 0,
+      "allNewLine": true
+    }
+  },
+  "counts": {
+    "bothWrongQuestions": 54,
+    "bothWrongByChapter": {
+      "15": 28,
+      "16": 26
+    },
+    "bothWrongByKind": {
+      "trueFalse": 19,
+      "singleChoice": 10,
+      "multiChoice": 25
+    },
+    "uniqueBaseTrapPairs": 43,
+    "pairsByChapter": {
+      "15": 22,
+      "16": 21
+    },
+    "targetQAItems": 86,
+    "defectiveTrapMetadata": 1,
+    "defectiveTrapQuestionIds": [
+      "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::trap"
+    ]
+  },
+  "bothWrongQuestions": [
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.1",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c109",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: Near-geostrophic motions whose small Rossby number $Ro=U/(\\Omega L)$ is produced by a laterally extensive flow pattern (large $L$) would be improperly represented by quasi-geostrophic dynamics."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc",
+      "kind": "singleChoice",
+      "sectionKey": "16.1",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c109",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Which route to a small Rossby number $Ro=U/(\\Omega L)$ defines quasi-geostrophic dynamics?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In first approximation, $\\rho$ and $z$ are uniquely related through the basic profile $\\bar{\\rho}(z)$ or its inverse $\\bar{z}(\\rho)$, so the density-coordinate formulation of the weak-perturbation condition is equivalent to the Cartesian one and offers no real advantage."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb4::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb4::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Which of the following statements about the corrected quasi-geostrophic momentum balances (16.9a,b) are correct? Select all that apply."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the quasi-geostrophic expansion on a beta plane, which of the following statements about the first-order ageostrophic velocity corrections (16.10a,b) and the resulting expression (16.11) for $\\partial w/\\partial z$ are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 6,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For a Boussinesq fluid with constant reference density $\\rho_0>0$, small density perturbation $|\\rho'|\\ll|\\bar{\\rho}|$, small Rossby number, long time scales, and $f_0\\ne0$, which of the following statements about the quasi-geostrophic density equation (16.12) are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 6,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For a Boussinesq fluid with constant reference density $\\rho_0>0$, small $|\\rho'|\\ll|\\bar{\\rho}|$, small Rossby number, long time scales, $f_0\\ne0$, and $N^2(z)=-(g/\\rho_0)\\,d\\bar{\\rho}/dz$, which statements about the derivation from (16.12) to (16.14) are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 7,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the approximate dissipative quasi-geostrophic equation, the horizontal eddy diffusivity $\\mathcal{A}$ enters through the terms $\\partial_x(\\mathcal{A}\\,\\partial_x q)+\\partial_y(\\mathcal{A}\\,\\partial_y q)$, while the vertical eddy diffusivity $\\nu_E$ enters through $\\partial_z(\\nu_E\\,\\partial_z q)$, and $q$ retains its inviscid definition."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Which statements correctly describe the scaling of the relative-vorticity and vertical-stretching contributions in the linearized quasi-geostrophic potential vorticity?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Which statements correctly describe the Burger-number limits in the linearized quasi-geostrophic framework?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the potential-vorticity form of the quasi-geostrophic equation, balancing the two left-hand-side terms gives $T \\sim L/U$, and this result holds whether the potential-vorticity scale $Q$ is dominated by relative vorticity or by vertical stretching."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c112",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a continuously stratified Boussinesq fluid with stable stratification and weak vertical displacements, $d(APE)/dt=g\\iiint \\rho' w\\,dxdydz$, where $\\rho'$ is the density perturbation and $w$ is the vertical velocity. Which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb1::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the quasi-geostrophic framework on a beta plane with constant $f_0$ and $\\beta_0$, constant stratification frequency $N$, and no dissipation, substituting $\\psi=\\phi(z)\\cos(k_x x+k_y y-\\omega t)$ into the linearized planetary-wave equation gives the vertical-structure equation $d^2\\phi/dz^2 - (N^2/f_0^2)(k_x^2+k_y^2+\\beta_0 k_x/\\omega)\\phi = 0$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb3::sc",
+      "kind": "singleChoice",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb3::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a continuously stratified quasi-geostrophic fluid with constant $N$, rigid bottom at $z=0$ and free surface at $z=H$, the wave amplitude $\\phi(z)$ of the streamfunction satisfies $d\\phi/dz=0$ at $z=0$ and $d\\phi/dz+(N^2/g)\\phi=0$ at $z=H$. Which condition on the vertical wavenumber $k_z$ of the solution $\\phi=A\\cos k_z z$ follows?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the quasi-geostrophic stratified model with constant f0, N, and H, the barotropic mode is governed by the external radius of deformation √(gH)/f0, while the baroclinic modes are governed by the shorter internal radius NH/f0."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 6,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: For the first baroclinic quasi-geostrophic planetary mode ($n=1$) with $k_y=0$ and $\\psi=A\\cos k_z z\\cos(k_x x-\\omega t)$, the geostrophic zonal velocity is identically zero, the meridional velocity is $v=-k_x A\\cos k_z z\\sin(k_x x-\\omega t)$, and the vertical velocity is $w=(f_0\\omega k_z/N^2)A\\sin k_z z\\sin(k_x x-\\omega t)$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc",
+      "kind": "singleChoice",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 6,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the first baroclinic quasi-geostrophic planetary mode ($n=1$) with $k_y=0$ and streamfunction $\\psi=A\\cos k_z z\\cos(k_x x-\\omega t)$ in a Boussinesq fluid with constant reference density $\\rho_0$, constant $f_0$ and $N$, which expression gives the density perturbation $\\rho'$?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb7::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 7,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb7::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: For the lowest baroclinic quasi-geostrophic planetary wave in a continuously stratified fluid, the vertical displacement vanishes at the top and bottom and has a single maximum at midlevel, while the zonal velocity amplitude is only the fraction $\\omega/f_0$ of the meridional velocity amplitude."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb8::sc",
+      "kind": "singleChoice",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 8,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb8::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "On a beta plane in the Northern Hemisphere (f > 0, β = df/dy > 0), a meridional flow is driven by a uniform pressure gradient. Which statement correctly describes the effect of the northward increase of f and the resulting wave translation?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::sc",
+      "kind": "singleChoice",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 9,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the lowest baroclinic mode of a quasi-geostrophic planetary wave in the Northern Hemisphere (f_0 > 0), vertical displacement is prohibited at the bottom and density anomalies are nil at the surface, while the midlevel vertical displacement has a single maximum. Where the middle density surface has upwelled, heavier (colder) fluid from below forms a cold anomaly. Which statement correctly describes the bottom pressure and the lowest-order geostrophic meridional flow east of this cold anomaly?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 9,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Consider the lowest baroclinic mode of a quasi-geostrophic planetary wave in a continuously stratified fluid on a beta plane in the Northern Hemisphere (f_0 > 0), with vertical displacement prohibited at the bottom and density anomalies nil at the surface. Which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c114::qb3::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb3::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the discrete integral $\\Delta x\\Delta y\\sum \\tilde{\\psi}\\,J$ over all grid points of a two-dimensional quasi-geostrophic model, with second-order discrete Jacobians $J^{++}$, $J^{+\\times}$, and $J^{\\times+}$ defined by (16.57a) and its analogues and with suitable boundary conditions, which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: For the general discrete Jacobian $J=(1-\\alpha-\\beta)J^{++}+\\alpha J^{+\\times}+\\beta J^{\\times+}$ on a periodic grid, the choice $\\alpha=\\beta=1/3$ simultaneously conserves $\\sum qJ$ over all grid points and satisfies the anti-symmetry condition $J(\\psi,q)=-J(q,\\psi)$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the discrete quasi-geostrophic Jacobian $J=(1-\\alpha-\\beta)J^{++}+\\alpha J^{+\\times}+\\beta J^{\\times+}$ on a periodic grid, which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In a rigid-lid, $f$-plane quasi-geostrophic model, after $q$ is advanced in time the streamfunction $\\psi$ is recovered by inverting the Poisson equation $\\partial^2\\psi/\\partial x^2+\\partial^2\\psi/\\partial y^2=q$ at each time step."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a rigid-lid, $f$-plane quasi-geostrophic model, which of the following statements about recovering $\\psi$ from $q$ are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the dynamics is governed by $\\partial h/\\partial t+\\partial(hu)/\\partial x=0$, $\\partial u/\\partial t+u\\,\\partial u/\\partial x-fv=-g'\\,\\partial h/\\partial x$ and $\\partial v/\\partial t+u\\,\\partial v/\\partial x+fu=0$. Once geostrophic adjustment is complete and all time derivatives vanish, the condition $h=0$ at the front forces $u=0$ throughout the region occupied by the upper layer (wherever $h>0$), and the remaining momentum balance is the geostrophic relation $-fv=-g'\\,dh/dx$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the light layer has reached geostrophic adjustment, so all time derivatives vanish. The continuity equation is $\\partial h/\\partial t+\\partial(hu)/\\partial x=0$, the $v$-momentum equation is $\\partial v/\\partial t+u\\,\\partial v/\\partial x+fu=0$, and the $u$-momentum equation is $\\partial u/\\partial t+u\\,\\partial u/\\partial x-fv=-g'\\,\\partial h/\\partial x$. The layer has $h=0$ at one point (the front). Which statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the adjusted state satisfies $u=0$, the geostrophic balance $-fv=-g'\\,dh/dx$, and the conserved potential vorticity $(f+\\partial v/\\partial x)/h=f/H$ wherever $h>0$; these two relations form a linear problem that determines both $v$ and $h$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the adjusted state satisfies $u=0$, the geostrophic balance $-fv=-g'\\,dh/dx$, and the conserved potential vorticity $(f+\\partial v/\\partial x)/h=f/H$ wherever $h>0$. Which statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity, f-plane model with $f>0$, $g'>0$, $H>0$, and one-dimensional flow, the adjusted profile is $h(x)=H[1-\\exp((x-d)/R)]$ for $x\\le d$, with $R=\\sqrt{g'H}/f$ and $d$ the unknown outcrop position. Volume conservation between the initial state (at rest, $h=H$ for $x<0$ and $h=0$ for $x>0$) and the adjusted state is imposed. Which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Assume the Boussinesq approximation and a constant reference density $\\rho_0$ (so $|\\rho-\\rho_0|\\ll\\rho_0$). In the reduced-gravity $f$-plane model with $f>0$, $g'>0$, $H>0$, which of the following statements about steady geostrophic fronts and the general case are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the two-layer Boussinesq f-plane adjustment problem with $\\rho_0>0$, $g'>0$, $f\\ne0$, initial rest, interface height $H$ for $x<0$ and $h=0$ for $x>0$, and final state $u=0$ with $R=\\sqrt{g'H}/|f|$, the energy changes are $\\Delta PE=\\frac{1}{4}g'H^2R$ and $\\Delta KE=\\frac{1}{12}g'H^2R$, so only one-third of the potential-energy drop is converted into kinetic energy."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the two-layer Boussinesq f-plane adjustment problem with $\\rho_0>0$, $g'>0$, $f\\ne0$, initial rest, interface height $H$ for $x<0$ and $h=0$ for $x>0$, and final state $u=0$ with $R=\\sqrt{g'H}/|f|$, which statements about the energy budget are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc",
+      "kind": "singleChoice",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the two-layer Boussinesq f-plane model with $\\rho_0>0$, $f\\ne0$, $H>0$, $g'>0$, one-dimensional $x$-dependence, $h>0$, and the potential-vorticity constraint $f+\\partial v/\\partial x=(f/H)h$, which pair of conditions characterizes the constrained minimum-energy state obtained from $\\delta\\mathcal{F}=0$?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: Take the Northern Hemisphere ($f>0$, on an $f$-plane). Within the two-layer Boussinesq f-plane model with $\\rho_0>0$, $f\\ne0$, $H>0$, $g'>0$, and one-dimensional $x$-dependence, the minimum-energy conclusion that the adjusted state is the steady geostrophic state with $u=0$ and $g'\\partial h/\\partial x=fv$ remains valid for arbitrary multilayer potential-vorticity distributions as long as the system is uniform in one horizontal direction."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 1,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the Northern Hemisphere on an $f$-plane with $f>0$, a wind blows along a straight coast with the coast on its left. According to simple Ekman theory and the qualitative coastal-upwelling description, which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 2,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Which of the following statements about the biological significance and typical location of coastal upwelling are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the linearized reduced-gravity coastal-upwelling model ($f>0$, $\\rho_0>0$, $H>0$, $g'>0$, no longshore variation) forced by $\\tau=\\tau_0\\sin\\omega t$ with $\\tau_0$ constant and $0<\\omega<f$, the interface displacement is $a=\\frac{-fR_\\omega\\tau_0}{\\rho_0 g'H\\omega}\\exp(-x/R_\\omega)\\cos\\omega t$ with $R_\\omega=\\sqrt{g'H/(f^2-\\omega^2)}$, so $a$ decays exponentially offshore on the scale $R_\\omega$ and is in phase with $\\cos\\omega t$."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Consider the linearized reduced-gravity coastal-upwelling model ($f>0$, $\\rho_0>0$, $H>0$, $g'>0$, no longshore variation) with periodic wind stress $\\tau=\\tau_0\\sin\\omega t$ ($\\tau_0$ constant, $0<\\omega<f$), boundary conditions $u(0)=0$, $a(x\\to\\infty)=0$, and $R_\\omega=\\sqrt{g'H/(f^2-\\omega^2)}$. Which of the following statements about the periodic solution (15.34)–(15.36) are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the linear periodic reduced-gravity $f$-plane coastal upwelling model (Northern Hemisphere, $f>0$, $\\rho_0>0$, $H>0$, $g'>0$, $\\tau=\\tau_0\\sin\\omega t$ with $\\tau_0>0$), in the far-offshore limit $x\\to\\infty$ the interfacial displacement vanishes and the flow reduces to the Ekman drift $u_{EK}=\\tau_0\\sin\\omega t/(\\rho_0 f H)$, $v_{EK}=0$, with inertial oscillations superimposed."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the linear periodic reduced-gravity $f$-plane coastal upwelling model (Northern Hemisphere, $f>0$, $\\rho_0>0$, $H>0$, $g'>0$, wind stress $\\tau=\\tau_0\\sin\\omega t$ with $\\tau_0>0$, and $R_\\omega=\\sqrt{g'H/(f^2-\\omega^2)}$), which of the following statements about the far-field structure and the frequency regimes are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 7,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the finite-amplitude coastal upwelling problem with $f>0$, $H>0$, $g'>0$, no longshore variations, laterally uniform wind stress, and fluid initially at rest, the wind event imparts a wind impulse $I$ (a velocity) and the fluid is initially at rest. The adjusted state is $h=H-A\\exp(-x/R)$ and $v=A\\sqrt{g'/H}\\exp(-x/R)$, with $R=\\sqrt{g'H}/f$, and the wind impulse fixes $A$ through $v+fx-fX=I$. Which of the following statements about the critical impulse and the two adjusted branches are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 8,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In the finite-amplitude coastal upwelling model on an $f$-plane with $f>0$, constant reference density $\\rho_0>0$, $H>0$, $g'>0$, $R=\\sqrt{g'H}/f$, and post-event profiles $h(x)=H-A\\exp(-x/R)$, $v(x)=A\\sqrt{g'/H}\\exp(-x/R)$ for $x\\ge0$, the wind impulse is $I$ and the initial alongshore velocity is zero. Which of the following statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 8,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the finite-amplitude coastal upwelling model on an $f$-plane with $f>0$, constant reference density $\\rho_0>0$, $H>0$, $g'>0$, and $R=\\sqrt{g'H}/f$, integrating the offshore Ekman velocity $u_{EK}=\\tau/(\\rho_0 f h)$ over time gives the net offshore displacement $x_{EK}=I/f$, and the final front position $d=I/f-R$ is smaller than $x_{EK}$ because the subsequent adjustment spreads the upper layer onshore over one deformation radius."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::sc",
+      "kind": "singleChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 9,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a Northern Hemisphere coastal upwelling model on an $f$-plane with $f>0$, a wind event is localized along a straight coast. Which statement best describes the alongshore redistribution of the upwelling signal and its consequences?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc",
+      "kind": "singleChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 9,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a two-layer coastal upwelling model on an $f$-plane with $f>0$, which pair correctly describes the vorticity and alongshore flow on the two sides of the upwelling front?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 9,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "In a two-layer coastal upwelling model on an $f$-plane with $f>0$, the upwelling front is a strongly sheared region. Which of the following statements about the front and its simulation are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c107",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: According to the source's asymptotic argument, with the scales $F$ and $L$ chosen correctly and positive parameters $\\beta>0$, $F>0$, $L>0$ in $w = \\partial f/\\partial x + \\beta F/L$, the limit $\\beta\\gg1$ is presented as leading to the stationary equation $\\partial^2 x/\\partial\\xi^2 = 0$ and hence to a uniform grid."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c107",
+      "blockIndex": 5,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the one-dimensional conservation law $\\partial c/\\partial t + \\partial q/\\partial x = 0$ with $q = uc - \\mathcal{A}\\,\\partial c/\\partial x$, integrated over the moving interval $[x_a(t), x_b(t)]$, which statements are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c108::qb2::sc",
+      "kind": "singleChoice",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 2,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb2::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Consider the one-dimensional two-sided update $\\tilde c_i^{n+1}=\\tilde c_i^n-a_{i-1/2}(\\tilde c_i^n-\\tilde c_{i-1}^n)+b_{i+1/2}(\\tilde c_{i+1}^n-\\tilde c_i^n)$ on a uniform grid, with boundary effects neglected or periodic boundaries, and with $\\mathrm{TV}^n=\\sum_i|\\tilde c_{i+1}^n-\\tilde c_i^n|$. Which set of coefficient inequalities is the TVD sufficient condition stated for this scheme?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c108::qb3::mc",
+      "kind": "multiChoice",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 3,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb3::base",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the one-dimensional update $\\tilde{c}_i^{n+1}=\\tilde{c}_i^n-a_{i-1/2}(\\tilde{c}_i^n-\\tilde{c}_{i-1}^n)+b_{i+1/2}(\\tilde{c}_{i+1}^n-\\tilde{c}_i^n)$ with cyclic boundary conditions or boundary effects neglected, which statements about the TVD proof are correct?"
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf",
+      "kind": "trueFalse",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 4,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "Determine whether the following statement is true or false: In the one-dimensional explicit Euler advection scheme with $u>0$, Courant number $C=u\\Delta t/\\Delta x$ satisfying $0<C<1$, and positive limiter $\\Phi$, the expanded weighted-flux form (15.76) does not satisfy the TVD coefficient form (15.73) because the coefficient multiplying $\\tilde c_i^n-\\tilde c_{i-1}^n$ is $-C(1-C)\\Phi_{i-1/2}/2$, which is negative."
+    },
+    {
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc",
+      "kind": "singleChoice",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 7,
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1",
+      "verdicts": {
+        "deepseek-v4.1-flash": "wrong",
+        "qwen4": "wrong"
+      },
+      "scores": {
+        "deepseek-v4.1-flash": 0,
+        "qwen4": 0
+      },
+      "question": "For the one-dimensional, $u>0$, explicit-Euler, CFL-limited ($0\\le C\\le1$) weighted-flux advection scheme with limiter $\\Phi(r)$ and gradient ratio $r=(\\tilde c_i-\\tilde c_{i-1})/(\\tilde c_{i+1}-\\tilde c_i)$, which statement correctly describes the two second-order choices $\\Phi=1$ (Lax-Wendroff) and $\\Phi=r$ (Beam-Warming)?"
+    }
+  ],
+  "pairs": [
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf",
+        "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::trap",
+      "chapter": "15",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf",
+        "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c104",
+      "blockIndex": 5,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb1::trap",
+      "chapter": "15",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c105::qb1::tf",
+        "Introduction to Geophysical Fluid Dynamics::c105::qb1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c105",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 2,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf",
+        "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb5::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 5,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb5::tf",
+        "Introduction to Geophysical Fluid Dynamics::c106::qb5::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 7,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 8,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 8,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 9,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c106",
+      "blockIndex": 9,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc",
+        "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c107",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c107",
+      "blockIndex": 5,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb2::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb2::trap",
+      "chapter": "15",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 2,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c108::qb2::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb3::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb3::trap",
+      "chapter": "15",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c108::qb3::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::trap",
+      "chapter": "15",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::trap",
+      "chapter": "15",
+      "sectionKey": "15.7",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c108",
+      "blockIndex": 7,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.1",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c109",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf",
+        "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb4::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb4::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb4::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 5,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 6,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 6,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.2",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c110",
+      "blockIndex": 7,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::trap",
+      "chapter": "16",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::trap",
+      "chapter": "16",
+      "sectionKey": "16.3",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c111",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.4",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c112",
+      "blockIndex": 3,
+      "trapDefect": "statement_is_correct",
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb1::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb1::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 1,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb1::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb3::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb3::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb3::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 5,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 6,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf",
+        "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb7::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb7::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 7,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb7::tf"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb8::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb8::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 8,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb8::sc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c113::qb9::trap",
+      "chapter": "16",
+      "sectionKey": "16.5",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c113",
+      "blockIndex": 9,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c113::qb9::sc",
+        "Introduction to Geophysical Fluid Dynamics::c113::qb9::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb3::base",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb3::trap",
+      "chapter": "16",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 3,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c114::qb3::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::trap",
+      "chapter": "16",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf",
+        "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc"
+      ]
+    },
+    {
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2",
+      "trapQuestionId": "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::trap",
+      "chapter": "16",
+      "sectionKey": "16.6",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c114",
+      "blockIndex": 4,
+      "trapDefect": null,
+      "triggerQuestionIds": [
+        "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf",
+        "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc"
+      ]
+    }
+  ],
+  "targetQuestionIds": [
+    "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2",
+    "Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb1::base",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2",
+    "Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb5::base",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb5::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2",
+    "Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2",
+    "Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2",
+    "Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb2::base",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb3::base",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1",
+    "Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2",
+    "Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb4::base",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb4::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2",
+    "Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1",
+    "Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2",
+    "Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb1::base",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb3::base",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb7::base",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb7::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb8::base",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb8::trap",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb9::base",
+    "Introduction to Geophysical Fluid Dynamics::c113::qb9::trap",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb3::base",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb3::trap",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2",
+    "Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::trap"
+  ]
+}

@@ -34,10 +34,13 @@ const RUN = arg("run-id", "section-chunks-review-v1");
 const OUT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
 const MODEL_KEY = arg("model", "deepseek-v4.1-flash");
 const CONCURRENCY = Math.max(1, Math.min(4, Number(arg("concurrency", "2")) || 2));
-const CHUNKS = String(arg("chunks", "c103")).split(",").map((x) => x.trim()).filter(Boolean);
+const REVIEW_CONCURRENCY = Math.max(1, Math.min(4, Number(arg("review-concurrency", "3")) || 3));
+const SELECTION_FILE = arg("selection-file", "");
+const AGGREGATE = arg("aggregate", ""); // basename (without extension) for the extra md + jsonl deliverable
+const CHUNKS = String(arg("chunks", SELECTION_FILE ? "" : "c103")).split(",").map((x) => x.trim()).filter(Boolean);
 const FORCE = arg("force", "") === "1";
 const REVIEW = arg("review", "1") !== "0"; // independent referee pass; --review=0 to skip
-const REPORT = path.resolve(arg("report", `docs/ch15-${CHUNKS.join("-")}-qa-answers-thinking.md`));
+const REPORT = path.resolve(arg("report", SELECTION_FILE ? `${AGGREGATE || "docs/ch15-16-both-wrong-base-trap-answer-thinking"}.md` : `docs/ch15-${CHUNKS.join("-")}-qa-answers-thinking.md`));
 const VERSION = "qa-answer-thinking-v1";
 
 const bookDir = path.join(OUT, BOOK);
@@ -102,10 +105,16 @@ function validateAnswerThinking(out, item) {
   const steps = (thinking.match(/(^|\n)\s*[1-9][.)]\s+/g) || []).length;
   if (steps < 3) issues.push("thinking must contain at least 3 numbered steps");
   if (item.artifact_type === "trap_qa") {
-    if (!/^(the (claim|statement|relation|assertion|premise|expression|formula) is (incorrect|false|wrong|invalid)|this (claim|statement|relation) is (incorrect|false|wrong|invalid)|the stated .* is (incorrect|false|wrong|invalid)|no[ ,—-]|the claim is not correct)/i.test(answer.slice(0, 260))) {
-      issues.push("trap answer must begin by rejecting the claim/premise as incorrect/false");
+    if (item.trap_defect === "statement_is_correct") {
+      if (!/^(the (statement|claim) is (correct|true)|this (statement|claim) is (correct|true)|the statement is therefore correct)/i.test(answer.slice(0, 260))) {
+        issues.push("defective trap (statement is actually correct): answer must affirm the statement as correct/true, not reject it");
+      }
+    } else {
+      if (!/^(the (claim|statement|relation|assertion|premise|expression|formula) is (incorrect|false|wrong|invalid)|this (claim|statement|relation) is (incorrect|false|wrong|invalid)|the stated .* is (incorrect|false|wrong|invalid)|no[ ,—-]|the claim is not correct)/i.test(answer.slice(0, 260))) {
+        issues.push("trap answer must begin by rejecting the claim/premise as incorrect/false");
+      }
+      if (!/\b(false premise|incorrect premise|flawed premise|wrong sign|sign error|the (claim|statement|relation|expression|formula|premise)|incorrect|false|invalid|wrong)\b/i.test(answer)) issues.push("trap answer does not identify the problem");
     }
-    if (!/\b(false premise|incorrect premise|flawed premise|wrong sign|sign error|the (claim|statement|relation|expression|formula|premise)|incorrect|false|invalid|wrong)\b/i.test(answer)) issues.push("trap answer does not identify the problem");
   }
   return { issues, answer, thinking };
 }
@@ -203,19 +212,42 @@ function artifactRow(q, answer, thinking, now) {
   const questions = readJsonl(qFile);
   const blocks = readJsonl(blockFile);
   const errRows = loadTextbookErrors(bookDir).filter((r) => ["open", "repair_applied", "acknowledged"].includes(r.status));
-  const targets = [];
-  for (const chunk of CHUNKS) {
-    const qs = questions.filter((q) => String(q.chunkId).endsWith(chunk) && ["qa", "counterexample"].includes(q.kind));
-    if (!qs.length) throw new Error(`no qa/trap questions for chunk ${chunk}`);
-    const bl = blocks.filter((b) => String(b.chunkId).endsWith(chunk));
+  let selection = null;
+  let targetQuestions = [];
+  if (SELECTION_FILE) {
+    selection = readJson(path.resolve(SELECTION_FILE), null);
+    if (!selection || !Array.isArray(selection.targetQuestionIds) || !selection.targetQuestionIds.length) throw new Error(`invalid or empty selection file: ${SELECTION_FILE}`);
+    targetQuestions = selection.targetQuestionIds.map((id) => {
+      const q = questions.find((x) => x.questionId === id);
+      if (!q) throw new Error(`selection target missing from section-questions: ${id}`);
+      return q;
+    });
+  } else {
+    for (const chunk of CHUNKS) {
+      const qs = questions.filter((q) => String(q.chunkId).endsWith(chunk) && ["qa", "counterexample"].includes(q.kind));
+      if (!qs.length) throw new Error(`no qa/trap questions for chunk ${chunk}`);
+      targetQuestions.push(...qs);
+    }
+  }
+  const targetChunks = [...new Set(targetQuestions.map((q) => String(q.chunkId).split("::").pop()))];
+  const blocksByChunk = new Map();
+  const segsByChunk = new Map();
+  for (const chunk of targetChunks) {
+    blocksByChunk.set(chunk, blocks.filter((b) => String(b.chunkId).endsWith(chunk)));
     const segFile = path.join(reviewRoot, "previews", "inner-segments", RUN, `${safe(BOOK.replace(/\s+/g, "_"))}_${chunk}.json`);
-    const segs = readJson(segFile, null)?.segments || [];
-    for (const q of qs) {
-      const b = blocks.find((x) => String(x.chunkId) === String(q.chunkId) && Number(x.blockIndex) === Number(q.blockIndex));
+    segsByChunk.set(chunk, readJson(segFile, null)?.segments || []);
+  }
+  const targets = [];
+  for (const q of targetQuestions) {
+      const chunk = String(q.chunkId).split("::").pop();
+      const bl = blocksByChunk.get(chunk) || [];
+      const segs = segsByChunk.get(chunk) || [];
+      const b = bl.find((x) => String(x.chunkId) === String(q.chunkId) && Number(x.blockIndex) === Number(q.blockIndex));
       const seg = segs.find((s) => Number(s.index) === Number(q.blockIndex));
       const blockText = seg ? String(seg.text || "") : (b?.blockText || "");
       const isTrap = q.kind === "counterexample";
       const trap = isTrap ? (q.counterexample || {}) : null;
+      const trapDefect = isTrap && (/^(none\b|not applicable|n\/a\b)/i.test(String(trap?.falsePremise || trap?.false_premise || "")) || /^no correction/i.test(String(trap?.expectedCorrection || trap?.expected_correction || ""))) ? "statement_is_correct" : null;
       targets.push({
         q, blockText,
         payloadBase: {
@@ -232,11 +264,11 @@ function artifactRow(q, answer, thinking, now) {
           assumptions: q.assumptions || [],
           focus_point: q.focusPoint || "",
           trap: isTrap ? { false_premise: trap.falsePremise || trap.false_premise || "", why_false: trap.whyFalse || trap.why_false || "", expected_correction: trap.expectedCorrection || trap.expected_correction || "", flaw_type: trap.flawType || "" } : null,
+          trap_defect: trapDefect,
         },
       });
-    }
   }
-  console.log(`[qa-artifacts] targets: ${targets.length} (${CHUNKS.join(", ")}) — ${targets.filter((t) => t.item.artifact_type === "base_qa").length} base + ${targets.filter((t) => t.item.artifact_type === "trap_qa").length} trap`);
+  console.log(`[qa-artifacts] targets: ${targets.length} (${selection ? "selection: " + targetChunks.join(", ") : targetChunks.join(", ")}) — ${targets.filter((t) => t.item.artifact_type === "base_qa").length} base + ${targets.filter((t) => t.item.artifact_type === "trap_qa").length} trap`);
   const results = new Array(targets.length);
   let next = 0;
   async function worker(id) {
@@ -258,26 +290,32 @@ function artifactRow(q, answer, thinking, now) {
   if (REVIEW) {
     const baseIndexByBaseId = new Map();
     targets.forEach((t, i) => { if (t.item.artifact_type === "base_qa") baseIndexByBaseId.set(t.q.baseQuestionId || t.item.question_id, i); });
-    for (let i = 0; i < targets.length; i++) {
-      if (!results[i] || results[i].error) continue;
-      const t = targets[i];
-      const label = `${t.item.artifact_type} ${t.item.question_id.split("::").slice(-4).join("::")}`;
-      let relatedBase = null;
-      if (t.item.artifact_type === "trap_qa") {
-        const bi = baseIndexByBaseId.get(t.q.baseQuestionId);
-        if (bi != null && results[bi] && !results[bi].error) relatedBase = { question: targets[bi].item.question, answer: results[bi].answer, thinking: results[bi].thinking };
+    let reviewNext = 0;
+    async function reviewWorker(wid) {
+      while (true) {
+        const i = reviewNext++;
+        if (i >= targets.length) return;
+        if (!results[i] || results[i].error) continue;
+        const t = targets[i];
+        const label = `${t.item.artifact_type} ${t.item.question_id.split("::").slice(-4).join("::")}`;
+        let relatedBase = null;
+        if (t.item.artifact_type === "trap_qa") {
+          const bi = baseIndexByBaseId.get(t.q.baseQuestionId);
+          if (bi != null && results[bi] && !results[bi].error) relatedBase = { question: targets[bi].item.question, answer: results[bi].answer, thinking: results[bi].thinking };
+        }
+        let rv = await reviewOne(t.item, t.payloadBase, results[i], relatedBase, modelCfg, (m) => console.log(`[review] ${label}: ${m}`));
+        if (!rv.passed) {
+          console.log(`[qa-artifacts] review flagged ${label}: ${rv.issues.join(" | ")} — regenerating`);
+          const rec = await generateOne(t.item, t.payloadBase, modelCfg, (m) => console.log(`[regen] ${label}: ${m}`), { force: true, extraFeedback: `An independent referee rejected the previous draft for these reasons; fix every one and return fresh JSON:\n- ${rv.issues.join("\n- ")}` });
+          results[i] = rec;
+          rv = await reviewOne(t.item, t.payloadBase, results[i], relatedBase, modelCfg, (m) => console.log(`[review2] ${label}: ${m}`));
+        }
+        results[i].review = { passed: rv.passed, issues: rv.issues, reviewer: MODEL_KEY };
+        console.log(`[qa-artifacts] review ${i + 1}/${targets.length} ${label} → ${rv.passed ? "passed" : "FAILED: " + rv.issues.join(" | ")}`);
+        if (!rv.passed) results[i].error = `review failed after regeneration: ${rv.issues.join("; ")}`;
       }
-      let rv = await reviewOne(t.item, t.payloadBase, results[i], relatedBase, modelCfg, (m) => console.log(`[review] ${label}: ${m}`));
-      if (!rv.passed) {
-        console.log(`[qa-artifacts] review flagged ${label}: ${rv.issues.join(" | ")} — regenerating`);
-        const rec = await generateOne(t.item, t.payloadBase, modelCfg, (m) => console.log(`[regen] ${label}: ${m}`), { force: true, extraFeedback: `An independent referee rejected the previous draft for these reasons; fix every one and return fresh JSON:\n- ${rv.issues.join("\n- ")}` });
-        results[i] = rec;
-        rv = await reviewOne(t.item, t.payloadBase, results[i], relatedBase, modelCfg, (m) => console.log(`[review2] ${label}: ${m}`));
-      }
-      results[i].review = { passed: rv.passed, issues: rv.issues, reviewer: MODEL_KEY };
-      console.log(`[qa-artifacts] review ${i + 1}/${targets.length} ${label} → ${rv.passed ? "passed" : "FAILED: " + rv.issues.join(" | ")}`);
-      if (!rv.passed) results[i].error = `review failed after regeneration: ${rv.issues.join("; ")}`;
     }
+    await Promise.all(Array.from({ length: Math.min(REVIEW_CONCURRENCY, targets.length) }, (_, k) => reviewWorker(k)));
   }
   const failed = results.filter((r) => r.error);
   if (failed.length) {
@@ -327,13 +365,75 @@ function artifactRow(q, answer, thinking, now) {
     }
     return out;
   }
+  function mergeSelected(existing, newRows) {
+    const m = new Map(newRows.map((r) => [r.questionId, r]));
+    const out = existing.map((r) => m.get(r.questionId) || r);
+    const ids = new Set(existing.map((r) => r.questionId));
+    for (const r of newRows) if (!ids.has(r.questionId)) out.push(r);
+    return out;
+  }
   const oldAns = readJsonl(ansFile);
   const oldThk = readJsonl(thkFile);
-  fs.writeFileSync(ansFile, splice(oldAns, answerRows).map((r) => JSON.stringify(r)).join("\n") + "\n");
-  fs.writeFileSync(thkFile, splice(oldThk, thinkingRows).map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(ansFile, (selection ? mergeSelected(oldAns, answerRows) : splice(oldAns, answerRows)).map((r) => JSON.stringify(r)).join("\n") + "\n");
+  fs.writeFileSync(thkFile, (selection ? mergeSelected(oldThk, thinkingRows) : splice(oldThk, thinkingRows)).map((r) => JSON.stringify(r)).join("\n") + "\n");
+
+  // Extra aggregate deliverable for the both-wrong targeted run: one .jsonl + one .md.
+  let aggregateRows = [];
+  if (selection) {
+    const pairByQid = new Map();
+    for (const pr of selection.pairs || []) {
+      pairByQid.set(pr.baseQuestionId, pr);
+      pairByQid.set(pr.trapQuestionId, pr);
+    }
+    const triggerByQid = new Map((selection.bothWrongQuestions || []).map((b) => [b.questionId, b]));
+    aggregateRows = targets.map((t, i) => {
+      const r = results[i];
+      const pr = pairByQid.get(t.item.question_id) || {};
+      const triggers = (pr.triggerQuestionIds || []).map((id) => {
+        const b = triggerByQid.get(id) || { questionId: id };
+        return { questionId: id, kind: b.kind, verdicts: b.verdicts, scores: b.scores, question: b.question };
+      });
+      return {
+        questionId: t.item.question_id,
+        artifactType: t.item.artifact_type,
+        kind: t.q.kind,
+        chapter: String(t.q.sectionKey || "").split(".")[0],
+        sectionKey: t.q.sectionKey,
+        sectionTitle: t.q.sectionTitle,
+        chunkId: t.q.chunkId,
+        blockIndex: t.q.blockIndex,
+        baseQuestionId: t.q.baseQuestionId,
+        question: t.item.question,
+        thinking: r && !r.error ? r.thinking : "",
+        answer: r && !r.error ? r.answer : "",
+        model: MODEL_KEY,
+        answerOrigin: VERSION,
+        reviewPassed: r?.review?.passed ?? null,
+        trapDefect: t.item.trap_defect || null,
+        triggeredByBothWrongQuestionIds: pr.triggerQuestionIds || [],
+        triggeredByBothWrong: triggers,
+      };
+    });
+    const jsonlFile = path.resolve(`${AGGREGATE || "docs/ch15-16-both-wrong-base-trap-answer-thinking"}.jsonl`);
+    fs.writeFileSync(jsonlFile, aggregateRows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    console.log(`[qa-artifacts] wrote aggregate jsonl: ${jsonlFile} (${aggregateRows.length} rows)`);
+  }
+
   // report
-  const L = ["# Chapter 15 QA Answer + Thinking — experiment report", "", `Chunk(s): ${CHUNKS.join(", ")} · generated: ${now} · model: \`${MODEL_KEY}\` · prompt: \`ch15-qa-answer-thinking\``, "",
-    `Targets: **${targets.length}** (${targets.filter((t) => t.item.artifact_type === "base_qa").length} base QA + ${targets.filter((t) => t.item.artifact_type === "trap_qa").length} trap QA)` + (failed.length ? ` · **${failed.length} failed**` : " · all accepted"), ""];
+  const L = selection
+    ? ["# Ch. 15–16 both-wrong questions → base QA / trap QA Answer + Thinking", "",
+       `Evaluation: \`${selection.evaluationId}\` · both-wrong models: \`${(selection.models || []).join("`, `")}\` · generated: ${now} · model: \`${MODEL_KEY}\` · prompt: \`ch15-qa-answer-thinking\``, "",
+       `New-production-line check: chapter 15 = ${selection.provenance?.chapter15?.allNewLine ? "all new-line" : "NOT all new-line"} (${selection.provenance?.chapter15?.totalQuestions}); chapter 16 = ${selection.provenance?.chapter16?.allNewLine ? "all new-line" : "NOT all new-line"} (${selection.provenance?.chapter16?.totalQuestions}).`, "",
+       `Selection: **${selection.counts?.bothWrongQuestions}** both-wrong objective questions → **${selection.counts?.uniqueBaseTrapPairs}** unique base/trap pairs → **${aggregateRows.length}** generated items (${targets.filter((t) => t.item.artifact_type === "base_qa").length} base + ${targets.filter((t) => t.item.artifact_type === "trap_qa").length} trap).`, "",
+       `Extra aggregate: \`${AGGREGATE || "docs/ch15-16-both-wrong-base-trap-answer-thinking"}.jsonl\` (one JSON object per item with question, thinking, answer, and the both-wrong objective triggers).`, "",
+       "## New-production-line confirmation (Chapters 15–16)", "",
+       "| Chapter | Questions | Unique IDs | generationType | questionSetVersion | blockIndex | baseQuestionId | Evaluated objective | All new-line |", "|---|---:|---:|---|---|---:|---:|---:|---|",
+       ...["chapter15", "chapter16"].map((k) => { const x = selection.provenance?.[k] || {}; return `| ${k.replace("chapter", "")} | ${x.totalQuestions ?? "—"} | ${x.uniqueQuestionIds ?? "—"} | \`${Object.keys(x.generationTypes || {})[0] || "—"}\` | \`${Object.keys(x.questionSetVersions || {})[0] || "—"}\` | ${x.withBlockIndex ?? "—"} | ${x.withBaseQuestionId ?? "—"} | ${x.evaluatedObjectiveQuestions ?? "—"} | ${x.allNewLine ? "YES" : "NO"} |`; }),
+       "",
+       `Both-wrong by chapter: ${JSON.stringify(selection.counts?.bothWrongByChapter || {})}; by kind: ${JSON.stringify(selection.counts?.bothWrongByKind || {})}; base/trap pairs by chapter: ${JSON.stringify(selection.counts?.pairsByChapter || {})}.`, "",
+       `Defective trap metadata flagged: **${targets.filter((t) => t.item.trap_defect).length}** (${targets.filter((t) => t.item.trap_defect).map((t) => `\`${t.item.question_id}\``).join(", ") || "none"}). These upstream trap rows say there is no false premise and the reference answer affirms the statement as correct; their generated answer/thinking correctly affirm the statement instead of inventing a false premise.`, ""]
+    : ["# Chapter 15 QA Answer + Thinking — experiment report", "", `Chunk(s): ${CHUNKS.join(", ")} · generated: ${now} · model: \`${MODEL_KEY}\` · prompt: \`ch15-qa-answer-thinking\``, "",
+       `Targets: **${targets.length}** (${targets.filter((t) => t.item.artifact_type === "base_qa").length} base QA + ${targets.filter((t) => t.item.artifact_type === "trap_qa").length} trap QA)` + (failed.length ? ` · **${failed.length} failed**` : " · all accepted"), ""];
   L.push("Quality gates: deterministic checks (length, source/meta leakage, balanced LaTeX, numbered steps, thermal-wind component signs) → independent LLM referee (`ch15-qa-artifact-review`); flagged drafts are regenerated with the referee's issues. A first draft with reversed ∂u/∂z and ∂v/∂z signs was rejected by the deterministic sign check and regenerated before acceptance.", "");
   L.push("Artifacts updated:", "", `- \`step 07-answer/${RUN}/answers.jsonl\``, `- \`step 08-thinking/${RUN}/thinking.jsonl\``, `- \`step 04-knowledge-questions/${RUN}/section-questions.jsonl\` (answer / thinking / answerStatus / thinkingStatus)`, "");
   L.push("## Summary", "", "| # | Type | Question ID | Answer chars | Thinking chars | Review | Status |", "|---|---|---|---:|---:|---|---|");
@@ -346,6 +446,11 @@ function artifactRow(q, answer, thinking, now) {
     const t = targets[i], r = results[i];
     L.push(`## ${i + 1}. ${t.item.artifact_type} — \`${t.item.question_id}\``, "");
     L.push(`**Question:** ${t.item.question}`, "");
+    if (selection) {
+      if (t.item.trap_defect) L.push(`**Trap metadata defect:** \`${t.item.trap_defect}\` — upstream trap says there is no false premise; the answer legitimately affirms the statement as correct.`, "");
+      const pr = (selection.pairs || []).find((p) => p.baseQuestionId === t.q.baseQuestionId || p.trapQuestionId === t.q.baseQuestionId);
+      if (pr) L.push(`**Triggered by both-wrong questions:** ${pr.triggerQuestionIds.map((id) => `\`${id}\``).join(", ")}`, "");
+    }
     if (r?.error) { L.push(`**FAILED:** ${r.error}`, ""); continue; }
     if (r.review) L.push(`**Independent review:** ${r.review.passed ? "passed" : "FAILED — " + r.review.issues.join("; ")}`, "");
     L.push("**Answer:**", "", r.answer, "", "**Thinking:**", "", r.thinking, "", "---", "");

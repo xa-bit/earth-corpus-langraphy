@@ -1255,13 +1255,49 @@ Scope: c103 = §15.1 Thermal wind (3 inner blocks) → **5 base QA + 5 trap QA =
 Implementation:
 - New prompts: `config/prompts/ch15-qa-answer-thinking.md` (standalone answer + 4–8 numbered-step thinking per item; trap answers must reject the false premise and give the corrected fact) and `config/prompts/ch15-qa-artifact-review.md` (independent strict physics referee; checks signs, derivation, trap consistency with related base QA, grounding, leakage).
 - New `scripts/generate-ch15-qa-artifacts.js`: reads section questions, block logic, inner source segments, Lean/known source errors; selects base QA (`qa`) + trap QA (`counterexample`) for the requested chunks; calls `deepseek-v4.1-flash`; caches per-item prompt-hash; writes both `step 07-answer` and `step 08-thinking` rows (12 fields mirroring existing trap rows), updates question `answer`/`thinking`/`answerStatus`/`thinkingStatus` + `qaArtifact`, syncs the per-chunk section-questions cache; emits a review report.
-- Deterministic validation: answer/thinking length, balanced `$` delimiters, no raw LaTeX outside math, ≥3 numbered steps, no source-leakage/meta phrases, trap answer opens by rejecting the claim, and **thermal-wind sign consistency** (with the standard $f$-plane convention, $\partial u/\partial z=+g/(ho_0 f)\partialho/\partial y$ and $\partial v/\partial z=-g/(ho_0 f)\partialho/\partial x$ must have opposite signs). Reviewer failure triggers regeneration with the referee's issues.
+- Deterministic validation: answer/thinking length, balanced `$` delimiters, no raw LaTeX outside math, ≥3 numbered steps, no source-leakage/meta phrases, trap answer opens by rejecting the claim, and **thermal-wind sign consistency** (with the standard $f$-plane convention, $\partial u/\partial z=+g/(
+ho_0 f)\partial
+ho/\partial y$ and $\partial v/\partial z=-g/(
+ho_0 f)\partial
+ho/\partial x$ must have opposite signs). Reviewer failure triggers regeneration with the referee's issues.
 - UI: `src/workflow/services/chunk-preview.js` now shows a per-question **展开 Answer 与 Thinking** toggle for generated QA/trap artifacts (Answer + Thinking blocks; model tag; note updated); trap reference counts now count only counterexample rows (not the newly added base QA rows). `writeChunkPreviews` re-run for c103; preview screenshot `docs/graphy-c103-preview-answer.png`.
 
 Result (10/10 accepted):
 - **5 base QA**: qb1::base, qb2::base1, qb2::base2, qb3::base1, qb3::base2 → answer 898–1,122 chars, thinking 1,357–1,909 chars.
 - **5 trap QA**: qb1::trap, qb2::base1::trap, qb2::base2::trap, qb3::base1::trap, qb3::base2::trap → answer 597–930 chars, thinking 1,165–1,588 chars.
-- **Caught + fixed during QC:** the first draft of `c103::qb2::base1::trap` wrote both thermal-wind component equations with reversed signs (inconsistent with its base QA); the deterministic sign check rejected it and regeneration produced the correct $\partial u/\partial z=+g/(ho_0 f)\partialho/\partial y$, $\partial v/\partial z=-g/(ho_0 f)\partialho/\partial x$. All 10 then passed the independent referee.
+- **Caught + fixed during QC:** the first draft of `c103::qb2::base1::trap` wrote both thermal-wind component equations with reversed signs (inconsistent with its base QA); the deterministic sign check rejected it and regeneration produced the correct $\partial u/\partial z=+g/(
+ho_0 f)\partial
+ho/\partial y$, $\partial v/\partial z=-g/(
+ho_0 f)\partial
+ho/\partial x$. All 10 then passed the independent referee.
 - Files: `step 07-answer/section-chunks-review-v1/answers.jsonl` (217 → **222** rows; c103 has 10), `step 08-thinking/.../thinking.jsonl` (217 → **222**; c103 has 10); other chunks untouched; c103 questions show `answerStatus=generated`, `thinkingStatus=generated`. Report: `docs/ch15-c103-qa-answers-thinking.md` (all 10 full answers + thinking, summary table, review status).
 - Tests: `npm test` 104/104, `npm run test:browser` 2/2.
+
+## 74. 15/16 新生产线确认 + DS & Qwen4 双错题的 base/trap Answer+Thinking 定向生成 (2026-12-30 20:30–20:55 CET)
+
+用户纠正：不要为所有 question 生成 thinking/answer；先确认 15、16 章是否都是新生产线，再对所有 DS 与 Qwen4 都做错的题，为其对应的 base question 与 trap question 生成 answer/thinking，并额外汇总到 md/jsonl（含 question、thinking、answer）。
+
+**中止/回退**：此前按 c106 示例启动的全 chunk 批量生成在 c106/c104/c105 写完、c107 生成中被中止；这三个 chunk 的 answers/thinking/questions/caches 已从 pilot 副本（逐字段确认只差 artifact 字段）恢复，c107/c108 未写入；三个批量报告已删除。仅保留 c103 实验产物。
+
+**1) 新生产线确认（脚本 `scripts/select-both-wrong-ch15-16.js` 内自动断言）**
+- Ch.15：305/305 questions，305 unique ids，全部 `generationType=chapter14-15-block-qa-round`，`questionSetVersion=block-qa-v2`，305/305 有 `blockIndex`、305/305 有 `baseQuestionId`；其中 v5 评测 objective 183 道（61 TF / 61 SC / 61 MC）也全部来自新线。
+- Ch.16：240/240 questions，全部同名 generationType/version，240/240 有 block/base；v5 objective 144 道（48×3）全部来自新线。
+- 结论：**15、16 章全部问题均为新（block-based QA）生产线问题**；无旧轮残留/重复 id（`nonNewLineRows=0`，`rowsMissingBlockOrBase=0`，unique = total）。
+- 明细写入 `docs/ch15-16-both-wrong-selection.json` → `provenance`；同时打印在汇总 md 第一节。
+
+**2) DS & Qwen4 双错 → base/trap 映射**
+- 来源：`section-ch13-16-block-qa-final-v5/results.jsonl`（651 题 × 2 models）；只取 15/16 章 objective，要求两者 `verdict !== "correct"`。
+- **双错题 54 道**：Ch.15 28 · Ch.16 26；按 kind：trueFalse 19 · singleChoice 10 · multiChoice 25。
+- 去重映射：每道双错 objective → 其 `baseQuestionId` 的 base QA + 共享同一 `baseQuestionId` 的 trap QA；得到 **43 对**（Ch.15 22 · Ch.16 21）→ **86 个 QA 项**（43 base + 43 trap）。例：c106::qb1::base1（用户贴出的 15.4 QA）由 `c106::qb1::base1::mc` 触发，已包含。
+- 映射/触发关系：`docs/ch15-16-both-wrong-selection.json`（`bothWrongQuestions` 54、`pairs` 43、`targetQuestionIds` 86）；聚合 jsonl 每行带 `triggeredByBothWrongQuestionIds` 与 `triggeredByBothWrong`（question/kind/verdicts/scores）。
+
+**3) 定向生成与聚合产物**
+- `scripts/generate-ch15-qa-artifacts.js` 增加 `--selection-file=`（按 questionId 精准选取）、`--aggregate=`（额外写 `.jsonl` + `.md`）与 `trapDefect` 处理；仅生成 86 个目标，不触碰其它 base/trap。
+- 结果：**86/86 accepted**；43 base + 43 trap；answer 350–1,612 chars，thinking 786–2,587 chars；确定性校验 + 独立 LLM referee `ch15-qa-artifact-review` 全部通过。Canonical artifacts：`answers.jsonl` / `thinking.jsonl` 222 → **265** 行（+43 base + 43 trap 覆盖；c103 实验 10 行保留）；仅 86 个目标 question 行的 `answer/thinking/answerStatus/thinkingStatus` 更新为 generated。预览仅对这 11 个受影响 chunk 重建（c103 实验 + 定向项），未选中的 base 仍显示“仅题面”。
+- **聚合文件**（额外交付）：
+  - `docs/ch15-16-both-wrong-base-trap-answer-thinking.md` — 新线确认表、选样统计、缺陷标注、86 项完整 Question / Answer / Thinking（含触发它的双错题）
+  - `docs/ch15-16-both-wrong-base-trap-answer-thinking.jsonl` — 86 行，每行含 `question`、`thinking`、`answer`、`questionId`、`artifactType`、`chapter`、`sectionKey`、`blockIndex`、`baseQuestionId`、`triggeredByBothWrongQuestionIds`、`triggeredByBothWrong`、`reviewPassed`、`trapDefect`
+- **发现的缺陷 trap**：`c112::qb3::base2::trap` 的 upstream `counterexample.falsePremise = "None: the statement's sign conditions are correct under the block."`、`expectedCorrection = "No correction is needed."`，reference answer 也明确 "The statement is correct."——它不是陷阱题。第一次生成因强制拒绝正确陈述而失败；新增 `trapDefect: "statement_is_correct"` 例外（生成/审稿 prompt + 校验同步）后，答案正确地以 "The statement is correct." 开头并推导 APE 符号条件；聚合文件已标注。**该 trap 的缺陷建议上游清理/替换。**
+- 用户示例 c106::qb1::base1 现在在预览中可展开 Answer/Thinking（`docs/graphy-c106-preview-answer.png`）；未选中的 c106::qb1::base2 仍为仅题面，符合“只对双错题对应的 base/trap 生成”。
+- 测试：`npm test` 104/104，`npm run test:browser` 2/2。
 

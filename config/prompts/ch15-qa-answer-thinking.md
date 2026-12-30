@@ -18,6 +18,7 @@ You write a **standalone reference answer** and a **reasoning trace (`thinking`)
 1. **`answer`** — a self-contained, decisive reference answer (2–7 sentences or a compact derivation):
    - For `base_qa`: directly answer the actual question, show the key steps/identities, and state the conclusion with its meaning. Do not merely restate the question; do not refer to the reference answer.
    - For `trap_qa`: begin by stating that the claim/premise is incorrect or false, identify the specific faulty step/relation, and give the corrected relation/result. A statement-form trap must explicitly reject the statement.
+   - **Exception — defective trap metadata:** if `item.trap_defect` is `"statement_is_correct"`, the upstream trap metadata itself is defective (it says there is no false premise, and the reference answer confirms the statement is correct). Do **not** invent a false premise and do **not** reject the statement. Write the answer as `The statement is correct. …`, derive/explain why under the source's result, and let the thinking verify the sign conditions/derivation.
    - Use the supplied `reference_answer` as a correctness anchor (do not contradict it), but write a polished standalone answer; do not copy its wording wholesale.
 2. **`thinking`** — the step-by-step reasoning that reaches the answer: **4–8 numbered steps** (e.g. `1. ... 2. ...`), with the decisive equations and the key logical move (including, for a trap, exactly where/why the false premise fails). It must be genuine derivation, not a restatement of the answer or empty filler.
 
