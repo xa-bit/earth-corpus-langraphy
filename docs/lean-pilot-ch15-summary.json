@@ -1,6 +1,6 @@
 {
  "schemaVersion": "lean-pilot-summary-v1",
- "generatedAt": "2026-12-30T12:52:48.220Z",
+ "generatedAt": "2026-12-30T13:28:09.795Z",
  "pilotRoot": "/Users/xsc/d/try/book-lean-pilot",
  "book": "Introduction to Geophysical Fluid Dynamics",
  "chapter": "15",
@@ -63,17 +63,17 @@
   "models": [
    {
     "key": "deepseek-v4.1-flash",
-    "correct": 139,
-    "wrong": 44,
+    "correct": 145,
+    "wrong": 38,
     "errors": 0,
-    "accuracy": 76
+    "accuracy": 79.2
    },
    {
     "key": "qwen4",
-    "correct": 120,
-    "wrong": 63,
+    "correct": 123,
+    "wrong": 60,
     "errors": 0,
-    "accuracy": 65.6
+    "accuracy": 67.2
    }
   ],
   "failures": 0,
@@ -82,17 +82,17 @@
  },
  "dsPostAnalysis": {
   "schemaVersion": "ds-post-analysis-v2.3",
-  "totalWrong": 44,
+  "totalWrong": 38,
   "byFault": {
-   "model": 44,
+   "model": 38,
    "question": 0,
    "both": 0,
    "unclassified": 0
   },
   "staleCount": 0,
   "auditIncompleteCount": 0,
-  "conflictCount": 14,
-  "needsManualReview": 14,
+  "conflictCount": 11,
+  "needsManualReview": 11,
   "questionDefectIds": [],
   "report": "docs/lean-pilot-ch15-ds-error-analysis.md"
  },

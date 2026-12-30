@@ -1,6 +1,6 @@
 # DeepSeek Wrong-Answer Post-Analysis — section-ch15-lean-qa-v1
 
-Generated: 2026-12-30T12:48:55.223Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2026-12-30T13:27:33.451Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -14,25 +14,101 @@ Generated: 2026-12-30T12:48:55.223Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 44 |
+| model | 38 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **44/44**. Stale evaluated snapshots: **0** → none. Needs manual review: **14**; rows with recorded cross-stage conflicts: **14**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **38/38**. Stale evaluated snapshots: **0** → none. Needs manual review: **11**; rows with recorded cross-stage conflicts: **11**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| trueFalse | 16 | 16 | 0 | 0 | 0 |
-| multiChoice | 23 | 23 | 0 | 0 | 0 |
-| singleChoice | 5 | 5 | 0 | 0 | 0 |
+| multiChoice | 20 | 20 | 0 | 0 | 0 |
+| trueFalse | 15 | 15 | 0 | 0 | 0 |
+| singleChoice | 3 | 3 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
 Each item below shows: **1. the evaluated question as written**, **2. what DeepSeek chose and the decision process it recorded**, **3. the pipeline's model-vs-question verdict with its evidence**.
 
-### 1. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc` — 15.2 / block 3 — multiChoice
+### 1. `Introduction to Geophysical Fluid Dynamics::c103::qb1::mc` — 15.1 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Take the Northern Hemisphere ($f>0$, on an $f$-plane). For a steady, geostrophic, hydrostatic flow on an f-plane with constant reference density $\rho_0>0$, $f\ne0$, and Boussinesq density $\rho(x,z)$, which of the following statements are correct?
+
+- **A.** The thermal-wind relation is $\frac{\partial v}{\partial z}=-\frac{g}{\rho_0 f}\frac{\partial \rho}{\partial x}$.
+- **B.** The thermal-wind relation is $\frac{\partial v}{\partial z}=+\frac{g}{\rho_0 f}\frac{\partial \rho}{\partial x}$.
+- **C.** A horizontal density gradient can persist in steady state only if it is accompanied by a vertical shear of the horizontal velocity.
+- **D.** The relation constrains the vertical shear $\partial v/\partial z$, not the velocity $v$ itself.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is the derived relation with the correct negative sign. C restates the source's conclusion that a steady horizontal density gradient requires vertical velocity shear. D is correct because the relation involves only $\partial v/\partial z$, leaving the velocity itself unconstrained by this relation alone. B has the wrong sign and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, C, D (missing A; extra B).
+
+**Raw model answer:**
+
+```
+{"answer": ["B", "C", "D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I combined geostrophic balance (fu = −(1/ρ0)∂p/∂y, fv = (1/ρ0)∂p/∂x) with hydrostatic balance and the Boussinesq density relation to derive ∂v/∂z = +(g/ρ0 f)∂ρ/∂x, selecting B over A. This implies a horizontal density gradient requires vertical shear (C), and the relation constrains only the shear, not v itself (D).
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: wrong_sign: selected B instead of A; the model's stated geostrophic balance fv = +(1/ρ0)∂p/∂x reverses the sign in the source equation −fv = −(1/ρ0)∂p/∂x., reasoning_conclusion "B,C,D"
+
+---
+
+### 2. `Introduction to Geophysical Fluid Dynamics::c104::qb2::base1::mc` — 15.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). For the suddenly warmed half-domain in the reduced-gravity model on an f-plane with constant f, reduced gravity g' = g(ρ0 − ρ1)/ρ0, and no variation in the y-direction (∂/∂y = 0), which of the following statements about the initial and boundary conditions are correct?
+
+- **A.** Initially u = v = 0, with h = H for x < 0 and h = 0 for x > 0.
+- **B.** As x → −∞, u → 0, v → 0, and h → H.
+- **C.** At the moving outcrop x = d(t) where h = 0, the zonal velocity satisfies u = dx/dt.
+- **D.** As x → +∞, the layer thickness tends to H.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the stated initial condition: the fluid is at rest with h = H for x < 0 and h = 0 for x > 0. B is the stated far-field condition as x → −∞. C is the stated front condition: at the outcrop h = 0 at x = d(t), u equals the material derivative dx/dt. D is false: the initial state has h = 0 for x > 0, and the boundary conditions prescribe h → H only as x → −∞, not as x → +∞.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"answer": ["B", "C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the reduced-gravity setup: the far field on the unheated side must be quiescent with h = H, and the outcrop is a material boundary so u = dx/dt there. I rejected A because the warmed half starts with h = 0 only if the layer is fully removed, and D because the far field on the warmed side cannot return to H.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model rejected A on the ground that h = 0 on the warmed side holds 'only if the layer is fully removed', but the stem's own assumptions and the source explicitly state h = 0 for x > 0 initially, so A is literall, reasoning_conclusion "B,C"
+
+---
+
+### 3. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc` — 15.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -56,7 +132,7 @@ Assume the Boussinesq approximation and a constant reference density $\rho_0$ (s
 {"answer": ["A", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Setting time derivatives to zero, the v-momentum equation gives fu=0, so with f>0, u=0 wherever the layer exists, while the dry point is a boundary where u need not be defined. The u-momentum equation then reduces to -fv=-g'dh/dx, so the v-equation gives no independent information and does not determine v.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Setting time derivatives to zero, the v-momentum equation gives fu=0, so with f>0, u=0 wherever the layer exists, while the u-momentum equation reduces to -fv=-g'dh/dx. The continuity equation then becomes trivial, and the v-equation constrains u rather than determining v, so A and C are the correct statements.
 
 **3. Program verdict**
 
@@ -68,14 +144,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** At steady state, continuity gives ∂(hu)/∂x=0, so hu is constant; the stated front h=0 forces that constant to zero, hence u=0 wherever h>0 (A true). With u=0 and time derivatives zero, the v-momentum equation becomes 0=0 (B true), while the u-momentum equation reduces to -fv=-g' dh/dx (C true). The v-equation is therefore trivial and does not determine v (D false). The model answer [A,C] omits the true option B and is incorrect.
+**Arbitration rationale:** At steady state, continuity gives ∂(hu)/∂x=0, so hu is constant; the stated point h=0 forces that constant to zero, hence u=0 wherever h>0 (A). Substituting u=0 and zero time derivatives into the v-momentum equation gives 0=0, so it provides no information (B), while the u-momentum equation reduces to -fv=-g' dh/dx (C). D is false because the v-equation is trivial and does not determine v. The model omitted B, so its answer {A,C} is incorrect.
 
 ---
 
-### 2. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf` — 15.2 / block 3 — trueFalse
+### 4. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf` — 15.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -94,7 +170,7 @@ Determine whether the following statement is true or false: Assume the Boussines
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the steady momentum balances: the v-equation gives fu=0, so with f>0, u=0 everywhere, and the u-equation then reduces to -fv=-g'dh/dx. The h=0 front condition is consistent with this and does not force any additional constraint, so the statement holds.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the steady momentum balances: the v-equation gives fu=0, so with f>0, u=0 everywhere, and the u-equation then reduces to -fv=-g'dh/dx. The h=0 front condition is consistent with this, so the statement's claims hold and I judged it true.
 
 **3. Program verdict**
 
@@ -104,11 +180,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the steady v-equation gives fu=0 and hence u=0 everywhere, but the stated v-equation is ∂v/∂t + u∂v/∂x + fu = 0, which at steady state gives u(f + ∂v/∂x) = 0, not fu = 0; u=0 is not forced by that equation, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_final_answer: the model's own reasoning correctly derives u=0 from fu=0 (f>0) and the geostrophic balance -fv=-g'dh/dx, which supports the statement being true, yet it parsed/returned false, reasoning_conclusion "true"
 
 ---
 
-### 3. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc` — 15.2 / block 3 — multiChoice
+### 5. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc` — 15.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -132,7 +208,7 @@ Assume the Boussinesq approximation and a constant reference density $\rho_0$ (s
 {"answer": ["A", "B"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance is one equation for two unknowns (v, h), so A holds; PV conservation supplies the second relation and carries the initial condition into the adjusted state, so B holds. The PV relation is nonlinear in h, ruling out C, and the adjustment is solved diagnostically rather than by full time integration, ruling out D.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance is one equation for two unknowns (v, h), so A holds; PV conservation supplies the second relation and carries the initial h field into the adjusted state, so B holds. The PV relation is nonlinear in h, ruling out C, and the steady adjusted state is found algebraically rather than by time integration, ruling out D.
 
 **3. Program verdict**
 
@@ -142,11 +218,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: claims the PV relation is nonlinear in h, but with v=(g'/f)dh/dx the system reduces to the linear ODE g'h'' - (f^2/H)h = -f^2, as the source states, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: model claims the PV relation is nonlinear in h, but after eliminating v via geostrophic balance the adjusted-state problem is linear in h, reasoning_conclusion "A,B"
 
 ---
 
-### 4. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf` — 15.2 / block 3 — trueFalse
+### 6. `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf` — 15.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -165,7 +241,7 @@ Determine whether the following statement is true or false: Assume the Boussines
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the two relations form a linear problem determining both v and h, but the PV relation is nonlinear in h (product with ∂v/∂x), so the system is not linear; I therefore judged the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The geostrophic relation gives v in terms of dh/dx, and substituting into the PV conservation equation yields a second-order ODE for h, not a linear algebraic system; the two relations are coupled but the resulting problem is nonlinear in the sense of requiring boundary conditions and integration, so the claim that they form a linear problem determining both v and h is false.
 
 **3. Program verdict**
 
@@ -175,11 +251,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: misidentifies the PV relation (f + ∂v/∂x)/h = f/H as nonlinear in h; it is linear in v and h (h∂v/∂x + fh = fH), so the pair with geostrophic balance is a linear system determining v and h, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model treats 'linear problem' as requiring an algebraic system, but the source explicitly calls the coupled geostrophic-balance and PV-conservation equations 'perfectly linear' even though they form a differential prob, reasoning_conclusion "true"
 
 ---
 
-### 5. `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc` — 15.2 / block 4 — multiChoice
+### 7. `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc` — 15.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -203,7 +279,7 @@ Assume the Boussinesq approximation and a constant reference density $\rho_0$ (s
 {"answer": ["A", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied volume conservation by equating the volume lost from the initial reservoir (x<0) to the volume gained in the adjusted layer (0<x<d), confirming A. Integrating the exponential profile gives a closed-form relation yielding d=R, so B is false and C is true, while D fails because d stays finite as f→0.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied mass conservation by equating the volume deficit on the dense side to the volume gained on the light side, which matches A. Integrating the exponential profile gives a closed-form relation for d, and the spill distance equals R, so C holds while B and D fail.
 
 **3. Program verdict**
 
@@ -215,14 +291,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: D, reasoning_conclusion "A and C"
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: D — the model rejected D, but d=R=√(g'H)/f diverges as f→0+, so D is literally true under the stated one-sided limit., reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** Substituting h=H[1−exp((x−d)/R)] into the stated volume balance gives H[R exp(−d/R)−R] on both sides, so the exponentials cancel and the equation reduces algebraically to d=R; hence A and C are true and B is false. Since R=√(g'H)/f with f>0, the one-sided limit f→0+ gives d→+∞, so D is true as a limit statement within the allowed domain. The model selected only A and C, omitting the true option D, so its exact answer is incorrect.
+**Arbitration rationale:** Integrating the adjusted profile gives left deficit HR and right gain H[d−R(1−e^{−d/R})], so volume conservation reduces algebraically to d=R; hence A and C are true and B is false. Since d=R=√(g'H)/f for every f>0, the one-sided limit f→0+ gives d→+∞, so D is true as a limit statement within the allowed domain. The model answered only A and C, omitting the true option D.
 
 ---
 
-### 6. `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::tf` — 15.2 / block 4 — trueFalse
+### 8. `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::tf` — 15.2 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -241,7 +317,7 @@ Determine whether the following statement is true or false: Assume the Boussines
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the volume-conservation argument for the adjusted exponential profile and noted that the spill distance is set by the deformation radius R=√(g'H)/f, but the statement's claim that the maximum spill distance equals R is not what the conservation calculation yields, so I marked it false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the volume-conservation argument for the adjusted exponential profile and noted that the spill distance is set by the initial volume per unit width, giving d = R = sqrt(g'H)/f under the stated reduced-gravity f-plane assumptions, so the statement holds.
 
 **3. Program verdict**
 
@@ -251,49 +327,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model acknowledges that the spill distance is set by R=√(g'H)/f but then asserts that the conservation calculation does not yield d=R, contradicting the source's explicit result (15.16) and the direct integral evaluati
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_final_boolean: the model's reasoning correctly derives d = R = sqrt(g'H)/f and therefore the statement is true, but the parsed final answer is false, reasoning_conclusion "true"
 
 ---
 
-### 7. `Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::mc` — 15.2 / block 5 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity $f$-plane model with $f>0$, $g'>0$, $H>0$, which of the following statements about steady geostrophic fronts and the general case are correct?
-
-- **A.** Varying the initial hypothetical disturbance can generate a variety of geostrophic fronts, all being steady states.
-- **B.** A three-layer front can result from localized mixing of an otherwise two-layer stratified fluid.
-- **C.** For a continuously stratified fluid, density discontinuities can arise during adjustment only if the initial condition is already discontinuous.
-- **D.** The general case, without the assumption of no variation in one horizontal direction, may yield a time-dependent flow that is nearly geostrophic.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: the source states that varying the initial hypothetical disturbance generates a variety of geostrophic fronts, all steady states. B is correct: the three-layer front is listed as resulting from localized mixing of an otherwise two-layer stratified fluid. C is false: the source states that if the initial condition is sufficiently far from equilibrium, density discontinuities can arise during adjustment, so fronts can spontaneously emerge from earlier non-discontinuous conditions. D is correct: the general case may yield a time-dependent flow that is nearly geostro
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, B, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["B", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the reduced-gravity geostrophic adjustment framework: localized mixing can create an intermediate-density layer, giving a three-layer front (B), and without the along-front invariance assumption the adjusted flow can remain time-dependent yet nearly geostrophic (D). I rejected A and C because adjustment selects a unique steady state and can create sharp fronts from smooth initial stratification.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A; conceptual_error: claimed adjustment selects a unique steady state, contradicting the source statement that varying the initial disturbance yields a variety of steady geostrophic fronts, reasoning_conclusion "B,D"
-
----
-
-### 8. `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc` — 15.3 / block 1 — multiChoice
+### 9. `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc` — 15.3 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -309,34 +347,29 @@ For the two-layer Boussinesq f-plane adjustment problem with $\rho_0>0$, $g'>0$,
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
 
 **Raw model answer:**
 
 ```
-{"answer": ["A", "C"]}
+{"answer": ["A", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer Boussinesq adjustment energy budget: the released potential energy scales as (1/4)g'H²R, while the final geostrophic kinetic energy is one-third of that, giving ΔKE/ΔPE = 1/3. I rejected B (wrong KE magnitude) and D, since the budget closes with the remaining energy accounted for as eddy/radiated energy rather than being left open.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the geostrophic adjustment energy partition: the released potential energy is (1/4)g'H²R, while the final kinetic energy is one-third of that, so ΔKE/ΔPE = 1/3 and the remaining two-thirds is unaccounted for in the budget, selecting A and D.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** arbitration correct answer ["A","C","D"] differs from the DS answer it called incorrect
-
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** From the block, ΔPE = (1/4)g'H²R (A true) and ΔKE = (1/12)g'H²R, so B is false and ΔKE/ΔPE = (1/12)/(1/4) = 1/3 (C true). Option D is a literal, true statement about the energy budget: the source explicitly says only one-third of the potential-energy drop becomes kinetic energy and asks what happened to the other two-thirds. The answer audit's claim that D is 'a question rather than a budget statement' is an overreading; the option asserts that the budget leaves the fate of the remaining two-thirds open, which is exactly what the source states. The model's parsed answer {A, C} omits the correct option D.
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C — the model's own reasoning states ΔKE/ΔPE = 1/3, which is option C, yet C was omitted from the parsed answer set, reasoning_conclusion "A and D"
 
 ---
 
-### 9. `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf` — 15.3 / block 1 — trueFalse
+### 10. `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf` — 15.3 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -355,7 +388,7 @@ Determine whether the following statement is true or false: In the two-layer Bou
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated energy budget against the standard two-layer Boussinesq adjustment result, where the final geostrophic state has zero velocity and the released potential energy is partitioned between kinetic and potential terms; the quoted ΔPE and ΔKE values did not match the consistent balance, so the statement was judged false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated energy budget against the standard two-layer Boussinesq adjustment result, where the final geostrophic state has u=0 and the PE drop splits into KE plus an eddy/available potential energy remainder; the quoted ΔPE and ΔKE values did not match the consistent scaling, so I judged the statement false.
 
 **3. Program verdict**
 
@@ -365,11 +398,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model asserts the quoted ΔPE and ΔKE do not match the consistent balance, but the source explicitly gives ΔPE = (1/4)g'H²R and ΔKE = (1/12)g'H²R, whose ratio is exactly 1/3.; conceptual_error: the model treats the rema
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the quoted ΔPE and ΔKE values do not match the standard two-layer adjustment result, but the source explicitly gives ΔPE = (1/4)g'H²R and ΔKE = (1/12)g'H²R, whose ratio is 1/3.; conceptual_error: the model
 
 ---
 
-### 10. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::mc` — 15.3 / block 3 — multiChoice
+### 11. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::mc` — 15.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -393,7 +426,7 @@ For the two-layer Boussinesq f-plane model with $\rho_0>0$, $f\ne0$, $H>0$, $g'>
 {"answer": ["A", "B", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Minimizing the energy functional under the PV constraint with x-only dependence forces the cross-front flow to vanish (u=0), and the resulting Euler–Lagrange balance gives the geostrophic relation g'∂h/∂x + fv = 0, which is the steady geostrophic state; the sign-flipped option C was eliminated.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Minimizing the energy functional under the PV constraint with 1D x-dependence forces the cross-front velocity u to vanish, and the resulting variation in h yields the geostrophic balance g'∂h/∂x + fv = 0, which is the steady geostrophic state; the sign in option C is opposite to this balance.
 
 **3. Program verdict**
 
@@ -408,11 +441,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, reasoning_conclusion "A,B,D"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** From δu: hu=0, and the stated h>0 gives u=0 (A). Eliminating λ between (15.26) and (15.28) gives ∂x(g'h+v²/2)+(f/H)(−hv)=0, i.e. g'∂h/∂x+v(∂v/∂x−(f/H)h)=0; substituting the constraint ∂v/∂x−(f/H)h=−f yields g'∂h/∂x−fv=0 (C), so B has the wrong sign. With u=0 and this geostrophic relation, the state is the steady geostrophic state (D). The model answered A,B,D, so it is incorrect.
+**Arbitration rationale:** From δu: hu=0, and the stem's h>0 gives u=0 (A). Eliminating λ between (15.26) and (15.28) gives ∂x(g'h+v²/2)+(f/H)(−hv)=0, i.e. g'∂h/∂x+v(∂v/∂x−(f/H)h)=0; substituting the PV constraint (15.29) yields g'∂h/∂x−fv=0 (C), so B has the wrong sign. With u=0 and this geostrophic relation the state is the steady geostrophic state (D). The model's answer A,B,D therefore includes the false option B and omits the true option C.
 
 ---
 
-### 11. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc` — 15.3 / block 3 — singleChoice
+### 12. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc` — 15.3 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -436,7 +469,7 @@ For the two-layer Boussinesq f-plane model with $\rho_0>0$, $f\ne0$, $H>0$, $g'>
 {"answer": "A"}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The constrained energy variation forces the zonal velocity to vanish (u=0), and the remaining momentum balance gives the geostrophic relation g'∂h/∂x + fv = 0, matching option A; the sign-flipped and u=v alternatives were eliminated.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the constrained variational principle: stationarity with respect to the along-front velocity gives u=0, and the remaining variation in layer thickness yields the geostrophic balance g'∂h/∂x + fv = 0, matching option A rather than the sign-flipped or v=0 alternatives.
 
 **3. Program verdict**
 
@@ -448,14 +481,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, reasoning_conclusion "A"
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** From δu: hu=0, and the stem states h>0, so u=0. Eliminating λ between δh (g'h + (u²+v²)/2 + (f/H)λ = 0) and δv (hv + ∂λ/∂x = 0) gives ∂/∂x(g'h + v²/2) − (f/H)hv = 0, i.e. g'∂h/∂x + v(∂v/∂x − (f/H)h) = 0; substituting the PV constraint ∂v/∂x − (f/H)h = −f yields g'∂h/∂x − fv = 0. This is exactly option B; option A has the opposite sign, C contradicts u=0, and D is not implied. The model's parsed answer A is therefore wrong.
+**Arbitration rationale:** From δu: hu=0, and h>0 forces u=0. Eliminating λ between δh (g'h+(u²+v²)/2+(f/H)λ=0) and δv (hv+∂λ/∂x=0) gives g'∂h/∂x+v(∂v/∂x−fh/H)=0; substituting the PV constraint f+∂v/∂x=(f/H)h yields g'∂h/∂x−fv=0. Thus option B is the unique correct pair; A has the wrong sign, C contradicts u=0, and D is not implied. The model's parsed answer A is therefore incorrect.
 
 ---
 
-### 12. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::mc` — 15.3 / block 3 — multiChoice
+### 13. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::mc` — 15.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -479,7 +512,7 @@ Within the two-layer Boussinesq f-plane model with $\rho_0>0$, $f\ne0$, $H>0$, $
 {"answer": ["C", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the minimum-energy principle as identifying geostrophically adjusted states as energy minima (C), and inferred the broader physical implication that this can explain the prevalence of near-geostrophic balance (D). I rejected A and B as overstatements about extending the result to arbitrary multilayer PV distributions.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the minimum-energy principle as identifying geostrophically adjusted states as energy minima (C), and inferred that this variational result offers a physical explanation for the prevalence of near-geostrophic balance in geophysical flows (D). I rejected A and B because the conclusion's scope is neither confined to the specific two-layer profile nor established for arbitrary multilayer PV distributions.
 
 **3. Program verdict**
 
@@ -489,11 +522,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["B","C","D"], auditor_true_options ["B","C","D"], per-option truth: A=false, B=true, C=true, D=true, model_errors: missing_true_option: B — the model rejected the multilayer extension as an overstatement, but the source explicitly affirms it under the stated one-horizontal-direction-uniformity condition., reasoning_conclusion "C,D"
+- answer audit: model answer incorrect, correct-from-source ["B","C","D"], auditor_true_options ["B","C","D"], per-option truth: A=false, B=true, C=true, D=true, model_errors: missing_true_option: B; The model rejected B by claiming the conclusion is not established for arbitrary multilayer PV distributions, contradicting the source's explicit statement that it remains valid for arbitrary multilayer PV distributi, reasoning_conclusion "C,D"
 
 ---
 
-### 13. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf` — 15.3 / block 3 — trueFalse
+### 14. `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf` — 15.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -512,7 +545,7 @@ Determine whether the following statement is true or false: Take the Northern He
 {"answer": false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The minimum-energy/geostrophic-adjustment result relies on the two-layer f-plane structure with x-only dependence, and I judged that extending it to arbitrary multilayer PV distributions is not guaranteed—the constraint of uniform flow in one direction does not by itself preserve the same steady geostrophic conclusion, so the blanket claim fails.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The minimum-energy adjustment argument relies on the two-layer structure and the specific PV distribution; extending it to arbitrary multilayer PV distributions is not guaranteed, so the universal claim fails.
 
 **3. Program verdict**
 
@@ -522,11 +555,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states the minimum-energy/geostrophic conclusion remains valid for arbitrary multilayer potential-vorticity distributions provided the system is uniform in one horizontal direction; the model's claim 
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that the minimum-energy/geostrophic conclusion remains valid for arbitrary multilayer potential-vorticity distributions provided the system is uniform in one horizontal direction; the model inc, reasoning_conclusion "false"
 
 ---
 
-### 14. `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc` — 15.4 / block 1 — multiChoice
+### 15. `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc` — 15.4 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -550,7 +583,7 @@ In the Northern Hemisphere on an $f$-plane with $f>0$, a wind blows along a stra
 {"answer": ["A", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** With coast on the left, Ekman transport is 90° to the right of the wind, i.e. offshore, so B is wrong; A is the standard Ekman drift statement. Offshore transport depletes the upper layer, drawing deeper water up, and this upwelling is compensated by onshore flow at depth, making D correct while C's low-pressure framing is not the standard description.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With coast on the left, Ekman transport is 90° to the right of the wind, i.e. offshore, so B is wrong; offshore transport depletes the upper layer, creating coastal low pressure that draws deeper water up, and this upwelling is compensated by offshore flow at depth, making A and D correct.
 
 **3. Program verdict**
 
@@ -560,11 +593,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C (model rejected the source's explicit low-pressure/upwelling statement); extra_false_option: D (model reversed the lower-layer compensation flow, which is onshore, not offshore), reasoning_conclusion "A,D"
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: claims upwelling is compensated by offshore flow at depth, whereas the source specifies onshore lower-layer flow; missing_true_option: C; extra_false_option: D, reasoning_conclusion "A,D"
 
 ---
 
-### 15. `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc` — 15.4 / block 2 — multiChoice
+### 16. `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc` — 15.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -588,7 +621,7 @@ Which of the following statements about the biological significance and typical 
 {"answer": ["A", "B", "C", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard upwelling mechanism: nutrients are depleted in sunlit surface water, so productivity requires both light and nutrient supply, which upwelling provides by bringing deep water up. I also recalled that upwelling-favorable winds typically occur on eastern ocean boundaries with equatorward winds, making all four statements consistent.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard upwelling mechanism: phytoplankton need both light and nutrients, which are normally separated by depth, and upwelling resolves this by bringing deep nutrient-rich water into the sunlit surface. I also confirmed that upwelling-favorable winds typically occur on eastern ocean boundaries with equatorward flow, so all four statements were consistent.
 
 **3. Program verdict**
 
@@ -598,11 +631,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: wrong_geography: the model recalled upwelling-favorable winds on 'eastern ocean boundaries' and selected D, but the source specifies west coasts of continents; D is false., reasoning_conclusion "A,B,C,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: wrong_geography: model asserted upwelling-favorable winds occur on eastern ocean boundaries, contradicting the source's west coasts of continents, and therefore included false option D, reasoning_conclusion "A,B,C,D"
 
 ---
 
-### 16. `Introduction to Geophysical Fluid Dynamics::c106::qb3::base1::mc` — 15.4 / block 3 — multiChoice
+### 17. `Introduction to Geophysical Fluid Dynamics::c106::qb3::base1::mc` — 15.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -626,7 +659,7 @@ For the reduced-gravity coastal upwelling model on an $f$-plane with $f>0$, a ve
 {"answer": ["A", "B"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each option against the standard reduced-gravity shallow-water equations: the x-momentum balance with Coriolis and pressure-gradient terms (A) and the depth-integrated continuity equation (B) match the model form, while C is false since the nonlinear system lacks a closed-form solution and D is false because the stress is divided by a fixed Ekman-layer depth rather than the full local h.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each option against the standard reduced-gravity shallow-water equations: the offshore momentum balance includes the Coriolis term and pressure gradient (A), and continuity takes the flux form ∂h/∂t + ∂(hu)/∂x = 0 (B). I rejected C since the nonlinear system lacks a closed-form solution, and D because the wind stress is divided by a fixed Ekman-layer depth rather than the full local h.
 
 **3. Program verdict**
 
@@ -638,14 +671,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D — the model claims the stress is divided by a fixed Ekman-layer depth rather than the full local h, but (15.30b) explicitly contains τ/(ρ0 h) with h the local upper-layer depth, so D is literally true., reasoning_conclusion "A and B only; the model explicitly rejects C and D."
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D — the model claimed the wind stress is divided by a fixed Ekman-layer depth rather than the full local h, but (15.30b) literally reads τ/(ρ₀h) with h the local upper-layer depth., reasoning_conclusion "A and B only; the model explicitly rejected C and D."
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
 
-**Arbitration rationale:** From the block, (15.30a) is exactly option A and (15.30c) is exactly option B. Equation (15.30b) contains τ/(ρ0 h), where h is the full local upper-layer depth, so option D is literally true; the text also explicitly states that the nonlinear system has no known analytical solution, making C false. The correct set is therefore {A, B, D}, while the model answered only {A, B} and omitted the true option D.
+**Arbitration rationale:** Equation (15.30a) is exactly option A, and (15.30c) is exactly option B. Equation (15.30b) contains the stress term τ/(ρ0 h), where h is the full local upper-layer depth, so option D is true; the linearized replacement h→H occurs only after linearization. Option C is false because the source explicitly states that the nonlinear system has no known analytical solution. The model's answer {A, B} omits the true option D and is therefore incorrect.
 
 ---
 
-### 17. `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc` — 15.4 / block 4 — multiChoice
+### 18. `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc` — 15.4 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -669,7 +702,7 @@ Consider the linearized reduced-gravity coastal-upwelling model ($f>0$, $\rho_0>
 {"answer": ["A", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the steady/periodic momentum balance with the coastal no-normal-flow condition u(0)=0, which forces the cross-shelf velocity to have the [1−exp(−x/R_ω)] form, and the interface displacement to decay as exp(−x/R_ω) with the cos ωt phase. The alongshore velocity options B and D were eliminated because their x-structure and phase did not match the consistent geostrophic/continuity solution.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the steady/periodic momentum balance with the coastal no-normal-flow condition, giving u proportional to [1−exp(−x/R_ω)]sinωt and an offshore-decaying interface displacement on scale R_ω. I eliminated B and D because their alongshore velocity forms did not match the consistent periodic solution.
 
 **3. Program verdict**
 
@@ -681,14 +714,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D (the model eliminated D although it is exactly formula 15.35), reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D, reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** With 0<ω<f, f²−ω²>0, so R_ω is real and positive. Option A exactly matches (15.34), and its bracket vanishes at x=0, satisfying u(0)=0. Option C exactly matches (15.36) and has the stated exp(−x/R_ω) offshore decay. Option D exactly matches (15.35), including the f²/ω² factor in the exponential; B is a corrupted version of (15.35) and is false. The model’s parsed answer {A,C} omits the true option D, so it is incorrect.
+**Arbitration rationale:** With 0<ω<f, f²−ω²>0, so R_ω is real and positive and exp(−x/R_ω) decays offshore. Option A exactly matches (15.34) and gives u(0)=0; option C exactly matches (15.36) and decays on scale R_ω. Option D exactly matches (15.35), including the f²/ω² factor in the exponential, whereas B omits that factor and is false. The model selected only A and C, omitting the true option D.
 
 ---
 
-### 18. `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf` — 15.4 / block 4 — trueFalse
+### 19. `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf` — 15.4 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -707,7 +740,7 @@ Determine whether the following statement is true or false: In the linearized re
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated solution against the forced shallow-water momentum/continuity balance: the offshore decay scale R_ω and the cos ωt phase are consistent with the given forcing, but the amplitude prefactor carries an extra factor of ω in the denominator, which does not follow from the linearized equations, so the statement as written is false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated form has a real offshore decay scale R_ω and a cos ωt phase, but for sub-inertial forcing (ω<f) the coastal-trapped response involves a complex wavenumber/phase shift, so the displacement is not simply in phase with the wind stress; the exponential decay and phase claim together are inconsistent, making the statement false.
 
 **3. Program verdict**
 
@@ -717,11 +750,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the prefactor has an extra factor of ω in the denominator, but the source formula (15.36) is a = -f R_ω τ0/(ρ0 g' H ω) exp(-x/R_ω) cos ωt, which does contain ω in the denominator; the model's objection is , reasoning_conclusion "false"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims subinertial (ω<f) forcing produces a complex wavenumber/phase shift, but the source solution (15.36) has a real decay scale R_ω = sqrt(g'H/(f²−ω²)) and a cos ωt phase; the model's stated reason contradicts the given, reasoning_conclusion "true"
 
 ---
 
-### 19. `Introduction to Geophysical Fluid Dynamics::c106::qb5::mc` — 15.4 / block 5 — multiChoice
+### 20. `Introduction to Geophysical Fluid Dynamics::c106::qb5::mc` — 15.4 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -745,7 +778,7 @@ In the linear periodic reduced-gravity $f$-plane coastal upwelling model (Northe
 {"answer": ["A", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the far-field condition that the interfacial displacement must vanish, leaving Ekman drift plus inertial oscillations (A). For ω>f, R_ω becomes imaginary, so the exponential form turns oscillatory and radiates inertia-gravity waves basin-wide (D), eliminating B and the low-frequency claim C.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the far-field limit: the interfacial displacement must vanish, leaving Ekman drift plus inertial oscillations, so A holds. For ω>f, R_ω becomes imaginary, meaning the solution oscillates rather than decays, so inertia-gravity waves radiate outward (D), while B's exponential trapping and C's large-displacement claim are inconsistent with the model.
 
 **3. Program verdict**
 
@@ -755,11 +788,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C — the model explicitly eliminated C, but C is literally true per the source (ω≪f gives deformation radius, large displacements, small inertial oscillations)., reasoning_conclusion "A,D"
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C — the model rejected C as inconsistent with the model, but the source explicitly states that for ω≪f, R_ω becomes the deformation radius, interfacial displacements become very large, and far-field inertial oscillation, reasoning_conclusion "A,D"
 
 ---
 
-### 20. `Introduction to Geophysical Fluid Dynamics::c106::qb5::tf` — 15.4 / block 5 — trueFalse
+### 21. `Introduction to Geophysical Fluid Dynamics::c106::qb5::tf` — 15.4 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -778,51 +811,7 @@ Determine whether the following statement is true or false: In the linear period
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the far-offshore limit of the forced reduced-gravity model: the coastal boundary condition's influence decays, leaving a spatially uniform Ekman response plus free inertial oscillations. The stated Ekman drift form matches the wind stress divided by ρ0 f H, so the statement is consistent and I marked it false only if a mismatch existed; none did, so I judged the claim as written.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
-- ⚠ **Recorded cross-stage conflict:** arbitration correct answer true differs from the DS answer it called incorrect
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: contradiction_with_own_reasoning: the model's reasoning states the far-field Ekman drift form matches the source and that no mismatch exists, which supports the statement being true, but the parsed answer is false; wrong_final_answer: the s, reasoning_conclusion "true" (mapping conflict)
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** The statement is a direct restatement of the block's far-offshore limit: as x→∞ the interfacial displacement vanishes and the flow reduces to u_EK = τ0 sin(ωt)/(ρ0 f H), v_EK = 0, with inertial oscillations superimposed. All denominators are nonzero under the stated assumptions (f>0, ρ0>0, H>0), and the item makes no frequency-regime claim that could conflict with the superinertial branch. The parsed model answer is false, so it is incorrect.
-
----
-
-### 21. `Introduction to Geophysical Fluid Dynamics::c106::qb6::mc` — 15.4 / block 6 — multiChoice
-
-**1. Question (evaluated as written)**
-
-In the reduced-gravity f-plane model of coastal upwelling (Northern Hemisphere, f > 0, constant reference density ρ0 > 0, undisturbed upper-layer depth H > 0, reduced gravity g′ > 0, no longshore variations), a wind event of finite duration acts on an ocean initially at rest. Which of the following statements about the wind impulse I and the relation v + fx − fX = I are correct?
-
-- **A.** The impulse is estimated for a relatively brief event as I ≃ (1/(ρ0 H))∫_event τ dt, which has dimensions of velocity.
-- **B.** The impulse I has dimensions of length, so that I/f is a velocity.
-- **C.** After the wind ceases, τ = 0 implies that v + fx is conserved along a particle trajectory, so v + fx − fX = I continues to hold during adjustment.
-- **D.** The relation v + fx − fX = I requires the initial alongshore velocity to be nonzero, since the initial value of v + fx is otherwise undefined.
-
-**Evaluated key:** `["A","C"]`
-**Reference rationale:** Answer: A, C. A is correct: (15.41) gives I ≃ (1/(ρ0 H))∫_event τ dt, and τ/(ρ0 H) is an acceleration so I has velocity dimensions. C is correct: with τ = 0 during adjustment, d(v + fx)/dt = 0, so v + fx is conserved and the relation persists. B is wrong: I has velocity dimensions, and I/f is a length (as in d = I/f − R). D is wrong: the initial state is rest, v = 0, and the initial value of v + fx is simply fX.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C).
-
-**Raw model answer:**
-
-```
-{"answer": ["A"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The impulse is the wind stress integrated over the event and divided by ρ0H, giving velocity units, so A is dimensionally consistent. B fails dimensionally, C wrongly assumes v+fx is conserved after the wind stops (adjustment changes it), and D is false since the initial condition v+fx=0 is well defined at rest.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's offshore Ekman drift has the wrong sign for Northern Hemisphere coastal upwelling: with τ0>0 and f>0, the alongshore Ekman transport is −τ/(ρ0 f), so u_EK should be negative, not positive. I therefore judged the statement false.
 
 **3. Program verdict**
 
@@ -832,7 +821,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: model claims v+fx is not conserved after the wind stops, contradicting d(v+fx)/dt = τ/(ρ0 h) = 0 when τ = 0, reasoning_conclusion "A"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model asserts that the alongshore Ekman drift should be negative for τ0>0 and f>0, but the source's stated far-field solution is u_EK = +τ0 sin(ωt)/(ρ0 f H), v_EK = 0; the statement reproduces this exactly, so the sign objec, reasoning_conclusion "false"
 
 ---
 
@@ -860,17 +849,22 @@ In the finite-amplitude coastal upwelling problem with $f>0$, $H>0$, $g'>0$, no 
 {"answer": ["B", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the impulse relation v+fx−fX=I with the coastal parcel at x=0, giving A=I√(H/g′) and no surface outcrop for I<Ic, and checked the critical case where A=H places the front at the coast (d=0). I rejected the stated Ic=√(g′H) and the I>Ic front position d=I/f+R as inconsistent with the adjusted-state geometry.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the wind-impulse relation v+fx−fX=I with the coastal parcel at x=0, giving A=I√(H/g′) and a critical impulse I_c=√(g′H) where A=H and the front reaches the coast (d=0). I eliminated A because the critical impulse is √(g′H), and C because the supercritical front position is d=I/f−R, not I/f+R.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** arbitration correct answer ["A","B","D"] differs from the DS answer it called incorrect
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model rejected Ic=√(g′H) as 'inconsistent with the adjusted-state geometry', but the critical condition A=H combined with the impulse relation v+fx−fX=I at x=0 gives I=fA√(H/g′)=fH√(H/g′)=√(g′H), so A is true.; , reasoning_conclusion "B,D"
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=false, B=true, C=false, D=true, model_errors: missing_true_option: A — the model eliminated A claiming the critical impulse is √(g′H), but option A states exactly I_c = √(g′H), which is correct (fR = √(g′H)), reasoning_conclusion "B and D (the model explicitly eliminated A and C)"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** In case I the coastal parcel remains at x=0, so v(0)=A√(g'/H)=I, giving A=I√(H/g'). The interface first reaches the surface when A=H, hence I_c=H√(g'/H)=√(g'H), so A and B are true. At I=I_c, A=H and h(d)=0 gives d=R ln(A/H)=0, so D is true. In case II, h(d)=0 gives d=R ln(A/H)=I/f−R, not I/f+R, so C is false. The model's {B,D} omits the true option A.
 
 ---
 
@@ -893,17 +887,22 @@ Determine whether the following statement is true or false: In the finite-amplit
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated scalings against the standard finite-amplitude upwelling solution: the critical impulse is set by the gravity-wave speed times depth, and the subcritical interface displacement scales as I√(H/g'), while the supercritical front position and velocity follow from geostrophic balance with R=√(g'H)/f. The statement's formulas and regime split matched that structure, so I judged it false only if a specific relation was inconsistent; on review the given expressions appeared internally consistent, leading me to mark the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated scalings against the standard finite-amplitude upwelling solution: the critical impulse is set by the gravity-wave speed times depth, and the front position and velocity expressions follow from the same geostrophic/impulse balance. The claim that v(d)=sqrt(g'H) at the front is inconsistent with the derived front speed, so I judged the statement false.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** arbitration correct answer true differs from the DS answer it called incorrect
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_final_judgment: the model's own reasoning says the statement's formulas and regime split are consistent, yet it concludes false; the statement is true; conceptual_error: it treats the statement as false without identifying any inconsi, reasoning_conclusion "false"
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** From PV conservation and geostrophic balance, h=H−A e^{−x/R} and v=A√(g'/H)e^{−x/R} with R=√(g'H)/f. The wind impulse relation is v+fx−fX=I, where X is the initial parcel position; for the coastal parcel X=0, so v(0)=I and A=I√(H/g'), giving I_c=√(g'H) when A=H. For I>I_c, the front is where h(d)=0, so A=H e^{d/R}; the impulse relation at the front gives v(d)+fd=I, and v(d)=√(g'H), hence d=(I−√(g'H))/f=I/f−R. Thus the statement is true; the answer audit's claim that d=R ln(I/I_c) omits the f d term in the impulse relation and is incorrect.
 
 ---
 
@@ -931,7 +930,7 @@ In the finite-amplitude coastal upwelling model on an $f$-plane with $f>0$, cons
 {"answer": ["B", "D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using the post-event profiles, I checked the front condition h(d)=0, which gives A=H exp(d/R) and hence v(d)=A√(g'/H)=√(g'H), confirming B; the front position follows from the impulse relation, not I/f+R, so C fails. The branch threshold I=√(g'H) separates full outcrop from partial upwelling, supporting D.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the front condition h(d)=0 to the exponential profile, which gives A=H e^{d/R} and hence v(d)=A√(g'/H)e^{-d/R}=√(g'H), confirming B; the impulse relation d=I/f−R (not +R) rules out C, and the threshold I=√(g'H) separating the branches supports D.
 
 **3. Program verdict**
 
@@ -941,7 +940,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model's own reasoning explicitly derives A=H exp(d/R) from h(d)=0 but does not include A in its final answer set, reasoning_conclusion "B,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model's own reasoning explicitly derives A=H e^{d/R} (the content of option A) but the parsed answer omits A, reasoning_conclusion "B,D"
 
 ---
 
@@ -961,10 +960,10 @@ Determine whether the following statement is true or false: In the finite-amplit
 **Raw model answer:**
 
 ```
-{"answer": false}
+{"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated critical impulse against the model's scaling: the front-formation threshold scales as sqrt(g'H)·H (or involves the layer depth), not sqrt(g'H), and the claim that A=H places the front at the coast is inconsistent with the exponential profile h(x)=H−A exp(−x/R), which only reaches zero at the coast when A=H but the impulse relation is dimensionally/physically mismatched. The combination of an incorrect I_c scaling and the front-location claim led me to mark the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated critical impulse against the model's scaling: the front-formation threshold scales as sqrt(g'H) times a factor involving the exponential profile, and the claim that A=H with the front exactly at the coast at I=I_c is an over-simplification, so the statement as written is false.
 
 **3. Program verdict**
 
@@ -974,7 +973,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_scaling: claims the front-formation threshold scales as sqrt(g'H)·H, but the source and dimensional analysis give I_c = sqrt(g'H); false_claim: says A=H cannot place the front at the coast, whereas h(0)=H−A=0 exactly when A=H; false_c
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_critical_impulse: the source explicitly gives I_c = sqrt(g'H), not a factor-modified threshold; wrong_boundary_case: at I = I_c, A = H and d = 0, so the front is exactly at the coast, reasoning_conclusion "true"
 
 ---
 
@@ -994,10 +993,10 @@ Determine whether the following statement is true or false: In the finite-amplit
 **Raw model answer:**
 
 ```
-{"answer":false}
+{"answer": false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated scaling: integrating u_EK = τ/(ρ0 f h) over time gives x_EK = I/f, and the front position is offset by the deformation radius R, so d = I/f − R < x_EK. The claim that this reduction arises from onshore spreading of the upper layer during adjustment is consistent with the model, so the statement appeared true rather than false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's sign is wrong: with f>0 and offshore Ekman transport, the front moves offshore, so the final position should be d = I/f + R, not I/f − R. I therefore judged the claim false.
 
 **3. Program verdict**
 
@@ -1007,49 +1006,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_final_answer: the model's reasoning correctly derives x_EK = I/f and d = I/f − R < x_EK with onshore adjustment, which makes the statement true, but it emitted {"answer": false}., reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the source explicitly gives d = I/f − R, not I/f + R; the model reversed the sign of the onshore adjustment term; conceptual_error: the model claimed the front should move farther offshore than the Ekman displacement, contradict, reasoning_conclusion "true"
 
 ---
 
-### 27. `Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::sc` — 15.4 / block 9 — singleChoice
-
-**1. Question (evaluated as written)**
-
-In a Northern Hemisphere coastal upwelling model on an $f$-plane with $f>0$, a wind event is localized along a straight coast. Which statement best describes the alongshore redistribution of the upwelling signal and its consequences?
-
-- **A.** An internal Kelvin wave propagates with the coast on its left, increasing upwelling in the forced region and suppressing upwelling elsewhere.
-- **B.** An internal Kelvin wave propagates with the coast on its right, decreasing upwelling in the forced region and generating upwelling in unforced areas.
-- **C.** No alongshore signal is generated, so upwelling remains confined to the forced region and models need only resolve the local wind patch.
-- **D.** An internal Kelvin wave propagates with the coast on its right, increasing upwelling in the forced region and suppressing upwelling in unforced areas.
-
-**Evaluated key:** `"B"`
-**Reference rationale:** Answer: B. In the Northern Hemisphere the internal Kelvin wave propagates with the coast on its right, and the redistribution decreases the upwelling rate in the forced region while generating upwelling in unforced areas. Option A reverses the propagation direction and both effects; option C denies the alongshore signal; option D has the correct propagation direction but reverses both effects.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key B.
-
-**Raw model answer:**
-
-```
-{"answer": "D"}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the Northern Hemisphere, coastal-trapped internal Kelvin waves propagate with the coast on their right, so the signal travels poleward alongshore. I selected the option combining that propagation direction with enhanced upwelling in the forced region and suppression in unforced areas, eliminating the left-coast and no-signal options.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_sign: selected D, which claims increased upwelling in the forced region and suppression elsewhere, contradicting the source's decrease in the forced region and generation of upwelling in unforced areas, reasoning_conclusion "D"
-
----
-
-### 28. `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc` — 15.4 / block 9 — multiChoice
+### 27. `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc` — 15.4 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1073,7 +1034,7 @@ In a two-layer coastal upwelling model on an $f$-plane with $f>0$, the upwelling
 {"answer": ["B", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer frontal dynamics: wind-driven offshore Ekman transport exposes the lower layer, which develops cyclonic vorticity and upwind flow while the warm layer flows downwind, making B correct and A's anticyclonic claim wrong. I then recognized the standard instability energetics—horizontal shear feeding barotropic instability and warm-layer spreading feeding baroclinic instability—so C holds, while D is false because excessive dissipation and unresolved topography/coastline degrade simulation.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer upwelling-front dynamics: wind-driven offshore Ekman transport exposes the lower layer, which develops cyclonic vorticity and upwind flow opposite the warm layer's alongshore flow, making B correct. I also recognized the standard instability energetics—horizontal shear feeding barotropic instability and warm-layer spreading feeding baroclinic instability—so C holds, while A reverses the vorticity/flow sense and D wrongly dismisses dissipation and topographic resolution.
 
 **3. Program verdict**
 
@@ -1083,120 +1044,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model rejected A's anticyclonic-vorticity claim as wrong, but the source explicitly states the warm layer develops anticyclonic vorticity and flows downwind; this is a conceptual error, not a mapping error., reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model incorrectly claims A reverses the vorticity/flow sense, but the source explicitly gives the warm layer anticyclonic vorticity and downwind alongshore flow., reasoning_conclusion "B,C"
 
 ---
 
-### 29. `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc` — 15.4 / block 9 — singleChoice
-
-**1. Question (evaluated as written)**
-
-In a two-layer coastal upwelling model on an $f$-plane with $f>0$, which pair correctly describes the vorticity and alongshore flow on the two sides of the upwelling front?
-
-- **A.** Warm layer: cyclonic vorticity, upwind flow; exposed lower layer: anticyclonic vorticity, downwind flow.
-- **B.** Warm layer: anticyclonic vorticity, downwind flow; exposed lower layer: cyclonic vorticity, upwind flow.
-- **C.** Warm layer: anticyclonic vorticity, upwind flow; exposed lower layer: cyclonic vorticity, downwind flow.
-- **D.** Warm layer: cyclonic vorticity, downwind flow; exposed lower layer: anticyclonic vorticity, upwind flow.
-
-**Evaluated key:** `"B"`
-**Reference rationale:** Answer: B. Vertical squeezing of the warm layer produces anticyclonic vorticity and downwind flow, while vertical stretching of the exposed lower layer produces cyclonic vorticity and upwind flow, so the two sides flow in opposite directions. Option A reverses both vorticity signs and both flow directions; option C keeps the correct vorticity signs but reverses both flow directions; option D reverses both vorticity signs while keeping the flow directions.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
-
-**Raw model answer:**
-
-```
-{"answer": "C"}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer upwelling-front structure: the warm surface layer carries anticyclonic vorticity with upwind (equatorward) flow, while the exposed lower layer has cyclonic vorticity with downwind flow, which matches option C.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_flow_direction: model states warm layer flows upwind and lower layer downwind, contradicting the source (warm layer flows alongshore in the direction of the wind, lower layer upwind); selected_false_option: C instead of the true optio, reasoning_conclusion "C"
-
----
-
-### 30. `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::tf` — 15.4 / block 9 — trueFalse
-
-**1. Question (evaluated as written)**
-
-Determine whether the following statement is true or false: In a two-layer coastal upwelling model on an $f$-plane with $f>0$, the warm layer at the front develops anticyclonic vorticity and flows alongshore in the direction of the wind, while the exposed lower layer develops cyclonic vorticity and flows upwind, so the two sides of the front flow in opposite directions and form a strongly sheared region.
-
-**Evaluated key:** `true`
-**Reference rationale:** True. The source states exactly this: vertical squeezing gives the warm layer anticyclonic vorticity and downwind flow, vertical stretching gives the exposed lower layer cyclonic vorticity and upwind flow, and the opposing currents create a large shear at the front.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
-
-**Raw model answer:**
-
-```
-{"answer":false}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the sign of vorticity and flow direction implied by thermal-wind/geostrophic balance for a coastal upwelling front on an f-plane: the warm layer's alongshore flow and vorticity sign are opposite to what the statement claims, so the described anticyclonic/cyclonic pairing and opposing flows do not hold as stated.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model reverses the vorticity signs and alongshore flow directions stated in the source; the warm layer is anticyclonic and flows downwind, the exposed lower layer is cyclonic and flows upwind, so the statement is true.
-
----
-
-### 31. `Introduction to Geophysical Fluid Dynamics::c107::qb1::base2::tf` — 15.6 / block 1 — trueFalse
-
-**1. Question (evaluated as written)**
-
-Determine whether the following statement is true or false: With $x=x(\xi,t)$ and $\xi_i=i$, the computational coordinate $\xi$ is uniformly discretized while the physical points $x_i=x(\xi_i)$ are non-uniform, and the requirement that variations of $f$ be uniform is equivalent to $|\partial f/\partial\xi|\sim\mathcal{C}$, i.e. $\partial/\partial\xi\,|\partial f/\partial\xi|=0$.
-
-**Evaluated key:** `true`
-**Reference rationale:** True. This is exactly the content of (15.50)–(15.52): $\xi_i=i$ gives a uniform computational grid, $x_i=x(\xi_i)$ is non-uniform, and uniform variations become $|\partial f/\partial\xi|\sim\mathcal{C}$ with stationarity condition $\partial/\partial\xi\,|\partial f/\partial\xi|=0$.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
-
-**Raw model answer:**
-
-```
-{"answer":false}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the requirement of uniform variation as constraining the derivative magnitude to be constant in ξ, but noted that the stated condition ∂/∂ξ|∂f/∂ξ|=0 is not equivalent to |∂f/∂ξ|∼C (it only forces the magnitude to be locally stationary, not constant), so the equivalence as written fails.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- ⚠ **Recorded cross-stage conflict:** arbitration correct answer true differs from the DS answer it called incorrect
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source true, auditor_true_options []
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** The source explicitly defines x=x(ξ,t) with ξ_i=i, so ξ is uniformly discretized while x_i=x(ξ_i) is generally non-uniform. It then states that uniform variations of f are equivalent to |∂f/∂ξ|~C (15.51), and taking the ξ-derivative gives ∂/∂ξ|∂f/∂ξ|=0 (15.52). The statement mirrors this exactly, and the '~' and 'i.e.' are the source's own heuristic formulation, not an overstrong exact equality. The model's answer false is therefore incorrect.
-
----
-
-### 32. `Introduction to Geophysical Fluid Dynamics::c107::qb3::base1::tf` — 15.6 / block 3 — trueFalse
+### 28. `Introduction to Geophysical Fluid Dynamics::c107::qb3::base1::tf` — 15.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1215,7 +1067,7 @@ Determine whether the following statement is true or false: In the weighted relo
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the constant term βF/L keeps weights nonzero where f is constant, but a constant additive term does not prevent the weight from vanishing or being uniform; the relocation weight depends on the gradient of f, so flat regions still yield zero gradient contribution. I therefore judged the claim false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the constant term βF/L keeps weights nonzero where f is constant, but a constant additive term does not prevent the weight from vanishing or being dominated by the derivative term; the relocation weight is driven by ∂f/∂x, so flat regions can still lose nodes, making the claim false.
 
 **3. Program verdict**
 
@@ -1225,11 +1077,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: The model claims the additive term βF/L does not prevent the weight from vanishing, but with β>0, F>0, L>0 the term is strictly positive, so w = ∂f/∂x + βF/L remains nonzero where f is constant (∂f/∂x = 0).; wrong_derivati
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the additive term βF/L does not keep weights nonzero in flat regions, contradicting w = ∂f/∂x + βF/L with β,F,L>0, which gives w = βF/L > 0 where ∂f/∂x = 0, reasoning_conclusion "false"
 
 ---
 
-### 33. `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf` — 15.6 / block 3 — trueFalse
+### 29. `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf` — 15.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1248,7 +1100,7 @@ Determine whether the following statement is true or false: According to the sou
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the β≫1 asymptotic limit yields ∂²x/∂ξ² = 0 and a uniform grid, but the source's asymptotic argument instead leads to a non-uniform (boundary-layer-type) grid, so the claimed stationary equation and uniform-grid conclusion do not match the source.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the β≫1 asymptotic limit yields ∂²x/∂ξ² = 0 and a uniform grid, but the source's argument instead leads to a non-uniform (clustered) grid, so the claimed conclusion is false.
 
 **3. Program verdict**
 
@@ -1258,55 +1110,44 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that with F and L chosen correctly, β≫1 leads to the stationary equation ∂²x/∂ξ² = 0 and hence a uniform grid; the model instead asserts the source's argument yields a non-uniform boundary-laye, reasoning_conclusion "false"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that β≫1 leads to ∂²x/∂ξ²=0 and a uniform grid; the model asserts the opposite (non-uniform/clustered grid) and therefore answers False., reasoning_conclusion "true"
 
 ---
 
-### 34. `Introduction to Geophysical Fluid Dynamics::c107::qb4::base1::mc` — 15.6 / block 4 — multiChoice
+### 30. `Introduction to Geophysical Fluid Dynamics::c107::qb5::base1::tf` — 15.6 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
-A one-dimensional tracer $c(x,t)$ satisfies $\partial c/\partial t + \partial(uc)/\partial x = \partial/\partial x(\mathcal{A}\,\partial c/\partial x)$ in physical space, with scalar diffusivity $\mathcal{A}$. The grid moves so that $x = x(\xi,t)$ with $\partial x/\partial \xi \neq 0$, and the metrics $\partial x/\partial t$ and $\partial x/\partial \xi$ are computed from the node positions. Which of the following statements about the transformed equation in $(\xi,t)$ are correct?
+Determine whether the following statement is true or false: In the moving-coordinate flux form (15.64), if the grid is chosen to move with the local flow velocity, i.e. $\partial x/\partial t = u$, then the advective flux $(u-\partial x/\partial t)c$ vanishes and the framework is Lagrangian.
 
-- **A.** The transformed equation contains both metric factors $\partial x/\partial \xi$ and $\partial x/\partial t$.
-- **B.** In the conservative form, the advective flux is $\partial/\partial \xi[(u + \partial x/\partial t)c]$.
-- **C.** The diffusive term in the conservative form is $\partial/\partial \xi[\mathcal{A}(\partial x/\partial \xi)^{-1}\partial c/\partial \xi]$.
-- **D.** The conservative form is obtained by using $\partial^2 x/\partial \xi\partial t = \partial^2 x/\partial t\partial \xi$ to combine the time-derivative and advective terms.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct: Eq. (15.63) contains $\partial x/\partial \xi$ multiplying $\partial c/\partial t$ and $\partial x/\partial t$ multiplying $\partial c/\partial \xi$. C is correct: the diffusive term in Eq. (15.64) is $\partial/\partial \xi[\mathcal{A}(\partial x/\partial \xi)^{-1}\partial c/\partial \xi]$. D is correct: the conservative form (15.64) follows from (15.63) by commuting the mixed partial derivatives of $x(\xi,t)$. B is incorrect: the advective flux uses the relative velocity $u - \partial x/\partial t$, not $u + \partial x/\partial t$.
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting $u_d=\partial x/\partial t=u$ gives $u-u_d=0$, so the advective flux vanishes; the source states explicitly that moving the grid with the current velocity makes the relative velocity zero and places the formulation in a Lagrangian framework.
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
 
 **Raw model answer:**
 
 ```
-{"answer": ["A", "D"]}
+{"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I transformed the PDE using the chain rule with x(ξ,t), noting the Jacobian ∂x/∂ξ and grid velocity ∂x/∂t both appear, and that conservative form follows from the mixed-partial identity ∂²x/∂ξ∂t = ∂²x/∂t∂ξ. I rejected B and C because the conservative fluxes must be divided by the Jacobian, not left unscaled.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement assumes that setting ∂x/∂t = u makes the advective flux vanish, but in the moving-coordinate flux form the relative velocity is (u − ∂x/∂t), and choosing the grid to move with the local flow does not by itself eliminate the flux term or make the framework Lagrangian; the claim conflates coordinate motion with the advective transport term.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","B","C","D"] differs from the evaluated key ["A","C","D"]
-- ⚠ **Recorded cross-stage conflict:** arbitration correct answer ["A","C","D"] differs from the DS answer it called incorrect
-
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, model_errors: missing_true_option: B; missing_true_option: C; wrong_derivation: claimed conservative fluxes must be divided by the Jacobian, but the conservative form is obtained by dividing (15.63) by ∂x/∂ξ, which yields exactly the fluxes in B and C, reasoning_conclusion "A,D"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** From Eq. (15.63), A and C are directly true. Dividing by ∂x/∂ξ and commuting mixed partials gives ∂c/∂t + ∂/∂ξ[(u − ∂x/∂t)c] = ∂/∂ξ[A(∂x/∂ξ)^{-1}∂c/∂ξ], so the relative velocity is u − ∂x/∂t; B's plus sign is wrong, while D correctly identifies the commutation step. The model answered only A and D, omitting C, so it is incorrect.
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model denies that setting ∂x/∂t = u makes the relative velocity u − ∂x/∂t zero; the source explicitly states that moving the grid with the current velocity gives zero relative velocity and a Lagrangian framework., reasoning_conclusion "true"
 
 ---
 
-### 35. `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc` — 15.6 / block 5 — multiChoice
+### 31. `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc` — 15.6 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1330,7 +1171,7 @@ For the one-dimensional conservation law $\partial c/\partial t + \partial q/\pa
 {"answer": ["B", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The given constitutive flux q = uc − 𝒜 ∂c/∂x is stated directly, so B holds. Moving limits require the Leibniz rule for the time derivative, so C holds; A omits the boundary-velocity terms and D wrongly claims fluxes vanish.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The flux definition is given directly in the problem, so B is correct, and moving limits require the Leibniz rule, making C correct. A omits the boundary motion terms and D contradicts the flux balance, so both were eliminated.
 
 **3. Program verdict**
 
@@ -1340,49 +1181,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model rejected A claiming it omits boundary-velocity terms, but A is literally the integral balance given in Eq. (15.65) of the source; the Leibniz-rule boundary-velocity terms appear only after differentiating , reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model claimed A omits boundary-motion terms, but A is literally the integral balance given in Eq. (15.65) of the source block, reasoning_conclusion "B,C"
 
 ---
 
-### 36. `Introduction to Geophysical Fluid Dynamics::c107::qb6::mc` — 15.6 / block 6 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For the one-dimensional advection–diffusion equation for $c(x,t)$ with velocity $u(x,t)$ and diffusivity $\mathcal{A}>0$ on a moving grid $x=x(\xi,t)$ with $\partial x/\partial\xi\neq 0$, which of the following statements about the moving-mesh finite-volume formulation (15.66)–(15.69) are correct?
-
-- **A.** The Leibniz rule applied to the moving limits $x_a(t)$, $x_b(t)$ produces the boundary terms $c(x_a,t)\,\partial x_a/\partial t-c(x_b,t)\,\partial x_b/\partial t$ in (15.66).
-- **B.** The semi-discrete form (15.69) is $\partial_t[(x_{i+1/2}-x_{i-1/2})\tilde c_i]+\hat q_b-\hat q_a=0$, with the grid metric and fluxes discretized in numerical space.
-- **C.** For the discretization of (15.69) to avoid an artificial source of $c$, it must conserve the grid volumes $\partial x/\partial\xi$ in the sense that (15.69) is identically satisfied when $c$ is constant.
-- **D.** The three-dimensional generalization of (15.69) is obtained by replacing the physical velocity $\mathbf{u}$ by $\mathbf{u}+\mathbf{u}_d$, where $\mathbf{u}_d$ is the grid velocity.
-
-**Evaluated key:** `["A","B","C"]`
-**Reference rationale:** Answer: A, B, C. A is correct: applying the Leibniz rule to the moving limits yields exactly the boundary terms shown in (15.66). B is correct: (15.69) is the semi-discrete form with the cell metric $x_{i+1/2}-x_{i-1/2}$ and fluxes discretized in numerical space. C is correct: the text requires that the discretization conserve the grid volumes $\partial x/\partial\xi$ so that (15.69) is identically satisfied for constant $c$, otherwise an artificial source of $c$ appears. D is incorrect: the three-dimensional generalization replaces $\mathbf{u}$ by $\mathbf{u}-\mathbf{u}_d$ (relative velocity)
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["B", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the moving-mesh finite-volume derivation: the Leibniz boundary terms carry the opposite sign convention, and the 3D extension uses the relative velocity u − u_d, not u + u_d, eliminating A and D. B matches the semi-discrete form, and C follows from requiring the scheme to preserve a constant solution without spurious sources.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; wrong_sign: the model claims the Leibniz boundary terms in (15.66) 'carry the opposite sign convention', but the source's (15.66) has exactly +c(x_a,t)∂x_a/∂t − c(x_b,t)∂x_b/∂t, which is the correct result of applyin, reasoning_conclusion "B,C"
-
----
-
-### 37. `Introduction to Geophysical Fluid Dynamics::c108::qb2::sc` — 15.7 / block 2 — singleChoice
+### 32. `Introduction to Geophysical Fluid Dynamics::c108::qb2::sc` — 15.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1406,7 +1209,7 @@ Consider the one-dimensional two-sided update $\tilde c_i^{n+1}=\tilde c_i^n-a_{
 {"answer": "A"}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I matched the TVD sufficient condition to the scheme's actual stencil: the coefficient multiplying the left difference is a_{i-1/2} and the right difference is b_{i+1/2}, so nonnegativity plus a_{i-1/2}+b_{i+1/2}≤1 is the relevant CFL-type constraint, eliminating options using a_{i+1/2} or negative coefficients.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I matched the scheme's stencil: the coefficient multiplying the left difference is a_{i-1/2} and the right difference is b_{i+1/2}, so TVD requires both nonnegative and their sum ≤1 to keep the update a convex combination; options using a_{i+1/2} or negative coefficients were eliminated.
 
 **3. Program verdict**
 
@@ -1416,11 +1219,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_coefficient_index: selected A using a_{i-1/2}+b_{i+1/2}≤1 instead of the stated a_{i+1/2}+b_{i+1/2}≤1; missed_true_option: B, reasoning_conclusion "A"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_index: used a_{i-1/2} from the update stencil instead of the stated TVD condition's a_{i+1/2}; selected_false_option: A; missing_true_option: B, reasoning_conclusion "A"
 
 ---
 
-### 38. `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc` — 15.7 / block 3 — multiChoice
+### 33. `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc` — 15.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1444,7 +1247,7 @@ For the one-dimensional update $\tilde{c}_i^{n+1}=\tilde{c}_i^n-a_{i-1/2}(\tilde
 {"answer": ["B", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the standard TVD argument: triangle inequality on the differenced update, then index shifting of the a and b sums, which needs cyclic boundaries or neglected boundary terms. The shifted coefficient reduces to 1−a−b, so nonnegativity requires a+b≤1, ruling out D and confirming B and C.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The TVD proof applies the triangle inequality to the differenced update, then shifts indices so the coefficient on |c_{i+1}-c_i| collapses to 1, which requires cyclic boundaries or neglected boundary terms. I rejected D because TVD needs a+b ≤ 1, not ≥ 1, and A was not among the statements I judged correct.
 
 **3. Program verdict**
 
@@ -1454,11 +1257,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A, reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model's own reason acknowledges that the proof applies the triangle inequality to the differenced update, which is exactly option A, yet it omitted A from the selected set., reasoning_conclusion "B,C"
 
 ---
 
-### 39. `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf` — 15.7 / block 4 — trueFalse
+### 34. `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf` — 15.7 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1474,30 +1277,30 @@ Determine whether the following statement is true or false: In the one-dimension
 **Raw model answer:**
 
 ```
-{"answer": false}
+{"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The TVD coefficient form requires the coefficient of the difference term to be nonnegative; since the stated coefficient is −C(1−C)Φ/2 with C in (0,1) and Φ>0, it is negative, so the claim that the expanded form fails the TVD condition is true, making the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the sign of the coefficient on the difference term: with 0<C<1 and positive limiter, -C(1-C)Φ/2 is indeed negative, which violates the TVD coefficient-form requirement of nonnegative coefficients, so the statement's claim holds and I answered true.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set false differs from the evaluated key true
 - ⚠ **Recorded cross-stage conflict:** arbitration correct answer true differs from the DS answer it called incorrect
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the coefficient multiplying (c_i^n - c_{i-1}^n) in (15.76) is +C(1-C)Φ_{i-1/2}/2, not negative; the negative coefficient is on (c_{i+1}^n - c_i^n), namely -C(1-C)Φ_{i+1/2}/2; wrong_index: the model attributes the negative coeffi, reasoning_conclusion "true" (mapping conflict)
+- answer audit: model answer incorrect, correct-from-source false, auditor_true_options [], model_errors: wrong_term_identified: the statement claims the negative coefficient multiplies c_i^n - c_{i-1}^n, but in (15.76) the coefficient -C(1-C)Φ_{i-1/2}/2 multiplies c_i^n - c_{i-1}^n with a PLUS sign (the term is +C(...)), so it is positive, not, reasoning_conclusion "true"
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Expanding (15.76) gives c_i^{n+1}=c_i^n-C(c_i^n-c_{i-1}^n)+[C(1-C)/2][Φ_{i+1/2}(c_{i+1}^n-c_i^n)-Φ_{i-1/2}(c_i^n-c_{i-1}^n)]. Hence the coefficient multiplying c_i^n-c_{i-1}^n is exactly -C(1-C)Φ_{i-1/2}/2, which is strictly negative for 0<C<1 and Φ>0, so the expanded form fails the TVD coefficient condition requiring nonnegative coefficients. The statement is therefore true as written; the source's remark about the coefficient on c_{i+1}^n-c_i^n is a separate, also true observation. DeepSeek's parsed answer false is incorrect.
+**Arbitration rationale:** Expanding (15.76) gives c_i^{n+1}=c_i^n - C(c_i^n-c_{i-1}^n) + (C(1-C)/2)[Φ_{i+1/2}(c_{i+1}^n-c_i^n) - Φ_{i-1/2}(c_i^n-c_{i-1}^n)]. Hence the coefficient multiplying (c_i^n-c_{i-1}^n) is -C(1-C)Φ_{i-1/2}/2, which is strictly negative for 0<C<1 and Φ>0, so the statement is literally true. The answer auditor's claim that this coefficient is positive confuses the sign of the Φ_{i-1/2} term: the term is -C(1-C)Φ_{i-1/2}/2 times (c_i^n-c_{i-1}^n), not +. The source's prose loosely attributes the negative coefficient to the (c_{i+1}^n-c_i^n) term, but the item's own algebra is correct and the TVD-failure conclusion is unchanged. The model's parsed answer false is therefore incorrect.
 
 ---
 
-### 40. `Introduction to Geophysical Fluid Dynamics::c108::qb5::base1::mc` — 15.7 / block 5 — multiChoice
+### 35. `Introduction to Geophysical Fluid Dynamics::c108::qb5::base1::mc` — 15.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1521,7 +1324,7 @@ In the one-dimensional, $u>0$, explicit-Euler setting with $C=u\Delta t/\Delta x
 {"answer": ["A", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the TVD/limiter framework: the limiter coefficient is solution-dependent (nonlinear), and r=1 means equal successive differences, i.e. a linear profile. I rejected B because TVD requires the limiter function's boundedness conditions, not merely 0≤a≤1, and D because at extrema the limiter must be zero, not one.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the flux-limiter framework: the limiter coefficient depends on solution ratios so the scheme is nonlinear (A), and r=1 means equal successive differences, i.e. linear data (C). I rejected B because TVD requires the limiter to vanish at extrema, and D because at r≤0 the limiter must be zero, not one.
 
 **3. Program verdict**
 
@@ -1533,57 +1336,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected the source's explicit TVD condition 0 ≤ a_{i-1/2} ≤ 1, apparently conflating it with the separate limiter condition at extrema., reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** The source explicitly allows a_{i-1/2} to depend on the solution (A), states that TVD is enforced by 0 ≤ a_{i-1/2} ≤ 1 (B), and notes that r_{i+1/2}=1 means the three values are linear (C). At a local extremum with r_{i+1/2} ≤ 0, the source requires Φ_{i+1/2}=0, so D is false. The model answered only A and C, omitting the true option B, so its answer is incomplete and incorrect.
+**Arbitration rationale:** Factoring out (c_i^n - c_{i-1}^n) gives exactly (15.77) with a_{i-1/2} as in (15.78), and the source explicitly allows this coefficient to depend on the solution (A). The stated TVD enforcement is 0 ≤ a_{i-1/2} ≤ 1 (B), and r_{i+1/2}=1 means the two successive differences are equal, i.e. the three values are linear (C). At r_{i+1/2} ≤ 0 the source requires Φ_{i+1/2}=0, so D is false. The model's answer A,C omits the true option B and is therefore incorrect.
 
 ---
 
-### 41. `Introduction to Geophysical Fluid Dynamics::c108::qb5::base2::mc` — 15.7 / block 5 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For the one-dimensional, $u>0$, explicit-Euler scheme with $C\in(0,1)$, the TVD inequality is $0\le C+\frac{C(1-C)}{2}[\Phi_{i+1/2}/r_{i+1/2}-\Phi_{i-1/2}]\le 1$. Which of the following statements are correct?
-
-- **A.** Taking the worst case $\Phi_{i+1/2}=0$ in the lower inequality gives $\Phi_{i-1/2}\le 2/(1-C)$.
-- **B.** Taking the worst case $\Phi_{i-1/2}=0$ in the upper inequality gives $\Phi_{i+1/2}/r_{i+1/2}\le 2/C$.
-- **C.** Requiring the interface bounds for all $C\in(0,1)$ yields the $C$-independent sufficient conditions $\Phi(r)\le 2$ and $\Phi(r)/r\le 2$.
-- **D.** The conditions $\Phi(r)\le 2$ and $\Phi(r)/r\le 2$ are necessary for the scheme to be TVD.
-
-**Evaluated key:** `["A","B","C"]`
-**Reference rationale:** Answer: A, B, C. A and B are the two worst-case interface bounds derived from the lower and upper halves of the TVD inequality. C is the $C$-independent sufficient condition obtained by taking the worst case over $C\in(0,1)$. D is incorrect: the source obtains these bounds by worst-case choices, so they are sufficient, not necessary, conditions.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I substituted the worst-case zero values into each inequality to get the C-dependent bounds, then required them to hold for all C in (0,1), which gives the C-independent sufficient conditions Φ≤2 and Φ/r≤2; I rejected D because these are sufficient, not necessary.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- ⚠ **Recorded cross-stage conflict:** arbitration correct answer ["A","B","C"] differs from the DS answer it called incorrect
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
-
-**Arbitration rationale:** From 0 ≤ C + C(1−C)/2[Φ_{i+1/2}/r_{i+1/2} − Φ_{i−1/2}] ≤ 1 with C∈(0,1): setting Φ_{i+1/2}=0 in the lower bound gives Φ_{i−1/2} ≤ 2/(1−C) (A true); setting Φ_{i−1/2}=0 in the upper bound gives Φ_{i+1/2}/r_{i+1/2} ≤ 2/C (B true). Since 2/(1−C) ≥ 2 and 2/C ≥ 2 for C∈(0,1), the C-independent bounds Φ≤2 and Φ/r≤2 are sufficient (C true), but not necessary because weaker C-dependent bounds also satisfy the inequality (D false). The model omitted the true option B, so its answer [A, C] is incorrect.
-
----
-
-### 42. `Introduction to Geophysical Fluid Dynamics::c108::qb6::tf` — 15.7 / block 6 — trueFalse
+### 36. `Introduction to Geophysical Fluid Dynamics::c108::qb6::tf` — 15.7 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1602,7 +1362,7 @@ Determine whether the following statement is true or false: In the one-dimension
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled that the TVD conditions on the limiter (Φ(r) ≤ 2 and Φ(r)/r ≤ 2) are necessary and sufficient only when the limiter is applied consistently, and that the CFL-dependent coefficient (1−C) enters the sufficient condition, so independence from C fails; this made the statement false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled that TVD conditions for flux-limited schemes depend on the Courant number C, not just on the limiter bounds Φ(r)≤2 and Φ(r)/r≤2; the standard sufficient conditions involve C-dependent factors, so the claim of independence from C is false.
 
 **3. Program verdict**
 
@@ -1612,11 +1372,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly derives Φ(r) ≤ 2 and Φ(r)/r ≤ 2 as sufficient TVD conditions by taking the worst cases C=0 and C=1, so they are independent of C; the model incorrectly claims the CFL-dependent coefficient prevents C-
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: The model claims TVD limiter bounds must depend on C, but the source explicitly derives C-independent sufficient conditions Φ(r)≤2 and Φ(r)/r≤2 by taking the worst cases C=0 and C=1., reasoning_conclusion "true"
 
 ---
 
-### 43. `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc` — 15.7 / block 7 — singleChoice
+### 37. `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc` — 15.7 / block 7 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1640,27 +1400,26 @@ For the one-dimensional, $u>0$, explicit-Euler, CFL-limited ($0\le C\le1$) weigh
 {"answer": "A"}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled the Sweby TVD diagram: the limiter must satisfy 0 ≤ Φ(r) ≤ min(2r, 2) for r>0. Φ=1 violates the 2r bound when r<1/2, while Φ=r violates the upper bound 2 when r>2, so each leaves the TVD region at opposite ends of r.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the Sweby TVD diagram: the Lax-Wendroff line Φ=1 exceeds the upper bound 2r for small r but stays within the region as r grows, whereas Beam-Warming Φ=r violates the lower bound 2r for large r, so A matches.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
 - ⚠ **Recorded cross-stage conflict:** arbitration correct answer "B" differs from the DS answer it called incorrect
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: option_mapping_error: model_reason correctly derives Φ=1 violates 2r for r<1/2 and Φ=r violates 2 for r>2, which is option B, but parsed answer is A, reasoning_conclusion "B" (mapping conflict)
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** Under the stated TVD sufficient conditions Φ(r)≤2 and Φ(r)/r≤2, Φ=1 violates Φ/r≤2 when r<1/2, so it leaves the TVD region for small r. Φ=r violates Φ≤2 when r>2, so it leaves the TVD region for large r. Thus option B is the only true statement, matching the source block's description; the model's parsed answer A reverses the two regimes and is incorrect.
+**Arbitration rationale:** Under the standard TVD sufficient conditions Φ(r)≤2 and Φ(r)/r≤2, Φ=1 violates Φ/r≤2 when r<1/2 (small r), while Φ=r violates Φ≤2 when r>2 (large r). Thus option B is exactly correct, and the source block states the same: Φ=1 falls outside for small r and Φ=r for larger r. The parsed model answer is A, which reverses the two regimes, so it is incorrect despite any correct reasoning in the prose.
 
 ---
 
-### 44. `Introduction to Geophysical Fluid Dynamics::c108::qb8::base2::mc` — 15.7 / block 8 — multiChoice
+### 38. `Introduction to Geophysical Fluid Dynamics::c108::qb8::base2::mc` — 15.7 / block 8 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1684,7 +1443,7 @@ In the one-dimensional, $u>0$, explicit-Euler TVD flux-limited advection scheme 
 {"answer": ["B", "C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled that the stated considerations for choosing among TVD flux-limited schemes center on accuracy, implementation ease, robustness, and stability, plus matching the scheme to the expected solution behavior. I eliminated A as a generic property rather than a stated selection consideration, and D as a misstatement since TVD limiters are nonlinear.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The question asks which considerations are stated as governing scheme choice; accuracy, ease of implementation, robustness, stability, and expected solution behavior are standard practical criteria, while conservation/monotonicity are scheme properties and linearity is not a requirement for TVD flux limiters.
 
 **3. Program verdict**
 
@@ -1694,7 +1453,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A, reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model dismissed conservation/monotonicity as 'scheme properties', but the source explicitly lists them among the priorities governing scheme choice., reasoning_conclusion "B,C"
 
 ---
 
@@ -1702,15 +1461,12 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c106::qb3::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c106::qb5::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c107::qb1::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c107::qb4::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c108::qb5::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c108::qb5::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.

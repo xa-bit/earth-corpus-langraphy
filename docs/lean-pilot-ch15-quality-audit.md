@@ -1,6 +1,6 @@
 # Chapter 15–16 question-quality audit
 
-Eval: `section-ch15-lean-qa-v1` · generated: 2026-12-30T12:40:33.760Z
+Eval: `section-ch15-lean-qa-v1` · generated: 2026-12-30T13:18:21.216Z
 
 | kind | total | valid | defect |
 |---|---:|---:|---:|

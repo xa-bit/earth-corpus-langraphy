@@ -1,6 +1,6 @@
 # Lean math verification — ch15-lean-gate-v1
 
-Generated: 2026-12-30T12:24:17.416Z · model: `deepseek-v4.1-flash` · snapshot: `ce78a5124a56` · prompt: `99a3d7d159f1c1a3`
+Generated: 2026-12-30T13:19:02.595Z · model: `deepseek-v4.1-flash` · snapshot: `ce78a5124a56` · prompt: `99a3d7d159f1c1a3`
 
 Scope: **305 items** of 15. · gateOk: **true** · gateStatus: **pass_with_coverage_gaps** · coverageComplete: **false**
 
@@ -520,7 +520,7 @@ Scope: **305 items** of 15. · gateOk: **true** · gateStatus: **pass_with_cover
 | c108::qb6::base | qa | 15.7 | pass | full | 15.78, 15.79, 15.80, 15.81, 15.82, 15.83, 15.84 | — |
 | c108::qb6::trap | counterexample | 15.7 | pass | full | 15.78, 15.79, 15.80, 15.81, 15.82, 15.83, 15.84 | — |
 | c108::qb6::tf | trueFalse | 15.7 | pass | full | 15.83, 15.84 | — |
-| c108::qb6::sc | singleChoice | 15.7 | pass | full | 15.78, 15.79, 15.80, 15.83, 15.84 | — |
+| c108::qb6::sc | singleChoice | 15.7 | pass | full | 15.78, 15.79, 15.80, 15.81, 15.82, 15.83, 15.84 | — |
 | c108::qb6::mc | multiChoice | 15.7 | pass | full | 15.78, 15.79, 15.80, 15.81, 15.82, 15.83, 15.84 | — |
 | c108::qb7::base1 | qa | 15.7 | pass | full | 15.75, 15.79, 15.80, 15.83, 15.84 | — |
 | qb7::base1::trap | counterexample | 15.7 | pass | full | 15.79, 15.84 | — |

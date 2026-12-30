@@ -36,7 +36,7 @@ const mark = (q, issue) => { q.reviewFix = { at: new Date().toISOString(), round
 // 1) #34 c108::qb6::sc — stem asks for Courant-independent uniform conditions (A would also be sufficient for fixed C)
 {
   const q = bySuffix("c108::qb6::sc");
-  setQ(q, "In the one-dimensional, $u>0$, explicit-Euler advection setting with $C=u\\Delta t/\\Delta x\\in(0,1)$, gradient ratio $r_{i+1/2}=(\\tilde c_i^n-\\tilde c_{i-1}^n)/(\\tilde c_{i+1}^n-\\tilde c_i^n)$ (nonzero denominators), and $a_{i-1/2}=C[1-\\Phi_{i-1/2}(1-C)/2+\\Phi_{i+1/2}(1-C)/(2r_{i+1/2})]$, which pair gives the **Courant-number-independent** sufficient conditions that guarantee the TVD property uniformly for all $C\\in(0,1)$ when $\\Phi$ is chosen independently at each interface?");
+  setQ(q, "In the one-dimensional, $u>0$, explicit-Euler advection setting with $C=u\\Delta t/\\Delta x\\in(0,1)$, gradient ratio $r_{i+1/2}=(\\tilde c_i^n-\\tilde c_{i-1}^n)/(\\tilde c_{i+1}^n-\\tilde c_i^n)$ (nonzero denominators), and $a_{i-1/2}=C[1-\\Phi_{i-1/2}(1-C)/2+\\Phi_{i+1/2}(1-C)/(2r_{i+1/2})]$, which pair gives the **sharpest (least restrictive) Courant-number-independent** sufficient conditions that guarantee the TVD property uniformly for all $C\\in(0,1)$ when $\\Phi$ is chosen independently at each interface?");
   setOptions(q, [
     { label: "A", text: "$\\Phi(r)\\le 2/(1-C)$ and $\\Phi(r)/r\\le 2/C$ for the fixed $C$." },
     { label: "B", text: "$\\Phi(r)\\le 2$ and $\\Phi(r)/r\\le 2$ (independent of $C$)." },
@@ -45,9 +45,9 @@ const mark = (q, issue) => { q.reviewFix = { at: new Date().toISOString(), round
   ]);
   setKey(q, "B");
   q.assumptions = ["One-dimensional advection with $u>0$, explicit Euler, and $C\\in(0,1)$.", "The gradient ratio $r_{i+1/2}$ has nonzero denominators.", "The limiter is chosen independently at each interface.", "The stem asks for bounds valid uniformly for every $C\\in(0,1)$, independent of the fixed Courant number."];
-  q.rationale = "The stem asks for Courant-number-independent bounds valid uniformly for all $C\\in(0,1)$. Taking the worst cases over $C$ gives $\\Phi(r)\\le2$ and $\\Phi(r)/r\\le2$ (B). A is sufficient for each fixed $C\\in(0,1)$ — indeed $2/(1-C)>2$ and $2/C>2$ — but it depends on $C$ and is not the uniform bound requested. C is unnecessarily restrictive, and D has the wrong $C$-dependence.";
-  q.focusPoint = "Selecting the Courant-number-independent sufficient conditions valid uniformly for all $C\\in(0,1)$.";
-  mark(q, "Stem asked only 'sufficient' for fixed C, making A and B both sufficient; now explicitly asks uniform C-independent conditions for all C∈(0,1); B is unique.");
+  q.rationale = "The stem asks for the sharpest (least restrictive) Courant-number-independent bounds valid uniformly for all $C\\in(0,1)$. Taking the worst cases over $C$ gives $\\Phi(r)\\le2$ and $\\Phi(r)/r\\le2$ (B). A is sufficient for each fixed $C\\in(0,1)$ — indeed $2/(1-C)>2$ and $2/C>2$ — but it depends on $C$, so it is not Courant-independent. C ($\\Phi\\le1$, $\\Phi/r\\le1$) is Courant-independent and sufficient, but strictly more restrictive than B, so it is not the sharpest pair. D has the wrong $C$-dependence.";
+  q.focusPoint = "Selecting the sharpest (least restrictive) Courant-number-independent sufficient conditions valid uniformly for all C∈(0,1).";
+  mark(q, "Original 'which pair is sufficient' makes A (fixed-C) and B both sufficient; 'Courant-independent uniform for all C' still leaves C (Φ≤1,Φ/r≤1) sufficient. Stem now asks for the sharpest/least restrictive pair, so B is unique (C sufficient but less sharp; A fixed-C).");
 }
 
 // 2) #15 / #16 c106::qb4::base1 mc/tf — add subinertial frequency range 0<ω<f
