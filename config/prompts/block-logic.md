@@ -38,3 +38,7 @@ You write the logic metadata for ONE inner block of a section chunk. The section
 - Use LaTeX for all formulas/symbols (`$...$`); no bare Unicode math; no typos.
 - No claims from outside `block.text`; no reference to “chunk”, “chain”, “section” in scientific content except metadata `role` may say section-chain steps.
 - If the block is very short/transitional, still give a 2-step small chain grounded in its text.
+
+## Known source errors (`known_source_errors`) — overrides the textbook
+
+If the payload contains `known_source_errors`, each entry marks a span of the block's source text that is **known to be wrong** (verified against the underlying equations), with the corrected fact. Build the small-chain result/conditions from the **corrected fact**, never from the wrong span; do not carry the erroneous sentence into `result`, `conditions` or step texts. Objective correctness takes priority over verbatim source fidelity.

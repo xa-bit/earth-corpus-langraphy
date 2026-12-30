@@ -36,6 +36,8 @@
     localPreviewRun: "",
     localPreviewChunk: "",
     localPreviewOutputRoot: "",
+    texErrOutputRoot: "",
+    texErrStatus: "all",
     chunkReviewOutputRoot: "",
     chunkReview: null,
     chunkReviewFilter: "all",
@@ -207,6 +209,7 @@
         { href: "#/workflow/local-preview", label: "Local Stage Preview" },
         { href: "#/workflow/chunk-review", label: "Chunk Review" },
         { href: "#/workflow/artifact-preview", label: "Artifact Preview" },
+        { href: "#/workflow/textbook-errors", label: "Textbook Errors" },
       ],
     },
     {
@@ -2318,6 +2321,80 @@
   // ---------------------------------------------------------------------------
   // Artifact Preview — generated review Markdown rendered in the Web page
   // ---------------------------------------------------------------------------
+  function highlightSegment(text, span, wrongQuote, correctQuote) {
+    if (!text) return "";
+    const escd = (x) => esc(x);
+    if (span && span[0] != null && span[1] > span[0]) {
+      return escd(text.slice(0, span[0]))
+        + `<mark style="background:#ffd9d9;border-radius:3px;padding:0 2px;">${escd(text.slice(span[0], span[1]))}</mark>`
+        + escd(text.slice(span[1]));
+    }
+    if (correctQuote) {
+      const i = text.indexOf(correctQuote);
+      if (i >= 0) return escd(text.slice(0, i))
+        + `<mark style="background:#d9ffe0;border-radius:3px;padding:0 2px;">${escd(text.slice(i, i + correctQuote.length))}</mark>`
+        + escd(text.slice(i + correctQuote.length));
+    }
+    return escd(text);
+  }
+
+  async function pageTextbookErrors(content) {
+    setTitle("Textbook Errors");
+    const root = state.texErrOutputRoot || getOutputRoot();
+    let data = null, loadErr = "";
+    try {
+      data = await api(`/api/textbook-errors?${qs({ outputRoot: root, book: state.texErrBook || "", runId: "section-chunks-review-v1" })}`);
+      if (data.books && data.books.length && !state.texErrBook) state.texErrBook = data.books[0].bookId;
+    } catch (err) { loadErr = errorMessage(err); }
+    if (!isActiveView(content)) return;
+    const statusFilter = state.texErrStatus;
+    const rows = (data && data.errors ? data.errors : []).filter((r) => statusFilter === "all" || r.status === statusFilter);
+    const counts = {};
+    ((data && data.errors) || []).forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+    const statusBadge = (st) => {
+      const color = st === "open" ? "#c62828" : st === "repair_applied" ? "#2e7d32" : st === "acknowledged" ? "#ef6c00" : "#757575";
+      return `<span style="background:${color};color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;">${esc(st)}</span>`;
+    };
+    const cards = rows.length ? rows.map((r) => {
+      const items = (r.affectedItems || []).map((it) => `<li><code>${esc(it.questionId)}</code> — ${esc(it.kind || "?")} · key ${esc(JSON.stringify(it.key))}${it.fixed ? ' · <strong style="color:#2e7d32;">item repaired</strong>' : ""}${it.missing ? " · missing" : ""}<br><span class="small">${esc(it.statement || "")}</span></li>`).join("");
+      const actions = r.status === "open"
+        ? `<button class="btn sm" data-texerr-ack="${esc(r.errorId)}">确认识别 (acknowledge)</button>`
+        : r.status === "acknowledged" ? `<button class="btn sm" data-texerr-reopen="${esc(r.errorId)}">重新打开 (reopen)</button>` : "";
+      return `<div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div><strong>${esc(String(r.chunkId).split("::").pop())}</strong> · Section ${esc(r.sectionKey || "?")}${r.blockIndex != null ? ` · block ${esc(r.blockIndex)}` : ""} ${statusBadge(r.status)}</div>
+          <div class="small">id <code>${esc(r.errorId)}</code> · 检测: ${esc(r.detectedBy || "")}</div>
+        </div>
+        ${r.segmentText ? `<div style="max-height:280px;overflow:auto;border:1px solid var(--border,#ddd);border-radius:6px;padding:8px;margin-top:8px;font-size:13px;line-height:1.5;white-space:pre-wrap;">${highlightSegment(r.segmentText, r.span, r.wrongQuote, r.correctedQuote)}</div>` : ""}
+        <div style="margin-top:8px;"><span class="small" style="color:#c62828;">原文错误片段:</span> <code style="color:#c62828;">${esc(r.wrongQuote)}</code></div>
+        ${r.correctedQuote ? `<div style="margin-top:4px;"><span class="small" style="color:#2e7d32;">修正后 (题目已按此为准):</span> <code style="color:#2e7d32;">${esc(r.correctedQuote)}</code></div>` : ""}
+        ${r.explanation ? `<div class="small" style="margin-top:6px;">说明: ${esc(r.explanation)}</div>` : ""}
+        ${r.evidence && r.evidence !== r.explanation ? `<div class="small" style="margin-top:4px;">证据: ${esc(r.evidence)}</div>` : ""}
+        <div style="margin-top:8px;"><span class="small">受影响题目 (客观正确性优先于与教材一致):</span><ul style="margin:6px 0 0 16px;">${items || "<li>—</li>"}</ul></div>
+        <div style="margin-top:8px;">${actions}</div>
+      </div>`;
+    }).join("") : `<div class="card empty">No textbook errors recorded${loadErr ? ` (${esc(loadErr)})` : ""}.</div>`;
+    const statusButtons = ["all", "open", "repair_applied", "acknowledged", "dismissed"].map((st) =>
+      `<button class="btn sm${statusFilter === st ? " primary" : ""}" data-texerr-filter="${st}">${st}${counts[st] !== undefined ? ` (${counts[st]})` : ""}</button>`).join(" ");
+    content.innerHTML = `${pageHead("Textbook Errors", "教材原文错误登记与审阅。客观正确性优先于与教材一致:受影响题目已按修正事实修复;原文不做改动,此处高亮标记,并在后续 answer/thinking 生成时自动规避。", `<button class="btn" id="texErrReload">Refresh</button>`)}
+      <div class="card">
+        <div class="small">Output Root: <code>${esc(root)}</code> · Book: <code>${esc(state.texErrBook || "")}</code>${(data.books||[]).length>1?` · <select id="texErrBook">${(data.books||[]).map(b=>`<option value="${esc(b.bookId)}"${b.bookId===state.texErrBook?" selected":""}>${esc(b.bookId)}</option>`).join("")}</select>`:""}</div>
+        <div style="margin-top:8px;">${statusButtons}</div>
+      </div>
+      ${cards}`;
+    $("#texErrReload").addEventListener("click", () => pageTextbookErrors(content));
+    $("#texErrBook")?.addEventListener("change", (e) => { state.texErrBook = e.target.value; pageTextbookErrors(content); });
+    content.querySelectorAll("[data-texerr-filter]").forEach((b) => b.addEventListener("click", () => { state.texErrStatus = b.getAttribute("data-texerr-filter"); pageTextbookErrors(content); }));
+    content.querySelectorAll("[data-texerr-ack]").forEach((b) => b.addEventListener("click", async () => {
+      await api("/api/textbook-errors/status", { method: "POST", body: { outputRoot: root, book: state.texErrBook || BOOK_ID, errorId: b.getAttribute("data-texerr-ack"), status: "acknowledged" } });
+      pageTextbookErrors(content);
+    }));
+    content.querySelectorAll("[data-texerr-reopen]").forEach((b) => b.addEventListener("click", async () => {
+      await api("/api/textbook-errors/status", { method: "POST", body: { outputRoot: root, book: state.texErrBook || BOOK_ID, errorId: b.getAttribute("data-texerr-reopen"), status: "open" } });
+      pageTextbookErrors(content);
+    }));
+  }
+
   async function pageArtifactPreview(content) {
     setTitle("Artifact Preview");
     const root = getOutputRoot();
@@ -4085,6 +4162,7 @@
       if (parts[0] === "workflow" && parts[1] === "local-preview") return await pageLocalPreview(content);
       if (parts[0] === "workflow" && parts[1] === "chunk-review") return await pageChunkReview(content);
       if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
+      if (parts[0] === "workflow" && parts[1] === "textbook-errors") return await pageTextbookErrors(content);
       if (parts[0] === "workflow" && parts[1] === "eval") return await pageModelEval(content);
       if (parts[0] === "config") {
         const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };

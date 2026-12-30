@@ -38,6 +38,8 @@ const {
   loadManifest,
 } = require("./artifacts");
 const { renderOverviewHtml, renderMarkdownWithMath } = require("./markdown");
+const te = require("../../workflow/services/textbook-errors");
+const safeFilename = (s) => String(s).replace(/[^a-zA-Z0-9._-]+/g, "_");
 const { attachRunEvents } = require("./sse");
 const { testModel } = require("../../core/answers/server/llm.js");
 const { validateTaxonomy, validateContentTypes } = require("../../core/classification/server/taxonomy.js");
@@ -302,6 +304,72 @@ function registerApi(router, { service, security, settings }) {
         runId: query.runId || query.run || "",
         chunkId: query.chunk || query.chunkId || "",
       }));
+    })
+  );
+  router.get(
+    "/api/textbook-errors",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const requestedBook = String(query.book || query.bookId || "");
+      const runId = String(query.runId || query.run || "");
+      const bookDirs = [];
+      if (requestedBook) bookDirs.push(path.join(outputRoot, requestedBook));
+      else {
+        for (const d of fs.readdirSync(outputRoot, { withFileTypes: true })) {
+          if (!d.isDirectory()) continue;
+          const candidate = path.join(outputRoot, d.name);
+          if (fs.existsSync(te.registryFile(candidate))) bookDirs.push(candidate);
+        }
+      }
+      const books = bookDirs.map((dir) => ({ bookId: path.basename(dir), count: te.loadTextbookErrors(dir).length }));
+      const targetDirs = requestedBook ? bookDirs : (books.length ? bookDirs : [path.join(outputRoot, "Introduction to Geophysical Fluid Dynamics")]);
+      const rows = [];
+      const bookDirOf = new Map();
+      for (const dir of targetDirs) for (const r of te.loadTextbookErrors(dir)) { rows.push(r); bookDirOf.set(r, dir); }
+      const out = [];
+      for (const r of rows) {
+        const bookDir = bookDirOf.get(r) || targetDirs[0];
+        // attach segment text for highlighting (from inner-segments cache when present)
+        let segmentText = "", segmentFile = null;
+        try {
+          const suffix = String(r.chunkId || "").split("::").pop();
+          const runDir = runId || "section-chunks-review-v1";
+          const cacheFile = path.join(bookDir, "earth corpus graphy-section-review", "previews", "inner-segments", runDir, `${safeFilename(`${path.basename(bookDir).replace(/\s+/g, "_")}_${suffix}`)}.json`);
+          if (fs.existsSync(cacheFile)) {
+            segmentFile = cacheFile;
+            const j = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
+            const seg = (j.segments || []).find((x) => r.blockIndex == null || Number(x.index) === Number(r.blockIndex))
+              || (j.segments || []).find((x) => te.locateSpan(String(x.text || ""), r.wrongQuote));
+            segmentText = seg ? String(seg.text || "") : "";
+          }
+        } catch { /* registry-only entry */ }
+        const span = segmentText ? te.locateSpan(segmentText, r.wrongQuote) : (r.span || null);
+        out.push({
+          ...r,
+          span,
+          segmentText,
+          segmentFile,
+          affectedItems: (r.affectedItemIds || []).map((qid) => {
+            try {
+              const qFile = path.join(bookDir, "earth corpus graphy-section-review", "step 04-knowledge-questions", runId || "section-chunks-review-v1", "section-questions.jsonl");
+              const q = fs.readFileSync(qFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((x) => x.questionId === qid);
+              return q ? { questionId: qid, kind: q.kind, statement: q.statement || q.question || "", key: q.expectedAnswer ?? q.correctOption ?? q.correctOptions ?? null, fixed: Boolean(q.sourceErrorFix) } : { questionId: qid, missing: true };
+            } catch { return { questionId: qid, missing: true }; }
+          }),
+        });
+      }
+      json(res, 200, { books, count: out.length, errors: out });
+    })
+  );
+  router.post(
+    "/api/textbook-errors/status",
+    asyncRoute(async ({ res, body }) => {
+      const outputRoot = requireOutputRoot(body, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const bookDir = path.join(outputRoot, String(body.book || ""));
+      const row = te.updateStatus(bookDir, String(body.errorId || ""), String(body.status || ""));
+      json(res, 200, { ok: true, error: row });
     })
   );
   router.get(

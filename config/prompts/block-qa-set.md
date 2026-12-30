@@ -105,3 +105,12 @@ The number of base QAs is **not fixed to one**. Choose `N ≥ 1` base QAs for th
 - Avoid overclaiming beyond the stated model; state “within this model/under these assumptions” where model-specific.
 - **Multi-choice truth audit is mandatory before output:** for each of A–D decide true/false under **exactly the assumptions written in the public stem** (the block's narrative context is evidence for facts, never a licence to add unstated preconditions to the stem); run the universal-consequence counterexample test on every “must/cannot/only/always/requires” option; the list `correct_options` must equal exactly the true set (size 2 or 3 — if fewer than two options are literally true under the stem, add the missing precondition to the stem instead of keying a false option). Do not write a rationale that concedes an option is true while excluding it from the key.
 - Output exactly the schema above; no extra text around the JSON.
+
+## Known source errors (`known_source_errors`) — overrides the textbook
+
+If the payload contains `known_source_errors`, each entry marks a span of this block's source text that is **physically/mathematically wrong** (verified against the underlying equations), together with the corrected fact. Policy: **objective correctness of the generated items takes priority over matching the textbook verbatim.**
+
+- Never copy the wrong span into a statement, option, question, rationale, thinking step or reference answer.
+- Generate items, thinking and answers from the **corrected fact** in `correctedQuote`/`guidance` — the corrected statement is what counts as the ground truth for this block, even though the printed source says otherwise.
+- Do not create a trap item whose "correct" answer relies on the wrong source span.
+- You may still test the surrounding (correct) content of the block as usual.

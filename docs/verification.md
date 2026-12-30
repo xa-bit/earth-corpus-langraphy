@@ -1164,3 +1164,23 @@ Per user request, the Lean pilot's repaired chapter-15 content replaced the corr
 - Quality audit re-run for ch15 on the main eval (305/305 valid) and merged with the carried-over ch13/14/16 audit rows (1085 rows, 0 invalid); `docs/chapter15-16-question-quality-audit.md` regenerated.
 - `docs/chapter14-15-ds-error-analysis.md` regenerated from the merged eval (145 model / 1 question / 30 needs-manual-review).
 - All 156 main-root chunk previews regenerated; dashboard unchanged (277/24/4).
+
+
+## 66. Textbook-error pipeline: source errors detected → items corrected first (2026-12-30 16:20–16:45 CET)
+
+Per user request: **objective correctness of generated items takes priority over matching the textbook.** When the pipeline determines the SOURCE TEXT itself is wrong, the affected items are repaired against the corrected fact, the source span is registered (never mutated), and the error is surfaced for review.
+
+### New components
+
+- **Registry** `<bookDir>/earth corpus graphy/textbook-errors.jsonl` (`src/workflow/services/textbook-errors.js`): each entry = errorId, chunkId/sectionKey/blockIndex, status (`open / repair_applied / acknowledged / dismissed`), wrongQuote (exact source span, whitespace/plural-tolerant `locateSpan`), correctedQuote, explanation/evidence, affectedItemIds, generation `guidance`.
+- **CLI** `scripts/textbook-errors.js`: `--detect` (scans DS post-analysis question-fault rows whose arbitration corrected key differs from the evaluated key → suspected source-error entries), `--repair` (patches affected items — statement/question/focus/rationale/referenceAnswer/answer/options + `assessmentMeta` snapshot + per-section cache — away from the wrong span, records `sourceErrorFix` on each item), `--report` (regenerates `docs/textbook-errors.md`).
+- **Generation guard**: `block-logic` and `block-qa-set` payloads now carry `known_source_errors` (wrongQuote + correctedQuote + guidance); prompts state that the corrected fact overrides the printed source and the qa cache key is suffixed with an errors hash so stale caches cannot mask it.
+- **Audit guard**: quality-audit payloads carry `block.known_source_errors`; `ds-question-audit` / `ds-question-critic` / `open-question-audit` must treat the corrected fact as ground truth (new error class `reproduces_known_source_error` fires when an item still copies the wrong span).
+- **Web UI**: new **Workflow → Textbook Errors** page (`#/workflow/textbook-errors`, `docs/textbook-errors-page.png`) + `GET /api/textbook-errors` / `POST /api/textbook-errors/status`: lists every registry entry with the chunk/section/block, the source segment rendered with the wrong span **highlighted in red** (and the corrected fact in green), explanation, and affected items with their repair state; status can be acknowledged/reopened in place.
+
+### First case resolved: §16.5 planetary waves (c113, main dataset)
+
+- DS arbitration on the merged v5 eval flagged `c113::qb6::base1::tf`: the source sentence after (16.49) claims the baroclinic lower bound −β₀R_n² is approached at k_x²+k_y²→∞, but c_n=−β₀/(k²+(nπf₀/NH)²) increases monotonically in k² — the bound is approached at **k²→0**; the printed parenthetical points at the short-wave limit where c_n→0.
+- Registry entry `texerr-e0010109` (repair_applied) with the exact source span; **3 affected items repaired** (base QA reference answer, TF statement+rationale, MC option C + rationale — all `k²→∞ → k²→0`; keys unchanged: TF true, MC {A,C}).
+- Re-audit of section 16.5: all items valid; re-evaluation of the two objective items (4 model rows, all correct) spliced into the v5 eval; DS post-analysis re-run: **145 model / 0 question / 0 both / 0 unclassified**, 0 audit-incomplete.
+- Full quality audit re-merged: **1085 rows, 0 invalid**; `docs/chapter15-16-question-quality-audit.md` and `docs/textbook-errors.md` regenerated.

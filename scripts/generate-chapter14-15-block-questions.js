@@ -22,6 +22,7 @@ const fs = require("fs");
 const path = require("path");
 const { getRawModel } = require("../src/workflow/services/config-store");
 const { getPrompt } = require("../src/workflow/services/prompt-registry");
+const { loadTextbookErrors, activeErrorsForChunk } = require("../src/workflow/services/textbook-errors");
 const { chatCompletion } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
@@ -298,6 +299,11 @@ async function main() {
   const book = (manifest.books || []).find((b) => b.bookId === BOOK) || manifest.books[0];
   const out = book.outputDir;
   const chunks = readJsonl(path.join(out, "step 03-titles", RUN, "chunks.jsonl"));
+  // Known textbook (source-text) errors for this book: items must follow the
+  // corrected fact, not the verbatim source. Injected into chain/qa payloads.
+  const textbookErrorRows = loadTextbookErrors(path.dirname(out))
+    .filter((r) => ["open", "repair_applied", "acknowledged"].includes(r.status));
+  if (textbookErrorRows.length) console.log(`[textbook-errors] ${textbookErrorRows.length} active entries loaded from registry`);
   let targets = chunks.filter((c) => c.processable !== false && c.previewOnly !== true && TARGET_PREFIXES.some((p) => String(c.sectionKey || "").startsWith(p)));
   if (wanted.size) targets = targets.filter((c) => wanted.has(String(c.sectionKey || "")));
   const step4 = path.join(out, "step 04-knowledge-questions", RUN);
@@ -408,6 +414,7 @@ async function main() {
           const raw = await logCall("block-logic", {
             section: { chunk_id: cd.chunk.chunkId, section_key: cd.chunk.sectionKey, title: cd.chunk.title },
             section_chain: cd.chain,
+            ...(knownSourceErrors.length ? { known_source_errors: knownSourceErrors } : {}),
             block: { block_index: blockIndex, heading: seg.heading || `${cd.chunk.sectionKey} block ${blockIndex}`, text: seg.text || "" },
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep the same small-chain task and source basis." } } : {}),
           }, { maxTokens: 12288, temperature: 0.2 });
@@ -462,11 +469,15 @@ async function main() {
     const rows = blockRows.filter((r) => r.chunkId === cd.chunk.chunkId).sort((a, b) => a.blockIndex - b.blockIndex);
     const results = await pool(rows, concurrency, async (bl) => {
       const seg = cd.segs[bl.blockIndex - 1] || {};
-      const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}.json`);
+      const texErrHash = knownSourceErrors.length ? require("crypto").createHash("sha256").update(JSON.stringify(knownSourceErrors)).digest("hex").slice(0, 8) : "";
+      const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}${texErrHash ? `__texerr${texErrHash}` : ""}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION) return hit.data; }
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";
       const leanReference = useLeanRefs ? leanKnowledge.generationReference(leanSnapshot, cd.chunk.sectionKey, { blockText: seg.text || "", smallChain: bl.smallChain }) : null;
+      const knownSourceErrors = activeErrorsForChunk(textbookErrorRows, cd.chunk.chunkId, cd.chunk.sectionKey)
+        .filter((r) => r.wrongQuote)
+        .map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Do not copy this source text; generate from the corrected fact.", status: r.status }));
       let feedback = null;
       let lastRaw = "";
       for (let a = 1; a <= 5; a++) {
@@ -478,6 +489,7 @@ async function main() {
             section_chain: cd.chain,
             assigned_section_steps: bl.stepIndices.map((i) => ({ index: i, text: cd.chain.reasoningSteps[i] })),
             small_chain: bl.smallChain,
+            ...(knownSourceErrors.length ? { known_source_errors: knownSourceErrors } : {}),
             base_qa_min: BASE_QA_MIN,
             base_qa_max: baseMax,
             base_qa_policy: "Choose N >= 1 base QAs (N <= small_chain.steps.length). The union of chain_step_ids over the base QAs must cover every small-chain step 0..n-1, including the final result step; each base covers at least one step; no two bases may have identical chain_step_ids. Use more than one base when the block contains distinct mechanisms/derivations; do not mechanically split every step. Each base anchors exactly one trap + one true/false + one single-choice + one multiple-choice.",

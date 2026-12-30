@@ -16,6 +16,8 @@ const BOOK = "Introduction to Geophysical Fluid Dynamics";
 const RUN = "section-chunks-review-v1";
 const arg = (n, d = "") => { const p = process.argv.find((x) => x.startsWith(`--${n}=`)); return p ? p.slice(n.length + 3) : d; };
 const ROOT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
+const { loadTextbookErrors, activeErrorsForChunk } = require("../src/workflow/services/textbook-errors");
+const TEXTBOOK_ERROR_ROWS = loadTextbookErrors(path.join(ROOT, "Introduction to Geophysical Fluid Dynamics")).filter((r) => ["open", "repair_applied", "acknowledged"].includes(r.status));
 const EVAL_ID = arg("eval-id", "section-ch15-16-block-qa-ds-iter3");
 const PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
 const shop = path.join(ROOT, BOOK, "earth corpus graphy-section-review");
@@ -87,8 +89,8 @@ function objectiveSnapshot(q) {
     while (true) {
       const i = next++; if (i >= qs.length) return;
       const q = qs[i]; const ck = `${short(q.chunkId)}#${q.blockIndex}`;
-      const block = { section_key: q.sectionKey, block_heading: q.blockHeading, block_text: src.text.get(ck) || "", small_chain: src.bl.get(ck)?.smallChain || null };
-      const cacheFile = path.join(cacheDir, `${sha1(JSON.stringify({ q, block, universal: universalClaims(q), v: 3 }))}.json`);
+      const block = { section_key: q.sectionKey, block_heading: q.blockHeading, block_text: src.text.get(ck) || "", small_chain: src.bl.get(ck)?.smallChain || null, known_source_errors: activeErrorsForChunk(TEXTBOOK_ERROR_ROWS, String(q.chunkId || ""), q.sectionKey).filter((r) => r.wrongQuote).map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Treat the corrected fact as ground truth.", status: r.status })) };
+      const cacheFile = path.join(cacheDir, `${sha1(JSON.stringify({ q, block, universal: universalClaims(q), v: 4 }))}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit) { results[i] = hit; console.log(`[qa-audit] ${i + 1}/${qs.length} cache ${q.questionId.split("::").slice(-3).join("::")} → ${hit.valid ? "ok" : "DEFECT"}`); continue; } }
       const out = { questionId: q.questionId, kind: q.kind, variant: q.variant, sectionKey: q.sectionKey, blockIndex: q.blockIndex, question: q.question, options: q.kind === "trueFalse" ? [] : (q.assessmentMeta?.options || q.options || []), key: q.kind === "trueFalse" ? q.expectedAnswer : q.kind === "singleChoice" ? q.correctOption : q.correctOptions, valid: true, defects: [], confidence: "high", reason: "", suggested_fix: "", objective: q.kind !== "qa" && q.kind !== "counterexample" };
       try {

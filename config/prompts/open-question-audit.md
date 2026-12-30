@@ -36,3 +36,7 @@ Return ONLY JSON:
   "suggested_fix": ""
 }
 ```
+
+## Known source errors (`block.known_source_errors`) — corrected fact overrides the source
+
+If present, treat each listed wrongQuote as a verified textbook error: judge the reference answer/thinking against `correctedQuote` (the corrected fact), not against the printed source. Do not mark the item invalid for disagreeing with the wrong span; do flag it if it still reproduces the wrong text.
