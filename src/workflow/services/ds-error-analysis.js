@@ -281,7 +281,8 @@ function combineVerdict(qa, aa, stale, critic = null, arbitration = null, { crit
       ? `The arbitration's correct answer ${JSON.stringify(arbitration.correct_answer)} differs from the evaluated key ${JSON.stringify(expectedKey)}: key correction required (DS answer ${dsStatus}).`
       : "The item/key has a material defect; the DS answer is correct or defensible under the literal text.";
   } else if (dsStatus === "incorrect") {
-    fault = "model"; subtype = arbOverruledAudit ? "model_only_arbiter_overruled_audit" : "model_only";
+    const reasoningMapping = auditConflicts.some((c) => /reasoning conclusion does not map/.test(c));
+    fault = "model"; subtype = arbOverruledAudit ? "model_only_arbiter_overruled_audit" : (reasoningMapping ? "model_reasoning_answer_mismatch" : "model_only");
     why = arbOverruledAudit
       ? `The first-pass audit/critic flagged a material question issue, but the arbitration (which sees both audits, the critic and the model answer) explicitly ruled the item valid and the DS answer incorrect: ${str(arbitration?.reason || "").slice(0, 400)}`
       : "The item is valid and its key is correct; the DS answer is independently incorrect.";
@@ -526,7 +527,7 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
     if (x.question_critic) auditBits.push(`critic: material_defect_found=${x.question_critic.material_defect_found}, confidence=${x.question_critic.confidence}`);
     if (x.answer_audit) {
       const po = (x.answer_audit.per_option_truth || []).map((o) => `${o.option}=${o.verdict}`).join(", ");
-      auditBits.push(`answer audit: model answer ${x.answer_audit.model_answer_status}, correct-from-source ${JSON.stringify(x.answer_audit.correct_answer_from_source)}${x.answer_audit.auditor_true_options ? `, auditor_true_options ${JSON.stringify(x.answer_audit.auditor_true_options)}` : ""}${po ? `, per-option truth: ${po}` : ""}${x.answer_audit.reasoning_consistent === false ? `, reasoning_conclusion "${str(x.answer_audit.reasoning_conclusion).slice(0, 160)}" (mapping conflict)` : ""}`);
+      auditBits.push(`answer audit: model answer ${x.answer_audit.model_answer_status}, correct-from-source ${JSON.stringify(x.answer_audit.correct_answer_from_source)}${x.answer_audit.auditor_true_options ? `, auditor_true_options ${JSON.stringify(x.answer_audit.auditor_true_options)}` : ""}${po ? `, per-option truth: ${po}` : ""}${(x.answer_audit.model_errors || []).length ? `, model_errors: ${x.answer_audit.model_errors.join("; ").slice(0, 240)}` : ""}${x.answer_audit.reasoning_consistent === false ? `, reasoning_conclusion "${str(x.answer_audit.reasoning_conclusion).slice(0, 200)}" (mapping conflict)` : (x.answer_audit.reasoning_conclusion ? `, reasoning_conclusion "${str(x.answer_audit.reasoning_conclusion).slice(0, 160)}"` : "")}`);
     }
     if (x.arbitration) auditBits.push(`arbitration: question_valid=${x.arbitration.question_valid}, DS answer ${x.arbitration.ds_answer_status}${x.arbitration.correct_answer != null ? `, correct answer ${JSON.stringify(x.arbitration.correct_answer)}` : ""}`);
     if (auditBits.length) {

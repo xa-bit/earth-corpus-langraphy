@@ -36,3 +36,8 @@ Return ONLY JSON:
 ```
 - `defects`: `[{type, severity, description}]`; types as in the first audit; use `severity: "material"` when `material_defect_found: true`.
 - `corrected_key`: corrected key if the key is wrong, else `null`.
+
+## Round-2 adversarial probes
+
+0e. **Sufficient-vs-strongest probe.** If the stem asks “which pair is sufficient”, test every option for sufficiency under the stated range; if two options are sufficient (one stronger) and the stem does not demand the strongest/uniform/Courant-independent condition, raise `key_not_unique` / `ambiguous_wording`. If the stem does say “uniform for all C∈(0,1)” or “independent of C”, verify that fixed-C-only options are then insufficient for the stated quantifier.
+0f. **Domain / division / limit probe.** For exponentials driven by a square-root scale (e.g. $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$), check whether the stem makes the radicand positive; if ω>f is allowed, exponential decay claims are false (oscillation). From $hu=0$ with $h=0$ at a front, flag “u=0 everywhere” (only where h>0). For $w=\partial f/\partial x+\beta F/L$ in flat regions, flag a missing $\beta F\neq0$ condition. Conversely, do not reject a one-sided limit $f\to0^+$ merely because $f=0$ is outside the domain.

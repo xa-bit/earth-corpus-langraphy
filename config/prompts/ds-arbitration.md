@@ -33,3 +33,10 @@ Return ONLY JSON:
 ```
 - If the item is defective, set `question_valid: false` and describe the defect concretely in `question_defect`; give `corrected_key` if a repaired key exists.
 - `ds_answer_status` compares the exact model answer against the literal item, not against the model’s prose.
+
+## Round-2 tie-breaking rules (decisive)
+
+- **Sufficient conditions vs strongest/uniform.** If the stem asks which condition/pair is *sufficient*, any option that is sufficient under the stated parameter range is correct; if two are sufficient and the stem does not explicitly ask for the strongest / Courant-number-independent / uniform-for-all-C condition, the single key is ambiguous (question defect). If the stem does say “uniform for all C∈(0,1)” / “independent of C”, fixed-C bounds alone are not the requested answer; evaluate the uniform quantifier.
+- **Limits from the allowed domain.** For a relation proved for all f>0, a statement about “as f→0” is a one-sided limit f→0+; if d=√(g'H)/f, then lim_{f→0+} d=+∞, so the limit statement is true even though f=0 itself lies outside the f-plane model. Do not reject a limit because the endpoint is outside the domain; do reject a claim evaluating the formula *at* f=0 as if valid there.
+- **Domain of square-root scales.** R_ω=√(g'H/(f²−ω²)) is real positive only if f²>ω² (with g'H>0). If the stem allows ω>f and an option claims exponential decay on R_ω, that option is false for ω>f; unless the stem says 0<ω<f, flag missing condition/key error.
+- **Division by h / dry regions; nonzero additive terms.** hu=0 with h=0 at the front implies u=0 only where h>0, not “everywhere”; at h=0 the upper layer is absent. w=∂f/∂x+βF/L is nonzero in flat regions only if βF≠0; require β>0,F>0,L>0 or βF≠0 in the public stem.

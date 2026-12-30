@@ -48,3 +48,16 @@ Return ONLY one JSON object, no markdown fence:
   "suggested_fix": ""
 }
 ```
+
+## Round-2 mathematical trap checklist (decisive; a "pass" must survive these)
+
+Beyond algebra matching, explicitly probe these failure modes that previously slipped through as pass/minor:
+
+- **Sufficient vs strongest / quantifier.** If the stem asks which condition is *sufficient* (or “which pair is sufficient”), test every option for sufficiency under the stated range. Two options can both be sufficient (one stronger); then a single key is ambiguous (`key_not_unique` / `ambiguous_wording`) unless the stem explicitly asks for the **strongest / Courant-number-independent / uniform for all C∈(0,1)** condition. Example: with C∈(0,1), both Φ≤2/(1−C), Φ/r≤2/C (fixed-C, 15.83) and Φ≤2, Φ/r≤2 (uniform, 15.84) are sufficient; flag the item if its stem only says “sufficient” while keying one of them.
+- **Domain / reality of square-root scales (material, not minor).** With g'H>0, R_ω=√(g'H/(f²−ω²)) is real and positive only when **f²>ω²**. If the stem allows ω>f (e.g. only ω≠0, f²≠ω²) and an option/statement asserts exponential offshore decay on the scale R_ω, that claim is false for the allowed superinertial regime (R_ω is imaginary; exp(−x/R_ω) oscillates). Missing this range is a **material `missing_premise`** (qualitative behavior changes), not a minor note. Repair by adding 0<ω<f or separating regimes.
+- **Division by h / “everywhere”.** From hu=0 together with h=0 at the front, one may conclude u=0 only **where h>0** (throughout the layer occupied by the upper layer). “u=0 everywhere” is an overstrong claim: at a dry point/front h=0 the layer is absent and u need not be defined. Flag `overstrong_claim` / `missing_premise`; repair wording to “wherever h>0”.
+- **One-sided boundary limits.** A relation verified for all f>0 supports a limit statement “as f→0”; if d=√(g'H)/f, then lim_{f→0+}d=+∞ and D is true. Do **not** reject a limit claim merely because f=0 is outside the domain; only reject a claim that uses the formula *at* f=0 as valid. (Likewise ω→f from below/above may diverge/oscillate; check which side the stated limit takes.)
+- **Nonzero additive terms / parameter conditions.** In flat regions w=∂f/∂x+βF/L has ∂f/∂x=0, so “βF/L keeps weights nonzero” requires βF≠0; a stem that states only L≠0 is missing the material condition β>0,F>0,L>0 (or βF≠0). An option asserting “keeps nonzero” under the insufficient stem is not established/false; flag `missing_premise`.
+- **Public equations needed by an option.** If an option asserts a momentum/geostrophic balance, the corresponding model equation must be in the public stem (not only in the source block/Lean list). If absent, flag `missing_premise` / `ambiguous_wording`.
+
+Materiality: any missing condition/domain/quantifier that makes a key or a keyed option false, non-unique, or qualitatively different in an allowed state is **material → fail**, not a minor annotation. Minor notes are only wording/style that cannot change the answer.

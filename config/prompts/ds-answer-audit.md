@@ -42,3 +42,12 @@ Return ONLY JSON:
 - `model_answer_status`: `"correct"` | `"incorrect"` | `"defensible"`.
 - `correct_answer_from_source`: your own answer in the same shape as the model's answer shape (boolean/string/array), or `null` if the source/question does not determine a unique answer.
 - `model_errors`: empty when correct/defensible.
+
+## Reasoning-to-answer mapping — strict round-2 rules (decisive)
+
+- `reasoning_conclusion` is the **final option set / boolean the model's recorded reasoning explicitly concludes**, not the correct answer and not an intermediate correct fragment.
+- If the reasoning contains a wrong sign, wrong factor or wrong physical claim and the parsed answer follows that wrong reasoning, set `reasoning_consistent: true`; record the error in `model_errors` (e.g. `wrong_sign`, `wrong_derivation`, `wrong_geography`, `conceptual_error`) and classify as a **model mathematical/conceptual error**, never as an option-mapping error.
+- Do **not** infer that the model supports the correct answer merely because it mentions a correct formula/derivation. If it explicitly rejects an option (“we eliminated C”, “B does not hold”), its conclusion excludes that option. Example: reasoning writes `g'∂h/∂x + fv = 0` and says “the sign-flipped option C was eliminated”, then selects A,B,D → conclusion is A,B,D; `reasoning_consistent: true`; this is a sign error, not a mapping error.
+- If the reasoning explicitly derives that an option's content is true and the parsed answer omits it, include that option in `reasoning_conclusion` and set `reasoning_consistent: false` (incomplete selection / mapping).
+- If the reasoning is self-contradictory (e.g. says “0=0 yields no information” but then says “B does not hold”), use its **final stated answer set** as `reasoning_conclusion`; if that matches the parsed answer, `reasoning_consistent: true` and add `internal_inconsistency` to `model_errors` — do not call it option-mapping.
+- Never replace the model's conclusion with your own correct answer. The mapping check is about what the model's own text concludes.

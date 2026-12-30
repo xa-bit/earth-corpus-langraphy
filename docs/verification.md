@@ -1109,3 +1109,39 @@ Per user request: remove the standalone Lean page/section; embed Lean review in 
 - Browser (Playwright, `http://127.0.0.1:3000`): from `#/workflow/local-preview` main root, shortcut visible; click → iframe c104: **5 small-chain Lean panels**, **50 question toggles**, 0 visible Lean bodies before opening; expand first block → small panel visible; click first toggle → `aria-expanded=true`, label `收起 Lean 验证`, 1 visible natural-language body; click again → collapsed; **0 page errors**; nav has no `#/lean` link. Screenshot `docs/lean-local-preview.png`.
 - All 305 NL records match by `questionHash`; all 34 small-chain records match by `smallChainHash` (exact coverage).
 - Natural-language artifacts live in the pilot root; web shortcut uses the main-root published context. Re-running `node scripts/lean-natural-review.js --mode=all` refreshes equation cards/question NL/small-chain audits.
+
+## 64. Second-round review of the ch15 Lean pilot DS report (2026-12-30 12:40–14:10 CET)
+
+The user reviewed `docs/lean-pilot-ch15-ds-error-analysis.md` (37 DS wrong / 13 conflicts at that point) and challenged both specific question defects and the DS-capability conclusions. Each claim was verified against the source block, the Lean records and independent derivation; genuine defects were fixed and the full loop (quality audit → Lean gate → eval → DS post-analysis) re-run until consistent.
+
+### Verified user claims (question defects) — all confirmed and fixed
+
+Patched deterministically by `scripts/apply-ch15-review-fixes.js` (kept for provenance; re-runnable):
+
+1. **#34 `c108::qb6::sc` (15.7 TVD limiter)** — confirmed ambiguous: with stem "which pair is sufficient", both A (fixed-C bounds 15.83) and B (uniform bounds 15.84) are sufficient; even the "Courant-independent" wording leaves C (Φ≤1, Φ/r≤1) sufficient. Stem now asks for the **sharpest (least restrictive) Courant-number-independent** uniform conditions → B unique.
+2. **#15/#16 `c106::qb4::base1::mc/tf` (15.4 periodic upwelling)** — confirmed: stem allowed ω>f, where R_ω=√(g'H/(f²−ω²)) is imaginary and exp(−x/R_ω) oscillates instead of decaying (Lean 15.37 requires f²−ω²>0). Added **0<ω<f (subinertial)** to both items; keys unchanged (A,C,D / true).
+3. **#1/#2 (+SC variant) `c104::qb3::base2::mc/tf/sc` (15.2 geostrophic adjustment)** — confirmed: hu=0 with h=0 at the front implies u=0 only **where h>0**, not at the dry point; "u=0 everywhere" was overstrong. Reworded to "throughout the region occupied by the upper layer (wherever h>0)"; public stem/statement now also includes the u-momentum equation needed for option C. Keys unchanged.
+4. **#5 `c104::qb4::base2::mc` (15.2 spill distance)** — confirmed: D ("d becomes infinite as f→0") is true as the one-sided limit lim_{f→0+}√(g'H)/f=+∞, consistent with the source's unlimited no-rotation spreading. The first fix (key A,B,C,D) was itself rejected by the 2–3-true-options policy; final fix keeps key **A,C,D** and rewrites B from the source's ambiguous "transcendental equation" wording to the unambiguous false claim "no closed-form solution" (the exponentials cancel and d=R is explicit). Both D-true and B-false now check out under arbitration.
+5. **#24 `c107::qb3::base1::tf` (15.6 grid relocation weights)** — confirmed: βF/L keeps w nonzero in flat regions only if βF≠0; stem said only L≠0. Added **β>0, F>0, L>0**.
+- The strengthened Lean gate then flagged the **same defects in sibling items** of blocks 15.2/15.4/15.6 (8 more items: e.g. `c106::qb4::base1::sc`, `c106::qb4::base2::tf`, `c107::qb3::base1::sc/mc`, `c107::qb3::base2::tf` overclaim, `c104::qb3::base1::tf` PV-conservation overclaim); all fixed in the same patch round.
+
+### Verified user claims (DS capability vs mapping) — mostly confirmed, two false positives found
+
+- Genuine **capability errors** confirmed: `c105::qb1::tf` (energy-partition factor), `c105::qb3::base1::mc` + `c104::qb3::base2::mc` (sign/conclusion errors, mapping consistent), `c106::qb7::base2::tf`, `c107::qb5::base1::tf`, `c106::qb9::base2::mc`, `c108::qb5::base2::mc`, `c108::qb7::base1::sc`, `c106::qb8::base1::mc/tf`.
+- **False-positive mapping conflicts** confirmed and fixed at the prompt level: the old answer-audit prompt let the auditor project the *correct* answer into the model's reasoning. Round-2 rules in `config/prompts/ds-answer-audit.md`: `reasoning_conclusion` is the model's own final conclusion; wrong sign/fact + consistent parsed answer ⇒ `reasoning_consistent=true` (math error, not mapping); never replace the model's conclusion with the auditor's. This removed the bogus mapping flags for `c105::qb1::tf`, `c107::qb5::base1::tf` etc. — only 3 genuine mapping mismatches remain (c106::qb5::tf, c108::qb4::base2::tf, c108::qb7::base1::sc, now reported with subtype `model_reasoning_answer_mismatch`).
+- `config/prompts/lean-math-audit.md` gained a round-2 trap checklist (sufficient-vs-sharpest quantifiers, square-root domains/ω>f, hu=0 division, one-sided f→0+ limits, βF≠0 nonzero additive terms, public equations for option claims) with materiality upgraded from minor notes to fail.
+- `config/prompts/ds-question-audit.md` / `ds-question-critic.md` / `ds-arbitration.md` gained the same decisive round-2 rules so first-pass audits now catch these traps before the gate does.
+- `src/workflow/services/ds-error-analysis.js`: new `model_reasoning_answer_mismatch` subtype + report now prints `model_errors` and the recorded `reasoning_conclusion` for easier capability-vs-mapping triage.
+
+### Re-run results (pilot `section-ch15-lean-qa-v1`, 183 objective × 2 models)
+
+- Quality audit: **305/305 valid** (was 305/305 but with the traps undetected; the strengthened prompt now guards them).
+- Lean gate `ch15-lean-gate-v1`: **277 pass · 24 pass_with_gaps · 4 needs_lean_formalization · 0 fail · 0 error**, `gateOk=true` (was 276/25/4); all 8 repaired sibling items now pass; gap causes unchanged (15.20/21/24/25/31/32/33/49/51).
+- Eval: DS **139/183 = 76.0%** (44 wrong, 0 errors), Qwen4 **120/183 = 65.6%** (63 wrong, 0 errors). Note: the eval **re-samples model answers every run** (temperature > 0), so DS accuracy fluctuates ±3pp between runs on unchanged items (observed 139–146 across this round's runs); run-to-run comparison is indicative only.
+- DS post-analysis v2.3: **44/44 analyzed → 44 model / 0 question / 0 both / 0 unclassified**, 0 stale, 0 audit-incomplete, `wrongReasonMissing=0`; 14 recorded cross-stage conflicts (all informational, arbitration-resolved); 3 genuine option-mapping mismatches surfaced via the new subtype.
+- Question NL regenerated (305 records, hash-matched); small chains unchanged (34).
+
+### Deliverables
+
+- `scripts/apply-ch15-review-fixes.js` (deterministic, re-runnable review patch), updated prompts (`ds-answer-audit`, `ds-question-audit`, `ds-question-critic`, `ds-arbitration`, `lean-math-audit`), `src/workflow/services/ds-error-analysis.js` subtype/report additions.
+- Reports: `docs/lean-pilot-ch15-ds-error-analysis.md` (regenerated), `docs/lean-pilot-ch15-quality-audit.md`, `docs/lean-verification-ch15.md`, `docs/lean-pilot-ch15-summary.json` (updated; main docs `chapter14-15-ds-error-analysis.md` / `chapter15-16-question-quality-audit.md` untouched).
