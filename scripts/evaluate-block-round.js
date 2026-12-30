@@ -320,7 +320,8 @@ async function evalModel(model, questions, { batchSize = 8, concurrency = 3, onl
 async function main() {
   const EVAL_ID = arg("eval-id", DEFAULT_EVAL_ID);
   const NO_DS = arg("no-ds-analysis", "") === "1";
-  const SUPPLEMENT = arg("supplement", "") === "1";
+  const PARTIAL_SELECTION = Boolean(arg("question-ids", "")) || Number(arg("limit", "0")) > 0 || Boolean(arg("kinds", ""));
+  const SUPPLEMENT = arg("supplement", "") === "1" || PARTIAL_SELECTION; // partial selections must never become the dashboard's current-question-set scope
   const outputRoot = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
   const canonicalRunDir = path.join(outputRoot, "earth corpus graphy", "runs", RUN);
   const canonicalManifest = readJson(path.join(canonicalRunDir, "manifest.json"), null);

@@ -199,4 +199,21 @@ test("dashboard scopes to a current-question-set eval run and hides old question
   assert.equal(dash.latest[ids[0]]["removed-free-model"], undefined);
   assert.equal(dash.latest[ids[0]]["deepseek-v4.1-flash"].evalId, "scoped-eval");
   assert.equal(dash.questions.some((q) => q.questionId.endsWith("::multiChoice")), false, "old non-scoped questions are excluded");
+
+  // A tiny newer same-version "current-question-set" run (e.g. a 1-question repair
+  // re-eval mistakenly tagged as current) must not hijack the dashboard scope.
+  const tinyDir = path.join(book.outputDir, "evaluations", "scoped-tiny");
+  fs.mkdirSync(tinyDir, { recursive: true });
+  fs.writeFileSync(path.join(tinyDir, "config.json"), JSON.stringify({
+    evalId: "scoped-tiny", status: "completed", createdAt: new Date(Date.now() + 60000).toISOString(),
+    evaluationScope: "current-question-set", questionSetVersion: "scope-test-v1",
+    questionIds: [ids[0]], kinds: ["trueFalse", "singleChoice"], models: [{ key: "deepseek-v4.1-flash" }],
+  }, null, 2));
+  fs.writeFileSync(path.join(tinyDir, "results.jsonl"), JSON.stringify({
+    modelKey: "deepseek-v4.1-flash", questionId: ids[0], kind: "trueFalse", verdict: "correct", score: 1,
+    question: "tiny", referenceAnswer: "", createdAt: new Date().toISOString(),
+  }) + "\n");
+  const guarded = getEvaluationDashboard({ outputRoot: ws.outputRoot, bookIds: ["Book A"], kinds: ["trueFalse", "singleChoice"] });
+  assert.equal(guarded.books[0].scope.evalId, "scoped-eval", "tiny newer same-version scoped run is ignored");
+  assert.equal(guarded.questions.length, 2, "full scoped question set is retained");
 });

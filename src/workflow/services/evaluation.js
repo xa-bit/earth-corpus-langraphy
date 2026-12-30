@@ -439,10 +439,21 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
     // old questions generated for the same chunks (and older segment-form
     // questions) are discarded from the dashboard, and results from models no
     // longer in the configured registry are hidden.
-    const scopedRun = [...evalRuns]
+    // A tiny same-version "supplement" that was mistakenly tagged current-question-set
+    // (e.g. a 2-question repair re-eval) must not hide the full current question set.
+    const scopedCandidates = [...evalRuns]
       .filter((run) => run.evaluationScope === "current-question-set" && Array.isArray(run.questionIds) && run.questionIds.length)
-      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")))
-      .at(-1) || null;
+      .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    let scopedRun = scopedCandidates.at(-1) || null;
+    if (scopedRun) {
+      const maxCount = Math.max(...scopedCandidates.map((r) => r.questionIds.length));
+      const threshold = Math.max(2, Math.ceil(maxCount * 0.5));
+      const latestIsTiny = scopedRun.questionIds.length < threshold;
+      const biggerSameVersion = scopedCandidates.some((r) => r !== scopedRun && r.questionSetVersion && r.questionSetVersion === scopedRun.questionSetVersion && r.questionIds.length >= scopedRun.questionIds.length * 2);
+      if (latestIsTiny && biggerSameVersion) {
+        scopedRun = scopedCandidates.filter((r) => r.questionIds.length >= threshold).at(-1) || scopedRun;
+      }
+    }
     const hasChains = (runId) => fs.existsSync(
       path.join(space.outputDir, "step 04-knowledge-questions", runId, "segment-chains.jsonl")
     );
