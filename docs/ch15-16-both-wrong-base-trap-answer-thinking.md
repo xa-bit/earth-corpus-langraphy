@@ -1,12 +1,16 @@
 # Ch. 15–16 both-wrong questions → base QA / trap QA Answer + Thinking
 
-Evaluation: `section-ch13-16-block-qa-final-v5` · both-wrong models: `deepseek-v4.1-flash`, `qwen4` · generated: 2026-12-30T19:38:52.864Z · model: `deepseek-v4.1-flash` · prompt: `ch15-qa-answer-thinking`
+Evaluation: `section-ch13-16-block-qa-final-v5` · both-wrong models: `deepseek-v4.1-flash`, `qwen4` · aggregate rows: **86** · model: `deepseek-v4.1-flash` · prompt: `ch15-qa-answer-thinking`
 
 New-production-line check: chapter 15 = all new-line (305); chapter 16 = all new-line (240).
 
 Selection: **54** both-wrong objective questions → **43** unique base/trap pairs → **86** generated items (43 base + 43 trap).
 
-Extra aggregate: `docs/ch15-16-both-wrong-base-trap-answer-thinking.jsonl` (one JSON object per item with question, thinking, answer, and the both-wrong objective triggers).
+Extra aggregate: `docs/ch15-16-both-wrong-base-trap-answer-thinking.jsonl` (one JSON object per item with question, thinking, answer, both-wrong objective triggers and math-audit metadata).
+
+## Math audit (2026-12-30)
+
+An independent math audit reviewed 10 claimed error groups. **20 generated items were corrected** in both this aggregate and the canonical step07/step08/question rows/previews (metadata `mathAudit`); 4 claims were only partially true or misattributed and are recorded with the exact verdict in [ch15-16-math-audit-verdicts.md](ch15-16-math-audit-verdicts.md). Highlights: Jacobian constraint algebra corrected ($\alpha+2\beta=1$, not $\alpha=\beta$); $\sum\psi J$ and $\sum qJ$ conservation families separated; QG balance corrected to $(UL/L)(Q/L)=UQ/L$; $\rho_0$ restored in $\Delta PE$, $\Delta KE$; gradient-ratio and thermal-wind sign fixes; constrained second-variation proof replaces the invalid positive-definiteness inference. Upstream source/reference answers that carry these defects are listed in the audit verdicts.
 
 ## New-production-line confirmation (Chapters 15–16)
 
@@ -17,124 +21,124 @@ Extra aggregate: `docs/ch15-16-both-wrong-base-trap-answer-thinking.jsonl` (one 
 
 Both-wrong by chapter: {"15":28,"16":26}; by kind: {"trueFalse":19,"singleChoice":10,"multiChoice":25}; base/trap pairs by chapter: {"15":22,"16":21}.
 
-Defective trap metadata flagged: **1** (`Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::trap`). These upstream trap rows say there is no false premise and the reference answer affirms the statement as correct; their generated answer/thinking correctly affirm the statement instead of inventing a false premise.
+Defective trap metadata flagged: **1** (`Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::trap`). These upstream trap rows say there is no false premise and their reference answer affirms the statement as correct; their generated answer/thinking correctly affirm the statement.
 
-Quality gates: deterministic checks (length, source/meta leakage, balanced LaTeX, numbered steps, thermal-wind component signs) → independent LLM referee (`ch15-qa-artifact-review`); flagged drafts are regenerated with the referee's issues. A first draft with reversed ∂u/∂z and ∂v/∂z signs was rejected by the deterministic sign check and regenerated before acceptance.
+Quality gates: deterministic checks (length, source/meta leakage, balanced LaTeX, numbered steps, thermal-wind sign, Jacobian family conditions) → independent LLM referee (`ch15-qa-artifact-review`) → human math audit with corrections listed above. Regenerate report: `node scripts/render-ch15-16-both-wrong-report.js`.
 
 Artifacts updated:
 
 - `step 07-answer/section-chunks-review-v1/answers.jsonl`
 - `step 08-thinking/section-chunks-review-v1/thinking.jsonl`
-- `step 04-knowledge-questions/section-chunks-review-v1/section-questions.jsonl` (answer / thinking / answerStatus / thinkingStatus)
+- `step 04-knowledge-questions/section-chunks-review-v1/section-questions.jsonl` (question / referenceAnswer / answer / thinking / status)
 
 ## Summary
 
-| # | Type | Question ID | Answer chars | Thinking chars | Review | Status |
+| # | Type | Question ID | Answer | Thinking | Review | Math audit |
 |---|---|---|---:|---:|---|---|
-| 1 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2` | 707 | 1082 | accepted |
-| 2 | trap_qa | `c104::qb3::base2::trap` | 695 | 1375 | accepted |
-| 3 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3` | 1084 | 1731 | accepted |
-| 4 | trap_qa | `c104::qb3::base3::trap` | 820 | 1481 | accepted |
-| 5 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2` | 701 | 1173 | accepted |
-| 6 | trap_qa | `c104::qb4::base2::trap` | 613 | 1284 | accepted |
-| 7 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb5::base2` | 1313 | 1868 | accepted |
-| 8 | trap_qa | `c104::qb5::base2::trap` | 915 | 1978 | accepted |
-| 9 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb1::base` | 814 | 1120 | accepted |
-| 10 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb1::trap` | 592 | 1049 | accepted |
-| 11 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1` | 1014 | 1628 | accepted |
-| 12 | trap_qa | `c105::qb3::base1::trap` | 808 | 1477 | accepted |
-| 13 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2` | 740 | 1409 | accepted |
-| 14 | trap_qa | `c105::qb3::base2::trap` | 548 | 1411 | accepted |
-| 15 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1` | 689 | 1281 | accepted |
-| 16 | trap_qa | `c106::qb1::base1::trap` | 661 | 1407 | accepted |
-| 17 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3` | 677 | 885 | accepted |
-| 18 | trap_qa | `c106::qb2::base3::trap` | 456 | 930 | accepted |
-| 19 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1` | 1237 | 2145 | accepted |
-| 20 | trap_qa | `c106::qb4::base1::trap` | 619 | 1626 | accepted |
-| 21 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb5::base` | 929 | 1601 | accepted |
-| 22 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb5::trap` | 821 | 1979 | accepted |
-| 23 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2` | 806 | 1307 | accepted |
-| 24 | trap_qa | `c106::qb7::base2::trap` | 701 | 1215 | accepted |
-| 25 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb8::base1` | 793 | 1548 | accepted |
-| 26 | trap_qa | `c106::qb8::base1::trap` | 653 | 1096 | accepted |
-| 27 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb8::base2` | 856 | 1096 | accepted |
-| 28 | trap_qa | `c106::qb8::base2::trap` | 356 | 844 | accepted |
-| 29 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb9::base1` | 748 | 1237 | accepted |
-| 30 | trap_qa | `c106::qb9::base1::trap` | 476 | 913 | accepted |
-| 31 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2` | 917 | 1360 | accepted |
-| 32 | trap_qa | `c106::qb9::base2::trap` | 735 | 1354 | accepted |
-| 33 | base_qa | `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2` | 1002 | 1528 | accepted |
-| 34 | trap_qa | `c107::qb3::base2::trap` | 759 | 1525 | accepted |
-| 35 | base_qa | `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2` | 849 | 1603 | accepted |
-| 36 | trap_qa | `c107::qb5::base2::trap` | 795 | 1328 | accepted |
-| 37 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb2::base` | 1157 | 1540 | accepted |
-| 38 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb2::trap` | 782 | 1536 | accepted |
-| 39 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb3::base` | 1118 | 1730 | accepted |
-| 40 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb3::trap` | 1149 | 1547 | accepted |
-| 41 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2` | 1241 | 2059 | accepted |
-| 42 | trap_qa | `c108::qb4::base2::trap` | 745 | 1450 | accepted |
-| 43 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1` | 1002 | 1585 | accepted |
-| 44 | trap_qa | `c108::qb7::base1::trap` | 713 | 1421 | accepted |
-| 45 | base_qa | `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2` | 616 | 1057 | accepted |
-| 46 | trap_qa | `c109::qb3::base2::trap` | 493 | 1192 | accepted |
-| 47 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1` | 812 | 1207 | accepted |
-| 48 | trap_qa | `c110::qb1::base1::trap` | 625 | 1197 | accepted |
-| 49 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb4::base` | 1504 | 2587 | accepted |
-| 50 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb4::trap` | 631 | 1685 | accepted |
-| 51 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2` | 1612 | 2320 | accepted |
-| 52 | trap_qa | `c110::qb5::base2::trap` | 1245 | 1234 | accepted |
-| 53 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1` | 1313 | 1673 | accepted |
-| 54 | trap_qa | `c110::qb6::base1::trap` | 670 | 1604 | accepted |
-| 55 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2` | 1503 | 1970 | accepted |
-| 56 | trap_qa | `c110::qb6::base2::trap` | 535 | 1245 | accepted |
-| 57 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2` | 1103 | 1332 | accepted |
-| 58 | trap_qa | `c110::qb7::base2::trap` | 819 | 1566 | accepted |
-| 59 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2` | 544 | 837 | accepted |
-| 60 | trap_qa | `c111::qb1::base2::trap` | 496 | 950 | accepted |
-| 61 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3` | 814 | 1331 | accepted |
-| 62 | trap_qa | `c111::qb1::base3::trap` | 559 | 1417 | accepted |
-| 63 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1` | 699 | 1178 | accepted |
-| 64 | trap_qa | `c111::qb3::base1::trap` | 618 | 2036 | accepted |
-| 65 | base_qa | `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2` | 621 | 916 | accepted |
-| 66 | trap_qa | `c112::qb3::base2::trap` | 713 | 1422 | accepted |
-| 67 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb1::base` | 944 | 1793 | accepted |
-| 68 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb1::trap` | 816 | 1695 | accepted |
-| 69 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb3::base` | 914 | 1199 | accepted |
-| 70 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb3::trap` | 797 | 1513 | accepted |
-| 71 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1` | 1003 | 1915 | accepted |
-| 72 | trap_qa | `c113::qb5::base1::trap` | 1180 | 1532 | accepted |
-| 73 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2` | 934 | 1845 | accepted |
-| 74 | trap_qa | `c113::qb6::base2::trap` | 660 | 995 | accepted |
-| 75 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb7::base` | 1116 | 1723 | accepted |
-| 76 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb7::trap` | 935 | 2082 | accepted |
-| 77 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb8::base` | 980 | 1151 | accepted |
-| 78 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb8::trap` | 712 | 1269 | accepted |
-| 79 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb9::base` | 1254 | 1581 | accepted |
-| 80 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb9::trap` | 889 | 1367 | accepted |
-| 81 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb3::base` | 1447 | 2164 | accepted |
-| 82 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb3::trap` | 984 | 1819 | accepted |
-| 83 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1` | 908 | 1280 | accepted |
-| 84 | trap_qa | `c114::qb4::base1::trap` | 574 | 1212 | accepted |
-| 85 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2` | 531 | 882 | accepted |
-| 86 | trap_qa | `c114::qb4::base2::trap` | 657 | 1050 | accepted |
+| 1 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2` | 876 | 1247 | passed | corrected |
+| 2 | trap_qa | `c104::qb3::base2::trap` | 834 | 1487 | passed | corrected |
+| 3 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3` | 1084 | 1765 | passed | corrected |
+| 4 | trap_qa | `c104::qb3::base3::trap` | 820 | 1481 | passed | — |
+| 5 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2` | 701 | 1173 | passed | — |
+| 6 | trap_qa | `c104::qb4::base2::trap` | 613 | 1284 | passed | — |
+| 7 | base_qa | `Introduction to Geophysical Fluid Dynamics::c104::qb5::base2` | 1313 | 1868 | passed | — |
+| 8 | trap_qa | `c104::qb5::base2::trap` | 915 | 1978 | passed | — |
+| 9 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb1::base` | 834 | 1130 | passed | corrected |
+| 10 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb1::trap` | 612 | 1059 | passed | corrected |
+| 11 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1` | 1435 | 1971 | passed | corrected |
+| 12 | trap_qa | `c105::qb3::base1::trap` | 808 | 1720 | passed | corrected |
+| 13 | base_qa | `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2` | 1038 | 1620 | passed | corrected |
+| 14 | trap_qa | `c105::qb3::base2::trap` | 548 | 1631 | passed | corrected |
+| 15 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1` | 689 | 1281 | passed | — |
+| 16 | trap_qa | `c106::qb1::base1::trap` | 661 | 1407 | passed | — |
+| 17 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3` | 677 | 885 | passed | — |
+| 18 | trap_qa | `c106::qb2::base3::trap` | 456 | 930 | passed | — |
+| 19 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1` | 1237 | 2145 | passed | — |
+| 20 | trap_qa | `c106::qb4::base1::trap` | 619 | 1626 | passed | — |
+| 21 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb5::base` | 929 | 1601 | passed | — |
+| 22 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb5::trap` | 821 | 1979 | passed | — |
+| 23 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2` | 806 | 1307 | passed | — |
+| 24 | trap_qa | `c106::qb7::base2::trap` | 701 | 1215 | passed | — |
+| 25 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb8::base1` | 793 | 1548 | passed | — |
+| 26 | trap_qa | `c106::qb8::base1::trap` | 653 | 1096 | passed | — |
+| 27 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb8::base2` | 856 | 1096 | passed | — |
+| 28 | trap_qa | `c106::qb8::base2::trap` | 356 | 844 | passed | — |
+| 29 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb9::base1` | 748 | 1237 | passed | — |
+| 30 | trap_qa | `c106::qb9::base1::trap` | 476 | 913 | passed | — |
+| 31 | base_qa | `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2` | 917 | 1360 | passed | — |
+| 32 | trap_qa | `c106::qb9::base2::trap` | 735 | 1354 | passed | — |
+| 33 | base_qa | `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2` | 1002 | 1528 | passed | — |
+| 34 | trap_qa | `c107::qb3::base2::trap` | 759 | 1525 | passed | — |
+| 35 | base_qa | `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2` | 849 | 1603 | passed | — |
+| 36 | trap_qa | `c107::qb5::base2::trap` | 795 | 1328 | passed | — |
+| 37 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb2::base` | 1157 | 1540 | passed | — |
+| 38 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb2::trap` | 782 | 1536 | passed | — |
+| 39 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb3::base` | 1118 | 1730 | passed | — |
+| 40 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb3::trap` | 1149 | 1547 | passed | — |
+| 41 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2` | 1328 | 2050 | passed | corrected |
+| 42 | trap_qa | `c108::qb4::base2::trap` | 745 | 1450 | passed | — |
+| 43 | base_qa | `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1` | 1002 | 1585 | passed | — |
+| 44 | trap_qa | `c108::qb7::base1::trap` | 713 | 1421 | passed | — |
+| 45 | base_qa | `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2` | 616 | 1057 | passed | — |
+| 46 | trap_qa | `c109::qb3::base2::trap` | 493 | 1192 | passed | — |
+| 47 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1` | 812 | 1207 | passed | — |
+| 48 | trap_qa | `c110::qb1::base1::trap` | 625 | 1197 | passed | — |
+| 49 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb4::base` | 1504 | 2587 | passed | — |
+| 50 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb4::trap` | 631 | 1685 | passed | — |
+| 51 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2` | 1612 | 2320 | passed | — |
+| 52 | trap_qa | `c110::qb5::base2::trap` | 1245 | 1234 | passed | — |
+| 53 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1` | 1476 | 1819 | passed | corrected |
+| 54 | trap_qa | `c110::qb6::base1::trap` | 670 | 1643 | passed | corrected |
+| 55 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2` | 1503 | 1970 | passed | — |
+| 56 | trap_qa | `c110::qb6::base2::trap` | 535 | 1245 | passed | — |
+| 57 | base_qa | `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2` | 1103 | 1332 | passed | — |
+| 58 | trap_qa | `c110::qb7::base2::trap` | 819 | 1566 | passed | — |
+| 59 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2` | 544 | 837 | passed | — |
+| 60 | trap_qa | `c111::qb1::base2::trap` | 496 | 950 | passed | — |
+| 61 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3` | 814 | 1331 | passed | — |
+| 62 | trap_qa | `c111::qb1::base3::trap` | 559 | 1417 | passed | — |
+| 63 | base_qa | `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1` | 720 | 1249 | passed | corrected |
+| 64 | trap_qa | `c111::qb3::base1::trap` | 624 | 1304 | passed | corrected |
+| 65 | base_qa | `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2` | 621 | 916 | passed | — |
+| 66 | trap_qa | `c112::qb3::base2::trap` | 713 | 1422 | passed | — |
+| 67 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb1::base` | 944 | 1793 | passed | — |
+| 68 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb1::trap` | 816 | 1695 | passed | — |
+| 69 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb3::base` | 914 | 1199 | passed | — |
+| 70 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb3::trap` | 797 | 1513 | passed | — |
+| 71 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1` | 1003 | 1915 | passed | — |
+| 72 | trap_qa | `c113::qb5::base1::trap` | 1180 | 1532 | passed | — |
+| 73 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2` | 934 | 1845 | passed | — |
+| 74 | trap_qa | `c113::qb6::base2::trap` | 660 | 995 | passed | — |
+| 75 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb7::base` | 1116 | 1723 | passed | — |
+| 76 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb7::trap` | 935 | 2082 | passed | — |
+| 77 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb8::base` | 979 | 1161 | passed | corrected |
+| 78 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb8::trap` | 730 | 1243 | passed | corrected |
+| 79 | base_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb9::base` | 1254 | 1581 | passed | — |
+| 80 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c113::qb9::trap` | 889 | 1367 | passed | — |
+| 81 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb3::base` | 1594 | 2373 | passed | corrected |
+| 82 | trap_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb3::trap` | 1196 | 1975 | passed | corrected |
+| 83 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1` | 1190 | 1409 | passed | corrected |
+| 84 | trap_qa | `c114::qb4::base1::trap` | 688 | 1370 | passed | corrected |
+| 85 | base_qa | `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2` | 531 | 882 | passed | — |
+| 86 | trap_qa | `c114::qb4::base2::trap` | 657 | 1050 | passed | — |
 
 ## 1. base_qa — `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2`
 
-**Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, consider the light layer after geostrophic adjustment is complete, so all time derivatives vanish. The layer has $h=0$ at one point (the front) and the continuity equation is $\partial h/\partial t+\partial(hu)/\partial x=0$. Show that $u=0$ everywhere, state what the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ then implies, and write the remaining momentum balance relating $v$ and $h$.
+**Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, consider the light layer after geostrophic adjustment is complete, so all time derivatives vanish. The layer has $h=0$ at one point (the front) and the continuity equation is $\partial h/\partial t+\partial(hu)/\partial x=0$. Show that $u=0$ wherever $h>0$ (explaining why the front condition fixes the constant value of $hu$), state what the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ then implies, and write the remaining momentum balance relating $v$ and $h$.
+
+**Math audit (ch15-16-math-audit-v1):** u=0 at the single front point does not follow from hu=0; restrict to h>0 and invoke continuity for the boundary point.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
-At the adjusted steady state, $\partial h/\partial t=0$, so the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ reduces to $\partial(hu)/\partial x=0$; hence $hu$ is a constant in $x$. Because $h=0$ at the front, that constant must vanish, so $hu=0$ everywhere and, wherever $h>0$, $u=0$ (and $u=0$ at the front as well). With $\partial v/\partial t=0$ and $u=0$, the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ collapses to $0=0$, so it supplies no further constraint. The remaining $u$-momentum equation reduces to the geostrophic balance $-fv=-g'\,dh/dx$, i.e. $fv=g'\,dh/dx$, which relates the along-front velocity $v$ to the slope of the interface.
+At the adjusted steady state, $\partial h/\partial t=0$, so the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ reduces to $\partial(hu)/\partial x=0$; hence $hu$ is a constant in $x$. Because $h=0$ at the front, that constant must vanish, so $hu=0$ everywhere. Wherever $h>0$ this gives $u=0$; at the single front point $h=0$, the product $hu=0$ holds for any finite $u$, so $u$ there is not determined by this argument (continuity of the adjusted velocity gives the limiting value $u=0$). With $\partial v/\partial t=0$ and $u=0$, the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ collapses to $0=0$, so it supplies no further constraint. The remaining $u$-momentum equation reduces to the geostrophic balance $-fv=-g'\,dh/dx$, i.e. $fv=g'\,dh/dx$, which relates the along-front velocity $v$ to the slope of the interface.
 
 **Thinking:**
 
 1. The steady state means all time derivatives vanish: $\partial h/\partial t=0$, $\partial u/\partial t=0$, $\partial v/\partial t=0$.
 2. Continuity $\partial h/\partial t+\partial(hu)/\partial x=0$ then gives $\partial(hu)/\partial x=0$, so $hu=C$ is independent of $x$.
-3. At the front $h=0$, so $C=0$; therefore $hu=0$ everywhere, and since $h>0$ in the layer, $u=0$ throughout (and $u=0$ at the front too).
+3. At the front $h=0$, so $C=0$; therefore $hu=0$ everywhere, and since $h>0$ in the layer, $u=0$ throughout the fluid. At the single front point $h=0$ the product $hu=0$ holds for any finite $u$; the value there follows only from continuity of the adjusted velocity (or a kinematic boundary condition).
 4. Substituting $\partial v/\partial t=0$ and $u=0$ into the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ gives $0=0$: the equation is identically satisfied and gives no information about $v$ or $h$.
 5. The $u$-momentum equation, with time derivatives and $u$-advection gone, leaves the Coriolis force balanced by the reduced-gravity pressure gradient: $-fv=-g'\,dh/dx$, equivalently $fv=g'\,dh/dx$.
 6. This single relation between $v$ and $h$ is supplemented by potential-vorticity conservation, $(f+\partial v/\partial x)/h=f/H$, which carries the initial uniform-$q$ information into the final state and makes the steady problem linear.
@@ -145,18 +149,18 @@ At the adjusted steady state, $\partial h/\partial t=0$, so the continuity equat
 
 **Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, once geostrophic adjustment is complete and all time derivatives vanish, the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ requires only that $hu$ be a nonzero constant, so the cross-front velocity $u$ remains nonzero and the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ supplies a nontrivial balance for $v$.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc`
+**Math audit (ch15-16-math-audit-v1):** same boundary-point overstatement: state u=0 on h>0 and justify the front value by continuity.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base2::mc`
 
 **Answer:**
 
-The claim is incorrect. Once adjustment is complete and all time derivatives vanish, the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ reduces to $\partial(hu)/\partial x=0$, so $hu$ is constant in $x$; but because $h=0$ at the front, that constant must be zero, hence $u=0$ everywhere. With $u=0$ and $\partial v/\partial t=0$, the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ collapses to $0=0$ and supplies no balance at all. The surviving relation is the geostrophic balance from the $u$-momentum equation, $-fv=-g'\,dh/dx$, which together with the conserved potential vorticity $(f+\partial v/\partial x)/h=f/H$ determines $v$ and $h$.
+The claim is incorrect. Once adjustment is complete and all time derivatives vanish, the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ reduces to $\partial(hu)/\partial x=0$, so $hu$ is constant in $x$; but because $h=0$ at the front, that constant must be zero, hence $u=0$ wherever $h>0$ (at the single front point $h=0$, $hu=0$ holds for any finite $u$; continuity of the adjusted velocity gives the limiting value $u=0$). With $u=0$ and $\partial v/\partial t=0$, the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ collapses to $0=0$ and supplies no balance at all. The surviving relation is the geostrophic balance from the $u$-momentum equation, $-fv=-g'\,dh/dx$, which together with the conserved potential vorticity $(f+\partial v/\partial x)/h=f/H$ determines $v$ and $h$.
 
 **Thinking:**
 
 1. In the reduced-gravity f-plane model the steady state means $\partial/\partial t=0$ for all fields, so the continuity equation $\partial h/\partial t+\partial(hu)/\partial x=0$ becomes $\partial(hu)/\partial x=0$, i.e. $hu=C$ with $C$ independent of $x$.
-2. The front is defined by $h=0$ at some point; evaluating $hu=C$ there gives $0=C$, so $C=0$ and therefore $hu=0$ at every $x$. Wherever $h>0$ this forces $u=0$, and at the front $u$ is likewise zero, so $u\equiv 0$ everywhere. The premise that $C$ is nonzero is the faulty step.
+2. The front is defined by $h=0$ at some point; evaluating $hu=C$ there gives $0=C$, so $C=0$ and therefore $hu=0$ at every $x$. Wherever $h>0$ this forces $u=0$. At the single front point $h=0$, $hu=0$ is automatic for any finite $u$, so $u$ there is not fixed by this product; continuity of the adjusted velocity gives $u=0$ in the limit. The premise that $C$ is nonzero is the faulty step.
 3. Substituting $u=0$ and $\partial v/\partial t=0$ into the $v$-momentum equation $\partial v/\partial t+u\,\partial v/\partial x+fu=0$ gives $0+0+0=0$, a trivial identity that constrains nothing; it does not supply a nontrivial balance for $v$.
 4. The $u$-momentum equation, with $u=0$ and steady state, reduces to the geostrophic balance $-fv=-g'\,dh/dx$, which relates $v$ to the interface slope.
 5. Because the initial state had $v=0$, $h=H$ and uniform potential vorticity $q=f/H$, conservation of potential vorticity gives $(f+\partial v/\partial x)/h=f/H$ at the final state as well.
@@ -168,9 +172,9 @@ The claim is incorrect. Once adjustment is complete and all time derivatives van
 
 **Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the adjusted state satisfies $u=0$, the geostrophic balance $-fv=-g'\,dh/dx$, and the conserved potential vorticity $(f+\partial v/\partial x)/h=f/H$ wherever $h>0$. Explain why these two relations together determine both $v$ and $h$, and why the resulting problem is linear even though the original governing equations are nonlinear.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc`
+**Math audit (ch15-16-math-audit-v1):** Thinking step 5 had a minus sign on v_x=(g'/f)h_xx; corrected sign and the corresponding v-ODE.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc`
 
 **Answer:**
 
@@ -182,7 +186,7 @@ At the adjusted state the flow is steady and $u=0$, so the only remaining moment
 2. This balance is only one equation for two unknowns, $v$ and $h$, so it cannot by itself fix the adjusted profile.
 3. Potential vorticity is materially conserved, and because initially $v=0$ and $h=H$ everywhere, $q=f/H$ uniformly; hence at the final state $(f+\partial v/\partial x)/h=f/H$ wherever $h>0$. This is the second relation and it encodes the initial disturbance.
 4. Substituting $v=(g'/f)\,dh/dx$ gives $\partial v/\partial x=(g'/f)\,d^2h/dx^2$, so the PV relation becomes $f+(g'/f)\,d^2h/dx^2=(f/H)\,h$, or $d^2h/dx^2-(f^2/g'H)\,h=-f^2/g'$: a linear second-order ODE for $h$ with constant coefficients.
-5. Equivalently, differentiating the geostrophic balance gives $\partial v/\partial x=-(g'/f)\,d^2h/dx^2$ in terms of $h$, and using the PV relation to express $h$ in terms of $\partial v/\partial x$ yields a linear ODE for $v$; either way the two unknowns are determined once boundary conditions (e.g. $h\to H$ far from the disturbance) are imposed.
+5. Equivalently, differentiating $v=(g'/f)\,dh/dx$ gives $\partial v/\partial x=(g'/f)\,d^2h/dx^2$; differentiating the PV relation gives $\partial^2 v/\partial x^2=(f/H)\,\partial h/\partial x=(f/H)(f/g')\,v$, i.e. $v_{xx}-(f^2/(g'H))v=0$, a linear ODE for $v$. Either way the two unknowns are determined once boundary conditions (e.g. $h\to H$ far from the disturbance) are imposed.
 6. The linearity arises because both final-state relations are linear in $v$ and $h$: the nonlinear advection terms and the $h$-weighted mass flux of the original equations disappear when time derivatives vanish and $u=0$, leaving the initial state to enter only through the constant $f/H$.
 7. Thus the adjusted state is obtained without tracking the intermediate evolution: geostrophic balance plus conserved PV form a closed, linear pair that determines both $v$ and $h$.
 
@@ -193,8 +197,6 @@ At the adjusted state the flow is steady and $u=0$, so the only remaining moment
 **Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$ and $g'>0$, the adjusted state satisfies $u=0$ and the geostrophic balance $-fv=-g'\,dh/dx$ wherever $h>0$. Because the original governing equations are nonlinear, the adjusted-state problem formed by this geostrophic balance together with the conserved potential vorticity $(f+\partial v/\partial x)/h=f/H$ remains nonlinear and cannot be reduced to a linear equation for $h$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::tf`, `Introduction to Geophysical Fluid Dynamics::c104::qb3::base3::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -216,8 +218,6 @@ The claim is incorrect. The nonlinearity of the original time-dependent equation
 **Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity, f-plane model with $f>0$, $g'>0$, $H>0$, and one-dimensional flow, the adjusted profiles are $h(x)=H[1-\exp((x-d)/R)]$ and $v(x)=-\sqrt{g'H}\,\exp((x-d)/R)$ for $x\le d$, with $R=\sqrt{g'H}/f$ and $d$ the unknown outcrop position. Using volume conservation between the initial state (initially at rest, $h=H$ for $x<0$ and $h=0$ for $x>0$) and the adjusted state, determine $d$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -241,8 +241,6 @@ Volume conservation between the initial and adjusted states requires that the li
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb4::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: volume conservation does not give $d=2R$. With the adjusted profile $h(x)=H[1-\exp((x-d)/R)]$ for $x<d$ and $h=0$ for $x\ge d$, the depletion on the left is $\int_{-\infty}^{0}(H-h)\,dx=H\int_{-\infty}^{0}\exp((x-d)/R)\,dx=HR\,e^{-d/R}$, while the excess on the right is $\int_{0}^{d}h\,dx=H\left[d-R\left(1-e^{-d/R}\right)\right]$. Equating these gives the transcendental equation $d/R=1$, whose solution is $d=R=\sqrt{g'H}/f$, not $d=2R$. Thus the maximum spill distance of the light water is exactly the deformation radius, and the finite extent is a consequence of rotation ($f\neq0$).
@@ -263,8 +261,6 @@ The claim is incorrect: volume conservation does not give $d=2R$. With the adjus
 **Question:** Assume the Boussinesq approximation and a constant reference density $\rho_0$ (so $|\rho-\rho_0|\ll\rho_0$). In the reduced-gravity $f$-plane model with $f>0$, $g'>0$, $H>0$, and initial state $u=v=0$, $h=H$ for $x<0$, $h=0$ for $x>0$, list the steady geostrophic fronts that can be generated by varying the initial hypothetical disturbance, state what can happen during adjustment of a continuously stratified fluid whose initial condition is sufficiently far from equilibrium, and state the limitation of these applications regarding horizontal dependence and the general case.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -287,8 +283,6 @@ Under the Boussinesq approximation with constant reference density $\rho_0$, lat
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c104::qb5::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. In a continuously stratified fluid, density discontinuities are not restricted to initial conditions that are already discontinuous: when the initial state is sufficiently far from geostrophic equilibrium, the adjustment process itself can generate density discontinuities, so fronts can emerge spontaneously from initially smooth, non-discontinuous fields. The reduced-gravity $f$-plane parameters ($f>0$, $g'>0$, $H>0$) and the Boussinesq approximation with constant $\rho_0$ do not alter this conclusion; they only set the deformation radius $R_d=\sqrt{g'H}/f$ that fixes the scale of the resulting steady geostrophic fronts. Thus varying the initial disturbance still yields a family of steady geostrophic fronts, but the corrected statement is that sufficiently out-of-balance continuous stratification can produce discontinuities during adjustment rather than requiring them initially.
@@ -309,20 +303,20 @@ The claim is incorrect. In a continuously stratified fluid, density discontinuit
 
 **Question:** Take the Northern Hemisphere ($f>0$, on an $f$-plane). Consider a two-layer, Boussinesq, f-plane system with constant reference density $\rho_0>0$, reduced gravity $g'>0$, and Coriolis parameter $f\ne0$. The interface is initially flat at height $H>0$ for $x<0$ and dry ($h=0$) for $x>0$, and the fluid is initially at rest. After geostrophic adjustment the final state has $u=0$ and a finite deformation radius $R=\sqrt{g'H}/|f|$. Using the energy expressions $PE_i=\frac{1}{2}\rho_0\int_{-\infty}^{0}g'H^2\,dx$, $KE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}h v^2\,dx$, and $PE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}g'h^2\,dx$, determine $\Delta PE=PE_i-PE_f$ and $\Delta KE=KE_f-KE_i$, and state what fraction of the released potential energy appears as kinetic energy.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf`, `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc`
+**Math audit (ch15-16-math-audit-v1):** The given PE/KE definitions carry rho0, so their differences Delta PE, Delta KE must carry rho0; source eqs. (15.20)-(15.21) omit it (upstream defect). Ratio 1/3 unchanged.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf`, `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc`
 
 **Answer:**
 
-Initially the fluid is at rest, so $KE_i=0$, while the initial potential energy is $PE_i=\frac{1}{2}\rho_0\int_{-\infty}^{0}g'H^2\,dx$; this integral diverges, but only its difference from the final state is needed. In the adjusted state $u=0$, with $KE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}h v^2\,dx$ and $PE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}g'h^2\,dx$, the energy budget gives $\Delta PE=PE_i-PE_f=\frac{1}{4}g'H^2R$ and $\Delta KE=KE_f-KE_i=\frac{1}{12}g'H^2R$, where $R=\sqrt{g'H}/|f|$ is the deformation radius. Therefore $\Delta KE/\Delta PE=(1/12)/(1/4)=1/3$: only one-third of the released potential energy appears as kinetic energy. The remaining two-thirds is not present as final kinetic energy and is carried away by transient motions, notably internal gravity waves radiated during the adjustment.
+Initially the fluid is at rest, so $KE_i=0$, while the initial potential energy is $PE_i=\frac{1}{2}\rho_0\int_{-\infty}^{0}g'H^2\,dx$; this integral diverges, but only its difference from the final state is needed. In the adjusted state $u=0$, with $KE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}h v^2\,dx$ and $PE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}g'h^2\,dx$, the energy budget gives $\Delta PE=PE_i-PE_f=\frac{\rho_0}{4}g'H^2R$ and $\Delta KE=KE_f-KE_i=\frac{\rho_0}{12}g'H^2R$, where $R=\sqrt{g'H}/|f|$ is the deformation radius. Therefore $\Delta KE/\Delta PE=(\rho_0/12)/(\rho_0/4)=1/3$: only one-third of the released potential energy appears as kinetic energy. The remaining two-thirds is not present as final kinetic energy and is carried away by transient motions, notably internal gravity waves radiated during the adjustment.
 
 **Thinking:**
 
 1. The initial state is at rest, so $KE_i=0$, and the initial potential energy per unit transverse length is $PE_i=\frac{1}{2}\rho_0\int_{-\infty}^{0}g'H^2\,dx$. Although this integral is infinite, the quantity of interest is the finite difference $PE_i-PE_f$.
 2. In the final adjusted state the transverse velocity vanishes ($u=0$), leaving $KE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}h v^2\,dx$ and $PE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}g'h^2\,dx$.
-3. Evaluating the difference of the potential energies gives $\Delta PE=PE_i-PE_f=\frac{1}{4}g'H^2R$, with $R=\sqrt{g'H}/|f|$; the spreading lowers the center of gravity, so potential energy is released.
-4. Evaluating the kinetic energy gives $\Delta KE=KE_f-KE_i=\frac{1}{12}g'H^2R$, since $KE_i=0$.
+3. Evaluating the difference of the potential energies gives $\Delta PE=PE_i-PE_f=\frac{\rho_0}{4}g'H^2R$, with $R=\sqrt{g'H}/|f|$; the spreading lowers the center of gravity, so potential energy is released.
+4. Evaluating the kinetic energy gives $\Delta KE=KE_f-KE_i=\frac{\rho_0}{12}g'H^2R$, since $KE_i=0$.
 5. Taking the ratio, $\Delta KE/\Delta PE=(1/12)/(1/4)=1/3$, so only one-third of the potential-energy drop is converted into the final kinetic energy.
 6. Because the system is nondissipative, the remaining two-thirds cannot simply disappear; it is accounted for by transient motions, including internal gravity waves that radiate energy away from the adjusted region.
 
@@ -330,21 +324,21 @@ Initially the fluid is at rest, so $KE_i=0$, while the initial potential energy 
 
 ## 10. trap_qa — `Introduction to Geophysical Fluid Dynamics::c105::qb1::trap`
 
-**Question:** In the two-layer Boussinesq f-plane adjustment problem with $\rho_0>0$, $g'>0$, $f\ne0$, initial rest, interface height $H$ for $x<0$ and $h=0$ for $x>0$, and final state $u=0$ with $R=\sqrt{g'H}/|f|$, the energy budget gives $\Delta PE=\frac{1}{4}g'H^2R$ and $\Delta KE=\frac{1}{12}g'H^2R$, so two-thirds of the released potential energy is converted into kinetic energy.
+**Question:** In the two-layer Boussinesq f-plane adjustment problem with $\rho_0>0$, $g'>0$, $f\ne0$, initial rest, interface height $H$ for $x<0$ and $h=0$ for $x>0$, and final state $u=0$ with $R=\sqrt{g'H}/|f|$, the energy budget gives $\Delta PE=\frac{\rho_0}{4}g'H^2R$ and $\Delta KE=\frac{\rho_0}{12}g'H^2R$, so two-thirds of the released potential energy is converted into kinetic energy.
+
+**Math audit (ch15-16-math-audit-v1):** rho0 restored in both energy differences and in the trap stem; ratio 1/3 unchanged. Upstream eqs. (15.20)-(15.21) also omit rho0.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb1::tf`, `Introduction to Geophysical Fluid Dynamics::c105::qb1::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
-The claim is incorrect: the stated energy changes do not imply that two-thirds of the released potential energy becomes kinetic energy. With $\Delta PE=\frac{1}{4}g'H^2R$ and $\Delta KE=\frac{1}{12}g'H^2R$, the ratio is $\Delta KE/\Delta PE=(1/12)/(1/4)=1/3$, so only one-third of the potential-energy drop appears as kinetic energy in the final adjusted state. The remaining two-thirds is not accounted for by the final kinetic energy; in a nondissipative adjustment it is associated with transient motions, including internal gravity waves that radiate energy away from the adjusted region.
+The claim is incorrect: the stated energy changes do not imply that two-thirds of the released potential energy becomes kinetic energy. With $\Delta PE=\frac{\rho_0}{4}g'H^2R$ and $\Delta KE=\frac{\rho_0}{12}g'H^2R$, the ratio is $\Delta KE/\Delta PE=(\rho_0/12)/(\rho_0/4)=1/3$, so only one-third of the potential-energy drop appears as kinetic energy in the final adjusted state. The remaining two-thirds is not accounted for by the final kinetic energy; in a nondissipative adjustment it is associated with transient motions, including internal gravity waves that radiate energy away from the adjusted region.
 
 **Thinking:**
 
 1. The initial state is at rest, so $KE_i=0$, and the initial potential energy is $PE_i=\frac{1}{2}\rho_0\int_{-\infty}^{0}g'H^2\,dx$; the integral diverges, but only the difference from the final state is used.
 2. In the final state $u=0$, so the kinetic energy is $KE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}h v^2\,dx$ and the potential energy is $PE_f=\frac{1}{2}\rho_0\int_{-\infty}^{a}g'h^2\,dx$.
-3. The stated budget gives the potential-energy drop $\Delta PE=PE_i-PE_f=\frac{1}{4}g'H^2R$ and the kinetic-energy increase $\Delta KE=KE_f-KE_i=\frac{1}{12}g'H^2R$.
+3. The stated budget gives the potential-energy drop $\Delta PE=PE_i-PE_f=\frac{\rho_0}{4}g'H^2R$ and the kinetic-energy increase $\Delta KE=KE_f-KE_i=\frac{\rho_0}{12}g'H^2R$.
 4. Taking the ratio directly, $\Delta KE/\Delta PE=(1/12)/(1/4)=1/3$, not $2/3$; the false premise is the assertion that two-thirds of the released potential energy is converted into kinetic energy.
 5. Therefore only one-third of the potential-energy drop is present as kinetic energy in the final adjusted state, and the remaining two-thirds must be accounted for by transient motions, including internal gravity waves radiating energy away, rather than by the final kinetic energy.
 
@@ -354,22 +348,23 @@ The claim is incorrect: the stated energy changes do not imply that two-thirds o
 
 **Question:** In a two-layer, Boussinesq, f-plane model with constant reference density $\rho_0>0$, Coriolis parameter $f\ne0$, undisturbed upper-layer depth $H>0$, reduced gravity $g'>0$, and one-dimensional dependence on $x$, the total energy per unit length is $E=\frac{\rho_0}{2}\int_{-\infty}^{a}\left[g'h^2+h(u^2+v^2)\right]dx$, where $h(x)>0$ is the layer thickness, $u$ is the cross-front velocity, and $v$ is the along-front velocity. The flow is constrained by potential-vorticity conservation $f+\partial v/\partial x=(f/H)h$ (with $v$ differentiable and $h>0$). Explain how the constrained minimum-energy state is obtained by a Lagrange-multiplier variational principle, and state the resulting conditions on $u$ and $v$.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc`
+**Math audit (ch15-16-math-audit-v1):** Positive-definite energy does not by itself prove a constrained minimum; replaced the inference with the constrained second-variation proof (strict local minimum). Upstream source/reference repeat the invalid inference.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc`
 
 **Answer:**
 
-Introduce a Lagrange multiplier $\lambda(x)$ and form the constrained functional $\mathcal{F}(h,u,v,\lambda)=\frac{\rho_0}{2}\int_{-\infty}^{0}\left[g'h^2+h(u^2+v^2)-2\lambda\left(f+\partial v/\partial x-(f/H)h\right)\right]dx$, then require $\delta\mathcal{F}=0$ for arbitrary independent variations $\delta h,\delta u,\delta v,\delta\lambda$. Because the unconstrained energy integrand is positive definite, this stationary point is a minimum. The variations yield $g'h+\frac12(u^2+v^2)+(f/H)\lambda=0$, $hu=0$, $hv+\partial\lambda/\partial x=0$, and the constraint $f+\partial v/\partial x-(f/H)h=0$. Since $h>0$, the $\delta u$ condition gives $u=0$; eliminating $\lambda$ between the $\delta h$ and $\delta v$ conditions and using the constraint reduces the remaining equation to $g'\partial h/\partial x-fv=0$. Hence the constrained minimum-energy state has $u=0$ and $v=(g'/f)\,\partial h/\partial x$, i.e. the cross-isobaric velocity is in geostrophic balance and the state is the steady geostrophic state.
+Introduce a Lagrange multiplier $\lambda(x)$ and form the constrained functional $\mathcal{F}(h,u,v,\lambda)=\frac{\rho_0}{2}\int_{-\infty}^{0}\left[g'h^2+h(u^2+v^2)-2\lambda\left(f+\partial v/\partial x-(f/H)h\right)\right]dx$, then require $\delta\mathcal{F}=0$ for arbitrary independent variations $\delta h,\delta u,\delta v,\delta\lambda$. The variations yield $g'h+\frac12(u^2+v^2)+(f/H)\lambda=0$, $hu=0$, $hv+\partial\lambda/\partial x=0$, and the constraint $f+\partial v/\partial x-(f/H)h=0$. Since $h>0$, the $\delta u$ condition gives $u=0$; eliminating $\lambda$ between the $\delta h$ and $\delta v$ conditions and using the constraint reduces the remaining equation to $g'\partial h/\partial x-fv=0$. Hence the constrained minimum-energy state has $u=0$ and $v=(g'/f)\,\partial h/\partial x$, i.e. the cross-isobaric velocity is in geostrophic balance and the state is the steady geostrophic state. Positive definiteness of the unconstrained energy alone does not establish a constrained minimum; the second variation on the admissible tangent space does. For perturbations satisfying $\delta v_x=(f/H)\delta h$, substituting $\delta h=(H/f)\delta v_x$ and integrating $2v_0\,\delta h\,\delta v$ by parts (using $v_{0x}=(f/H)h_0-f$) gives $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$ (boundary terms vanish), so the stationary geostrophic state is a strict local constrained minimum.
 
 **Thinking:**
 
 1. The energy to minimize is $E=\frac{\rho_0}{2}\int_{-\infty}^{a}[g'h^2+h(u^2+v^2)]\,dx$, subject to the pointwise potential-vorticity constraint $f+\partial v/\partial x-(f/H)h=0$. Adjoin it with a Lagrange multiplier $\lambda(x)$ to get $\mathcal{F}=\frac{\rho_0}{2}\int_{-\infty}^{0}[g'h^2+h(u^2+v^2)-2\lambda(f+\partial v/\partial x-(f/H)h)]\,dx$ and set $\delta\mathcal{F}=0$ for arbitrary $\delta h,\delta u,\delta v,\delta\lambda$.
-2. Varying $h$ gives $g'h+\frac12(u^2+v^2)+(f/H)\lambda=0$; varying $u$ gives $hu=0$; varying $v$ gives $hv+\partial\lambda/\partial x=0$; varying $\lambda$ returns the constraint $f+\partial v/\partial x-(f/H)h=0$. Since the unconstrained energy integrand is positive definite, the stationary point is a minimum rather than a maximum or saddle.
+2. Varying $h$ gives $g'h+\frac12(u^2+v^2)+(f/H)\lambda=0$; varying $u$ gives $hu=0$; varying $v$ gives $hv+\partial\lambda/\partial x=0$; varying $\lambda$ returns the constraint $f+\partial v/\partial x-(f/H)h=0$. Positive definiteness of the unconstrained energy alone is not sufficient for a constrained minimum; the constrained second variation is checked in step 7.
 3. Because $h>0$, the $\delta u$ condition forces $u=0$. From the $\delta h$ condition, $\lambda=-(H/f)[g'h+\frac12 v^2]$ (using $u=0$), so $\partial\lambda/\partial x=-(H/f)\,\partial_x(g'h+\frac12 v^2)$.
 4. Substituting this into the $\delta v$ condition $hv+\partial\lambda/\partial x=0$ gives $\partial_x(g'h+\frac12 v^2)+(f/H)(-hv)=0$, i.e. $g'\partial h/\partial x+v(\partial v/\partial x-(f/H)h)=0$.
 5. The constraint says $\partial v/\partial x-(f/H)h=-f$, so the last equation becomes $g'\partial h/\partial x-fv=0$, i.e. $v=(g'/f)\,\partial h/\partial x$.
 6. Thus the minimum-energy state has $u=0$ and a geostrophically balanced along-front velocity, which is the steady geostrophic state; the same conclusion extends to arbitrary multilayer potential-vorticity distributions when the system is uniform in one horizontal direction.
+7. Second variation: with $\delta h=(H/f)\delta v_x$ and $v_{0x}=(f/H)h_0-f$, $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$ after integrating $2v_0\,\delta h\,\delta v$ by parts (boundary terms vanish). Hence the stationary geostrophic state is a strict local constrained minimum.
 
 ---
 
@@ -377,9 +372,9 @@ Introduce a Lagrange multiplier $\lambda(x)$ and form the constrained functional
 
 **Question:** In the two-layer Boussinesq f-plane model with $\rho_0>0$, $f\ne0$, $H>0$, $g'>0$, one-dimensional $x$-dependence, $h>0$, and the potential-vorticity constraint $f+\partial v/\partial x=(f/H)h$, the constrained minimum-energy state obtained from $\delta\mathcal{F}=0$ has $u=0$ and satisfies $g'\partial h/\partial x+fv=0$.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc`
+**Math audit (ch15-16-math-audit-v1):** Thinking only: replaced the positive-definiteness inference with the constrained second variation; trap stem/answer unaffected.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::sc`
 
 **Answer:**
 
@@ -387,7 +382,7 @@ The claim is incorrect: the sign of the geostrophic relation is wrong. The const
 
 **Thinking:**
 
-1. The constrained energy functional is $\mathcal{F}(h,u,v,\lambda)=\frac{\rho_0}{2}\int_{-\infty}^{0}\left[g'h^2+h(u^2+v^2)-2\lambda\left(f+\partial v/\partial x-fh/H\right)\right]dx$, with $\delta\mathcal{F}=0$ for arbitrary $\delta h,\delta u,\delta v,\delta\lambda$; the unconstrained energy is positive definite, so the stationary point is a minimum.
+1. The constrained energy functional is $\mathcal{F}(h,u,v,\lambda)=\frac{\rho_0}{2}\int_{-\infty}^{0}\left[g'h^2+h(u^2+v^2)-2\lambda\left(f+\partial v/\partial x-fh/H\right)\right]dx$, with $\delta\mathcal{F}=0$ for arbitrary $\delta h,\delta u,\delta v,\delta\lambda$. Positive definiteness of the unconstrained energy alone is not sufficient for a constrained minimum; for admissible perturbations $\delta v_x=(f/H)\delta h$, the constrained second variation is $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$, so the stationary point is a strict local minimum.
 2. Varying $h$, $u$, $v$, and $\lambda$ independently gives $g'h+\tfrac12(u^2+v^2)+(f/H)\lambda=0$, $hu=0$, $hv+\partial\lambda/\partial x=0$, and $f+\partial v/\partial x-(f/H)h=0$.
 3. Because $h>0$, the $\delta u$ condition forces $u=0$.
 4. From the $\delta h$ condition, $\lambda=-(H/f)\left(g'h+\tfrac12 v^2\right)$; differentiating in $x$ and using the $\delta v$ condition $\partial\lambda/\partial x=-hv$ gives $\partial_x\left(g'h+\tfrac12 v^2\right)+(f/H)(-hv)=0$.
@@ -401,18 +396,18 @@ The claim is incorrect: the sign of the geostrophic relation is wrong. The const
 
 **Question:** Take the Northern Hemisphere ($f>0$, on an $f$-plane). Within the two-layer Boussinesq f-plane model with $\rho_0>0$, $f\ne0$, $H>0$, $g'>0$, and one-dimensional $x$-dependence, the constrained variational principle shows that the minimum-energy state is the steady geostrophic state with $u=0$ and $g'\partial h/\partial x=fv$. State the scope of this conclusion: does it hold only for the two-layer profile, and what condition is required for its extension to arbitrary multilayer potential-vorticity distributions?
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf`
+**Math audit (ch15-16-math-audit-v1):** Answer and Thinking: positive-definiteness inference replaced by constrained second variation; minimum conclusion itself was correct.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf`
 
 **Answer:**
 
-The conclusion is not confined to the particular two-layer profile. In the two-layer Boussinesq f-plane model with one-dimensional $x$-dependence, minimizing the energy subject to the potential-vorticity constraint $f+\partial v/\partial x=(f/H)h$ gives $u=0$ and $g'\partial h/\partial x=fv$, i.e. a steady geostrophic state; the extremum is a minimum because the unconstrained energy functional is positive definite. The same result extends to arbitrary multilayer potential-vorticity distributions, but only under the condition that the system is uniform in one horizontal direction. Hence geostrophically adjusted states correspond to levels of minimum energy, which is why geophysical flows commonly adopt a nearly geostrophic balance.
+The conclusion is not confined to the particular two-layer profile. In the two-layer Boussinesq f-plane model with one-dimensional $x$-dependence, minimizing the energy subject to the potential-vorticity constraint $f+\partial v/\partial x=(f/H)h$ gives $u=0$ and $g'\partial h/\partial x=fv$, i.e. a steady geostrophic state; the extremum is a strict constrained minimum: positive definiteness of the unconstrained energy alone is not sufficient, but for admissible perturbations with $\delta v_x=(f/H)\delta h$, the constrained second variation is $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$ (boundary terms vanish), so it is positive definite on the constraint tangent space. The same result extends to arbitrary multilayer potential-vorticity distributions, but only under the condition that the system is uniform in one horizontal direction. Hence geostrophically adjusted states correspond to levels of minimum energy, which is why geophysical flows commonly adopt a nearly geostrophic balance.
 
 **Thinking:**
 
 1. The constrained functional is $\mathcal{F}=\frac{\rho_0}{2}\int_{-\infty}^{0}[g'h^2+h(u^2+v^2)-2\lambda(f+\partial v/\partial x-fh/H)]\,dx$, with $\delta\mathcal{F}=0$ for arbitrary variations of $h,u,v,\lambda$.
-2. Because the unconstrained energy integrand is positive definite, the stationary point is a minimum rather than a maximum or saddle.
+2. Positive definiteness of the unconstrained energy alone is not sufficient for a constrained minimum; the constrained second variation is positive: for admissible perturbations with $\delta v_x=(f/H)\delta h$, $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$, so the stationary point is a strict local minimum.
 3. Varying $h$, $u$, $v$, and $\lambda$ gives $g'h+\frac{1}{2}(u^2+v^2)+\frac{f}{H}\lambda=0$, $hu=0$, $hv+\partial\lambda/\partial x=0$, and $f+\partial v/\partial x-\frac{f}{H}h=0$.
 4. From $hu=0$ with $h\ne0$ one gets $u=0$. Eliminating $\lambda$ between the $h$- and $v$-variations yields $\partial_x(g'h+\frac{1}{2}v^2)-\frac{f}{H}hv=0$, i.e. $g'\partial_x h+v(\partial_x v-\frac{f}{H}h)=0$.
 5. Substituting the constraint $\partial_x v-\frac{f}{H}h=-f$ reduces this to $g'\partial_x h-fv=0$, so the cross-isobaric velocity is geostrophic and the state is steady.
@@ -425,9 +420,9 @@ The conclusion is not confined to the particular two-layer profile. In the two-l
 
 **Question:** Take the Northern Hemisphere ($f>0$, on an $f$-plane). The minimum-energy conclusion that the adjusted state is the steady geostrophic state with $u=0$ and $g'\partial h/\partial x=fv$ holds only for the specific two-layer profile and cannot be extended to arbitrary multilayer potential-vorticity distributions.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf`
+**Math audit (ch15-16-math-audit-v1):** Thinking only: positive-definiteness inference replaced by constrained second variation; trap stem/answer unaffected.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c105::qb3::base2::tf`
 
 **Answer:**
 
@@ -436,7 +431,7 @@ The claim is incorrect. The minimum-energy result is not confined to the particu
 **Thinking:**
 
 1. The constrained functional is $\mathcal{F}=\frac{\rho_0}{2}\int_{-\infty}^{0}\left[g'h^2+h(u^2+v^2)-2\lambda\left(f+\partial v/\partial x-fh/H\right)\right]dx$, with the potential-vorticity constraint $f+\partial v/\partial x=fh/H$ enforced by the multiplier $\lambda$.
-2. Because the unconstrained energy integrand is positive definite, the stationary point of $\mathcal{F}$ is a minimum, not a maximum or saddle.
+2. Positive definiteness of the unconstrained energy alone is not sufficient to prove a constrained minimum; the constrained second variation is positive: for admissible perturbations with $\delta v_x=(f/H)\delta h$, $\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$, so the stationary point is a strict local minimum, not a saddle.
 3. Varying with respect to $h,u,v,\lambda$ gives $g'h+\tfrac12(u^2+v^2)+(f/H)\lambda=0$, $hu=0$, $hv+\partial\lambda/\partial x=0$, and $f+\partial v/\partial x-fh/H=0$.
 4. From $hu=0$ one obtains $u=0$; eliminating $\lambda$ between the $h$ and $v$ equations and using the constraint reduces the remaining relation to $g'\partial h/\partial x-fv=0$, i.e. $g'\partial h/\partial x=fv$.
 5. Thus the minimum-energy state is steady, has no along-front velocity $u$, and is geostrophic in the cross-front direction; this is the geostrophically adjusted state.
@@ -450,8 +445,6 @@ The claim is incorrect. The minimum-energy result is not confined to the particu
 **Question:** In the Northern Hemisphere on an $f$-plane with $f>0$, a wind blows along a straight coast with the coast on its left. According to simple Ekman theory, in which direction is the depth-averaged Ekman drift directed, what happens to the upper-layer water, and what cross-shore vertical circulation results?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -475,8 +468,6 @@ With $f>0$ in the Northern Hemisphere, simple Ekman theory puts the depth-averag
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb1::base1::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: in the Northern Hemisphere ($f>0$), the depth-averaged Ekman drift is directed $90^{\circ}$ to the right of the wind, not to the left. With the coast on the wind's left, this rightward drift points offshore, so the coast does not block an onshore flow; instead, upper-layer water is depleted and a coastal low pressure develops. That low pressure draws deeper water upward to replenish the vacated upper layer, which is coastal upwelling, and the upward motion is balanced by an onshore flow at lower levels. The result is upwelling, not downwelling, together with a geostrophic longshore current and shear flow from vertical stretching.
@@ -498,8 +489,6 @@ The claim is incorrect: in the Northern Hemisphere ($f>0$), the depth-averaged E
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 Phytoplankton need both sunlight and nutrients to proliferate, but these are normally separated: nutrients lie in deeper water below the reach of sunlight, while the sunlit surface layer is nutrient-poor. Upwelling regions are the major exception, because deep, nutrient-rich water is brought to the surface where it receives sunlight and stimulates biological activity. This direct link between physical upwelling and biological productivity is why coastal upwelling has attracted so much attention in biological oceanography and fisheries. Upwelling-favorable winds most generally occur along the west coasts of continents, where the prevailing winds blow toward the Equator.
@@ -519,8 +508,6 @@ Phytoplankton need both sunlight and nutrients to proliferate, but these are nor
 **Question:** Upwelling regions stimulate biological activity because the rising deep water supplies nutrients to the surface layer, while sunlight is already abundant at depth, so phytoplankton proliferate throughout the deep water column.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb2::base3::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -543,8 +530,6 @@ The claim is incorrect. Deep water is nutrient-rich but lies below the reach of 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 For forcing $\tau=\tau_0\sin\omega t$ with $\tau_0$ constant, the steady periodic response has the harmonic structure $u=u_0(x)\sin\omega t$, $v=v_0(x)\cos\omega t$, and $a=a_0(x)\cos\omega t$: the alongshore velocity is in phase with the wind stress, while the cross-shore velocity and interface displacement are in quadrature. Substituting these forms into the linearized equations and solving the resulting ordinary differential equations in $x$, with $u(0)=0$ and $a(x\to\infty)=0$, gives $$u=\frac{f\tau_0}{\rho_0 H(f^2-\omega^2)}\left[1-\exp\left(-\frac{x}{R_\omega}\right)\right]\sin\omega t,$$ $$v=\frac{\omega\tau_0}{\rho_0 H(f^2-\omega^2)}\left[1-\frac{f^2}{\omega^2}\exp\left(-\frac{x}{R_\omega}\right)\right]\cos\omega t,$$ $$a=\frac{-fR_\omega\tau_0}{\rho_0 g'H\omega}\exp\left(-\frac{x}{R_\omega}\right)\cos\omega t,$$ where the modified deformation radius is $$R_\omega=\sqrt{\frac{g'H}{f^2-\omega^2}}.$$ Because $0<\omega<f$, the denominator $f^2-\omega^2$ is positive, so $R_\omega$ is real and positive; the exponential factors then show that the upwelling/downwelling signal is trapped within an offshore distance of order $R_\omega$, with $a$ vanishing as $x\to\infty$ and $u$ approaching its constant interior value.
@@ -566,8 +551,6 @@ For forcing $\tau=\tau_0\sin\omega t$ with $\tau_0$ constant, the steady periodi
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c106::qb4::base1::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The stated expression for $v$ is incorrect: it assigns the alongshore velocity the same offshore structure as the cross-shelf velocity $u$. The correct periodic solution is $v=\frac{\omega\tau_0}{\rho_0 H(f^2-\omega^2)}\left[1-\frac{f^2}{\omega^2}\exp\left(-\frac{x}{R_\omega}\right)\right]\cos\omega t$, with $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$. The factor $f^2/\omega^2$ multiplying the exponential is essential: it makes $v$ nonzero at the coast ($x=0$) and gives the far-field value $\omega\tau_0/[\rho_0 H(f^2-\omega^2)]\cos\omega t$, whereas the erroneous $[1-\exp(-x/R_\omega)]$ form would force $v=0$ at $x=0$.
@@ -588,8 +571,6 @@ The stated expression for $v$ is incorrect: it assigns the alongshore velocity t
 **Question:** In the linear periodic solution of the reduced-gravity $f$-plane coastal upwelling model (Northern Hemisphere, $f>0$, constant reference density $\rho_0>0$, undisturbed upper-layer thickness $H>0$, reduced gravity $g'>0$, wind stress $\tau=\tau_0\sin\omega t$ with $\tau_0>0$, and $\omega\ne 0$), what is the flow field in the far-offshore limit $x\to\infty$, and how does the response differ between the long-period regime $\omega\ll f$ and the superinertial regime $\omega>f$?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb5::tf`, `Introduction to Geophysical Fluid Dynamics::c106::qb5::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -613,8 +594,6 @@ In the far-offshore limit $x\to\infty$ the interfacial displacement vanishes, $a
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb5::tf`, `Introduction to Geophysical Fluid Dynamics::c106::qb5::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. With $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$, superinertial forcing $\omega>f$ makes $f^2-\omega^2<0$, so $R_\omega$ is purely imaginary; writing $R_\omega=i\ell$ with $\ell=\sqrt{g'H/(\omega^2-f^2)}$, the offshore factor $\exp(-x/R_\omega)=\exp(ix/\ell)$ is oscillatory rather than decaying. Hence the solution does not remain trapped within a distance of order $|R_\omega|$ of the coast: the response is not coastally trapped, inertia-gravity waves are excited, and they radiate outward to fill the entire basin. The correct statement is that superinertial forcing gives an oscillatory, basin-filling response, whereas coastal trapping with decay away from the coast occurs only for subinertial forcing $\omega<f$, where $R_\omega$ is real and reduces to the radius of deformation as $\omega\ll f$.
@@ -635,8 +614,6 @@ The claim is incorrect. With $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$, superinertial
 **Question:** For the finite-amplitude coastal upwelling problem in a reduced-gravity $f$-plane model with $f>0$, $H>0$, $g'>0$, constant $\rho_0>0$, no longshore variations, and laterally uniform wind stress, the wind event imparts a wind impulse $I$ (a velocity) and the fluid is initially at rest. Explain how the critical impulse $I_c=\sqrt{g'H}$ separates the two possible adjusted outcomes, and give the amplitude $A$, the front position $d$, and the alongshore velocity at the front in each case, including the critical case $I=I_c$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -659,8 +636,6 @@ With laterally uniform wind stress, potential vorticity is conserved, so $(f+\pa
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb7::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the critical wind impulse is not $\sqrt{g'H}/f$. The wind impulse $I=\frac{1}{\rho_0 H}\int\tau\,dt$ has dimensions of velocity, whereas $\sqrt{g'H}/f=R$ is the deformation radius, a length, so it cannot be the critical impulse. The steady adjusted solution is $h=H-A\exp(-x/R)$ and $v=A\sqrt{g'/H}\exp(-x/R)$ with $R=\sqrt{g'H}/f$; outcropping occurs when the interface reaches the surface at the coast, i.e. $h(0)=H-A\le 0$, so the threshold is $A=H$. Since the amplitude is related to the wind impulse by $A=I\sqrt{H/g'}$ (equivalently $v(0)=I$), the condition $A=H$ gives $I_c=\sqrt{g'H}$, a velocity. For $I>I_c$ the front lies at $d=I/f-R$, which is the corrected result.
@@ -681,8 +656,6 @@ The claim is incorrect: the critical wind impulse is not $\sqrt{g'H}/f$. The win
 **Question:** In the finite-amplitude coastal upwelling model on an $f$-plane with $f>0$, constant reference density $\rho_0>0$, undisturbed upper-layer depth $H>0$, reduced gravity $g'>0$, deformation radius $R=\sqrt{g'H}/f$, and post-event adjusted profiles $h(x)=H-A\exp(-x/R)$ and $v(x)=A\sqrt{g'/H}\exp(-x/R)$ for $x\ge 0$ (with $h>0$ where the layer exists), the wind impulse is $I$ and the initial alongshore velocity is zero. Explain how the critical impulse $I_c=\sqrt{g'H}$ separates the partial-upwelling branch from the front-forming branch, and give $A$, $h(0)$, and the front position $d$ in each branch, including the critical case $I=I_c$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -706,8 +679,6 @@ The adjusted state is governed by the impulse invariant $v+fx-fX=I$ with $X$ the
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb8::base1::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect in its front-position formula: the branch condition $I>I_c$ with $I_c=\sqrt{g'H}$ is right, but the front lies at $d=I/f-R$, not $d=I/f+R$. At the front the layer depth vanishes, so $h(d)=H-A\exp(-d/R)=0$ gives $A=H\exp(d/R)$, and the longshore velocity there is $v(d)=A\sqrt{g'/H}\exp(-d/R)=\sqrt{g'H}$. The impulse relation $v+fx-fX=I$ with the initially coastal particle at $X=0$ then gives $\sqrt{g'H}+fd=I$, hence $d=I/f-\sqrt{g'H}/f=I/f-R$. The minus sign reflects the onshore adjustment: the offshore Ekman displacement $I/f$ is reduced by one deformation radius $R$, and $d\ge0$ requires $I\ge I_c$, with $d=0$ at $I=I_c$.
@@ -730,8 +701,6 @@ The claim is incorrect in its front-position formula: the branch condition $I>I_
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The offshore Ekman velocity $u_{EK}=\tau/(\rho_0 f h)$ balances the longshore wind stress through the Coriolis force, so integrating it over the duration of the wind gives the net offshore displacement $x_{EK}=I/f$, where $I$ is the wind impulse. If the upper layer simply translated offshore as a solid slab, the interface would be displaced by this amount and the layer would remain intact; however, that state is not in geostrophic balance and cannot persist. An adjustment then follows, analogous to the geostrophic adjustment of Section 15.2, in which the upper layer spreads back onshore over a distance equal to the deformation radius $R=\sqrt{g'H}/f$. The final front position is therefore $d=I/f-R$: the Ekman displacement $I/f$ reduced by one deformation radius of onshore spreading, with $d\ge 0$ requiring $I\ge\sqrt{g'H}$ for a front to exist.
@@ -753,8 +722,6 @@ The offshore Ekman velocity $u_{EK}=\tau/(\rho_0 f h)$ balances the longshore wi
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb8::base2::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. The Ekman result $x_{EK}=I/f$ is right, but the subsequent adjustment spreads the upper layer onshore, not offshore, by one deformation radius $R=\sqrt{g'H}/f$. The final front position is therefore $d=I/f-R$, not $I/f+R$; the offshore displacement $I/f$ is reduced by the onshore adjustment, and $d\ge 0$ requires $I\ge\sqrt{g'H}$.
@@ -774,8 +741,6 @@ The claim is incorrect. The Ekman result $x_{EK}=I/f$ is right, but the subseque
 **Question:** In a Northern Hemisphere coastal upwelling model on an $f$-plane with $f>0$, a wind event is localized along a straight coast rather than uniform alongshore. Explain how the resulting upwelling signal is redistributed along the coast, and state the consequences for (i) the upwelling rate in the forced region, (ii) upwelling in unforced regions, and (iii) the requirements on a numerical model of the upwelling.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -798,8 +763,6 @@ A localized wind event does not produce a purely local response: it radiates an 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb9::base1::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. In the Northern Hemisphere ($f>0$), a localized wind event radiates an internal Kelvin wave along the coast with the coast on its right, redistributing the upwelling signal alongshore. This redistribution decreases the upwelling rate in the forced region and generates upwelling in unforced regions, rather than increasing the forced-region rate and suppressing upwelling elsewhere. Hence the sign of the alongshore effect is reversed in the statement.
@@ -819,8 +782,6 @@ The claim is incorrect. In the Northern Hemisphere ($f>0$), a localized wind eve
 **Question:** In a two-layer coastal upwelling model on an $f$-plane with $f>0$, the upwelling front is a region of strong alongshore shear. Explain the vorticity and flow direction on each side of the front, identify the two instability mechanisms that can release energy from this front, and state the numerical-modeling requirements implied by accurate simulation of these instabilities.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc`, `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -844,8 +805,6 @@ In a two-layer model on an $f$-plane with $f>0$, the warm layer at the upwelling
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::sc`, `Introduction to Geophysical Fluid Dynamics::c106::qb9::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: it reverses both the vorticity signs and the alongshore flow directions on the two sides of the front. In a two-layer model on an $f$-plane with $f>0$, vertical squeezing of the warm layer generates anticyclonic vorticity (opposite to the Earth's rotation) and the warm layer flows alongshore in the direction of the wind, i.e. downwind. The exposed lower layer is vertically stretched, which generates cyclonic vorticity (same sense as the Earth's rotation), and it flows upwind. Thus the front separates oppositely directed alongshore currents, producing the strong horizontal shear that feeds barotropic instability, while spreading of the warm layer releases potential energy through baroclinic instability.
@@ -866,8 +825,6 @@ The claim is incorrect: it reverses both the vorticity signs and the alongshore 
 **Question:** In the weighted grid-node relocation scheme with $w = \partial f/\partial x + \beta F/L$ ($L\neq 0$, $F$ the typical variation of $f$), what are the two limiting behaviors of the stationary grid as $\beta \gg 1$ and as $\beta \ll 1$, assuming the scales $F$ and $L$ are chosen correctly?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -890,8 +847,6 @@ The node positions evolve by the diffusion-like update $x_i^{(k+1)} = x_i^{(k)} 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c107::qb3::base2::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the two limits are interchanged. In the update $x_i^{(k+1)} = x_i^{(k)} + \Delta t\,\alpha\,[w_{i+1/2}(x_{i+1}^{(k)}-x_i^{(k)}) - w_{i-1/2}(x_i^{(k)}-x_{i-1}^{(k)})]$ with $w = \partial f/\partial x + \beta F/L$, taking $\beta \gg 1$ (with $F$ and $L$ chosen correctly) makes the constant term $\beta F/L$ dominate, so the stationary equation reduces to $\partial^2 x/\partial \xi^2 = 0$, whose solution is a uniform grid. Conversely, $\beta \ll 1$ makes $\beta F/L$ negligible, recovering the original gradient-driven scheme (15.55), which concentrates nodes where $|\partial f/\partial x|$ is largest. Thus $\beta \gg 1$ gives the uniform grid and $\beta \ll 1$ gives the gradient-concentrating grid, the reverse of the stated claim.
@@ -912,8 +867,6 @@ The claim is incorrect: the two limits are interchanged. In the update $x_i^{(k+
 **Question:** Instead of transforming the governing equation to a computational coordinate, one can integrate the one-dimensional conservation law $\partial c/\partial t + \partial q/\partial x = 0$, with $q = uc - \mathcal{A}\,\partial c/\partial x$, over the moving interval $[x_a(t), x_b(t)]$. Write the resulting integral balance (15.65), explain why the Leibniz rule is needed when differentiating it in time, and state what numerical unknown then appears.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -936,8 +889,6 @@ Integrating the conservation law $\partial c/\partial t + \partial q/\partial x 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c107::qb5::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: differentiating under the integral sign alone is valid only when the limits are fixed. Since $x_a(t)$ and $x_b(t)$ move, the Leibniz rule gives $$\frac{\partial}{\partial t}\int_{x_a(t)}^{x_b(t)} c\,dx = \int_{x_a(t)}^{x_b(t)} \frac{\partial c}{\partial t}\,dx + c(x_b,t)\frac{\partial x_b}{\partial t} - c(x_a,t)\frac{\partial x_a}{\partial t}.$$ Substituting $\partial c/\partial t = -\partial q/\partial x$ and integrating yields $$\frac{\partial}{\partial t}\int_{x_a}^{x_b} c\,dx + \left[q - c\frac{\partial x}{\partial t}\right]_{x_a}^{x_b} = 0,$$ so the boundary terms are essential: they convert the physical flux $q = uc - \mathcal{A}\,\partial c/\partial x$ into the moving-mesh flux $\hat q = (u - \partial x/\partial t)c - \mathcal{A}\,\partial c/\partial x$.
@@ -958,8 +909,6 @@ The claim is incorrect: differentiating under the integral sign alone is valid o
 **Question:** In a one-dimensional advection calculation on a uniform grid with cell values $\tilde c_i^n$, define the discrete total variation $\mathrm{TV}^n$ and state the TVD condition. Then consider the two-sided update $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)+b_{i+1/2}(\tilde c_{i+1}^n-\tilde c_i^n)$, where the coefficients $a$ and $b$ may depend on $\tilde c$. State the coefficient inequalities that make this scheme TVD and explain how the adjacent-difference identity is used in the proof.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb2::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -982,8 +931,6 @@ The discrete total variation is $\mathrm{TV}^n=\sum_i|\tilde c_{i+1}^n-\tilde c_
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb2::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. Although the update at point $i$ contains $a_{i-1/2}$ and $b_{i+1/2}$, the TVD condition pairs $b_{i+1/2}$ with $a_{i+1/2}$, not with $a_{i-1/2}$: $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i+1/2}\le 1$. The reason is that subtracting the update at $i$ from the update at $i+1$ gives $\tilde c_{i+1}^{n+1}-\tilde c_i^{n+1}=(1-a_{i+1/2}-b_{i+1/2})(\tilde c_{i+1}^n-\tilde c_i^n)+b_{i+3/2}(\tilde c_{i+2}^n-\tilde c_{i+1}^n)+a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$, so the coefficient multiplying the central difference $(\tilde c_{i+1}^n-\tilde c_i^n)$ is $1-a_{i+1/2}-b_{i+1/2}$. Nonnegativity of this coefficient, together with $a_{i-1/2}\ge0$ and $b_{i+3/2}\ge0$, is what allows the absolute-value sum to yield a nonincreasing total variation.
@@ -1004,8 +951,6 @@ The claim is incorrect. Although the update at point $i$ contains $a_{i-1/2}$ an
 **Question:** Consider the one-dimensional update $\tilde{c}_i^{n+1}=\tilde{c}_i^n-a_{i-1/2}(\tilde{c}_i^n-\tilde{c}_{i-1}^n)+b_{i+1/2}(\tilde{c}_{i+1}^n-\tilde{c}_i^n)$, where the coefficients $a_{i-1/2}$ and $b_{i+1/2}$ may depend on the solution. Using the total variation $\mathrm{TV}^n=\sum_i|\tilde{c}_{i+1}^n-\tilde{c}_i^n|$, explain how taking differences of adjacent values, applying the triangle inequality, summing over $i$, and shifting the summation index (neglecting boundary effects or assuming cyclic conditions) leads to $\mathrm{TV}^{n+1}\le\mathrm{TV}^n$ when $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i+1/2}\le 1$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1033,8 +978,6 @@ Summing over $i$ and shifting the index in the last two sums (with cyclic bounda
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb3::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the TVD property does not require $a$ and $b$ to be constant in space or time. Subtracting the update at $i$ from that at $i+1$ and applying the triangle inequality gives $|\tilde c_{i+1}^{n+1}-\tilde c_i^{n+1}|\le (1-a_{i+1/2}-b_{i+1/2})|\tilde c_{i+1}^n-\tilde c_i^n|+b_{i+3/2}|\tilde c_{i+2}^n-\tilde c_{i+1}^n|+a_{i-1/2}|\tilde c_i^n-\tilde c_{i-1}^n|$, where each coefficient is evaluated at its own interface. Summing over $i$ and shifting the index in the last two sums (valid under cyclic boundaries or when boundary effects are neglected) converts them into $\sum_i b_{i+1/2}|\tilde c_{i+1}^n-\tilde c_i^n|$ and $\sum_i a_{i+1/2}|\tilde c_{i+1}^n-\tilde c_i^n|$, so the total coefficient multiplying each $|\tilde c_{i+1}^n-\tilde c_i^n|$ is $1-a_{i+1/2}-b_{i+1/2}+b_{i+1/2}+a_{i+1/2}=1$. Hence $\mathrm{TV}^{n+1}\le\mathrm{TV}^n$ follows from the pointwise conditions $0\le a_{i+1/2}$, $0\le b_{i+1/2}$, and $a_{i+1/2}+b_{i+1/2}\le 1$ at every interface, with no assumption that $a$ or $b$ is spatially or temporally uniform; they may vary from interface to interface and from step to step, as in nonlinear schemes.
@@ -1054,13 +997,13 @@ The claim is incorrect: the TVD property does not require $a$ and $b$ to be cons
 
 **Question:** In the one-dimensional explicit Euler advection scheme with $u>0$, CFL-satisfying Courant number $C$, and positive limiter $\Phi$, substituting the weighted flux into the update gives the expanded form (15.76). Explain why this expanded form does not satisfy the TVD form (15.73), and describe how the scheme is rewritten into the one-sided form $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $a_{i-1/2}$ involving the gradient ratio $r_{i+1/2}=(\tilde c_i^n-\tilde c_{i-1}^n)/(\tilde c_{i+1}^n-\tilde c_i^n)$.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf`
+**Math audit (ch15-16-math-audit-v1):** Corrected r-identity (e=d/r, not -rd) and both limiter coefficients/signs; a=C[1-(1-C)/2(Phi_- - Phi_+/r)]. Item 42 is clean and unchanged.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf`
 
 **Answer:**
 
-Expanding the weighted flux with $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$ gives $\tilde c_i^{n+1}=\tilde c_i^n-C\big[\tilde c_i^n+\Phi_{i+1/2}\tfrac{1-C}{2}(\tilde c_{i+1}^n-\tilde c_i^n)\big]+C\big[\tilde c_{i-1}^n+\Phi_{i-1/2}\tfrac{1-C}{2}(\tilde c_i^n-\tilde c_{i-1}^n)\big]$, so the coefficient of $\tilde c_{i+1}^n-\tilde c_i^n$ is $b_{i-1/2}=-C\Phi_{i+1/2}(1-C)/2$. For $0<C<1$ and $\Phi_{i+1/2}>0$ this is strictly negative, whereas the TVD form (15.73) requires $a_{i+1/2}\ge0$, $b_{i+1/2}\ge0$ and $a_{i+1/2}+b_{i+1/2}\le1$; hence (15.76) is not in TVD form. The remedy is to absorb the negative $b$ term into the upwind contribution: writing $\tilde c_{i+1}^n-\tilde c_i^n=-r_{i+1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $r_{i+1/2}=(\tilde c_i^n-\tilde c_{i-1}^n)/(\tilde c_{i+1}^n-\tilde c_i^n)$, the update collapses to the one-sided form $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $a_{i-1/2}=C\big[1+\tfrac{1-C}{2}\big(\Phi_{i-1/2}-\Phi_{i+1/2}r_{i+1/2}\big)\big]$. The TVD condition then reduces to the single scalar bound $0\le a_{i-1/2}\le1$, which is what the limiter $\Phi$ must be chosen to enforce.
+Expanding the weighted flux with $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$ gives $\tilde c_i^{n+1}=\tilde c_i^n-C\big[\tilde c_i^n+\Phi_{i+1/2}\tfrac{1-C}{2}(\tilde c_{i+1}^n-\tilde c_i^n)\big]+C\big[\tilde c_{i-1}^n+\Phi_{i-1/2}\tfrac{1-C}{2}(\tilde c_i^n-\tilde c_{i-1}^n)\big]$, so the coefficient of $\tilde c_{i+1}^n-\tilde c_i^n$ is $b_{i-1/2}=-C\Phi_{i+1/2}(1-C)/2$. For $0<C<1$ and $\Phi_{i+1/2}>0$ this is strictly negative, whereas the TVD form (15.73) requires $a_{i+1/2}\ge0$, $b_{i+1/2}\ge0$ and $a_{i+1/2}+b_{i+1/2}\le1$; hence (15.76) is not in TVD form. The remedy is to regroup the negative forward-flux term with the upwind contribution. Let $d=\tilde c_i^n-\tilde c_{i-1}^n$ and $e=\tilde c_{i+1}^n-\tilde c_i^n$, so $r_{i+1/2}=d/e$ and hence $e=d/r_{i+1/2}$ (not $-r_{i+1/2}d$). Substituting into (15.76) gives $\tilde c_i^{n+1}=\tilde c_i^n-Cd-\frac{C(1-C)}{2}\Phi_{i+1/2}e+\frac{C(1-C)}{2}\Phi_{i-1/2}d=\tilde c_i^n-a_{i-1/2}d$, with $a_{i-1/2}=C\big[1-\tfrac{1-C}{2}(\Phi_{i-1/2}-\Phi_{i+1/2}/r_{i+1/2})\big]$. The TVD condition then reduces to the single scalar bound $0\le a_{i-1/2}\le1$ (equivalently $0\le C+\frac{C(1-C)}{2}(\Phi_{i+1/2}/r_{i+1/2}-\Phi_{i-1/2})\le1$), which is what the limiter $\Phi$ must enforce.
 
 **Thinking:**
 
@@ -1068,8 +1011,8 @@ Expanding the weighted flux with $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\
 2. Insert the upwind flux $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and the second-order flux $\tilde q_{i-1/2}^{H}=u\tilde c_{i-1}^n+u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$; the difference of fluxes is $u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$, so the weighted flux is $u\tilde c_{i-1}^n+\Phi_{i-1/2}u(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)$.
 3. Substituting at $i+1/2$ and $i-1/2$ and dividing by $\Delta x$ yields (15.76): $\tilde c_i^{n+1}=\tilde c_i^n-C[\tilde c_i^n+\Phi_{i+1/2}(1-C)/2\,(\tilde c_{i+1}^n-\tilde c_i^n)]+C[\tilde c_{i-1}^n+\Phi_{i-1/2}(1-C)/2\,(\tilde c_i^n-\tilde c_{i-1}^n)]$.
 4. Read off the coefficient of the forward difference $\tilde c_{i+1}^n-\tilde c_i^n$: it is $b_{i-1/2}=-C\Phi_{i+1/2}(1-C)/2$. Since $0<C<1$ (CFL) and $\Phi_{i+1/2}>0$, this coefficient is negative, while the TVD form (15.73) demands $a_{i+1/2}\ge0$, $b_{i+1/2}\ge0$, $a_{i+1/2}+b_{i+1/2}\le1$. A negative $b$ therefore rules out the TVD form as written.
-5. To repair the representation, use the identity $\tilde c_{i+1}^n-\tilde c_i^n=-r_{i+1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $r_{i+1/2}=(\tilde c_i^n-\tilde c_{i-1}^n)/(\tilde c_{i+1}^n-\tilde c_i^n)$, which converts the negative $b$ term into a positive multiple of the backward difference.
-6. Collecting the upwind term and this converted term gives the one-sided form $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $a_{i-1/2}=C[1+(1-C)/2\,(\Phi_{i-1/2}-\Phi_{i+1/2}r_{i+1/2})]$.
+5. To repair the representation, with $d=\tilde c_i^n-\tilde c_{i-1}^n$ and $e=\tilde c_{i+1}^n-\tilde c_i^n$, the definition $r_{i+1/2}=d/e$ gives $e=d/r_{i+1/2}$ (not $-r_{i+1/2}d$). This converts the negative $b$ term into a term proportional to the backward difference.
+6. Collecting the upwind term and this converted term gives the one-sided form $\tilde c_i^{n+1}=\tilde c_i^n-a_{i-1/2}(\tilde c_i^n-\tilde c_{i-1}^n)$ with $a_{i-1/2}=C\big[1-\frac{1-C}{2}(\Phi_{i-1/2}-\Phi_{i+1/2}/r_{i+1/2})\big]$.
 7. In this one-sided form the TVD requirement is simply $0\le a_{i-1/2}\le1$, i.e. the limiter $\Phi$ must be chosen so that the bracketed quantity lies in $[0,1/C]$; this is the constraint that the flux limiter is designed to satisfy, with $\Phi\to0$ in steep regions and $\Phi\to1$ in smooth ones.
 
 ---
@@ -1079,8 +1022,6 @@ Expanding the weighted flux with $\tilde q_{i-1/2}^{L}=u\tilde c_{i-1}^n$ and $\
 **Question:** In the one-dimensional explicit Euler advection scheme with $u>0$, CFL-satisfying Courant number $C$, and positive limiter $\Phi$, the expanded weighted-flux form (15.76) already satisfies the TVD coefficient conditions (15.73), because the coefficient $b_{i-1/2}$ multiplying $\tilde c_{i+1}^n-\tilde c_i^n$ is positive.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb4::base2::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1101,8 +1042,6 @@ The claim is incorrect. Expanding the weighted-flux scheme (15.74)–(15.75) wit
 **Question:** Consider the one-dimensional, positive-velocity ($u>0$), explicit-Euler, CFL-limited ($0\le C\le1$) finite-volume advection scheme with weighted interface flux $\tilde q_{i-1/2}=\tilde q^{L}_{i-1/2}+\Phi_{i-1/2}(\tilde q^{H}_{i-1/2}-\tilde q^{L}_{i-1/2})$, where $\Phi(r)$ is the flux limiter and $r=(\tilde c_i-\tilde c_{i-1})/(\tilde c_{i+1}-\tilde c_i)$ is the gradient ratio. Explain why the two second-order choices $\Phi=1$ (Lax-Wendroff) and $\Phi=r$ (Beam-Warming) cannot be used as they stand, why $\Phi(1)=1$ is nevertheless required, and how the four limiters van Leer, minmod, superbee and MC are constructed to resolve this conflict.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1126,8 +1065,6 @@ For $u>0$ and $0\le C\le1$, the TVD sufficient conditions on the limiter are $\P
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c108::qb7::base1::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. For the Lax-Wendroff choice $\Phi(r)=1$, the TVD sufficient condition $\Phi(r)\le 2$ is satisfied, but the second condition $\Phi(r)/r\le 2$ becomes $1/r\le 2$, which fails for every $0<r<1/2$ because $1/r$ grows without bound as $r\to 0^+$. Thus $\Phi=1$ is second order but lies outside the TVD region for small $r$, so it cannot be used unmodified wherever the solution is smooth. The corrected requirement is to choose a limiter that stays within $\Phi(r)\le 2$ and $\Phi(r)/r\le 2$ for all $r>0$, for example by interpolating between $\Phi=1$ and $\Phi=r$ (or using van Leer, minmod, superbee, or MC), while retaining $\Phi(1)=1$ so that second-order accuracy is recovered near $r=1$.
@@ -1150,8 +1087,6 @@ The claim is incorrect. For the Lax-Wendroff choice $\Phi(r)=1$, the TVD suffici
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 Quasi-geostrophic dynamics is defined by the small-$U$ route: with $Ro=U/(\Omega L)\ll 1$ achieved through weak velocities, the governing equations take their simplest form and the resulting formalism is called quasi-geostrophic. The large-$L$ route also yields $Ro\ll 1$ and hence near-geostrophic motions, but these are not quasi-geostrophic in the intended sense: they would be improperly represented by quasi-geostrophic dynamics. Thus the two routes are not interchangeable—only the small-$U$ branch lies within the scope of quasi-geostrophic theory, while the large-$L$ branch marks its applicability boundary.
@@ -1172,8 +1107,6 @@ Quasi-geostrophic dynamics is defined by the small-$U$ route: with $Ro=U/(\Omega
 **Question:** Quasi-geostrophic dynamics represents all near-geostrophic flows, including those whose small Rossby number arises from a laterally extensive flow pattern (large $L$).
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c109::qb3::base2::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1196,8 +1129,6 @@ The claim is incorrect. Quasi-geostrophic dynamics is the branch obtained by mak
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 In $(x,y,z)$ coordinates the density is split into a horizontally uniform, time-independent basic stratification plus a weak perturbation, $\rho(x,y,z,t)=\bar{\rho}(z)+\rho'(x,y,z,t)$ with $|\rho'|\ll|\bar{\rho}|$; this small relative perturbation is the statement that density surfaces are only slightly displaced vertically. The equivalent description in $(x,y,\rho)$ coordinates is obtained by inverting the basic profile, $z=\bar{z}(\rho)+z'(x,y,\rho,t)$ with $|z'|\ll|\bar{z}|$, where $\bar{z}(\rho)$ is the inverse of $\bar{\rho}(z)$. Because to first approximation $\rho$ and $z$ are uniquely related through $\bar{\rho}(z)$ or $\bar{z}(\rho)$, the two forms carry the same information and the density-coordinate version offers no real advantage, so the quasi-geostrophic formulation is kept in $(x,y,z)$.
@@ -1217,8 +1148,6 @@ In $(x,y,z)$ coordinates the density is split into a horizontally uniform, time-
 **Question:** In the $(x,y,z)$ coordinate system, the density field is written as $\rho=\bar{\rho}(z)+\rho'(x,y,z,t)$ with $|\rho'|\ll|\bar{\rho}|$, and the equivalent statement in $(x,y,\rho)$ coordinates is $z=\bar{z}(\rho)+z'(x,y,\rho,t)$ with $|z'|\ll|\bar{z}|$; because $\rho$ and $z$ are uniquely related in first approximation, the density-coordinate formulation is adopted in preference to the Cartesian formulation.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb1::base1::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1241,8 +1170,6 @@ The claim is incorrect. The small-displacement restriction is expressed equivale
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb4::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 With the Boussinesq approximation (constant $\rho_0>0$), $f_0\ne0$, and $|\beta_0 y|\ll f_0$, substituting the geostrophic velocity into the small terms of the horizontal momentum equations gives the corrected balances (16.9a,b). The $x$-momentum balance is $$-\frac{1}{\rho_0 f_0}\frac{\partial^2 p'}{\partial y\partial t}-\frac{1}{\rho_0^2 f_0^2}J\!\left(p',\frac{\partial p'}{\partial y}\right)-\frac{1}{\rho_0 f_0}w\frac{\partial^2 p'}{\partial y\partial z}-f_0 v-\frac{\beta_0}{\rho_0 f_0}y\frac{\partial p'}{\partial x}=-\frac{1}{\rho_0}\frac{\partial p'}{\partial x},$$ and the $y$-momentum balance is $$\frac{1}{\rho_0 f_0}\frac{\partial^2 p'}{\partial x\partial t}+\frac{1}{\rho_0^2 f_0^2}J\!\left(p',\frac{\partial p'}{\partial x}\right)+\frac{1}{\rho_0 f_0}w\frac{\partial^2 p'}{\partial x\partial z}+f_0 u-\frac{\beta_0}{\rho_0 f_0}y\frac{\partial p'}{\partial y}=-\frac{1}{\rho_0}\frac{\partial p'}{\partial y}.$$ Thus the leading geostrophic terms $-f_0 v$ and $+f_0 u$ are retained alongside four classes of corrections: local acceleration ($\partial^2 p'/\partial t\partial y$ and $\partial^2 p'/\partial t\partial x$), Jacobian nonlinearity ($J(p',\partial p'/\partial y)$ and $J(p',\partial p'/\partial x)$), beta-plane terms proportional to $\beta_0 y$, and vertical-advection terms proportional to $w$. These small non-geostrophic terms are what determine the ageostrophic velocity; the $w$-dependent terms are retained here but are subsequently dropped as corrections to corrections.
@@ -1264,8 +1191,6 @@ With the Boussinesq approximation (constant $\rho_0>0$), $f_0\ne0$, and $|\beta_
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb4::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. The corrected balances (16.9a,b) do contain the $w$-dependent vertical-advection terms: (16.9a) includes $-\frac{1}{\rho_0 f_0}w\,\frac{\partial^2 p'}{\partial y\,\partial z}$ and (16.9b) includes $+\frac{1}{\rho_0 f_0}w\,\frac{\partial^2 p'}{\partial x\,\partial z}$. Thus the full set of corrections to the leading geostrophic terms $-f_0 v$ and $+f_0 u$ consists of local acceleration, Jacobian nonlinearity, beta terms, and these vertical-advection terms. The $w$-terms are retained in (16.9a,b) and are only subsequently neglected as corrections to corrections, not absent from the balances themselves.
@@ -1286,8 +1211,6 @@ The claim is incorrect. The corrected balances (16.9a,b) do contain the $w$-depe
 **Question:** Using the Jacobian operator $J(a,b)=(\partial a/\partial x)(\partial b/\partial y)-(\partial a/\partial y)(\partial b/\partial x)$, derive the first-order ageostrophic velocity corrections (16.10a,b) obtained by dropping the $w$-terms from (16.9a,b), and then substitute them into the continuity equation to obtain the expression (16.11) for $\partial w/\partial z$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1311,8 +1234,6 @@ With the $w$-terms dropped from the horizontal momentum equations (16.9a,b), the
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb5::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the beta term in the vertical-velocity-gradient relation carries a plus sign, not a minus sign. With $J(a,b)=(\partial a/\partial x)(\partial b/\partial y)-(\partial a/\partial y)(\partial b/\partial x)$ and the $w$-terms dropped from the momentum equations, the first-order ageostrophic velocities are $u=-\frac{1}{\rho_0 f_0}\frac{\partial p'}{\partial y}-\frac{1}{\rho_0 f_0^2}\frac{\partial^2 p'}{\partial t\partial x}-\frac{1}{\rho_0^2 f_0^3}J\left(p',\frac{\partial p'}{\partial x}\right)+\frac{\beta_0}{\rho_0 f_0^2}y\frac{\partial p'}{\partial y}$ and $v=\frac{1}{\rho_0 f_0}\frac{\partial p'}{\partial x}-\frac{1}{\rho_0 f_0^2}\frac{\partial^2 p'}{\partial t\partial y}-\frac{1}{\rho_0^2 f_0^3}J\left(p',\frac{\partial p'}{\partial y}\right)-\frac{\beta_0}{\rho_0 f_0^2}y\frac{\partial p'}{\partial x}$. Substituting these into the continuity equation gives the corrected result $$\frac{\partial w}{\partial z}=\frac{1}{\rho_0 f_0^2}\left[\frac{\partial}{\partial t}\nabla^2 p'+\frac{1}{\rho_0 f_0}J(p',\nabla^2 p')+\beta_0\frac{\partial p'}{\partial x}\right],$$ where $\nabla^2=\partial^2/\partial x^2+\partial^2/\partial y^2$. Thus the beta contribution is $+\beta_0\partial p'/\partial x$ inside the bracket.
@@ -1331,18 +1252,18 @@ The claim is incorrect: the beta term in the vertical-velocity-gradient relation
 
 **Question:** In the quasi-geostrophic density equation, explain why the geostrophic velocity expressions (16.8) suffice without the first-order ageostrophic corrections (16.10), and derive the resulting equation (16.12) in terms of $p'$, $\rho'$, $w$, and the stratification frequency $N^2(z)=-(g/\rho_0)\,d\bar{\rho}/dz$. State the assumptions under which this reduction holds.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc`
+**Math audit (ch15-16-math-audit-v1):** Answer wording: 'negligible' contradicted retaining d rho'/dt; changed to 'small ... retained at leading order'. Item 54 did not claim neglect; minor clarification only.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc`
 
 **Answer:**
 
-In the density equation the time-derivative term $\partial\rho'/\partial t$ is negligible because $\rho'$ is small and the time scale is long, while the term containing $w$ is even smaller because $w$ is itself an ageostrophic correction to an already weak horizontal velocity; the remaining advective terms are products of the small $\rho'$ with the small horizontal velocities. Consequently the ageostrophic corrections (16.10) would enter only at higher order and the geostrophic expressions (16.8) suffice. Writing the horizontal advection with the geostrophic velocity, $\mathbf{u}_g=(1/\rho_0 f_0)(-\partial p'/\partial y,\,\partial p'/\partial x)$, gives $\mathbf{u}_g\cdot\nabla_h\rho'=(1/\rho_0 f_0)J(p',\rho')$, and introducing $N^2(z)=-(g/\rho_0)\,d\bar{\rho}/dz$ turns the buoyancy term into $-\rho_0 N^2 w/g$, so that $$\frac{\partial\rho'}{\partial t}+\frac{1}{\rho_0 f_0}J(p',\rho')-\frac{\rho_0 N^2}{g}w=0,$$ which is (16.12). This reduction assumes the Boussinesq approximation with constant $\rho_0>0$, a small density perturbation $|\rho'|\ll|\bar{\rho}|$ about a horizontally uniform, hydrostatically balanced $\bar{\rho}(z)$, a small Rossby number with time scales longer than the inertial period, $f_0\ne0$, and the neglect of $w\,\partial\rho'/\partial z$ and of vertical density diffusion.
+In the density equation the time-derivative term $\partial\rho'/\partial t$ is small because $\rho'$ is small and the time scale is long; it is nevertheless retained at leading order in (16.12), because the smallness of the terms is what makes the ageostrophic corrections (16.10) higher order in this equation. The term containing $w$ is even smaller because $w$ is itself an ageostrophic correction to an already weak horizontal velocity; the remaining advective terms are products of the small $\rho'$ with the small horizontal velocities. Consequently the ageostrophic corrections (16.10) would enter only at higher order and the geostrophic expressions (16.8) suffice. Writing the horizontal advection with the geostrophic velocity, $\mathbf{u}_g=(1/\rho_0 f_0)(-\partial p'/\partial y,\,\partial p'/\partial x)$, gives $\mathbf{u}_g\cdot\nabla_h\rho'=(1/\rho_0 f_0)J(p',\rho')$, and introducing $N^2(z)=-(g/\rho_0)\,d\bar{\rho}/dz$ turns the buoyancy term into $-\rho_0 N^2 w/g$, so that $$\frac{\partial\rho'}{\partial t}+\frac{1}{\rho_0 f_0}J(p',\rho')-\frac{\rho_0 N^2}{g}w=0,$$ which is (16.12). This reduction assumes the Boussinesq approximation with constant $\rho_0>0$, a small density perturbation $|\rho'|\ll|\bar{\rho}|$ about a horizontally uniform, hydrostatically balanced $\bar{\rho}(z)$, a small Rossby number with time scales longer than the inertial period, $f_0\ne0$, and the neglect of $w\,\partial\rho'/\partial z$ and of vertical density diffusion.
 
 **Thinking:**
 
 1. Start from the density equation for the perturbation $\rho'$ about a horizontally uniform basic state $\bar{\rho}(z)$, with horizontal velocity $\mathbf{u}_h$ and vertical velocity $w$: $\partial_t\rho'+\mathbf{u}_h\cdot\nabla_h\rho'+w\,\partial_z\bar{\rho}=0$ (vertical advection of $\rho'$ and diffusion neglected).
-2. Estimate each term: $\partial_t\rho'$ is small because $\rho'$ is small and the time scale is long; the $w$-term is even smaller because $w$ comes from the ageostrophic correction to an already weak horizontal velocity; the advective term is a product of the small $\rho'$ and the small horizontal velocity.
+2. Estimate each term: $\partial_t\rho'$ is small because $\rho'$ is small and the time scale is long, but it is retained at leading order in (16.12) (its smallness means higher-order corrections in it can be dropped, not that the term is deleted); the $w$-term is even smaller because $w$ comes from the ageostrophic correction to an already weak horizontal velocity; the advective term is a product of the small $\rho'$ and the small horizontal velocity.
 3. Because the advective term is already of the same small order as the retained terms, replacing $\mathbf{u}_h$ by its geostrophic part changes it only at higher order; hence the corrections (16.10) are unnecessary and (16.8) suffices.
 4. With $\mathbf{u}_g=(1/\rho_0 f_0)(-\partial p'/\partial y,\ \partial p'/\partial x)$, the horizontal advection becomes $\mathbf{u}_g\cdot\nabla_h\rho'=(1/\rho_0 f_0)(-p'_y\rho'_x+p'_x\rho'_y)=(1/\rho_0 f_0)J(p',\rho')$.
 5. Using hydrostatic balance for the basic state, $d\bar{\rho}/dz=-\rho_0 N^2/g$ with $N^2(z)=-(g/\rho_0)\,d\bar{\rho}/dz$, the vertical advection term is $w\,d\bar{\rho}/dz=-(\rho_0 N^2/g)w$.
@@ -1355,9 +1276,9 @@ In the density equation the time-derivative term $\partial\rho'/\partial t$ is n
 
 **Question:** In the quasi-geostrophic density equation, the first-order ageostrophic corrections (16.10) must be retained in the horizontal advection terms because the vertical velocity $w$ is of the same order as the geostrophic horizontal velocity.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc`
+**Math audit (ch15-16-math-audit-v1):** Minor wording alignment only; item 54's premise does not involve dropping the time derivative.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base1::mc`
 
 **Answer:**
 
@@ -1366,7 +1287,7 @@ The claim is incorrect. The vertical velocity $w$ is not of the same order as th
 **Thinking:**
 
 1. The density equation is ordered under the Boussinesq approximation with small $|\rho'|\ll|\bar{\rho}|$, small Rossby number, and long time scales; the question is which terms survive and whether the ageostrophic corrections (16.10) are needed.
-2. The time-derivative term $\partial\rho'/\partial t$ is very small because $\rho'$ is small and the time scale is long. The term involving $w$ is even smaller, since $w$ comes from the ageostrophic correction to an already weak horizontal velocity, so $w$ is much smaller than the geostrophic horizontal velocity, not of the same order.
+2. The time-derivative term $\partial\rho'/\partial t$ is small because $\rho'$ is small and the time scale is long; it is retained at leading order in (16.12). The term involving $w$ is even smaller, since $w$ comes from the ageostrophic correction to an already weak horizontal velocity, so $w$ is much smaller than the geostrophic horizontal velocity, not of the same order.
 3. The middle advective terms involve the small $\rho'$ multiplied by small horizontal velocities; retaining only the geostrophic expressions (16.8) is therefore sufficient, and the corrections (16.10) are unnecessary in this equation.
 4. Writing the horizontal advection with geostrophic velocities gives the Jacobian form $\frac{1}{\rho_0 f_0}J(p',\rho')$, and introducing $N^2(z)=-(g/\rho_0)\,d\bar{\rho}/dz$ yields (16.12): $\partial_t\rho'+\frac{1}{\rho_0 f_0}J(p',\rho')-\frac{\rho_0 N^2}{g}w=0$.
 5. Dividing (16.12) by $N^2/g$, differentiating with respect to $z$, and using hydrostatic balance (16.6c) to eliminate $\rho'$ produces (16.13), which together with (16.11) forms a two-by-two system for $p'$ and $\partial w/\partial z$; eliminating $\partial w/\partial z$ gives the single pressure equation (16.14).
@@ -1379,8 +1300,6 @@ The claim is incorrect. The vertical velocity $w$ is not of the same order as th
 **Question:** Starting from the density equation (16.12), derive equation (16.13) by dividing by $N^2/g$, taking the $z$-derivative, and using the hydrostatic balance (16.6c) to eliminate $\rho'$. Then explain how (16.11) and (16.13) form a two-by-two system for $p'$ and $\partial w/\partial z$, and how eliminating $\partial w/\partial z$ yields the single pressure equation (16.14).
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1403,8 +1322,6 @@ Start from the density equation $\partial_t\rho' + \frac{1}{\rho_0 f_0}J(p',\rho
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb6::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the continuity equation (16.11) does not contain $\rho'$, so it cannot be used to replace $\rho'$ by $p'$. Starting from (16.12), dividing by $N^2/g$ and taking $\partial/\partial z$ gives an equation containing $\partial_z\rho'$; this is eliminated with the hydrostatic balance (16.6c), which relates $\rho'$ to $\partial p'/\partial z$, yielding (16.13). Equation (16.11) is then used only afterward, together with (16.13), to eliminate $\partial w/\partial z$ and obtain the single pressure equation (16.14).
@@ -1425,8 +1342,6 @@ The claim is incorrect: the continuity equation (16.11) does not contain $\rho'$
 **Question:** When turbulent dissipation is retained in the quasi-geostrophic potential-vorticity formalism, what approximate evolution equation for $q$ is used for most numerical applications, and how is $q$ defined in that equation?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1453,8 +1368,6 @@ with $\psi$ the streamfunction related to pressure by $p'=\rho_0 f_0\psi$. This 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c110::qb7::base2::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: retaining horizontal eddy diffusivity does not require redefining the potential vorticity. In the approximate dissipative quasi-geostrophic equation, $q$ keeps exactly the same definition as in the inviscid case, namely $q=\nabla^2\psi+\partial_z\big[(f_0^2/N^2)\,\partial_z\psi\big]+\beta_0 y$. The diffusivities $\mathcal{A}$ and $\nu_E$ enter only through the flux-divergence terms on the right-hand side, $\partial_x(\mathcal{A}\,\partial_x q)+\partial_y(\mathcal{A}\,\partial_y q)+\partial_z(\nu_E\,\partial_z q)$, which represent turbulent dissipation of the same $q$; adding a term such as $\mathcal{A}\,\partial_x\psi$ to $q$ would be dimensionally and physically unjustified, since $\mathcal{A}$ is a diffusivity multiplying gradients of $q$, not a contribution to the vorticity itself.
@@ -1474,8 +1387,6 @@ The claim is incorrect: retaining horizontal eddy diffusivity does not require r
 **Question:** Using horizontal length scale $L$, horizontal velocity scale $U$, vertical length scale $H$, Coriolis parameter $f_0$, and buoyancy frequency $N$, derive the scaling estimates for the relative-vorticity and vertical-stretching contributions to the linearized quasi-geostrophic potential vorticity, and show that their ratio is the Burger number $Bu = N^2 H^2/(f_0^2 L^2)$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1498,8 +1409,6 @@ In the linearized quasi-geostrophic potential vorticity, the relative-vorticity 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb1::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the stated ratio is the reciprocal of the Burger number. With $\psi \sim LU$, the relative-vorticity term $\nabla^2\psi$ scales as $U/L$, while the linearized vertical-stretching term scales as $f_0^2 U L/(N^2 H^2)$. Their ratio is therefore $(U/L)\big/(f_0^2 U L/(N^2 H^2)) = N^2 H^2/(f_0^2 L^2) = Bu$, not $f_0^2 L^2/(N^2 H^2)$. Thus small $Bu$ ($NH \ll f_0 L$) means vertical stretching dominates, whereas large $Bu$ ($NH \gg f_0 L$) means relative vorticity dominates.
@@ -1520,8 +1429,6 @@ The claim is incorrect: the stated ratio is the reciprocal of the Burger number.
 **Question:** Explain how the Burger number $Bu = N^2 H^2/(f_0^2 L^2)$ governs the behavior of quasi-geostrophic motion in the limits $Bu \ll 1$ and $Bu \gg 1$, including which contribution to potential vorticity dominates and what happens to vertical coupling.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1544,8 +1451,6 @@ In the linearized quasi-geostrophic potential-vorticity expression, the relative
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb1::base3::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect. In the linearized potential-vorticity expression, the relative-vorticity term scales as $U/L$ while the vertical-stretching term scales as $f_0^2 U L/(N^2 H^2)$, so their ratio is $Bu = N^2 H^2/(f_0^2 L^2)$. For large Burger numbers, $NH \gg f_0 L$, this ratio is large, meaning relative vorticity dominates rather than vertical stretching. In that regime strong stratification reduces vertical coupling, so each level tends to behave two-dimensionally, stirred by its own vorticity pattern independently of the levels above and below.
@@ -1566,21 +1471,21 @@ The claim is incorrect. In the linearized potential-vorticity expression, the re
 
 **Question:** In the potential-vorticity form of the quasi-geostrophic governing equation, the two terms on the left-hand side are assumed to be of the same order. Taking $Q$ as the scale of potential vorticity, $L$ as the horizontal length scale, $U$ as the nominal speed, and $T$ as the time scale, derive the resulting time scale $T$ and explain why it is independent of whether $Q$ is dominated by relative vorticity or by vertical stretching.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf`
+**Math audit (ch15-16-math-audit-v1):** Corrected balance to (UL/L)(Q/L)=UQ/L (dimensions T^-2), so cancelling Q gives T~L/U. Final T is unchanged. Upstream reference also used (U/L)(Q/L).
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf`
 
 **Answer:**
 
-Balancing the two left-hand-side terms of the potential-vorticity equation gives $Q/T \sim (U/L)(Q/L)$, where $Q$ is the potential-vorticity scale and $LU$ is the streamfunction scale. The same factor $Q$ appears on both sides, so it cancels before any assumption is made about what dominates $Q$; hence $T \sim L/U$. This result holds equally whether $Q \sim U/L$ (relative-vorticity dominated) or $Q \sim f_0^2 U L/(N^2 H^2)$ (vertical-stretching dominated), because in either case the identical $Q$ multiplies both terms. The time scale is therefore advective: the quasi-geostrophic structure evolves significantly on the time a particle takes to traverse the length $L$ at the nominal speed $U$.
+Balancing the two left-hand-side terms of the potential-vorticity equation gives $Q/T \sim (UL/L)(Q/L)=UQ/L$, where $Q$ is the potential-vorticity scale and $UL$ is the streamfunction scale. The same factor $Q$ appears on both sides, so it cancels before any assumption is made about what dominates $Q$: $1/T\sim U/L$, hence $T \sim L/U$. This result holds equally whether $Q \sim U/L$ (relative-vorticity dominated) or $Q \sim f_0^2 U L/(N^2 H^2)$ (vertical-stretching dominated), because in either case the identical $Q$ multiplies both terms. The time scale is therefore advective: the quasi-geostrophic structure evolves significantly on the time a particle takes to traverse the length $L$ at the nominal speed $U$.
 
 **Thinking:**
 
 1. Start from the potential-vorticity form of the quasi-geostrophic equation and assume its two left-hand-side terms are of the same order, as the balance requires.
 2. Estimate the first term as $Q/T$, with $Q$ the scale of potential vorticity and $T$ the time scale.
-3. Estimate the second term as $(U/L)(Q/L)$: the advective operator scales as $U/L$ and the potential-vorticity gradient over the length scale $L$ scales as $Q/L$.
-4. Equating the two orders gives $Q/T \sim (U/L)(Q/L)$.
-5. Cancel the common factor $Q$ from both sides, which is legitimate because the same scale $Q$ appears in both terms; this yields $1/T \sim U/L^2$, i.e. $T \sim L/U$.
+3. Estimate the advective term as $(UL/L)(Q/L)=UQ/L$: the streamfunction scale $UL$ divided by $L$ gives the velocity scale $U$, and the potential-vorticity gradient over the length scale $L$ gives $Q/L$.
+4. Equating the two orders gives $Q/T \sim UQ/L$ (both sides have dimensions $T^{-2}$).
+5. Cancel the common factor $Q$ from both sides, which is legitimate because the same scale $Q$ appears in both terms; this yields $1/T \sim U/L$, i.e. $T \sim L/U$.
 6. Note that the cancellation occurs before specifying the composition of $Q$, so the result is unchanged whether $Q \sim U/L$ (relative vorticity) or $Q \sim f_0^2 U L/(N^2 H^2)$ (vertical stretching); in both cases the identical $Q$ multiplies both terms.
 7. Interpret $T \sim L/U$ as the advective time: the flow pattern evolves appreciably over the time a particle needs to travel the distance $L$ at speed $U$, consistent with the small-Rossby-number premise $Ro = U/(\Omega L) \ll 1$, which implies $T \gg 1/\Omega$.
 
@@ -1588,25 +1493,25 @@ Balancing the two left-hand-side terms of the potential-vorticity equation gives
 
 ## 64. trap_qa — `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::trap`
 
-**Question:** In the potential-vorticity form of the quasi-geostrophic equation, the balance $Q/T \sim (U/L)(Q/L)$ implies that the time scale depends on which contribution dominates $Q$: if vertical stretching dominates, the time scale is longer than $L/U$, whereas if relative vorticity dominates, it is shorter than $L/U$.
+**Question:** In the potential-vorticity form of the quasi-geostrophic equation, the balance $Q/T \sim (UL/L)(Q/L)=UQ/L$ implies that the time scale depends on which contribution dominates $Q$: if vertical stretching dominates, the time scale is longer than $L/U$, whereas if relative vorticity dominates, it is shorter than $L/U$.
+
+**Math audit (ch15-16-math-audit-v1):** Trap stem, Answer, Thinking all used the dimensionally wrong (U/L)(Q/L); corrected to (UL/L)(Q/L)=UQ/L and cleaned the self-correction in Thinking. Final T~L/U unchanged; upstream reference also wrong.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c111::qb3::base1::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
-The claim is incorrect. In the balance $Q/T \sim (U/L)(Q/L)$, the same potential-vorticity scale $Q$ appears on both sides and cancels identically, leaving $T \sim L/U$. This result holds whether $Q$ is dominated by relative vorticity, $Q \sim U/L$, or by vertical stretching, $Q \sim f_0^2 U L/(N^2 H^2)$; the dominant contribution changes the magnitude of $Q$ but not the time scale. Thus the quasi-geostrophic time scale is the advective time $L/U$, not a regime-dependent multiple of it, and it is consistent with the small-Rossby-number premise because $Ro = U/(\Omega L) \ll 1$ implies $T \sim L/U \gg 1/\Omega$.
+The claim is incorrect. In the balance $Q/T \sim (UL/L)(Q/L)=UQ/L$, the same potential-vorticity scale $Q$ appears on both sides and cancels: $1/T\sim U/L$, hence $T\sim L/U$. This result holds whether $Q$ is dominated by relative vorticity, $Q \sim U/L$, or by vertical stretching, $Q \sim f_0^2 U L/(N^2 H^2)$; the dominant contribution changes the magnitude of $Q$ but not the time scale. Thus the quasi-geostrophic time scale is the advective time $L/U$, not a regime-dependent multiple of it, and it is consistent with the small-Rossby-number premise because $Ro = U/(\Omega L) \ll 1$ implies $T \sim L/U \gg 1/\Omega$.
 
 **Thinking:**
 
-1. Start from the two-term balance in the potential-vorticity equation: $Q/T \sim (U/L)(Q/L)$, where $Q$ is the scale of potential vorticity, $L$ the horizontal length scale, and $U$ the nominal speed.
-2. Simplify the right-hand side: $(U/L)(Q/L) = UQ/L^2$. The balance therefore reads $Q/T \sim UQ/L^2$.
-3. Since $Q$ is a nonzero scale, divide both sides by $Q$: $1/T \sim U/L^2$, hence $T \sim L^2/U$? No — recheck: the right side is $(U/L)(Q/L) = UQ/L^2$, so $Q/T \sim UQ/L^2$ gives $1/T \sim U/L^2$, i.e. $T \sim L^2/U$. This conflicts with the stated result $T \sim L/U$, so the scaling must be read as written in the source: the advective term is $(U/L)(Q/L)$ with the first factor $U/L$ being the advective rate and the second $Q/L$ the gradient scale, giving $Q/T \sim (U/L)(Q/L)$; matching dimensions requires the right side to be $UQ/L^2$ only if the gradient is $Q/L$. The intended balance is $Q/T \sim (U/L)\,Q$, i.e. the advective operator $U\partial_x$ acting on $Q$ gives $(U/L)Q$. Under that reading, $Q/T \sim (U/L)Q$, and cancelling $Q$ yields $T \sim L/U$.
-4. The decisive point is that $Q$ appears as a common factor on both sides and cancels; the result $T \sim L/U$ contains no reference to how $Q$ is composed.
-5. Whether $Q \sim U/L$ (relative vorticity dominated) or $Q \sim f_0^2 U L/(N^2 H^2)$ (vertical stretching dominated), substituting either expression into the balance and cancelling still leaves $T \sim L/U$; the dominant contribution affects the size of $Q$, not the time scale.
+1. Start from the two-term balance in the potential-vorticity equation: $Q/T \sim (UL/L)(Q/L)=UQ/L$, where $Q$ is the scale of potential vorticity, $L$ the horizontal length scale, and $U$ the nominal speed.
+2. The streamfunction scale $UL$ divided by $L$ gives $U$; multiplying by the potential-vorticity gradient $Q/L$ gives $UQ/L$. Both $Q/T$ and $UQ/L$ have dimensions $T^{-2}$.
+3. Divide both sides by $Q$: $1/T \sim U/L$, hence $T \sim L/U$.
+4. The decisive point is that $Q$ appears as a common factor on both sides and cancels before its composition is specified; the result $T \sim L/U$ contains no reference to how $Q$ is made.
+5. Whether $Q \sim U/L$ (relative vorticity dominated) or $Q \sim f_0^2 U L/(N^2 H^2)$ (vertical stretching dominated), substituting either expression for the same $Q$ changes only its magnitude, not the cancellation or the time scale.
 6. Hence the claim that the time scale is longer than $L/U$ in the stretching-dominated case and shorter in the vorticity-dominated case is false: both regimes give the same advective time $T \sim L/U$.
-7. Consistency check: the quasi-geostrophic formalism assumes $Ro = U/(\Omega L) \ll 1$, which rearranges to $L/U \gg 1/\Omega$, so $T \sim L/U \gg 1/\Omega$; the advective time is indeed long compared with the rotation period, confirming formal self-consistency without excluding other, non-quasi-geostrophic motions.
+7. Consistency check: the quasi-geostrophic formalism assumes $Ro = U/(\Omega L) \ll 1$, which rearranges to $L/U \gg 1/\Omega$, so $T \sim L/U \gg 1/\Omega$; the advective time is indeed long compared with the rotation period.
 
 ---
 
@@ -1615,8 +1520,6 @@ The claim is incorrect. In the balance $Q/T \sim (U/L)(Q/L)$, the same potential
 **Question:** For a continuously stratified Boussinesq fluid with constant reference density $\rho_0>0$, stable stratification $N^2>0$, and weak vertical displacements, state the time rate of change of the available potential energy $d(APE)/dt$ in terms of the density perturbation $\rho'$ and the vertical velocity $w$, and explain which sign combinations of $\rho'$ and $w$ increase $APE$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1643,8 +1546,6 @@ Thus $APE$ increases whenever the integrand $\rho' w$ is positive: heavy fluid r
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c112::qb3::base2::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The statement is correct. In a continuously stratified Boussinesq fluid, the available potential energy is $APE=\iiint \tfrac{1}{2}\rho_0 N^2 a^2\,dxdydz$ with $N^2=-(g/\rho_0)d\bar{\rho}/dz>0$, and under weak vertical displacements the density perturbation satisfies $\rho'\simeq -a\,d\bar{\rho}/dz=(\rho_0 N^2/g)a$. Substituting the streamfunction relation for $\rho'$ and integrating by parts on the Jacobian term gives $d(APE)/dt=g\iiint \rho' w\,dxdydz$. Since $g>0$, the integrand $g\rho' w$ is positive when $\rho'$ and $w$ share a sign—heavy fluid rising ($\rho'>0$, $w>0$) or light fluid sinking ($\rho'<0$, $w<0$)—so $APE$ grows in those cases, and it decreases when $\rho'$ and $w$ have opposite signs.
@@ -1665,8 +1566,6 @@ The statement is correct. In a continuously stratified Boussinesq fluid, the ava
 **Question:** In the quasi-geostrophic framework on a beta plane with constant $f_0$ and $\beta_0$, constant stratification frequency $N$, and no dissipation, which wave types are excluded from the quasi-geostrophic description, and what governing equation and vertical-structure equation follow for planetary waves in a continuously stratified fluid when the streamfunction is written as $\psi(x,y,z,t)=\phi(z)\cos(k_x x+k_y y-\omega t)$?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb1::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1690,8 +1589,6 @@ The quasi-geostrophic formalism excludes inertia-gravity waves, which are superi
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb1::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the vertical-structure equation does not by itself determine the vertical structure. Because $d^2\phi/dz^2 - (N^2/f_0^2)(k_x^2+k_y^2+\beta_0 k_x/\omega)\phi = 0$ is a second-order ordinary differential equation in $z$, its general solution contains two arbitrary constants (equivalently, a superposition of two independent vertical modes), so it cannot fix $\phi(z)$ uniquely. Vertical boundary conditions are therefore required—here, vanishing vertical velocity at the bottom, which gives $\partial^2\psi/\partial z\partial t = 0$ at $z=0$, together with the free-surface condition at the top—to select the admissible vertical modes and determine the corresponding dispersion relation. Only after these conditions are imposed is the vertical structure of the planetary wave fully determined.
@@ -1713,8 +1610,6 @@ The claim is incorrect: the vertical-structure equation does not by itself deter
 **Question:** In a continuously stratified quasi-geostrophic fluid with constant stratification frequency $N$, constant $f_0$ and $\beta_0$, a rigid bottom at $z=0$ and a free surface at $z=H$, how is the free-surface condition at $z=H$ expressed in terms of the wave amplitude $\phi(z)$ of the streamfunction $\psi=\phi(z)\cos(k_xx+k_yy-\omega t)$, and what eigenvalue condition on the vertical wavenumber $k_z$ follows when the bottom condition is also imposed?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1738,8 +1633,6 @@ Eliminating the free-surface displacement $\eta$ from the linearized surface pre
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the free-surface condition carries a plus sign, not a minus sign. Eliminating $\eta$ from $\partial p'/\partial t=\rho_0 g w$ and expressing the perturbation pressure through the streamfunction gives $\partial_t(\partial_z\psi+(N^2/g)\psi)=0$ at $z=H$, so for a wave of the form $\psi=\phi(z)\cos(k_xx+k_yy-\omega t)$ the amplitude obeys $d\phi/dz+(N^2/g)\phi=0$ at $z=H$. With the bottom condition $d\phi/dz=0$ at $z=0$, the vertical structure is $\phi=A\cos k_zz$, and the corrected surface condition yields $\tan k_zH=(N^2H/g)/(k_zH)$, whose smallest root is approximately $k_zH=NH/\sqrt{gH}$ when $N^2H/g=\Delta\rho/\rho_0\ll1$. The minus-sign version would instead produce a different eigenvalue condition and is not the condition obtained from the stated elimination.
@@ -1761,8 +1654,6 @@ The claim is incorrect: the free-surface condition carries a plus sign, not a mi
 **Question:** In a quasi-geostrophic stratified fluid of constant depth H, constant stratification frequency N, and constant Coriolis parameter f0, which deformation radius controls the barotropic mode and which controls the baroclinic modes? Using the midlatitude atmospheric example (f0 = 1.03×10⁻⁴ s⁻¹, H = 10 km, N = 0.01 s⁻¹) and the ocean example (H = 3 km, N = 2×10⁻³ s⁻¹), compute both radii in each case and state how the disparity between them differs between atmosphere and ocean.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1786,8 +1677,6 @@ In a quasi-geostrophic stratified fluid the barotropic component is governed by 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb5::base1::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: it reverses the two deformation radii. In the quasi-geostrophic stratified model with constant $f_0$, $N$, and $H$, the barotropic component is governed by the large external radius of deformation $\sqrt{gH}/f_0$, whereas the baroclinic waves are governed by the much shorter internal radius $NH/f_0$. The physical reason is that the barotropic mode has no vertical structure and feels the full depth $H$ through the free-surface (external) deformation, while baroclinic modes have vertical structure set by $N$ and $H$, giving the internal deformation radius. Numerically, for a midlatitude atmosphere ($f_0=1.03\times10^{-4}\,\mathrm{s}^{-1}$, $H=10\,\mathrm{km}$, $N=0.01\,\mathrm{s}^{-1}$) these are $\sqrt{gH}/f_0\approx3050\,\mathrm{km}$ and $NH/f_0\approx972\,\mathrm{km}$, a modest disparity; for the ocean ($H=3\,\mathrm{km}$, $N=2\times10^{-3}\,\mathrm{s}^{-1}$) they are $\sqrt{gH}/f_0\approx1670\,\mathrm{km}$ and $NH/f_0\approx58\,\mathrm{km}$, a very large disparity. Consistently, the baroclinic zonal phase speed $c_n=\omega_n/k_x=-\beta_0/[k_x^2+k_y^2+(n\pi f_0/NH)^2]$ is always negative, so baroclinic planetary waves propagate westward.
@@ -1809,8 +1698,6 @@ The claim is incorrect: it reverses the two deformation radii. In the quasi-geos
 **Question:** Consider the first baroclinic quasi-geostrophic planetary mode ($n=1$) with $k_y=0$ in a continuously stratified fluid with constant $N$, $f_0$ and $\beta_0$ on a $\beta$-plane. Given the streamfunction $\psi=A\cos k_z z\cos(k_x x-\omega t)$, derive the geostrophic zonal velocity $u$, the meridional velocity $v$, the vertical velocity $w$, the pressure perturbation $p'$ and the density perturbation $\rho'$, and explain why the leading ageostrophic zonal component must be considered.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1834,8 +1721,6 @@ For the first baroclinic mode with $k_y=0$, the geostrophic zonal velocity is $u
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c113::qb6::base2::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: the geostrophic velocities are interchanged. With $k_y=0$ the streamfunction $\psi=A\cos k_z z\cos(k_x x-\omega t)$ is independent of $y$, so $u=-\partial\psi/\partial y=0$ identically, while $v=\partial\psi/\partial x=-k_x A\cos k_z z\sin(k_x x-\omega t)$ is nonzero. The density perturbation is correctly given by $\rho'=-(\rho_0 f_0/g)\,\partial\psi/\partial z=(\rho_0 f_0 k_z/g)A\sin k_z z\cos(k_x x-\omega t)$, since $\partial_z\cos k_z z=-k_z\sin k_z z$. Because the geostrophic zonal velocity vanishes for this zonal ($k_y=0$) mode, the leading ageostrophic zonal component must be considered to describe the wave's zonal motion.
@@ -1855,8 +1740,6 @@ The claim is incorrect: the geostrophic velocities are interchanged. With $k_y=0
 **Question:** For the lowest baroclinic quasi-geostrophic planetary wave in a continuously stratified fluid on a beta plane, with linear inviscid dynamics, constant $N$ and $f_0$, and a rigid bottom at $z=0$ and a free surface at $z=H$ (so that $d\phi/dz=0$ at $z=0$ and $d\phi/dz+(N^2/g)\phi=0$ at $z=H$), the streamfunction is $\psi=A\cos(k_z z)\cos(k_x x-\omega t)$ with $k_y=0$. (a) Derive the zonal velocity $u$ from the linear inviscid relation $u=-\frac{1}{\rho_0 f_0^2}\frac{\partial^2 p'}{\partial t\,\partial x}$ and state how its amplitude compares with the meridional velocity. (b) Describe the vertical structure of the vertical displacement and density anomaly for this lowest baroclinic mode, and explain how the resulting bottom pressure pattern drives the meridional flow and its vertical reversal.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb7::tf`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1880,8 +1763,6 @@ With $p'=\rho_0 f_0\psi$ and $\psi=A\cos(k_z z)\cos(k_x x-\omega t)$, the linear
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb7::tf`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect on both counts. Under linear, inviscid quasi-geostrophic dynamics, the zonal velocity is $u=-\frac{1}{\rho_0 f_0^2}\frac{\partial^2 p'}{\partial t\,\partial x}=-\frac{k_x\omega}{f_0}A\cos(k_z z)\cos(k_x x-\omega t)$, so its amplitude is only the small fraction $\omega/f_0$ of the meridional amplitude, not of the same order. Moreover, because the wave is baroclinic, the velocity reverses with height: the flow near the top is counter to that below, so the meridional flow does not keep the same direction at top and bottom. The vertical structure is consistent with the lowest baroclinic mode, which has a single midlevel displacement maximum, cold anomalies where the middle density surface upwells and warm anomalies half a wavelength away, higher bottom pressure under cold anomalies and lower under warm ones, and an alternating meridional flow in the Northern Hemisphere with higher pressure on its right.
@@ -1900,20 +1781,20 @@ The claim is incorrect on both counts. Under linear, inviscid quasi-geostrophic 
 
 ## 77. base_qa — `Introduction to Geophysical Fluid Dynamics::c113::qb8::base`
 
-**Question:** On a beta plane in the Northern Hemisphere (f > 0, df/dy = β > 0), explain how the northward increase of f acts on a meridional flow under a uniform pressure gradient, and describe how the resulting convergence–divergence pattern is relieved by transverse motions and how it ultimately produces a steady westward translation of the wave pattern.
+**Question:** On a beta plane in the Northern Hemisphere (f > 0, df/dy = β > 0), explain how the northward increase of f acts on a meridional flow under a uniform zonal pressure gradient ($\partial p/\partial x$), and describe how the resulting convergence–divergence pattern is relieved by transverse motions and how it ultimately produces a steady westward translation of the wave pattern.
+
+**Math audit (ch15-16-math-audit-v1):** A meridional flow v is driven by a ZONAL pressure gradient d p/dx; Answer said 'meridional pressure gradient'. Question/Thinking clarified; final result unchanged.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb8::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
-On a beta plane in the Northern Hemisphere, $f>0$ and $\beta=df/dy>0$, so under a uniform meridional pressure gradient the geostrophic meridional velocity $v\propto (1/f)\,\partial p/\partial x$ decreases with latitude; northward flow therefore decelerates and converges, while southward flow diverges. This convergence–divergence pattern cannot be balanced by the meridional flow alone, so it calls for transverse velocities—both zonal and vertical—each partially relieving the meridional convergence–divergence. At midlevel the vertical velocities produce subsidence below a convergence and above a divergence, and upwelling half a wavelength away where the vertical structure is reversed; subsidence generates a warm anomaly and upwelling a cold anomaly. Because these new anomalies appear a quarter of a wavelength to the west of the existing anomalies, they shift the wave pattern westward over time, and the net result is a wave pattern that translates steadily to the west.
+On a beta plane in the Northern Hemisphere, $f>0$ and $\beta=df/dy>0$, so under a uniform zonal pressure gradient the geostrophic meridional velocity $v_g=(1/(\rho_0 f))\,\partial p/\partial x$ decreases with latitude; northward flow therefore decelerates and converges, while southward flow diverges. This convergence–divergence pattern cannot be balanced by the meridional flow alone, so it calls for transverse velocities—both zonal and vertical—each partially relieving the meridional convergence–divergence. At midlevel the vertical velocities produce subsidence below a convergence and above a divergence, and upwelling half a wavelength away where the vertical structure is reversed; subsidence generates a warm anomaly and upwelling a cold anomaly. Because these new anomalies appear a quarter of a wavelength to the west of the existing anomalies, they shift the wave pattern westward over time, and the net result is a wave pattern that translates steadily to the west.
 
 **Thinking:**
 
 1. On the beta plane, $f=f_0+\beta y$ with $f>0$ and $\beta=df/dy>0$ in the Northern Hemisphere, so $f$ increases northward.
-2. Under a uniform pressure gradient, geostrophic balance gives $v\propto (1/f)\,\partial p/\partial x$; since $f$ grows northward, the meridional velocity decreases northward. Hence northward flow decelerates and converges, while southward flow diverges, producing a meridional convergence–divergence pattern.
+2. Under a uniform zonal pressure gradient, geostrophic balance gives $v_g=(1/(\rho_0 f))\,\partial p/\partial x$; since $f$ grows northward, the meridional velocity decreases northward. Hence northward flow decelerates and converges, while southward flow diverges, producing a meridional convergence–divergence pattern.
 3. Continuity requires transverse motion to relieve this pattern: both zonal and vertical velocities come into play, each partially compensating the meridional convergence–divergence.
 4. The vertical velocities at midlevel give subsidence below a convergence and above a divergence, and upwelling half a wavelength away where the vertical structure is reversed.
 5. Subsidence generates a warm anomaly and upwelling generates a cold anomaly; these new anomalies appear a quarter of a wavelength to the west of the existing anomalies.
@@ -1923,20 +1804,20 @@ On a beta plane in the Northern Hemisphere, $f>0$ and $\beta=df/dy>0$, so under 
 
 ## 78. trap_qa — `Introduction to Geophysical Fluid Dynamics::c113::qb8::trap`
 
-**Question:** On a beta plane in the Northern Hemisphere, the northward increase of f under a uniform pressure gradient makes northward flow accelerate and diverge, while southward flow decelerates and converges; the resulting vertical motions place the new warm and cold anomalies a quarter of a wavelength to the east of the existing anomalies, so the wave pattern translates steadily eastward.
+**Question:** On a beta plane in the Northern Hemisphere, the northward increase of f under a uniform zonal pressure gradient ($\partial p/\partial x$) makes northward flow accelerate and diverge, while southward flow decelerates and converges; the resulting vertical motions place the new warm and cold anomalies a quarter of a wavelength to the east of the existing anomalies, so the wave pattern translates steadily eastward.
+
+**Math audit (ch15-16-math-audit-v1):** Answer had written u_g ~ (1/f) d p/dy for the northward flow; corrected to v_g ~ (1/(rho0 f)) d p/dx (zonal pressure gradient drives meridional velocity). Thinking/trap stem clarified.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb8::sc`
 
-**Independent review:** passed
-
 **Answer:**
 
-The claim is incorrect. On a beta plane in the Northern Hemisphere, $f$ increases northward, so under a uniform pressure gradient the geostrophic velocity $u_g \propto (1/f)\,\partial p/\partial y$ decreases with latitude; northward flow therefore decelerates and converges, while southward flow diverges. This meridional convergence–divergence is relieved by transverse (zonal and vertical) motions: subsidence beneath convergence and above divergence produces a warm anomaly, while upwelling half a wavelength away produces a cold anomaly. These new anomalies appear a quarter of a wavelength to the west of the existing ones, so the wave pattern shifts westward and translates steadily westward, not eastward.
+The claim is incorrect. On a beta plane in the Northern Hemisphere, $f$ increases northward, so under a uniform zonal pressure gradient the geostrophic meridional velocity $v_g=(1/(\rho_0 f))\,\partial p/\partial x$ decreases with latitude; northward flow therefore decelerates and converges, while southward flow diverges. This meridional convergence–divergence is relieved by transverse (zonal and vertical) motions: subsidence beneath convergence and above divergence produces a warm anomaly, while upwelling half a wavelength away produces a cold anomaly. These new anomalies appear a quarter of a wavelength to the west of the existing ones, so the wave pattern shifts westward and translates steadily westward, not eastward.
 
 **Thinking:**
 
 1. On the beta plane, $f = f_0 + \beta y$ with $\beta > 0$ in the Northern Hemisphere, so $f$ increases northward.
-2. Under a uniform pressure gradient, geostrophic balance gives $v_g = (1/f)\,\partial p/\partial x$ (or the meridional component proportional to $1/f$); since $f$ increases northward, the velocity magnitude decreases northward. Thus northward flow decelerates and converges, while southward flow diverges — the opposite of the claim's "accelerate and diverge."
+2. Under a uniform zonal pressure gradient, geostrophic balance gives $v_g = (1/(\rho_0 f))\,\partial p/\partial x$; since $f$ increases northward, the meridional velocity magnitude decreases northward. Thus northward flow decelerates and converges, while southward flow diverges — the opposite of the claim's "accelerate and diverge."
 3. The resulting convergence–divergence pattern requires transverse velocities; both zonal and vertical components partially relieve it, with midlevel vertical velocities causing subsidence below convergence and above divergence, and upwelling half a wavelength away.
 4. Subsidence generates a warm anomaly and upwelling generates a cold anomaly; these appear a quarter of a wavelength to the west of the existing anomalies.
 5. The westward displacement of the anomalies induces a westward shift of the wave pattern over time, so the pattern translates steadily westward, not eastward.
@@ -1949,8 +1830,6 @@ The claim is incorrect. On a beta plane in the Northern Hemisphere, $f$ increase
 **Question:** Consider the lowest baroclinic mode of a quasi-geostrophic planetary wave in a continuously stratified fluid on a beta plane, with vertical displacements prohibited at the bottom and density anomalies nil at the surface. Explain how the midlevel vertical displacement produces cold and warm density anomalies, how these anomalies set the sign of the bottom pressure, and how the resulting zonal pressure gradient drives an alternating geostrophic meridional flow whose direction reverses with height in the Northern Hemisphere.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb9::sc`, `Introduction to Geophysical Fluid Dynamics::c113::qb9::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -1973,8 +1852,6 @@ For the lowest baroclinic mode the vertical displacement $\eta$ vanishes at the 
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c113::qb9::sc`, `Introduction to Geophysical Fluid Dynamics::c113::qb9::mc`
 
-**Independent review:** passed
-
 **Answer:**
 
 The claim is incorrect: it reverses the sign of the bottom pressure anomaly. In the lowest baroclinic mode, vertical displacement vanishes at the bottom and surface and has a single maximum at midlevel, so upwelling of the middle density surface brings denser, colder fluid upward and creates a cold anomaly, while subsidence half a wavelength away creates a warm anomaly. Because colder fluid is heavier, the bottom pressure is higher under the cold anomalies and lower under the warm anomalies, not the reverse. In the Northern Hemisphere ($f_0>0$), geostrophic balance places higher pressure to the right of the velocity, so the meridional flow is southward east of the cold, high-pressure anomalies and northward east of the warm, low-pressure anomalies. Since the wave is baroclinic, this meridional velocity reverses with height, with velocities near the top opposite to those below.
@@ -1994,13 +1871,13 @@ The claim is incorrect: it reverses the sign of the bottom pressure anomaly. In 
 
 **Question:** In the discrete integral $\Delta x\Delta y\sum \tilde{\psi}\,J$ over all grid points of a two-dimensional quasi-geostrophic model, why does using only the second-order Jacobian $J^{++}$ fail to conserve the integral, and which combination of the three second-order discrete Jacobians $J^{++}$, $J^{+\times}$, and $J^{\times+}$ does conserve it? Assume suitable boundary conditions (constant $\psi$ on the boundary, periodic, or decaying at infinity) and that the discrete Jacobians are defined by the second-order finite-difference forms (16.57a) and its analogues, with grid values $\tilde{\psi}_0,\tilde{\psi}_4,\tilde{\psi}_5,\tilde{\psi}_6$ and $\tilde{q}_2,\tilde{q}_3,\tilde{q}_4,\tilde{q}_5,\tilde{q}_6$.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc`
+**Math audit (ch15-16-math-audit-v1):** Sum psi J and sum q J are NOT equivalent: J+× conserves qJ but not psiJ; J×+ alone and J+++J+× conserve psiJ; all three conserve both. Corrected equivalence and 'only all three for psiJ' claims. Upstream reference also wrong.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc`
 
 **Answer:**
 
-With $J^{++}$ alone, the two grid points that share the product $\tilde{\psi}_0\tilde{\psi}_4$ contribute $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{++}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)+\cdots$ and $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{++}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$; the multiplicative factors $(\tilde{q}_6-\tilde{q}_2)$ and $(\tilde{q}_5-\tilde{q}_3)$ are different, so their sum need not vanish. The $J^{+\times}$ form supplies exactly the reversed factors, $\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)$ at point 0 and $-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)$ at point 4, so $(J^{++}+J^{+\times})$ cancels all $\tilde{\psi}_0\tilde{\psi}_4$ terms (and, by the same argument, the $\tilde{\psi}_0\tilde{\psi}_6$ terms). However, products of the type $\tilde{\psi}_0\tilde{\psi}_5$ do not occur in either $J^{++}$ or $J^{+\times}$; they appear only in $J^{\times+}$, where the point-0 and point-5 contributions $\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_6-\tilde{q}_4)$ and $\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_4-\tilde{q}_6)$ cancel each other. Therefore the discrete integral $\Delta x\Delta y\sum\tilde{\psi}J$ (equivalently the corresponding $qJ$ integral) is conserved when $(J^{++}+J^{+\times})$ is combined with $J^{\times+}$, i.e. when all three second-order forms are used together, provided the boundary conditions make the boundary contributions vanish.
+With $J^{++}$ alone, the two grid points that share the product $\tilde{\psi}_0\tilde{\psi}_4$ contribute $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{++}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)+\cdots$ and $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{++}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$; the multiplicative factors $(\tilde{q}_6-\tilde{q}_2)$ and $(\tilde{q}_5-\tilde{q}_3)$ are different, so their sum need not vanish. The $J^{+\times}$ form supplies exactly the reversed factors, $\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)$ at point 0 and $-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)$ at point 4, so $(J^{++}+J^{+\times})$ cancels all $\tilde{\psi}_0\tilde{\psi}_4$ terms (and, by the same argument, the $\tilde{\psi}_0\tilde{\psi}_6$ terms). However, products of the type $\tilde{\psi}_0\tilde{\psi}_5$ do not occur in either $J^{++}$ or $J^{+\times}$; they appear only in $J^{\times+}$, where the point-0 and point-5 contributions $\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_6-\tilde{q}_4)$ and $\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_4-\tilde{q}_6)$ cancel each other. Therefore the discrete integral $\Delta x\Delta y\sum\tilde{\psi}J$ is already conserved by $(J^{++}+J^{+\times})$, and also by $J^{\times+}$ alone or by all three forms together, provided the boundary conditions make the boundary contributions vanish. This is a statement about $\sum\tilde{\psi}J$, not about $\sum qJ$: the two integrals are not equivalent, since $\sum qJ$ is conserved by $J^{+\times}$ and by $(J^{++}+J^{\times+})$ (and all three conserve both).
 
 **Thinking:**
 
@@ -2009,7 +1886,7 @@ With $J^{++}$ alone, the two grid points that share the product $\tilde{\psi}_0\
 3. For $J^{+\times}$, the corresponding contributions are $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{+\times}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$ and $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{+\times}=-\tilde{\psi}_4\tilde{\psi}_0(\tilde{q}_6-\tilde{q}_2)+\cdots$, i.e. the factors are exactly interchanged relative to $J^{++}$.
 4. Adding the two forms, the $\tilde{\psi}_0\tilde{\psi}_4$ terms cancel pairwise: $(\tilde{q}_6-\tilde{q}_2)-(\tilde{q}_5-\tilde{q}_3)+(\tilde{q}_5-\tilde{q}_3)-(\tilde{q}_6-\tilde{q}_2)=0$. The same reasoning applies to the pair of points 0 and 6, so $(J^{++}+J^{+\times})$ removes all products of that class.
 5. Neither $J^{++}$ nor $J^{+\times}$ generates products of the form $\tilde{\psi}_0\tilde{\psi}_5$; these arise only in $J^{\times+}$, where $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{\times+}=\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_6-\tilde{q}_4)+\cdots$ and $4\Delta x\Delta y\,\tilde{\psi}_5 J_5^{\times+}=\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_4-\tilde{q}_6)+\cdots$ already cancel each other.
-6. Hence the complete conserving combination is $(J^{++}+J^{+\times})+J^{\times+}$: the first two cancel the $\tilde{\psi}_0\tilde{\psi}_4$ (and $\tilde{\psi}_0\tilde{\psi}_6$) products, and $J^{\times+}$ cancels the $\tilde{\psi}_0\tilde{\psi}_5$ products, with suitable boundary conditions ensuring no boundary terms spoil the cancellation.
+6. Hence $(J^{++}+J^{+\times})$ already conserves $\Delta x\Delta y\sum\tilde{\psi}J$ (the first two cancel the $\tilde{\psi}_0\tilde{\psi}_4$ and $\tilde{\psi}_0\tilde{\psi}_6$ products), and $J^{\times+}$ alone also conserves it by cancelling the $\tilde{\psi}_0\tilde{\psi}_5$ pair; all three forms together therefore conserve $\sum\tilde{\psi}J$ as well. This must not be identified with conservation of $\sum qJ$: the qJ-conserving family is $J^{+\times}$ and $(J^{++}+J^{\times+})$, so only the all-three Arakawa combination conserves both sums.
 
 ---
 
@@ -2017,13 +1894,13 @@ With $J^{++}$ alone, the two grid points that share the product $\tilde{\psi}_0\
 
 **Question:** In the discrete integral $\Delta x\Delta y\sum \tilde{\psi}\,J$ over all grid points, using only the second-order Jacobian $J^{++}$ already conserves the integral, because the $\tilde{\psi}_0\tilde{\psi}_4$ contributions from grid points 0 and 4 carry the same multiplicative factor and therefore cancel.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc`
+**Math audit (ch15-16-math-audit-v1):** 'Only all three conserve psiJ' is false; corrected psiJ and qJ conserving families and retained the valid all-three combination. Upstream reference also wrong.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb3::mc`
 
 **Answer:**
 
-The claim is incorrect. For the second-order Jacobian $J^{++}$, the contribution from grid point 0 is $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{++}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)+\cdots$, while the contribution from point 4 is $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{++}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$. The multiplicative factors $(\tilde{q}_6-\tilde{q}_2)$ and $(\tilde{q}_5-\tilde{q}_3)$ are different, so the $\tilde{\psi}_0\tilde{\psi}_4$ terms do not cancel when only $J^{++}$ is used. Adding $J^{+\times}$ supplies the opposite factors, so $(J^{++}+J^{+\times})$ cancels the $\tilde{\psi}_0\tilde{\psi}_4$ terms (and similarly the point-0/point-6 products), while $J^{\times+}$ cancels the $\tilde{\psi}_0\tilde{\psi}_5$ products that appear in neither of the other two. Thus $\Delta x\Delta y\sum\tilde{\psi}J$ is conserved only when $(J^{++}+J^{+\times})$ is combined with $J^{\times+}$, under suitable boundary conditions.
+The claim is incorrect. For the second-order Jacobian $J^{++}$, the contribution from grid point 0 is $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{++}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)+\cdots$, while the contribution from point 4 is $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{++}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$. The multiplicative factors $(\tilde{q}_6-\tilde{q}_2)$ and $(\tilde{q}_5-\tilde{q}_3)$ are different, so the $\tilde{\psi}_0\tilde{\psi}_4$ terms do not cancel when only $J^{++}$ is used. Adding $J^{+\times}$ supplies the opposite factors, so $(J^{++}+J^{+\times})$ cancels the $\tilde{\psi}_0\tilde{\psi}_4$ terms (and similarly the point-0/point-6 products), while $J^{\times+}$ cancels the $\tilde{\psi}_0\tilde{\psi}_5$ products that appear in neither of the other two. Thus $J^{++}$ alone does not conserve $\Delta x\Delta y\sum\tilde{\psi}J$; $(J^{++}+J^{+\times})$ already conserves it (as does $J^{\times+}$ alone, or all three forms together). This is distinct from $\sum qJ$, whose conserving family is $J^{+\times}$ and $(J^{++}+J^{\times+})$; the all-three Arakawa combination conserves both, under suitable boundary conditions.
 
 **Thinking:**
 
@@ -2032,7 +1909,7 @@ The claim is incorrect. For the second-order Jacobian $J^{++}$, the contribution
 3. For $J^{++}$ at point 4, the corresponding term is $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{++}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$. The two factors $(\tilde{q}_6-\tilde{q}_2)$ and $(\tilde{q}_5-\tilde{q}_3)$ are not equal, so their sum is not zero; the claim that the factors are the same and cancel is false.
 4. For $J^{+\times}$, the point-0 term is $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{+\times}=\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_5-\tilde{q}_3)+\cdots$, and the point-4 term is $4\Delta x\Delta y\,\tilde{\psi}_4 J_4^{+\times}=-\tilde{\psi}_0\tilde{\psi}_4(\tilde{q}_6-\tilde{q}_2)+\cdots$. These factors are exactly the negatives of those from $J^{++}$, so in $(J^{++}+J^{+\times})$ the $\tilde{\psi}_0\tilde{\psi}_4$ terms cancel; the same argument applies to the point-0/point-6 products.
 5. Neither $J^{++}$ nor $J^{+\times}$ produces a $\tilde{\psi}_0\tilde{\psi}_5$ product; that product appears only in $J^{\times+}$, where $4\Delta x\Delta y\,\tilde{\psi}_0 J_0^{\times+}=\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_6-\tilde{q}_4)+\cdots$ and $4\Delta x\Delta y\,\tilde{\psi}_5 J_5^{\times+}=\tilde{\psi}_0\tilde{\psi}_5(\tilde{q}_4-\tilde{q}_6)+\cdots$, which cancel each other.
-6. Therefore the conservation of $\Delta x\Delta y\sum\tilde{\psi}J$ requires the combination $(J^{++}+J^{+\times})+J^{\times+}$ (with suitable boundary conditions), not $J^{++}$ alone.
+6. Therefore $J^{++}$ alone does not conserve $\Delta x\Delta y\sum\tilde{\psi}J$; $(J^{++}+J^{+\times})$ already does (and $J^{\times+}$ alone, or all three, also do). This $\psi J$ condition is different from the $qJ$ condition, whose conserving family is $J^{+\times}$ and $(J^{++}+J^{\times+})$; the all-three combination conserves both.
 
 ---
 
@@ -2040,21 +1917,22 @@ The claim is incorrect. For the second-order Jacobian $J^{++}$, the contribution
 
 **Question:** For the discrete Jacobian combination $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$ on a periodic grid, which linear combinations conserve $\sum qJ$ over all grid points, which satisfy the anti-symmetry condition $J(\psi,q)=-J(q,\psi)$, and what values of $\alpha$ and $\beta$ satisfy both constraints simultaneously?
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc`
+**Math audit (ch15-16-math-audit-v1):** Corrected the Jacobian constraint algebra: qJ conservation is w++=w×+ -> alpha+2 beta=1; anti-symmetry alpha=beta; together alpha=beta=1/3. Removed bogus normalization and false alpha=beta from integral constraint; upstream reference also wrong.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc`
 
 **Answer:**
 
-Write the general second-order combination as $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$. On a periodic grid the discrete sum of $qJ$ is conserved for $J^{++}+J^{\times+}$, for $J^{+\times}$, and hence for any linear combination of these two, which in the above parametrization means $\alpha=\beta$ (the $J^{++}$ and $J^{\times+}$ weights must be equal). For anti-symmetry, $J^{++}$ satisfies $J(\psi,q)=-J(q,\psi)$ automatically, whereas $J^{+\times}$ and $J^{\times+}$ do not individually; only their sum $J^{+\times}+J^{\times+}$ is symmetric, so anti-symmetry again requires $\alpha=\beta$. Imposing both constraints together with the normalization $1-\alpha-\beta=1/3$ gives $\alpha=\beta=1/3$, i.e. the Arakawa Jacobian $J=\tfrac13(J^{++}+J^{+\times}+J^{\times+})$, which conserves $\sum qJ$ and is anti-symmetric; time discretization can still spoil these conservation properties.
+Write the general second-order combination as $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$. On a periodic grid the product cancellations give two distinct integral constraints. For $\sum qJ$, conservation holds for $J^{++}+J^{\times+}$ and for $J^{+\times}$, hence for any linear combination of these; requiring the weights of $J^{++}$ and $J^{\times+}$ to be equal gives $1-\alpha-\beta=\beta$, i.e. $\alpha+2\beta=1$ (not $\alpha=\beta$). For anti-symmetry, $J^{++}$ is automatically anti-symmetric, while $J^{+\times}$ and $J^{\times+}$ are not individually; only their sum $J^{+\times}+J^{\times+}$ is symmetric, so anti-symmetry requires $\alpha=\beta$. Solving $\alpha=\beta$ together with $\alpha+2\beta=1$ gives $3\beta=1$, hence $\alpha=\beta=1/3$ and weight $1/3$ on $J^{++}$: the Arakawa Jacobian $J=\tfrac13(J^{++}+J^{+\times}+J^{\times+})$, which conserves $\sum qJ$ and is anti-symmetric. (For comparison, $\sum\psi J$ conservation requires the different condition $1-\alpha-\beta=\alpha$, i.e. $2\alpha+\beta=1$; the two integrals are not equivalent, though all three forms conserve both.) Time discretization can still spoil these conservation properties.
 
 **Thinking:**
 
-1. Start from the general linear combination $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$, with the three second-order forms $J^{++}$, $J^{+\times}$, $J^{\times+}$ defined on the same grid.
-2. For the integral constraint, the discrete sum $\sum qJ$ over all grid points is conserved when the Jacobian is $J^{++}+J^{\times+}$, when it is $J^{+\times}$, and therefore for any linear combination of $(J^{++}+J^{\times+})$ and $J^{+\times}$. Requiring the weights of $J^{++}$ and $J^{\times+}$ to be equal gives $1-\alpha-\beta=\beta$, i.e. $\alpha=\beta$.
-3. For the symmetry constraint, $J^{++}$ automatically obeys $J(\psi,q)=-J(q,\psi)$, but $J^{+\times}$ and $J^{\times+}$ do not individually; their sum $J^{+\times}+J^{\times+}$ is the symmetric (anti-symmetric in the bilinear sense) version. Thus anti-symmetry of $J$ again forces the coefficients of $J^{+\times}$ and $J^{\times+}$ to be equal, $\alpha=\beta$.
-4. Combining the two conditions with the normalization $1-\alpha-\beta=1/3$ yields $\alpha=\beta=1/3$, giving $J=\tfrac13(J^{++}+J^{+\times}+J^{\times+})$, the Arakawa Jacobian.
-5. Note the caveat that time discretization effects can alter the conservation properties, so the discrete conservation holds for the spatial discretization as stated.
+1. Start from the general linear combination $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$; write its weights as $w_{++}=1-\alpha-\beta$, $w_{+\times}=\alpha$, $w_{\times+}=\beta$.
+2. For the $\sum qJ$ constraint, conservation holds for $J^{++}+J^{\times+}$ and for $J^{+\times}$, hence for any linear combination of these two. Requiring the weights of $J^{++}$ and $J^{\times+}$ to be equal gives $1-\alpha-\beta=\beta$, i.e. $\alpha+2\beta=1$ — not $\alpha=\beta$.
+3. For the symmetry constraint, $J^{++}$ automatically obeys $J(\psi,q)=-J(q,\psi)$, but $J^{+\times}$ and $J^{\times+}$ do not individually; their sum $J^{+\times}+J^{\times+}$ is the symmetric version. Thus anti-symmetry forces the coefficients of $J^{+\times}$ and $J^{\times+}$ to be equal, $\alpha=\beta$.
+4. Combining $\alpha=\beta$ with $\alpha+2\beta=1$ gives $3\beta=1$, so $\alpha=\beta=1/3$ and $w_{++}=1/3$, i.e. $J=\tfrac13(J^{++}+J^{+\times}+J^{\times+})$, the Arakawa Jacobian.
+5. For comparison, $\sum\psi J$ conservation is a different condition: its product cancellation requires $w_{++}=w_{+\times}$, i.e. $2\alpha+\beta=1$; it is not equivalent to the $\sum qJ$ condition, although all three forms with $\alpha=\beta=1/3$ conserve both.
+6. Note the caveat that time discretization effects can alter the conservation properties, so the discrete conservation holds for the spatial discretization as stated.
 
 ---
 
@@ -2062,13 +1940,13 @@ Write the general second-order combination as $J=(1-\alpha-\beta)J^{++}+\alpha J
 
 **Question:** In the general discrete Jacobian $J=(1-\alpha-\beta)J^{++}+\alpha J^{+\times}+\beta J^{\times+}$, the anti-symmetry condition $J(\psi,q)=-J(q,\psi)$ is automatically satisfied by each of the three second-order forms $J^{++}$, $J^{+\times}$ and $J^{\times+}$ individually, so any choice of $\alpha$ and $\beta$ preserves anti-symmetry.
 
-**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc`
+**Math audit (ch15-16-math-audit-v1):** Corrected false claim that J++ alone conserves qJ and the missing alpha+2 beta=1 condition; final alpha=beta=1/3 unchanged. Upstream reference for item 84 lacks the wrong J++ listing but was clarified.
 
-**Independent review:** passed
+**Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base1::mc`
 
 **Answer:**
 
-The claim is incorrect: anti-symmetry is automatic for $J^{++}$, but not for $J^{+\times}$ or $J^{\times+}$ individually. Only the combination $J^{+\times}+J^{\times+}$ is symmetric, so requiring $J(\psi,q)=-J(q,\psi)$ for the general form forces $\alpha=\beta$. The integral constraint on $\sum qJ$ is satisfied by $J^{++}$, by $J^{+\times}$, and by any linear combination of $(J^{++}+J^{\times+})$ and $J^{+\times}$; combining this with $\alpha=\beta$ selects $\alpha=\beta=1/3$, the Arakawa Jacobian. Thus not every choice of $\alpha$ and $\beta$ preserves anti-symmetry.
+The claim is incorrect: anti-symmetry is automatic for $J^{++}$, but not for $J^{+\times}$ or $J^{\times+}$ individually. Only the combination $J^{+\times}+J^{\times+}$ is symmetric, so requiring $J(\psi,q)=-J(q,\psi)$ for the general form forces $\alpha=\beta$. For the integral constraint, $\sum qJ$ is conserved by $J^{+\times}$ and by $(J^{++}+J^{\times+})$ (not by $J^{++}$ alone); requiring the weights of $J^{++}$ and $J^{\times+}$ to be equal gives $1-\alpha-\beta=\beta$, i.e. $\alpha+2\beta=1$. Combining this with $\alpha=\beta$ yields $\alpha=\beta=1/3$ and weight $1/3$ on $J^{++}$, the Arakawa Jacobian. Thus not every choice of $\alpha$ and $\beta$ preserves anti-symmetry.
 
 **Thinking:**
 
@@ -2076,7 +1954,7 @@ The claim is incorrect: anti-symmetry is automatic for $J^{++}$, but not for $J^
 2. The form $J^{++}$ satisfies the anti-symmetry condition automatically, so its contribution is acceptable for any weight.
 3. The forms $J^{+\times}$ and $J^{\times+}$ do not satisfy anti-symmetry individually; their separate contributions would violate $J(\psi,q)=-J(q,\psi)$ unless their weights are tied.
 4. The combination $J^{+\times}+J^{\times+}$ is symmetric in the required sense, so anti-symmetry of $J$ requires the coefficients of the two non-symmetric pieces to be equal: $\alpha=\beta$.
-5. For the integral constraint, $\sum qJ$ over all grid points is conserved for $J^{++}$, for $J^{+\times}$, and for any linear combination of $(J^{++}+J^{\times+})$ and $J^{+\times}$; imposing this together with $\alpha=\beta$ yields $\alpha=\beta=1/3$.
+5. For the integral constraint, $\sum qJ$ over all grid points is conserved for $J^{+\times}$ and for any linear combination of $(J^{++}+J^{\times+})$ and $J^{+\times}$ — not for $J^{++}$ alone. Requiring the weights of $J^{++}$ and $J^{\times+}$ to be equal gives $1-\alpha-\beta=\beta$, i.e. $\alpha+2\beta=1$. Together with the symmetry condition $\alpha=\beta$, this yields $3\beta=1$, so $\alpha=\beta=1/3$.
 6. Therefore the premise that each of the three forms is individually anti-symmetric is false; only $J^{++}$ is automatic, and the corrected result is $\alpha=\beta=1/3$ (the Arakawa Jacobian), with time-discretization effects potentially altering the conservation properties.
 
 ---
@@ -2086,8 +1964,6 @@ The claim is incorrect: anti-symmetry is automatic for $J^{++}$, but not for $J^
 **Question:** After the quasi-geostrophic vorticity $q$ has been advanced in time, what equation must be solved to obtain the streamfunction $\psi$ in a rigid-lid, $f$-plane model, and what numerical method was used for this inversion in the first quasi-geostrophic models?
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 
@@ -2108,8 +1984,6 @@ Once the quasi-geostrophic vorticity $q$ has been advanced by the time-stepping 
 **Question:** In a rigid-lid, $f$-plane quasi-geostrophic model, the streamfunction $\psi$ is obtained from the vorticity $q$ by solving the Helmholtz equation $\nabla^2\psi-\psi=q$ once at the start of the integration, after which $\psi$ is simply advected with $q$.
 
 **Triggered by both-wrong questions:** `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c114::qb4::base2::mc`
-
-**Independent review:** passed
 
 **Answer:**
 

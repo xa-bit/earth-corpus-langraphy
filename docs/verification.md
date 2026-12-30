@@ -1301,3 +1301,25 @@ ho/\partial x$. All 10 then passed the independent referee.
 - 用户示例 c106::qb1::base1 现在在预览中可展开 Answer/Thinking（`docs/graphy-c106-preview-answer.png`）；未选中的 c106::qb1::base2 仍为仅题面，符合“只对双错题对应的 base/trap 生成”。
 - 测试：`npm test` 104/104，`npm run test:browser` 2/2。
 
+## 75. 双错题 base/trap Answer+Thinking 数学审计：10 组真伪裁决 + 20 项修正 (2026-12-30 20:55–21:30 CET)
+
+外部评审列出 10 组“必须修正的硬错误”。逐组对照 source block、small chain、上游 reference 独立重推，Jacobian 另用随机周期网格数值验证；结论写入 `docs/ch15-16-math-audit-verdicts.md`。**没有任何一组纯属捏造，但 1–2、53–54、77–78、81–82 有夸大/误归位；41–42 只有 41 有错；3、9–10、11–14（证明缺口）、41、63–64、83–84 为真。**
+
+### 裁决要点
+- **1–2 部分真**：$hu=C$ 且 $h=0$ 处得 $C=0$，故 $h>0$ 上 $u=0$；但 front 单点 $h=0$ 时 $hu=0$ 对任意有限 $u$ 成立，不能直接推出 $u=0$，需连续性/运动学边界条件。item 2 Question 是故意 false premise 的 trap 题干，不算错；item 1 Question “everywhere” 已改为 “wherever $h>0$”。属于边界正则性/表述问题，非核心结论错误。
+- **3 真（局部）**：item 3 Thinking 第 5 步写 $v_x=-(g'/f)h_{xx}$，应为 $+(g'/f)h_{xx}$；Answer 与第 4 步正确；另修正为 $v_{xx}-(f^2/(g'H))v=0$。
+- **9–10 真**：$PE_i,KE_f,PE_f$ 均带 $\rho_0$，故 $\Delta PE=\rho_0 g'H^2R/4$、$\Delta KE=\rho_0 g'H^2R/12$；原 A/T 漏 $\rho_0$，item 10 Q 也漏；item 9 Q 正确；比值 1/3 不变。上游 (15.20)–(15.21) 与 reference 同样漏 $\rho_0$（源文缺陷）。
+- **11–14 真（证明缺口，结论仍对）**：正定能量泛函不凸（$hu^2$ Hessian 不定），正定≠约束极小；$\delta^2E=\rho_0\int[g'(H/f)^2(\delta v_x)^2+h_0(\delta u)^2+H(\delta v)^2]dx>0$ 才是正确证明（约束 $\delta v_x=(f/H)\delta h$，分部积分交叉项）。实际为严格局部约束极小。已用二阶变分替换原“正定⇒min”推理（11 A+T、12 T、13 A+T、14 T；ref 11 同错）。
+- **41–42 部分真（仅 41）**：$r=(c_i-c_{i-1})/(c_{i+1}-c_i)=d/e$，故 $e=d/r$（非 $-rd$）；正确 $a_{i-1/2}=C[1-\frac{1-C}{2}(\Phi_{i-1/2}-\Phi_{i+1/2}/r_{i+1/2})]$。原 A/T 的 $e=-rd$、倒数与符号皆错；item 42 无 r 运算，**一字未改**。
+- **53–54 部分真（仅 53 Answer 措辞）**：53 A 写 “negligible” 却保留 $\partial_t\rho'$，自相矛盾；53 T 只说 small 且保留，54 A/T 未称忽略时间导数。已改 “small ... retained at leading order”；54 仅小澄清；非数学错。
+- **63–64 真（硬量纲错，最终 T 对）**：正确 $Q/T\sim(UL/L)(Q/L)=UQ/L$（量纲 $T^{-2}$），$Q$ 消去得 $T\sim L/U$；原 63/64 A/T 与 64 Q 写 $(U/L)(Q/L)=UQ/L^2$（量纲错）；64 T 原还有 “$T\sim L^2/U$? No — recheck” 的内部自纠。上游 reference 63/64 同错。已重写 63/64、修 64 Q/reference。
+- **77–78 部分真（仅两题 Answer）**：$v_g=(1/(\rho_0 f))\partial p/\partial x$ 由纬向梯度驱动；77 A 误称 “uniform meridional pressure gradient”；78 A 误写 $u_g\propto(1/f)\partial p/\partial y$。两题 T 原本正确；Q 只欠明确（未写 zonal）。已在 Q 补 “zonal pressure gradient ($\partial p/\partial x$)”，修正 A/T/ref；并修 `block-logic` c113 b8 的 “along the meridional flow” 条件。
+- **81–82 部分真（概念错位）**：设 $w_{++}=1-\alpha-\beta,w_{+\times}=\alpha,w_{\times+}=\beta$，数值验证 $\sum\psi J$ 守恒 $\iff w_{++}=w_{+\times}$（$2\alpha+\beta=1$），$\sum qJ$ 守恒 $\iff w_{++}=w_{\times+}$（$\alpha+2\beta=1$）；两者不等价（$J^{+\times}$ 只保 qJ；$J^{\times+}$ 与 $J^{++}+J^{+\times}$ 保 $\psi J$；全三者保两者）。81 A 的 “equivalently qJ” 真错（上游 ref 同错）；81 T 未说等价；82 A/T 的 “only all three for ψJ” 是必要性问题（$J^{++}+J^{+\times}$ 已足够）；81 Q 欠明确、82 Q 是 trap 题干。已修 81/82 A+T+ref。
+- **83–84 真（硬代数）**：qJ 条件 $w_{++}=w_{\times+}\iff\alpha+2\beta=1$（不是 $\alpha=\beta$）；反称 $\alpha=\beta$；联立得 $3\beta=1\Rightarrow\alpha=\beta=1/3$（无需额外 normalization）。83 A/T 与上游 ref 把 qJ 条件误作 $\alpha=\beta$；84 A/T 又虚构 “$J^{++}$ 单独守恒 qJ”（数值 $\sum qJ(J^{++})\ne0$）并错列守恒族；两题最终 1/3 对。已重写 83/84 A+T+ref。
+
+### 落盘修正
+- **20 个生成项**（Q/A/T）及对应 referenceAnswer 更新：`c104::qb3::base2{,::trap}`、`c104::qb3::base3`、`c105::qb1::{base,trap}`、`c105::qb3::{base1,base1::trap,base2,base2::trap}`、`c108::qb4::base2`、`c110::qb6::{base1,base1::trap}`、`c111::qb3::{base1,base1::trap}`、`c113::qb8::{base,trap}`、`c114::qb3::{base,trap}`、`c114::qb4::{base1,base1::trap}`；item 42 未改。
+- 修改题干：item 1/10/64/77/78；修改 `block-logic.jsonl` c113 b8 condition；aggregate JSONL/MD、canonical `section-questions.jsonl`、`answers.jsonl`、`thinking.jsonl`、section-question cache、qa-artifact cache 同步（`mathAudit` 标记 20 项）；7 个受影响 chunk preview 重建；`scripts/render-ch15-16-both-wrong-report.js` 重建 MD。
+- 上游缺陷记录：源文 (15.20)–(15.21) 漏 ρ0；源文 c105 “正定⇒min”缺证明；源文 c114 的 ψJ/qJ 混用与全三必要性；上游 reference 63/64/83 及 81/82；`block-logic` c113 b8 条件；既有 c112 假 trap。
+- 独立数值验证：随机周期网格上 $\sum\psi J,\sum qJ$ 权重条件与反称性均按上表；修正后 20 项 $\$$ 平衡、trap 开头检查通过。`npm test` 104/104，`npm run test:browser` 2/2（见最终提交）。
+
