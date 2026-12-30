@@ -1323,3 +1323,32 @@ ho/\partial x$. All 10 then passed the independent referee.
 - 上游缺陷记录：源文 (15.20)–(15.21) 漏 ρ0；源文 c105 “正定⇒min”缺证明；源文 c114 的 ψJ/qJ 混用与全三必要性；上游 reference 63/64/83 及 81/82；`block-logic` c113 b8 条件；既有 c112 假 trap。
 - 独立数值验证：随机周期网格上 $\sum\psi J,\sum qJ$ 权重条件与反称性均按上表；修正后 20 项 $\$$ 平衡、trap 开头检查通过。`npm test` 104/104，`npm run test:browser` 2/2（见最终提交）。
 
+## 76. 选择题/判断题缺陷经验 → base QA / trap QA 的迁移审计与修补 (2026-12-30 21:15–21:50 CET)
+
+用户要求：检查过去多轮 T/F · SC · MC 审查/迭代的根因经验是否被 base question 与 trap question 借鉴，并修补生成中类似隐患（提示词或流程）。完整对照见 `docs/base-trap-objective-lessons-audit.md`。
+
+### 审计结论（借鉴了一部分，缺口真实存在）
+- 已借鉴：`block-qa-set.md` 的共享 setup triggers（Boussinesq/ρ0、f-plane/sign、domain h>0、initial state、√、CFL 范围等）、universal-consequence/modal/justification/approx 规则、trap statement-only/no-hint、MC truth audit、known_source_errors。
+- 未真正落到 base/trap：
+  1. **open 审计只收 question+reference_answer**（不收 `answer`/`thinking`）、且只有**单审**；objective 有 audit+critic 双审。旧 `chapter15-16-question-quality-audit.md` 显示 545/545 valid/0 defect，但随后 math audit 查出 20 项错误（11 base + 9 trap）、1 个假 trap、39 trap 的 answer/thinking source-scaffolding。
+  2. **pseudo-trap 无确定性拦截**：c112::qb3::base2::trap 的 `falsePremise = "None: ..."`、reference 说 statement is correct，旧 validator/audit 放过。
+  3. **证明缺口被当证明**：c105 的 “positive definite ⇒ constrained minimum” 是 non sequitur（正确证明是约束二阶变分；我们独立数值验证公式误差 4.3e-14）；c105 base1 题域上限 `a` 与 answer `0` 也不一致。
+  4. **answer/thinking 54 处 source-scaffolding**：39 个旧 trap 的 reference/answer/thinking 共 54 处 “The source states/says/the block says…”（objective rounds 的 answer-format/thinking-format 本就禁止，但未移植）；已清理，保留合法文献引用。
+  5. **repair 不同步**：旧 `repair-quality-defects.js` 只写 section-questions+preview，不同步 step07/08 与 both-wrong aggregate。
+  6. **cache 不随 prompt 失效**：block QA cache 只看 `VERSION=block-qa-v2`；已加 `QA_PROMPT_REV` prompt hash。
+  7. 缺 base↔trap 确定性对齐检查（chainStepIds 至少共享一步）；缺 answer/thinking/rationale 的 source-scaffolding/`$` 平衡校验。
+
+### 修改
+- 提示词：`block-qa-set.md` 加 “Cross-type defect lessons…” + “Pre-output truth / derivation audits are mandatory for every kind…”；重写 `open-question-audit.md`（answer/thinking/related_base/universal_claims、逐式重算、proof validity、trap 真伪、source leakage、base↔trap 对齐，final 对但中间错也 material）；新增 `open-question-critic.md`（adversarial 第二审 + false-positive guard）；`item-quality-repair.md` 加 `qa`、cross-type repair rules、post-repair self-audit；`ch15-qa-answer-thinking.md`/`ch15-qa-artifact-review.md` 同步 lessons。
+- 生成：`generate-chapter14-15-block-questions.js` 加 `PSEUDO_TRAP_RE`/`TRAP_CORRECT_REF_RE`/`assertOpenMath`（含 META source-scaffolding、`$` 平衡）、base↔trap shared chain step、`QA_PROMPT_REV` 进 cache 身份；trap 必须真 false，reference/thinking 不得说 statement correct。
+- 审计：`audit-question-quality.js` open 路径改为 `openSnapshot`（question+reference+answer+thinking+related_base+universal_claims+det flags）→ 确定性 open 缺陷（pseudo-trap、source-scaffolding、unbalanced math、hint、base↔trap 无交集）→ `open-question-audit` → `open-question-critic`；cache key v5+prompt hash；新增 `--only=` 与 `--out-suffix=`（沙盒抽样，不覆盖全量 audit）。
+- 修复：`repair-quality-defects.js` 拒绝 pseudo-trap/statement-correct/source-scaffolding；repair 后同步 step07/08 与 aggregate。
+- 数据：39 个旧 trap / 54 处 source-scaffolding 清理（answer/ref/thinking；同步 step07/08/cache/aggregate 4 rows/17 chunk preview）；c105 base1 题域 `a→0` + 边界扰动措辞；20 项 math-audit 修正仍保留。
+- 守卫测试：`tests/workflow/base-trap-lessons.test.js`（3 tests）检查以上 prompt/process 规则不回退。
+
+### 验证
+- `node --check` 6 个改动脚本通过；prompt registry 能加载 6 个 prompt（含新 `open-question-critic`）。
+- 沙盒 smoke：`c112::qb3::base2::trap` 被 deterministic 判 `pseudo_trap`（不调用 LLM）；修正后的 `c111::qb3::base1::trap`、`c106::qb1::base1`、`c105::qb3::base1` 及 derived 5/5 过 audit+critic（此前 critic 曾把正确二阶变分误判，已加 false-positive guard；c105 base1 的题域上限由 minor note 触发修正）。`c105` 约束二阶变分数值试验直接积分 vs 简化式差 4.3e-14。
+- 旧 `chapter15-16-question-quality-audit.md` 的 0 invalid 不能作为 base/trap 无缺陷证据；未重跑全 545 项（成本/429），下一轮 QA 用 `--out-suffix=-v2` 走新流程。
+- `npm test` **107/107**（新增 3 个守卫测试 `tests/workflow/base-trap-lessons.test.js`）；`npm run test:browser` **2/2**。
+

@@ -34,6 +34,10 @@ const RUN = "section-chunks-review-v1";
 const ROUND = "chapter14-15-block-qa-round";
 const VERSION = "block-qa-v2";
 const BLOCK_LOGIC_VERSION = "block-qa-v1";
+// Prompt content is part of the QA cache identity: changing block-qa-set.md
+// (e.g. new cross-type defect lessons) must invalidate old question sets even
+// though questionSetVersion remains block-qa-v2 for existing data.
+const QA_PROMPT_REV = require("crypto").createHash("sha256").update(getPrompt("block-qa-set")?.currentText || "").digest("hex").slice(0, 12);
 // Default iteration scope: chapters 15 and 16. Use --sections=... for an explicit
 // subset of these, or --target-prefixes=13.,14. to widen the chapter scope itself.
 const TARGET_PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
@@ -143,6 +147,16 @@ function repairPublicSetup(publicText, sectionKey, assumptions, isQuestion) {
   return { text: pub, assumptions: [...asm, ...add] };
 }
 
+const PSEUDO_TRAP_RE = /^(?:none\b|n\/?a\b|not applicable|no (?:false|real|actual)? ?premise|no correction|nothing)\b/i;
+const TRAP_CORRECT_REF_RE = /^(?:the (?:statement|claim|assertion) is (?:correct|true|valid)|this (?:statement|claim) is (?:correct|true|valid))\b/i;
+function assertOpenMath(text, label) {
+  const v = str(text);
+  if (!v) return;
+  if (META_RE.test(v)) throw new Error(`${label} contains source/scaffolding language; answers and thinking must be self-contained`);
+  const dollars = (v.match(/\$/g) || []).length;
+  if (dollars % 2) throw new Error(`${label} has unbalanced $ math delimiters`);
+}
+
 function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex, baseOrdinal = 1 }) {
   const o = raw && typeof raw === "object" ? raw : {};
   const b = o.base_qa || o.baseQa;
@@ -163,6 +177,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   const baseAssumptions = baseRepaired.assumptions;
   const baseRef = str(b.reference_answer || b.referenceAnswer);
   if (baseRef.length < 30) throw new Error("base_qa.reference_answer is required");
+  assertOpenMath(baseRef, "base_qa.reference_answer");
   const baseFocus = str(b.focus_point || b.focusPoint);
   if (!baseFocus) throw new Error("base_qa.focus_point is required");
   const baseEvidence = assertEvidence(blockText, b.evidence_quotes || b.evidenceQuotes, "base_qa");
@@ -206,13 +221,19 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   const whyFalse = str(ce.why_false || ce.whyFalse);
   const expectedCorrection = str(ce.expected_correction || ce.expectedCorrection);
   if (!falsePremise || !whyFalse || !expectedCorrection) throw new Error("trap_qa.counterexample requires false_premise, why_false, expected_correction");
+  if (PSEUDO_TRAP_RE.test(falsePremise) || /^no correction\b/i.test(expectedCorrection)) throw new Error("trap_qa.counterexample does not define a real false premise/correction (got pseudo-trap metadata such as 'None'/'no correction'); redesign the trap so its public statement is actually false");
   const tRef = str(t.reference_answer || t.referenceAnswer);
   if (!tRef) throw new Error("trap_qa.reference_answer is required");
+  if (TRAP_CORRECT_REF_RE.test(tRef)) throw new Error("trap_qa.reference_answer says the statement is correct; a trap must be false (pseudo-trap rejected)");
   if (effectiveTrapForm === "statement" && !/\b(false|incorrect|invalid|wrong|not correct|contradict|error|inconsistent|violat|not true|untrue|not valid|flawed|mistaken|erroneous|does not hold|fails|faulty|not accurate)\b/i.test(tRef)) throw new Error("statement-form trap_qa reference answer must point out the problem");
   const tThink = str(t.thinking);
   if (tThink.length < 40) throw new Error("trap_qa.thinking is required");
+  assertOpenMath(tRef, "trap_qa.reference_answer");
+  assertOpenMath(tThink, "trap_qa.thinking");
+  if (TRAP_CORRECT_REF_RE.test(tThink)) throw new Error("trap_qa.thinking says the statement is correct; a trap must be false (pseudo-trap rejected)");
   const tCommon = common(t, "trap_qa", tq);
   tq = tCommon.publicText;
+  if (!tCommon.chainStepIds.some((s) => baseSteps.includes(s))) throw new Error("trap_qa must share at least one chain_step_ids step with its own base QA (same knowledge point)");
 
   // true/false
   const tfv = d.true_false;
@@ -223,6 +244,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   const tfExp = tfv.expected_answer !== undefined ? tfv.expected_answer : tfv.expectedAnswer;
   const tfRat = str(tfv.rationale);
   if (!tfRat) throw new Error("true_false.rationale is required");
+  assertOpenMath(tfRat, "true_false.rationale");
   const tfCommon = common(tfv, "true_false", tfStmt);
 
   // single choice
@@ -236,6 +258,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (!scOpts.some((x) => x.label === scCorrect)) throw new Error("single_choice.correct_option invalid");
   const scRat = str(scv.rationale);
   if (!scRat) throw new Error("single_choice.rationale is required");
+  assertOpenMath(scRat, "single_choice.rationale");
   const scCommon = common(scv, "single_choice", [scQ, ...scOpts.map((x) => x.text)].join("\n"));
 
   // multiple choice
@@ -249,6 +272,7 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (mcCorrect.length < 2 || mcCorrect.length > 3 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error(`multi_choice must have 2 or 3 correct options among A-D (got ${mcCorrect.length}: ${JSON.stringify(mcCorrect)}); key must be all and only the true options`);
   const mcRat = str(mcv.rationale);
   if (!mcRat) throw new Error("multi_choice.rationale is required");
+  assertOpenMath(mcRat, "multi_choice.rationale");
   const mcCommon = common(mcv, "multi_choice", [mcQ, ...mcOpts.map((x) => x.text)].join("\n"));
 
   return {
@@ -471,7 +495,7 @@ async function main() {
       const seg = cd.segs[bl.blockIndex - 1] || {};
       const texErrHash = knownSourceErrors.length ? require("crypto").createHash("sha256").update(JSON.stringify(knownSourceErrors)).digest("hex").slice(0, 8) : "";
       const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}${texErrHash ? `__texerr${texErrHash}` : ""}.json`);
-      if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION) return hit.data; }
+      if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION && hit.promptRevision === QA_PROMPT_REV) return hit.data; }
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";
       const leanReference = useLeanRefs ? leanKnowledge.generationReference(leanSnapshot, cd.chunk.sectionKey, { blockText: seg.text || "", smallChain: bl.smallChain }) : null;
@@ -499,7 +523,7 @@ async function main() {
           }, { maxTokens: 24576, temperature: 0.25 });
           lastRaw = typeof raw === "string" ? raw : JSON.stringify(raw);
           const v = validateQuestionSet(raw, { blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, smallChainStepCount: bl.smallChain.steps.length, trapForm, blockIndex: bl.blockIndex });
-          writeJson(cacheFile, { version: VERSION, data: v, at: new Date().toISOString() });
+          writeJson(cacheFile, { version: VERSION, promptRevision: QA_PROMPT_REV, data: v, at: new Date().toISOString() });
           return v;
         } catch (e) { feedback = e.message; }
       }

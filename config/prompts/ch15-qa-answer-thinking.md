@@ -22,6 +22,15 @@ You write a **standalone reference answer** and a **reasoning trace (`thinking`)
    - Use the supplied `reference_answer` as a correctness anchor (do not contradict it), but write a polished standalone answer; do not copy its wording wholesale.
 2. **`thinking`** — the step-by-step reasoning that reaches the answer: **4–8 numbered steps** (e.g. `1. ... 2. ...`), with the decisive equations and the key logical move (including, for a trap, exactly where/why the false premise fails). It must be genuine derivation, not a restatement of the answer or empty filler.
 
+## Cross-type defect lessons (from T/F · SC · MC rounds)
+
+- **Recompute the derivation, not just the conclusion:** every sign, factor (ρ0, 1/2, c1, √), dimension, limit, endpoint, branch and component label must be right in both `answer` and `thinking`; a correct final sentence with a wrong intermediate equation is a failure.
+- **Source proof gaps are not proof:** the source may assert a non sequitur (e.g. “positive definite ⇒ constrained minimum”). Do not copy it as valid reasoning; derive the missing valid step (e.g. second variation on the constraint) or state explicitly it is an assumption. `known_source_errors` handles wrong facts only.
+- **Approximate ≠ exact; sufficient ≠ necessary:** do not upgrade “on average”, “∼”, “criterion” or “can be used” to “equivalent / exact / always / necessary”.
+- **Components and endpoints:** use the correct component/gradient pairing ($v_g$ with $\partial p/\partial x$, $u_g$ with $\partial p/\partial y$); check strict/inclusive ranges ($0<C<1$ vs $C\in[0,1]$, $\omega>0$ vs $\pm$, $h=0$ vs $h>0$).
+- **No source scaffolding in answer or thinking:** no “the source/block/passage/textbook states/says”, “according to the text”, “the reference answer”, “the trap”, etc.
+- **Trap items:** if the public statement is actually true (e.g. its own `counterexample.false_premise` says “None”), do not invent a false premise — follow the `trap_defect` exception; otherwise prove the statement false and derive the correction.
+
 ## Hard rules
 
 - **Source-grounded:** use only this block's facts and the given item. Do not bring in results from other sections/blocks. If `known_source_errors` is present, the corrected fact overrides the printed source.

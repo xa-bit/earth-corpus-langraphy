@@ -25,6 +25,9 @@ const textMap = new Map();
 for (const f of fs.readdirSync(innerDir).filter((x) => x.endsWith(".json"))) { const j = readJson(path.join(innerDir, f), null); for (const s of j?.segments || []) textMap.set(`${short(j.chunkId)}#${s.index}`, s.text || ""); }
 const cfg = getRawModel("deepseek-v4.1-flash");
 const P = getPrompt("item-quality-repair");
+const PSEUDO_TRAP_RE = /^(?:none\b|n\/?a\b|not applicable|no (?:false|real|actual)? ?premise|no correction|nothing)\b/i;
+const TRAP_CORRECT_REF_RE = /^(?:the (?:statement|claim|assertion) is (?:correct|true|valid)|this (?:statement|claim) is (?:correct|true|valid))\b/i;
+const SOURCE_SCAFFOLD_RE = /\b(according to (?:the )?(?:passage|text|source|section|chunk|block|textbook|excerpt)|the (?:passage|chunk|source|section|block|textbook|excerpt) (?:states|says|explains|mentions|provides|shows)|the source (?:states|says)|the block (?:states|says))\b/i;
 
 async function repairOne(q, ctx, audit) {
   const payload = {
@@ -78,7 +81,10 @@ function applyRepair(q, r) {
     const stmt = str(r.question); const ce = r.counterexample || {};
     if (!stmt || /\?/.test(stmt) || /^(Explain|Derive|Determine|Which|What|Why|How|Show|Find|Compute|Calculate|Describe|Discuss|State|Prove|Compare|Identify|Write|Evaluate|Justify|Verify)\b/i.test(stmt)) throw new Error("trap question form invalid");
     if (!str(ce.falsePremise) || !str(ce.whyFalse) || !str(ce.expectedCorrection)) throw new Error("trap counterexample incomplete");
+    if (PSEUDO_TRAP_RE.test(str(ce.falsePremise)) || /^no correction\b/i.test(str(ce.expectedCorrection))) throw new Error("trap repair produced pseudo-trap metadata (falsePremise None / no correction); redesign as a genuinely false statement");
     if (!str(r.referenceAnswer)) throw new Error("trap reference missing");
+    if (TRAP_CORRECT_REF_RE.test(str(r.referenceAnswer)) || TRAP_CORRECT_REF_RE.test(str(r.thinking))) throw new Error("trap repair says the statement is correct; a trap must be false");
+    if (SOURCE_SCAFFOLD_RE.test(str(r.referenceAnswer)) || SOURCE_SCAFFOLD_RE.test(str(r.thinking))) throw new Error("trap repair contains source-scaffolding language in referenceAnswer/thinking");
     q.question = stmt; q.referenceAnswer = str(r.referenceAnswer); q.answer = q.referenceAnswer;
     q.counterexample = { flawType: "false_premise", falsePremise: str(ce.falsePremise), whyFalse: str(ce.whyFalse), expectedCorrection: str(ce.expectedCorrection) };
     q.thinking = str(r.thinking); q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
@@ -88,6 +94,7 @@ function applyRepair(q, r) {
     if (!/\?\s*$/.test(question) && !/^(Explain|Derive|Determine|Show|Compute|Calculate|Describe|State|Find|Give|Identify|Compare|Discuss|Analyze|Justify|Prove|Use|Using|Consider|Suppose|Assume|In |For )\b/i.test(question)) throw new Error("qa question form invalid");
     const ref = str(r.reference_answer || r.referenceAnswer || r.answer);
     if (ref.length < 40) throw new Error("qa reference too short");
+    if (SOURCE_SCAFFOLD_RE.test(ref)) throw new Error("qa repair contains source-scaffolding language in reference_answer");
     q.question = question; q.stem = question;
     q.referenceAnswer = ref; q.answer = ref;
     q.assumptions = arr(r.assumptions).map(str).filter(Boolean);
@@ -156,6 +163,49 @@ function applyRepair(q, r) {
     const p = path.join(step4, "section-questions", f); const j = readJson(p, null); if (!j?.items) continue;
     let changed = false; for (let k = 0; k < j.items.length; k++) { const nq = qs.find((y) => y.questionId === j.items[k].questionId); if (nq && nq.qualityRepair) { j.items[k] = nq; changed = true; } }
     if (changed) writeJson(p, j);
+  }
+  // A repaired trap/base references must not leave stale step07/step08 rows or a
+  // stale both-wrong aggregate: previously only section-questions + previews were
+  // rewritten, so answer/thinking artifacts kept the old defective text.
+  const repairedIds = new Set(qs.filter((q) => q.qualityRepair).map((q) => q.questionId));
+  if (repairedIds.size) {
+    for (const rel of ["step 07-answer", "step 08-thinking"]) {
+      const file = path.join(shop, rel, RUN, rel.includes("answer") ? "answers.jsonl" : "thinking.jsonl");
+      if (!fs.existsSync(file)) continue;
+      const rows = readJsonl(file);
+      let changed = 0;
+      for (const row of rows) {
+        if (!repairedIds.has(row.questionId)) continue;
+        const q = qs.find((x) => x.questionId === row.questionId);
+        if (!q) continue;
+        if (q.question) row.question = q.question;
+        if (q.kind === "counterexample" || q.kind === "qa") {
+          if (row.answer !== undefined && q.answer !== undefined) row.answer = q.answer;
+          if (q.thinking !== undefined) row.thinking = q.thinking;
+          row.qualityRepairAt = new Date().toISOString();
+          changed++;
+        }
+      }
+      if (changed) writeJsonlAtomic(file, rows);
+      console.log(`synced repaired ${rel} rows: ${changed}`);
+    }
+    // Keep the targeted both-wrong aggregate (if present) in step with repairs.
+    const aggFile = path.join(process.cwd(), "docs", "ch15-16-both-wrong-base-trap-answer-thinking.jsonl");
+    if (fs.existsSync(aggFile)) {
+      const agg = readJsonl(aggFile);
+      let changed = 0;
+      for (const row of agg) {
+        if (!repairedIds.has(row.questionId)) continue;
+        const q = qs.find((x) => x.questionId === row.questionId);
+        if (!q) continue;
+        row.question = q.question || row.question;
+        row.answer = q.answer || ""; row.thinking = q.thinking || "";
+        row.mathAudit = { ...(row.mathAudit || {}), note: "Updated by quality-repair", fixedAt: new Date().toISOString(), fixVersion: "quality-repair" };
+        changed++;
+      }
+      if (changed) writeJsonlAtomic(aggFile, agg);
+      console.log(`synced repaired aggregate rows: ${changed}`);
+    }
   }
   writeChunkPreviews({ book: { bookId: BOOK, outputDir: shop }, runId: RUN });
   writeJson(path.join(evalDir, "quality-repair-summary.json"), { evalId: EVAL_ID, at: new Date().toISOString(), results });
