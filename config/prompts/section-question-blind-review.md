@@ -63,3 +63,13 @@ If it is not already provided, treat the `items` below as the complete set. For 
 ```
 
 For non-choice items use `"option_audit": []` (or omit it). `verdict` must be `"ok"` or `"needs_fix"`.
+
+## Item-construction trap checks (mandatory; mark material and reject on any hit)
+
+1. "Sufficient"-wording single-choice items where a second option is also sufficient (ask for sharpest/uniform instead).
+2. Exponential-decay claims on $\sqrt{g'H/(f^2-\omega^2)}$-type scales without the subinertial range $f^2>\omega^2$ in the public stem.
+3. "u=0 everywhere"-style claims derivable only where h>0 (dry point unconstrained).
+4. One-sided limit statements ($f\to0^+$ of $\sqrt{g'H}/f=+\infty$) keyed false because the endpoint is outside the domain.
+5. Nonzero-additive-term claims ($\beta F/L$) without $\beta F\neq0$ (or $\beta>0,F>0,L>0$) in the stem.
+6. Options asserting balances whose equations are absent from the public stem.
+7. Unqualified asymptotic claims (e.g. $\beta\gg1$ ⇒ uniform grid) not attributed to the source.

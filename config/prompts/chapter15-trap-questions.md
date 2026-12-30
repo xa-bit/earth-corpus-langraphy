@@ -42,3 +42,15 @@ You write **trap versions** of already accepted base questions for one section. 
 - Use LaTeX for every formula/symbol. No typos. `evidence_quotes` verbatim from `section.text`.
 - `false_premise`, `why_false`, `expected_correction` are internal metadata and must exactly match the one error in `text`.
 - Only this section's content; no outside claims. Do not write options for traps (free-response trap only).
+
+## Item-construction traps (mandatory, apply while writing every item)
+
+These failure modes slipped into accepted sets before; write items so they cannot occur, and never emit an item violating them:
+
+1. **Sufficient vs strongest / quantifier.** If an option states a *sufficient* condition, any stronger condition is also sufficient — a single-choice stem asking only "which is sufficient" is ambiguous. Either ask explicitly for the **sharpest / least-restrictive / uniform-for-all-parameter-values** condition, or make the other options strictly weaker-and-insufficient / not conditions at all.
+2. **Domain of square-root scales and exponentials.** A scale like $R_\omega=\sqrt{g'H/(f^2-\omega^2)}$ is real positive only when $f^2>\omega^2$. If an item claims exponential decay on such a scale, the stem **must** state the subinertial (or equivalent) range; "f²≠ω²" is not enough.
+3. **Division by h / "everywhere".** From $hu=0$ with $h=0$ at a front you may only conclude $u=0$ **wherever h>0** (throughout the layer); never claim a velocity is constrained at a dry point. Write "throughout the region occupied by the layer (wherever h>0)".
+4. **Limits from the allowed domain.** If a relation holds for all $f>0$, a one-sided limit claim "as $f\to0$" is evaluated from within the domain: $d=\sqrt{g'H}/f\to+\infty$ is TRUE as a limit. Never key such an option false merely because $f=0$ lies outside the model; and never claim the formula itself is valid *at* $f=0$.
+5. **Nonzero additive terms.** $w=\partial f/\partial x+\beta F/L$ is nonzero in flat regions only if $\beta F\neq0$; state $\beta>0,F>0,L>0$ (or $\beta F\neq0$) in the public stem when an item relies on it.
+6. **Public equations for option claims.** If an option asserts a balance (e.g. geostrophic $-fv=-g'\,dh/dx$), the corresponding model equation must appear in the public stem/statement, not only in the source block.
+7. **Source-qualified asymptotics.** Asymptotic claims the source states informally (e.g. $\beta\gg1$ ⇒ uniform grid) must be attributed to the source ("the source presents… as leading to…"), never asserted as proved.
