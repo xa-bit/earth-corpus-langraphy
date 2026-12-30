@@ -20,6 +20,7 @@
 const fs = require("fs");
 const path = require("path");
 const { localizeHtml } = require("./localize-graphy");
+const { ZOOM_SCRIPT } = require("./render-compact-graphy");
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(ROOT, "src", "web", "public", "graphy", "output");
@@ -831,7 +832,12 @@ function blockPageBody(svg) {
       </div>
       <p class="section-lead">Read left to right: frame the book, derive the logic, compose each block's question family, pass the verification gates, evaluate closed-book, then attribute every DeepSeek miss. The block-based route is the current default; the old graphs sit under Historical routes.</p>
     </div>
-    <div class="diagram-card">
+    <div class="diagram-card" data-zoomable style="position:relative;overflow:hidden">
+      <div data-zoom-ui style="position:absolute;top:10px;right:10px;z-index:5;display:flex;gap:6px">
+        <button type="button" data-zoom-act="in" aria-label="Zoom in" style="width:34px;height:34px;border-radius:10px;border:1px solid #C9D5E4;background:rgba(255,255,255,.94);font-size:16px;font-weight:700;cursor:pointer;color:#17304F">+</button>
+        <button type="button" data-zoom-act="out" aria-label="Zoom out" style="width:34px;height:34px;border-radius:10px;border:1px solid #C9D5E4;background:rgba(255,255,255,.94);font-size:16px;font-weight:700;cursor:pointer;color:#17304F">&minus;</button>
+        <button type="button" data-zoom-act="reset" aria-label="Reset zoom" style="width:34px;height:34px;border-radius:10px;border:1px solid #C9D5E4;background:rgba(255,255,255,.94);font-size:15px;font-weight:700;cursor:pointer;color:#17304F">&circlearrowleft;</button>
+      </div>
       ${svg}
     </div>
     <div class="legend" aria-label="Diagram legend">
@@ -1111,10 +1117,14 @@ function buildBlockPage() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workflow · Chapter 14–15 Block-Based QA · Workflow Graph</title>
-<style>${BLOCK_CSS}</style>
+<style>${BLOCK_CSS}
+.diagram-card.zoomed { cursor: grab; }
+.diagram-card svg { will-change: transform; }
+</style>
 </head>
 <body>
 ${blockPageBody(svg)}
+${ZOOM_SCRIPT}
 </body>
 </html>
 `;
@@ -1155,6 +1165,16 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 `;
 
 const ROUTES = [
+  {
+    id: "compact",
+    label: "Compact · Steps Only",
+    tag: "steps",
+    legacy: false,
+    html: "workflow-compact.html",
+    png: "",
+    iframeTitle: "Compact workflow · steps and arrows only",
+    fileName: "workflow-compact",
+  },
   {
     id: "block",
     label: "Current · Block-Based QA · Ch 14–15",
@@ -1213,11 +1233,11 @@ function buildSelectorPage() {
 </head>
 <body>
 <header>
-  <div class="eyebrow">Workflow Graph · Chapter 14–15 block-based QA + historical routes</div>
+  <div class="eyebrow">Workflow Graph · Compact steps view + block-based QA + historical routes</div>
   <div class="topline">
     <div>
-      <h1>Workflow · Block-Based QA and Legacy Routes</h1>
-      <p class="subtitle">The current default is the <b>Chapter 14–15 block-based QA round</b>: whole-book framework → numbered section chunks → source-audited section chain → inner blocks → one base QA per block → four derived forms → verification → closed-book objective evaluation → English DeepSeek wrong-answer report. This replaces the earlier <b>Logic Chain Prepend and Legacy Routes</b> view. The previous <b>Logic-chain-first single-question-family workflow</b> and the Basic/Single and cross-chunk routes are kept as historical references.</p>
+      <h1>Workflow · Compact Steps View + Block-Based QA and Legacy Routes</h1>
+      <p class="subtitle">The default tab is the <b>compact steps-only view</b>: rounded step boxes (&le;3 words) and typed arrows, square canvas, zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
     </div>
     <div class="open-links" id="routeOpenLinks"></div>
   </div>

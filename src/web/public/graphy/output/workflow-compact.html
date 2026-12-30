@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow · 简洁步骤视图</title>
+<style>
+:root { --ink:#122033; --muted:#667085; --line:#DCE5EE; --soft:#F4F7FB; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--soft); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+header { flex: 0 0 auto; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 22px 10px; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #7D8A9B; text-transform: uppercase; }
+h1 { margin: 2px 0 0; font-size: 20px; letter-spacing: -.01em; }
+.subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+main { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px; }
+.zoom-wrap { position: relative; width: min(92vh, 92vw); max-width: 1040px; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(23,48,79,.08); overflow: hidden; touch-action: none; }
+.zoom-wrap svg { display: block; width: 100%; height: 100%; will-change: transform; }
+.zoom-wrap.zoomed { cursor: grab; }
+[data-zoom-ui] { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; }
+[data-zoom-ui] button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.92); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(23,48,79,.08); }
+[data-zoom-ui] button:hover { background: #EEF5FC; }
+.zoom-hint { position: absolute; left: 14px; top: 12px; z-index: 5; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.85); border-radius: 8px; padding: 3px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Workflow Graph · 简洁版</div>
+  <h1>流程步骤图 · 仅步骤与箭头</h1>
+  <p class="subtitle">每框 ≤3 词 · 三种箭头(实线主流程 / 虚线修复循环 / 点线原文错误修正)· 图例见左下 · 滚轮缩放 / 拖拽平移</p>
+</header>
+<main>
+  <div class="zoom-wrap" data-zoomable>
+    <div class="zoom-hint">滚轮缩放 · 拖拽平移</div>
+    <div data-zoom-ui>
+      <button type="button" data-zoom-act="in" aria-label="放大">＋</button>
+      <button type="button" data-zoom-act="out" aria-label="缩小">－</button>
+      <button type="button" data-zoom-act="reset" aria-label="重置">⟲</button>
+    </div>
+    <svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Compact workflow: rounded steps and arrows">
+  <defs>
+    <marker id="arrowMain" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#64748B"/></marker>
+    <marker id="arrowDash" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#B45309"/></marker>
+    <marker id="arrowDot" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#B42318"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF"/>
+  <path d="M 240 152 L 240 224" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 240 312 L 240 384" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 240 472 L 240 544" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 240 632 L 240 704" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 397 750 L 602 750" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 760 708 L 760 636" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 760 548 L 760 476" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  marker-end="url(#arrowMain)"/>
+  <path d="M 760 388 L 760 316" fill="none" stroke="#B42318" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2.5 6" marker-end="url(#arrowDot)"/>
+  <path d="M 913 750 L 955 750 L 955 110 L 917 110" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <path d="M 610 110 L 530 110 L 530 590 L 397 590" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#arrowDash)"/>
+  <g>
+    <rect x="90" y="71" width="300" height="78" rx="18" ry="18" fill="#F8FAFD" stroke="#B9C9DA" stroke-width="1.6"/>
+    <rect x="90" y="71" width="7" height="78" rx="3.5" fill="#17304F"/>
+    <text x="240" y="118" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#17304F">框架构建</text>
+  </g>
+  <g>
+    <rect x="90" y="231" width="300" height="78" rx="18" ry="18" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.6"/>
+    <rect x="90" y="231" width="7" height="78" rx="3.5" fill="#0F766E"/>
+    <text x="240" y="278" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#0F766E">逻辑链提取</text>
+  </g>
+  <g>
+    <rect x="90" y="391" width="300" height="78" rx="18" ry="18" fill="#F5FBF9" stroke="#A9D8CD" stroke-width="1.6"/>
+    <rect x="90" y="391" width="7" height="78" rx="3.5" fill="#0F766E"/>
+    <text x="240" y="438" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#0F766E">内切分块</text>
+  </g>
+  <g>
+    <rect x="90" y="551" width="300" height="78" rx="18" ry="18" fill="#F5F9FE" stroke="#AFC8E6" stroke-width="1.6"/>
+    <rect x="90" y="551" width="7" height="78" rx="3.5" fill="#2563A9"/>
+    <text x="240" y="598" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#2563A9">题目生成</text>
+  </g>
+  <g>
+    <rect x="90" y="711" width="300" height="78" rx="18" ry="18" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.6"/>
+    <rect x="90" y="711" width="7" height="78" rx="3.5" fill="#4B3FA8"/>
+    <text x="240" y="758" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#4B3FA8">Lean 门禁</text>
+  </g>
+  <g>
+    <rect x="610" y="711" width="300" height="78" rx="18" ry="18" fill="#FFFCF5" stroke="#E3C98F" stroke-width="1.6"/>
+    <rect x="610" y="711" width="7" height="78" rx="3.5" fill="#B45309"/>
+    <text x="760" y="758" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#B45309">质量审计</text>
+  </g>
+  <g>
+    <rect x="610" y="551" width="300" height="78" rx="18" ry="18" fill="#F8F7FF" stroke="#C5BDEB" stroke-width="1.6"/>
+    <rect x="610" y="551" width="7" height="78" rx="3.5" fill="#4B3FA8"/>
+    <text x="760" y="598" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#4B3FA8">闭卷评测</text>
+  </g>
+  <g>
+    <rect x="610" y="391" width="300" height="78" rx="18" ry="18" fill="#FEF9F7" stroke="#E3C3BC" stroke-width="1.6"/>
+    <rect x="610" y="391" width="7" height="78" rx="3.5" fill="#9A3412"/>
+    <text x="760" y="438" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#9A3412">错误归因</text>
+  </g>
+  <g>
+    <rect x="610" y="231" width="300" height="78" rx="18" ry="18" fill="#FFF8F7" stroke="#EABFBA" stroke-width="1.6"/>
+    <rect x="610" y="231" width="7" height="78" rx="3.5" fill="#B42318"/>
+    <text x="760" y="278" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#B42318">原文错误</text>
+  </g>
+  <g>
+    <rect x="610" y="71" width="300" height="78" rx="18" ry="18" fill="#F5FBF7" stroke="#AFD6C2" stroke-width="1.6"/>
+    <rect x="610" y="71" width="7" height="78" rx="3.5" fill="#1E7A54"/>
+    <text x="760" y="118" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#1E7A54">题目修复</text>
+  </g>
+  <path d="M 70 850 L 150 850" fill="none" stroke="#64748B" stroke-width="2.6" stroke-linecap="round"  /><text x="166" y="856" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" fill="#334155">主流程</text>
+  <path d="M 70 884 L 150 884" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="9 7" /><text x="166" y="890" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" fill="#334155">修复循环</text>
+  <path d="M 70 918 L 150 918" fill="none" stroke="#B42318" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2.5 6" /><text x="166" y="924" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" fill="#334155">原文错误修正</text>
+</svg>
+  </div>
+</main>
+<script data-texerr-zoom="1">
+(function () {
+  document.querySelectorAll("[data-zoomable]").forEach(function (wrap) {
+    var svg = wrap.querySelector("svg");
+    if (!svg) return;
+    var scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0, bx = 0, by = 0;
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function apply() {
+      svg.style.transformOrigin = "0 0";
+      svg.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+      wrap.classList.toggle("zoomed", scale !== 1 || tx !== 0 || ty !== 0);
+    }
+    function zoomAt(cx, cy, factor) {
+      var r = wrap.getBoundingClientRect();
+      var px = cx - r.left, py = cy - r.top;
+      var ns = clamp(scale * factor, 0.5, 6);
+      var k = ns / scale;
+      tx = px - (px - tx) * k; ty = py - (py - ty) * k; scale = ns;
+      if (scale === 1) { tx = 0; ty = 0; }
+      apply();
+    }
+    wrap.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var factor = Math.exp(-e.deltaY * 0.0016);
+      zoomAt(e.clientX, e.clientY, factor);
+    }, { passive: false });
+    wrap.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("[data-zoom-ui]")) return;
+      dragging = true; sx = e.clientX; sy = e.clientY; bx = tx; by = ty;
+      wrap.style.cursor = "grabbing";
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      tx = bx + (e.clientX - sx); ty = by + (e.clientY - sy); apply();
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      wrap.addEventListener(t, function () { dragging = false; wrap.style.cursor = ""; });
+    });
+    wrap.querySelectorAll("[data-zoom-ui] button").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var act = btn.getAttribute("data-zoom-act");
+        var r = wrap.getBoundingClientRect();
+        if (act === "in") zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25);
+        else if (act === "out") zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.8);
+        else { scale = 1; tx = 0; ty = 0; apply(); }
+      });
+    });
+    apply();
+  });
+})();
+</script>
+</body>
+</html>

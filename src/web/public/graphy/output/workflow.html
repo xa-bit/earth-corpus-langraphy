@@ -35,24 +35,28 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 </head>
 <body>
 <header>
-  <div class="eyebrow">Workflow Graph · Chapters 15–16 block-based QA + historical routes</div>
+  <div class="eyebrow">Workflow Graph · Compact steps view + block-based QA + historical routes</div>
   <div class="topline">
     <div>
-      <h1>Workflow · Block-Based QA and Historical Routes</h1>
-      <p class="subtitle">The current default is the <b>Chapters 15–16 block-based QA round</b> (v2): a single six-stage pipeline — frame → logic → compose → verify → evaluate → attribute — with concise nodes, answer-only scoring plus eval-stage wrong-answer reasons, a full 545-item quality audit, and DS wrong-answer post-analysis. Earlier <b>Logic-chain-first</b>, Basic/Single and cross-chunk routes remain as historical references.</p>
+      <h1>Workflow · Compact Steps View + Block-Based QA and Legacy Routes</h1>
+      <p class="subtitle">The default tab is the <b>compact steps-only view</b>: rounded step boxes (&le;3 words) and typed arrows, square canvas, zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
     </div>
     <div class="open-links" id="routeOpenLinks"></div>
   </div>
   <div class="tabs" role="tablist" aria-label="Workflow routes">
-      <button type="button" class="route-tab active" data-route="block" role="tab" aria-selected="true">Current · Block-Based QA · Ch 15–16<span class="tag">current</span></button>
+      <button type="button" class="route-tab active" data-route="compact" role="tab" aria-selected="true">Compact · Steps Only<span class="tag">steps</span></button>
+      <button type="button" class="route-tab" data-route="block" role="tab" aria-selected="false">Current · Block-Based QA · Ch 14–15<span class="tag">current</span></button>
       <button type="button" class="route-tab" data-route="logic" role="tab" aria-selected="false">Previous · Logic-Chain-First<span class="tag legacy">history</span></button>
       <button type="button" class="route-tab" data-route="within" role="tab" aria-selected="false">Route A · Basic / Single<span class="tag legacy">history</span></button>
       <button type="button" class="route-tab" data-route="cross" role="tab" aria-selected="false">Route B · Cross-Chunk<span class="tag legacy">history</span></button>
   </div>
 </header>
 <main>
-    <section class="route-panel" data-route-panel="block">
-      <iframe title="Block-Based QA Pipeline · Chapters 15–16" src="workflow-block-qa.html"></iframe>
+    <section class="route-panel" data-route-panel="compact">
+      <iframe title="Compact workflow · steps and arrows only" src="workflow-compact.html"></iframe>
+    </section>
+    <section class="route-panel" data-route-panel="block" hidden>
+      <iframe title="Block-Based QA Pipeline · Chapter 14–15" src="workflow-block-qa.html"></iframe>
     </section>
     <section class="route-panel" data-route-panel="logic" hidden>
       <iframe title="Logic-chain-first single-question-family workflow" src="workflow-logic-first.html"></iframe>
@@ -66,7 +70,7 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 </main>
 <script>
 (() => {
-  const routes = [{"id":"block","html":"workflow-block-qa.html","png":"workflow-block-qa.png","pdf":"workflow-block-qa.pdf"},{"id":"logic","html":"workflow-logic-first.html","png":"workflow-logic-first.png"},{"id":"within","html":"workflow-within.html","png":"workflow-within.png"},{"id":"cross","html":"workflow-cross.html","png":"workflow-cross.png"}];
+  const routes = [{"id":"compact","html":"workflow-compact.html","png":""},{"id":"block","html":"workflow-block-qa.html","png":"workflow-block-qa.png"},{"id":"logic","html":"workflow-logic-first.html","png":"workflow-logic-first.png"},{"id":"within","html":"workflow-within.html","png":"workflow-within.png"},{"id":"cross","html":"workflow-cross.html","png":"workflow-cross.png"}];
   const tabs = [...document.querySelectorAll('.route-tab')];
   const panels = [...document.querySelectorAll('[data-route-panel]')];
   const openLinks = document.getElementById('routeOpenLinks');
@@ -79,8 +83,8 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
     for (const panel of panels) panel.hidden = panel.dataset.routePanel !== id;
     const route = routes.find((r) => r.id === id);
     if (route) {
-      const png = route.png ? '<a target="_blank" rel="noopener" href="' + route.png + '">PNG</a>' : ''; const pdf = route.pdf ? '<a target="_blank" rel="noopener" href="' + route.pdf + '">PDF</a>' : '';
-      openLinks.innerHTML = '<a target="_blank" rel="noopener" href="' + route.html + '">Open Full Page</a>' + png + pdf;
+      const png = route.png ? '<a target="_blank" rel="noopener" href="' + route.png + '">PNG</a>' : '';
+      openLinks.innerHTML = '<a target="_blank" rel="noopener" href="' + route.html + '">Open Full Page</a>' + png;
     }
   }
   for (const tab of tabs) tab.addEventListener('click', () => select(tab.dataset.route));

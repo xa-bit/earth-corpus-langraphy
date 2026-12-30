@@ -168,15 +168,17 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
   await page.waitForFunction(() => {
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
-    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Chapters 15–16 block-based QA round");
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Compact · Steps Only");
   }, null, { timeout: 30000 });
-  const graphTexts = await page.evaluate(() => {
+  const graphParts = await page.evaluate(() => {
     const root = document.querySelector('iframe[title="Workflow Graph (graphy view)"]')?.contentDocument;
+    const compact = root?.querySelector('iframe[title="Compact workflow · steps and arrows only"]')?.contentDocument;
     const logic = root?.querySelector('iframe[title="Logic-chain-first single-question-family workflow"]')?.contentDocument || root?.querySelector('iframe[title*="Logic"]')?.contentDocument;
-    return [root?.body?.innerText || "", logic?.body?.innerText || ""].join("\n");
+    return { root: root?.body?.innerText || "", compact: compact?.body?.innerText || "", logic: logic?.body?.innerText || "" };
   });
-  assert.equal(/[\u4e00-\u9fff]/.test(graphTexts), false, "Workflow Graph graphy selector and default graph display pure English");
-  assert.match(graphTexts, /Logic-chain-first single-question-family workflow/);
+  assert.equal(/[\u4e00-\u9fff]/.test(graphParts.root), false, "Workflow Graph graphy selector page stays pure English");
+  assert.match(graphParts.compact, /流程步骤图/, "default compact tab shows the Chinese steps-only diagram");
+  assert.match(graphParts.logic, /Logic-chain-first single-question-family workflow/);
   await page.click('a[href="#/workflow/nodes"]');
   await page.waitForSelector("#nodeInfoList [data-node-info]");
   assert.equal(await page.locator("#nodeInfoList [data-node-info]").count(), 21);

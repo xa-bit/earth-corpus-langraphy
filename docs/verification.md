@@ -1184,3 +1184,12 @@ Per user request: **objective correctness of generated items takes priority over
 - Registry entry `texerr-e0010109` (repair_applied) with the exact source span; **3 affected items repaired** (base QA reference answer, TF statement+rationale, MC option C + rationale — all `k²→∞ → k²→0`; keys unchanged: TF true, MC {A,C}).
 - Re-audit of section 16.5: all items valid; re-evaluation of the two objective items (4 model rows, all correct) spliced into the v5 eval; DS post-analysis re-run: **145 model / 0 question / 0 both / 0 unclassified**, 0 audit-incomplete.
 - Full quality audit re-merged: **1085 rows, 0 invalid**; `docs/chapter15-16-question-quality-audit.md` and `docs/textbook-errors.md` regenerated.
+
+
+## 67. Workflow Graph: compact steps-only view + restored zoom controls (2026-12-30 17:15–17:35 CET)
+
+Per user request: a steps-complete but minimal graphy view, plus the zoom controls that were missing when browsing the graphy pages.
+
+- **Compact view** (`scripts/render-compact-graphy.js` → `graphy/output/workflow-compact.html`, new **default tab "Compact · Steps Only"** in the graph selector): rounded rectangles only (each &le;3 words: 框架构建 / 逻辑链提取 / 内切分块 / 题目生成 / Lean 门禁 / 质量审计 / 闭卷评测 / 错误归因 / 原文错误 / 题目修复), three arrow types (solid = 主流程, dashed = 修复循环, dotted = 原文错误修正) with a legend in the bottom-left corner, the whole diagram confined to a square canvas. Screenshot: `docs/graphy-compact.png`.
+- **Zoom controls restored**: every graphy diagram now ships with a +/−/reset toolbar, wheel-zoom at the cursor and drag-pan (shared script exported as `ZOOM_SCRIPT`; applied to the compact canvas and the block-QA diagram card; verified via Playwright: transform applies, reset clears, no page errors). The selector page stays English-only; the compact page is authored in Chinese directly.
+- Tests updated for the new default tab (`tests/browser/ui.test.js`); `npm test` 101/101, `test:browser` 2/2; `render-block-qa-graphy.js --check` consistent.
