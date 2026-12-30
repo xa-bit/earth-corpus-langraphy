@@ -7,11 +7,12 @@
  *   node scripts/render-compact-graphy.js
  *
  * Produces src/web/public/graphy/output/workflow-compact.html:
- * - 14 rounded step nodes, each with a title and a one-line detail;
- * - three arrow types: solid = main flow, dashed = repair loop,
- *   dotted = source-error guard; legend bottom-left;
- * - whole diagram in a square canvas; zoom (+/-/reset), wheel zoom at
- *   cursor and drag-pan; the page is English-only.
+ * - 16 near-square rounded step nodes (4 × 4 grid), each with a step
+ *   number, a title and a one-line detail;
+ * - three arrow types: solid = main flow, dashed = repair / re-audit loop,
+ *   dotted = source-error correction; legend at the bottom;
+ * - square canvas; zoom (+/-/reset), wheel zoom at cursor and drag-pan;
+ * - the whole page is English-only.
  */
 
 const fs = require("fs");
@@ -20,40 +21,47 @@ const path = require("path");
 const OUT = path.join(__dirname, "..", "src", "web", "public", "graphy", "output", "workflow-compact.html");
 
 const W = 1000; // square canvas
-const BW = 416, BH = 82, RX = 18;
-const COL_L = 64, COL_R = 520;
-const ROWS = [92, 214, 336, 458, 580, 702, 824];
+const BW = 186, BH = 186, RX = 26;
+const X = [89, 301, 513, 725];
+const Y = [89, 301, 513, 725];
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
 
 const NODES = [
-  // left column: top -> bottom
-  { id: "manifest", x: COL_L, y: ROWS[0], title: "Input Manifest", detail: "books · runs · config", color: "#17304F", soft: "#F8FAFD", stroke: "#B9C9DA" },
-  { id: "chunks", x: COL_L, y: ROWS[1], title: "Section Chunks", detail: "section keys + inner blocks", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
-  { id: "chain", x: COL_L, y: ROWS[2], title: "Section Chain", detail: "reasoning steps + conditions", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
-  { id: "blocklogic", x: COL_L, y: ROWS[3], title: "Block Logic", detail: "small chain + step map", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
-  { id: "questions", x: COL_L, y: ROWS[4], title: "Question Set", detail: "QA · TF · SC · MC", color: "#2563A9", soft: "#F5F9FE", stroke: "#AFC8E6" },
-  { id: "quality", x: COL_L, y: ROWS[5], title: "Quality Audit", detail: "source + blind review", color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F" },
-  { id: "lean", x: COL_L, y: ROWS[6], title: "Lean Gate", detail: "kernel + trap checks", color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB" },
-  // right column: bottom -> top flow
-  { id: "eval", x: COL_R, y: ROWS[6], title: "Closed-Book Eval", detail: "DS + Qwen4 answers", color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB" },
-  { id: "analysis", x: COL_R, y: ROWS[5], title: "Wrong-Answer Analysis", detail: "reasoning + arbitration", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
-  { id: "attribute", x: COL_R, y: ROWS[4], title: "Fault Attribution", detail: "model / question / both", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
-  { id: "srcerr", x: COL_R, y: ROWS[3], title: "Textbook Errors", detail: "source span registry", color: "#B42318", soft: "#FFF8F7", stroke: "#EABFBA" },
-  { id: "repair", x: COL_R, y: ROWS[2], title: "Item Repair", detail: "corrected fact first", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
-  { id: "reaudit", x: COL_R, y: ROWS[1], title: "Re-Audit & Eval", detail: "quality · Lean · answers", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
-  { id: "guard", x: COL_R, y: ROWS[0], title: "Generation Guard", detail: "known_source_errors", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
+  // row 0 — left to right
+  { id: "manifest", x: X[0], y: Y[0], step: 1, title: "Input Manifest", detail: "books · runs · config", color: "#17304F", soft: "#F8FAFD", stroke: "#B9C9DA" },
+  { id: "chunks", x: X[1], y: Y[0], step: 2, title: "Section Chunks", detail: "section keys + inner blocks", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
+  { id: "chain", x: X[2], y: Y[0], step: 3, title: "Section Chain", detail: "reasoning steps + conditions", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
+  { id: "blocklogic", x: X[3], y: Y[0], step: 4, title: "Block Logic", detail: "small chain + step map", color: "#0F766E", soft: "#F5FBF9", stroke: "#A9D8CD" },
+  // row 1 — right to left
+  { id: "questions", x: X[3], y: Y[1], step: 5, title: "Question Set", detail: "QA · TF · SC · MC", color: "#2563A9", soft: "#F5F9FE", stroke: "#AFC8E6" },
+  { id: "quality", x: X[2], y: Y[1], step: 6, title: "Quality Audit", detail: "source + blind review", color: "#B45309", soft: "#FFFCF5", stroke: "#E3C98F" },
+  { id: "lean", x: X[1], y: Y[1], step: 7, title: "Lean Gate", detail: "kernel + trap checks", color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB" },
+  { id: "eval", x: X[0], y: Y[1], step: 8, title: "Closed-Book Eval", detail: "DS + Qwen4 answers", color: "#4B3FA8", soft: "#F8F7FF", stroke: "#C5BDEB" },
+  // row 2 — left to right
+  { id: "analysis", x: X[0], y: Y[2], step: 9, title: "Wrong-Answer Analysis", detail: "reasoning + arbitration", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
+  { id: "attribute", x: X[1], y: Y[2], step: 10, title: "Fault Attribution", detail: "model / question / both", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
+  { id: "srcerr", x: X[2], y: Y[2], step: 11, title: "Textbook Errors", detail: "source span registry", color: "#B42318", soft: "#FFF8F7", stroke: "#EABFBA" },
+  { id: "repair", x: X[3], y: Y[2], step: 12, title: "Item Repair", detail: "corrected fact first", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
+  // row 3 — left to right
+  { id: "modelerr", x: X[0], y: Y[3], step: 13, title: "Model-Error Report", detail: "capability findings", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
+  { id: "reports", x: X[1], y: Y[3], step: 14, title: "Final Reports", detail: "docs · summary · UI", color: "#9A3412", soft: "#FEF9F7", stroke: "#E3C3BC" },
+  { id: "guard", x: X[2], y: Y[3], step: 15, title: "Generation Guard", detail: "known_source_errors", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
+  { id: "reaudit", x: X[3], y: Y[3], step: 16, title: "Re-Audit & Eval", detail: "quality · Lean · answers", color: "#1E7A54", soft: "#F5FBF7", stroke: "#AFD6C2" },
 ];
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
-function box(n, idx) {
+function box(n) {
   const y = n.y;
+  const titleSize = n.title.length > 19 ? 14.5 : n.title.length > 16 ? 16 : 18;
+  const detailSize = n.detail.length > 25 ? 11 : 12.3;
   return `<g>
-    <rect x="${n.x}" y="${y - BH / 2}" width="${BW}" height="${BH}" rx="${RX}" ry="${RX}" fill="${n.soft}" stroke="${n.stroke}" stroke-width="1.6"/>
-    <rect x="${n.x}" y="${y - BH / 2}" width="7" height="${BH}" rx="3.5" fill="${n.color}"/>
-    <text x="${n.x + BW - 16}" y="${y - BH / 2 + 18}" text-anchor="end" font-family="${FONT}" font-size="11" font-weight="700" fill="#94A3B8">${String(idx + 1).padStart(2, "0")}</text>
-    <text x="${n.x + BW / 2}" y="${y - 2}" text-anchor="middle" font-family="${FONT}" font-size="19" font-weight="650" fill="${n.color}">${n.title}</text>
-    <text x="${n.x + BW / 2}" y="${y + 21}" text-anchor="middle" font-family="${FONT}" font-size="12.5" fill="#526174">${n.detail}</text>
+    <rect x="${n.x}" y="${y}" width="${BW}" height="${BH}" rx="${RX}" ry="${RX}" fill="${n.soft}" stroke="${n.stroke}" stroke-width="1.6" filter="url(#softShadow)"/>
+    <rect x="${n.x}" y="${y + 22}" width="6" height="${BH - 44}" rx="3" fill="${n.color}" opacity="0.92"/>
+    <rect x="${n.x + 16}" y="${y + 15}" width="36" height="22" rx="11" fill="#FFFFFF" stroke="${n.stroke}" stroke-width="1"/>
+    <text x="${n.x + 34}" y="${y + 30.5}" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="700" fill="${n.color}">${String(n.step).padStart(2, "0")}</text>
+    <text x="${n.x + BW / 2}" y="${y + 103}" text-anchor="middle" font-family="${FONT}" font-size="${titleSize}" font-weight="650" fill="${n.color}">${n.title}</text>
+    <text x="${n.x + BW / 2}" y="${y + 129}" text-anchor="middle" font-family="${FONT}" font-size="${detailSize}" fill="#526174">${n.detail}</text>
   </g>`;
 }
 
@@ -61,51 +69,57 @@ function arrowPath(d, type) {
   const stroke = type === "dash" ? "#B45309" : type === "dot" ? "#B42318" : "#64748B";
   const dash = type === "dash" ? 'stroke-dasharray="9 7"' : type === "dot" ? 'stroke-dasharray="2.5 6"' : "";
   const marker = type === "dash" ? "arrowDash" : type === "dot" ? "arrowDot" : "arrowMain";
-  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" ${dash} marker-end="url(#${marker})"/>`;
+  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${marker})"/>`;
 }
 
 function buildSvg() {
   const parts = [];
-  const down = [["manifest", "chunks"], ["chunks", "chain"], ["chain", "blocklogic"], ["blocklogic", "questions"], ["questions", "quality"], ["quality", "lean"]];
-  for (const [a, b] of down) {
-    const A = byId[a], B = byId[b];
-    parts.push(arrowPath(`M ${A.x + BW / 2} ${A.y + BH / 2 + 4} L ${B.x + BW / 2} ${B.y - BH / 2 - 6}`, "main"));
+  const c = (id) => byId[id];
+  const cx = (id) => c(id).x + BW / 2;
+  const cy = (id) => c(id).y + BH / 2;
+  // main snake: row 0 L→R, row 1 R→L, row 2 L→R
+  const hRight = [["manifest", "chunks"], ["chunks", "chain"], ["chain", "blocklogic"], ["analysis", "attribute"], ["attribute", "srcerr"], ["srcerr", "repair"], ["modelerr", "reports"]];
+  for (const [a, b] of hRight) {
+    parts.push(arrowPath(`M ${c(a).x + BW + 4} ${cy(a)} L ${c(b).x - 5} ${cy(b)}`, "main"));
   }
-  // cross: Lean Gate -> Closed-Book Eval
-  parts.push(arrowPath(`M ${COL_L + BW + 4} ${ROWS[6]} L ${COL_R - 6} ${ROWS[6]}`, "main"));
-  // right column upward main flow: eval -> analysis -> attribution
-  const up = [["eval", "analysis"], ["analysis", "attribute"]];
-  for (const [a, b] of up) {
-    const A = byId[a], B = byId[b];
-    parts.push(arrowPath(`M ${A.x + BW / 2} ${A.y - BH / 2 - 4} L ${B.x + BW / 2} ${B.y + BH / 2 + 6}`, "main"));
+  const hLeft = [["questions", "quality"], ["quality", "lean"], ["lean", "eval"]];
+  for (const [a, b] of hLeft) {
+    parts.push(arrowPath(`M ${c(a).x - 4} ${cy(a)} L ${c(b).x + BW + 5} ${cy(b)}`, "main"));
   }
-  // source-error branch: attribution -> textbook errors -> item repair -> re-audit
-  for (const [a, b, type] of [["attribute", "srcerr", "dot"], ["srcerr", "repair", "dot"], ["repair", "reaudit", "dash"]]) {
-    const A = byId[a], B = byId[b];
-    parts.push(arrowPath(`M ${A.x + BW / 2} ${A.y - BH / 2 - 4} L ${B.x + BW / 2} ${B.y + BH / 2 + 6}`, type));
+  // row transfers
+  for (const [a, b] of [["blocklogic", "questions"], ["eval", "analysis"]]) {
+    parts.push(arrowPath(`M ${cx(a)} ${c(a).y + BH + 4} L ${cx(b)} ${c(b).y - 5}`, "main"));
   }
-  // guard connection: textbook errors -> generation guard (right margin)
-  parts.push(arrowPath(`M ${COL_R + BW} ${ROWS[3]} L 966 ${ROWS[3]} L 966 ${ROWS[0]} L ${COL_R + BW + 6} ${ROWS[0]}`, "dot"));
-  // repair loop: re-audit -> quality audit (channel between columns)
-  parts.push(arrowPath(`M ${COL_R} ${ROWS[1]} L 500 ${ROWS[1]} L 500 ${ROWS[5]} L ${COL_L + BW + 6} ${ROWS[5]}`, "dash"));
-  // guard injection: generation guard -> question set (top/left margin)
-  parts.push(arrowPath(`M ${COL_R} ${ROWS[0]} L 504 ${ROWS[0]} L 504 30 L 32 30 L 32 ${ROWS[4]} L ${COL_L - 6} ${ROWS[4]}`, "dot"));
+  // model-error branch: fault attribution -> model-error report (down through the row gap, solid)
+  parts.push(arrowPath(`M ${cx("attribute")} ${c("attribute").y + BH + 4} L ${cx("attribute")} 712 L ${cx("modelerr")} 712 L ${cx("modelerr")} ${c("modelerr").y - 5}`, "main"));
+  // source-error branch: attribution -> textbook errors
+  parts.push(arrowPath(`M ${c("attribute").x + BW + 4} ${cy("attribute")} L ${c("srcerr").x - 5} ${cy("srcerr")}`, "dot"));
+  // textbook errors -> item repair
+  parts.push(arrowPath(`M ${c("srcerr").x + BW + 4} ${cy("srcerr")} L ${c("repair").x - 5} ${cy("repair")}`, "dot"));
+  // textbook errors -> generation guard (down)
+  parts.push(arrowPath(`M ${cx("srcerr")} ${c("srcerr").y + BH + 4} L ${cx("guard")} ${c("guard").y - 5}`, "dot"));
+  // textbook errors -> final reports (short diagonal, dotted)
+  parts.push(arrowPath(`M ${c("srcerr").x + 22} ${c("srcerr").y + BH + 2} L ${c("reports").x + BW - 22} ${c("reports").y - 4}`, "dot"));
+  // item repair -> re-audit & eval (down, dashed)
+  parts.push(arrowPath(`M ${cx("repair")} ${c("repair").y + BH + 4} L ${cx("reaudit")} ${c("reaudit").y - 5}`, "dash"));
+  // generation guard -> question set (channel between cols 2 and 3, dotted)
+  parts.push(arrowPath(`M ${c("guard").x + BW + 4} ${cy("guard")} L 712 ${cy("guard")} L 712 ${cy("questions")} L ${c("questions").x - 5} ${cy("questions")}`, "dot"));
+  // re-audit & eval -> question set (right margin, dashed loop)
+  parts.push(arrowPath(`M ${c("reaudit").x + BW + 4} ${cy("reaudit")} L 966 ${cy("reaudit")} L 966 ${cy("questions")} L ${c("questions").x + BW + 5} ${cy("questions")}`, "dash"));
 
-  for (let i = 0; i < NODES.length; i++) parts.push(box(NODES[i], i));
+  for (const n of NODES) parts.push(box(n));
 
-  // legend bottom-left
-  const ly = 904;
+  // legend along the bottom-left
+  const ly = 966;
   const legend = [
-    { type: "main", label: "Main flow" },
-    { type: "dash", label: "Repair / re-audit loop" },
-    { type: "dot", label: "Source-error correction" },
+    { x: 89, type: "main", label: "Main flow" },
+    { x: 322, type: "dash", label: "Repair / re-audit loop" },
+    { x: 648, type: "dot", label: "Source-error correction" },
   ];
-  const legendSvg = legend.map((l, i) => {
-    const y = ly + i * 28;
-    return `${arrowPath(`M 64 ${y} L 122 ${y}`, l.type)}<text x="136" y="${y + 5}" font-family="${FONT}" font-size="14.5" fill="#334155">${l.label}</text>`;
-  }).join("\n  ");
-  return `<svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="Compact workflow: 14 detailed steps and typed arrows">
+  const legendSvg = legend.map((l) => `${arrowPath(`M ${l.x} ${ly} L ${l.x + 48} ${ly}`, l.type)}<text x="${l.x + 58}" y="${ly + 5}" font-family="${FONT}" font-size="14" fill="#334155">${l.label}</text>`).join("\n  ");
+  return `<svg id="compact-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="Compact workflow: 16 detailed near-square steps and typed arrows">
   <defs>
+    <filter id="softShadow" x="-12%" y="-12%" width="124%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.6" flood-color="#17304F" flood-opacity="0.10"/></filter>
     <marker id="arrowMain" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#64748B"/></marker>
     <marker id="arrowDash" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#B45309"/></marker>
     <marker id="arrowDot" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.2" refY="5" orient="auto"><path d="M0.5,0.8 L9.4,5 L0.5,9.2 z" fill="#B42318"/></marker>
@@ -188,20 +202,20 @@ header { flex: 0 0 auto; background: #fff; border-bottom: 1px solid var(--line);
 h1 { margin: 2px 0 0; font-size: 20px; letter-spacing: -.01em; }
 .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
 main { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px; }
-.zoom-wrap { position: relative; width: min(92vh, 92vw); max-width: 1040px; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(23,48,79,.08); overflow: hidden; touch-action: none; }
+.zoom-wrap { position: relative; width: min(92vh, 92vw); max-width: 1040px; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 34px rgba(23,48,79,.09); overflow: hidden; touch-action: none; }
 .zoom-wrap svg { display: block; width: 100%; height: 100%; will-change: transform; }
 .zoom-wrap.zoomed { cursor: grab; }
 [data-zoom-ui] { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; gap: 6px; }
 [data-zoom-ui] button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.92); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(23,48,79,.08); }
 [data-zoom-ui] button:hover { background: #EEF5FC; }
-.zoom-hint { position: absolute; right: 14px; bottom: 12px; z-index: 5; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.88); border-radius: 8px; padding: 3px 8px; }
+.zoom-hint { position: absolute; left: 14px; top: 12px; z-index: 5; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.88); border-radius: 8px; padding: 3px 8px; }
 </style>
 </head>
 <body>
 <header>
   <div class="eyebrow">Workflow Graph · Compact Steps</div>
   <h1>Workflow Steps · Detailed Compact View</h1>
-  <p class="subtitle">14 step nodes · rounded boxes with one-line detail · three arrow types (solid main flow / dashed repair loop / dotted source-error guard) · legend bottom-left · scroll to zoom, drag to pan</p>
+  <p class="subtitle">16 step nodes · near-square rounded boxes with one-line detail · three arrow types (solid main flow / dashed repair loop / dotted source-error correction) · legend bottom · scroll to zoom, drag to pan</p>
 </header>
 <main>
   <div class="zoom-wrap" data-zoomable>
