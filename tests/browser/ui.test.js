@@ -168,16 +168,17 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   await page.waitForSelector('iframe[title="Workflow Graph (graphy view)"]');
   await page.waitForFunction(() => {
     const frame = document.querySelector('iframe[title="Workflow Graph (graphy view)"]');
-    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Compact · Steps Only");
+    return frame && frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.textContent.includes("Compact · Detailed Steps");
   }, null, { timeout: 30000 });
   const graphParts = await page.evaluate(() => {
     const root = document.querySelector('iframe[title="Workflow Graph (graphy view)"]')?.contentDocument;
-    const compact = root?.querySelector('iframe[title="Compact workflow · steps and arrows only"]')?.contentDocument;
+    const compact = root?.querySelector('iframe[title="Compact workflow · detailed steps and arrows"]')?.contentDocument;
     const logic = root?.querySelector('iframe[title="Logic-chain-first single-question-family workflow"]')?.contentDocument || root?.querySelector('iframe[title*="Logic"]')?.contentDocument;
     return { root: root?.body?.innerText || "", compact: compact?.body?.innerText || "", logic: logic?.body?.innerText || "" };
   });
   assert.equal(/[\u4e00-\u9fff]/.test(graphParts.root), false, "Workflow Graph graphy selector page stays pure English");
-  assert.match(graphParts.compact, /流程步骤图/, "default compact tab shows the Chinese steps-only diagram");
+  assert.equal(/[\u4e00-\u9fff]/.test(graphParts.compact), false, "default compact tab is English-only");
+  assert.match(graphParts.compact, /Workflow Steps · Detailed Compact View/, "default compact tab shows the detailed steps diagram");
   assert.match(graphParts.logic, /Logic-chain-first single-question-family workflow/);
   await page.click('a[href="#/workflow/nodes"]');
   await page.waitForSelector("#nodeInfoList [data-node-info]");

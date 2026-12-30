@@ -1167,12 +1167,12 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 const ROUTES = [
   {
     id: "compact",
-    label: "Compact · Steps Only",
+    label: "Compact · Detailed Steps",
     tag: "steps",
     legacy: false,
     html: "workflow-compact.html",
     png: "",
-    iframeTitle: "Compact workflow · steps and arrows only",
+    iframeTitle: "Compact workflow · detailed steps and arrows",
     fileName: "workflow-compact",
   },
   {
@@ -1233,11 +1233,11 @@ function buildSelectorPage() {
 </head>
 <body>
 <header>
-  <div class="eyebrow">Workflow Graph · Compact steps view + block-based QA + historical routes</div>
+  <div class="eyebrow">Workflow Graph · Compact detailed steps + block-based QA + historical routes</div>
   <div class="topline">
     <div>
-      <h1>Workflow · Compact Steps View + Block-Based QA and Legacy Routes</h1>
-      <p class="subtitle">The default tab is the <b>compact steps-only view</b>: rounded step boxes (&le;3 words) and typed arrows, square canvas, zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
+      <h1>Workflow · Compact Detailed Steps + Block-Based QA and Legacy Routes</h1>
+      <p class="subtitle">The default tab is the <b>compact detailed steps view</b>: 14 rounded step nodes (title + one-line detail) and typed arrows on a square canvas with zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
     </div>
     <div class="open-links" id="routeOpenLinks"></div>
   </div>

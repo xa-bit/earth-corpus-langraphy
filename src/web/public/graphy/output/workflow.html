@@ -35,16 +35,16 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 </head>
 <body>
 <header>
-  <div class="eyebrow">Workflow Graph · Compact steps view + block-based QA + historical routes</div>
+  <div class="eyebrow">Workflow Graph · Compact detailed steps + block-based QA + historical routes</div>
   <div class="topline">
     <div>
-      <h1>Workflow · Compact Steps View + Block-Based QA and Legacy Routes</h1>
-      <p class="subtitle">The default tab is the <b>compact steps-only view</b>: rounded step boxes (&le;3 words) and typed arrows, square canvas, zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
+      <h1>Workflow · Compact Detailed Steps + Block-Based QA and Legacy Routes</h1>
+      <p class="subtitle">The default tab is the <b>compact detailed steps view</b>: 14 rounded step nodes (title + one-line detail) and typed arrows on a square canvas with zoom + pan. The <b>Chapter 14&ndash;15 block-based QA round</b> (whole-book framework &rarr; numbered section chunks &rarr; source-audited section cha
     </div>
     <div class="open-links" id="routeOpenLinks"></div>
   </div>
   <div class="tabs" role="tablist" aria-label="Workflow routes">
-      <button type="button" class="route-tab active" data-route="compact" role="tab" aria-selected="true">Compact · Steps Only<span class="tag">steps</span></button>
+      <button type="button" class="route-tab active" data-route="compact" role="tab" aria-selected="true">Compact · Detailed Steps<span class="tag">steps</span></button>
       <button type="button" class="route-tab" data-route="block" role="tab" aria-selected="false">Current · Block-Based QA · Ch 14–15<span class="tag">current</span></button>
       <button type="button" class="route-tab" data-route="logic" role="tab" aria-selected="false">Previous · Logic-Chain-First<span class="tag legacy">history</span></button>
       <button type="button" class="route-tab" data-route="within" role="tab" aria-selected="false">Route A · Basic / Single<span class="tag legacy">history</span></button>
@@ -53,7 +53,7 @@ main { flex: 1 1 auto; min-height: 0; position: relative; }
 </header>
 <main>
     <section class="route-panel" data-route-panel="compact">
-      <iframe title="Compact workflow · steps and arrows only" src="workflow-compact.html"></iframe>
+      <iframe title="Compact workflow · detailed steps and arrows" src="workflow-compact.html"></iframe>
     </section>
     <section class="route-panel" data-route-panel="block" hidden>
       <iframe title="Block-Based QA Pipeline · Chapter 14–15" src="workflow-block-qa.html"></iframe>
