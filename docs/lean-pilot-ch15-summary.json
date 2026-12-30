@@ -54,7 +54,9 @@
    }
   },
   "report": "docs/lean-verification-ch15.md",
-  "annotated": 305
+  "annotated": 305,
+  "coverageGapItems": 29,
+  "coverageGapNote": "25 pass_with_gaps + 4 needs_lean_formalization"
  },
  "eval": {
   "evalId": "section-ch15-lean-qa-v1",

@@ -57,6 +57,7 @@ const {
   cancelEvaluation,
 } = require("../../workflow/services/evaluation");
 const { runDsErrorAnalysis, getDsAnalysis } = require("../../workflow/services/ds-error-analysis");
+const { getLeanDashboard } = require("../../workflow/services/lean-report");
 
 const PIPELINE_ROOT = path.resolve(__dirname, "..", "..", "..");
 const pkg = require("../../../package.json");
@@ -1040,6 +1041,18 @@ function registerApi(router, { service, security, settings }) {
         wait: false,
       });
       json(res, 202, { ok: true, ...result });
+    })
+  );
+  // ---------------------------------------------------------------------------
+  // Lean math verification (textbook-lean gate artifacts published per gate id)
+  // ---------------------------------------------------------------------------
+  router.get(
+    "/api/lean/dashboard",
+    asyncRoute(async ({ res, query }) => {
+      const outputRoot = requireOutputRoot(query, null, null);
+      security.assertAllowed(outputRoot, "outputRoot");
+      const payload = getLeanDashboard({ outputRoot, bookId: query.book || query.bookId || "", gateId: query.gateId || "" });
+      json(res, 200, payload);
     })
   );
   router.get(

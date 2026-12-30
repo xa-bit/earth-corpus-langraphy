@@ -29,7 +29,8 @@
     "stop": "node scripts/stop-web.js",
     "restart": "npm run stop && npm start",
     "lean:export": "node scripts/export-textbook-lean.js",
-    "lean:gate": "node scripts/lean-verify-block-questions.js"
+    "lean:gate": "node scripts/lean-verify-block-questions.js",
+    "lean:publish": "node scripts/publish-lean-pilot.js"
   },
   "engines": {
     "node": ">=20"

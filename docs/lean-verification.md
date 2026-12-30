@@ -56,6 +56,17 @@ Lean-reference runs use a separate cache (`qa-lean-<snapshot-hash>`), so enablin
 
 Failures are traced to **artifact** (question text/precondition/key/rationale → pipeline repair or regeneration) or **flow** (gate prompt/matcher/harness) and iterated; the gate report lists defect types and fixes.
 
+## Web view (Lean Verify page)
+
+The control center exposes the published gate as **Analytics → Lean Verify** (`#/lean`):
+
+- `GET /api/lean/dashboard?outputRoot=...&gateId=...` scans `<outputRoot>/<book>/earth corpus graphy/lean-gate/<gate-id>/` and returns gate metadata, the linked pilot evaluation/DS/quality summaries, and per-item audit records joined with their question text/options/key. Implemented by `src/workflow/services/lean-report.js`; page code in `src/web/public/app.js` (`pageLean`).
+- `node scripts/publish-lean-pilot.js` (or `npm run lean:publish`) copies the pilot gate files (without caches) into the main output root and writes `pilot-items.jsonl` + `pilot-context.json`, so the page works from the normal `outputRoot` without touching the main 651-question dataset.
+- The page shows: gate status/coverage banner, six counters (305 items; 276 pass, 25 pass_with_gaps, 4 needs_lean_formalization, 0 fail, 0 error), DS/Qwen4 pilot accuracy and DS fault/conflict counts, per-section table, aggregated unverified-equation coverage gaps, and all 305 items with used verified/unverified equations, defects, audit reason, suggested fix, optional rationale and expression/precondition/derivation detail JSON. Filters: status buttons, section select, full-text search.
+- Current published artifacts: `<main outputRoot>/Introduction to Geophysical Fluid Dynamics/earth corpus graphy/lean-gate/ch15-lean-gate-v1/`.
+- Screenshot: [`docs/lean-verify-page.png`](lean-verify-page.png).
+- To refresh after a new gate run: rerun the gate/publish script (and `npm start` if you changed server code).
+
 ## Usage
 
 ```bash
@@ -99,7 +110,7 @@ The pilot runs on an isolated copy of the GFD data (`/Users/xsc/d/try/book-lean-
 | fail | **0** |
 | error | **0** |
 
-`gateOk = true` (no fail/error); `coverageComplete = false` — 30 items rely on textbook-lean equations that are still only extracted, not kernel-verified: mainly **15.20/15.21** (energy changes, 10+10 items), **15.24/15.25** (8–11), **15.31–15.33** (8 each), **15.49** (3), **15.51** (5), plus one 15.4 item involving I_c/A definitions. These are recorded as explicit coverage backlog (not counted as Lean-verified). To close them: formalize those equations in textbook-lean, or regenerate the affected items restricted to verified equations (block-scoped Lean refs now make that possible).
+`gateOk = true` (no fail/error); `coverageComplete = false` — **29 items** rely on textbook-lean equations that are still only extracted, not kernel-verified: **15.20/15.21** (energy changes, 10+10 items), **15.24/15.25** (8–11), **15.31–15.33** (8 each), **15.49** (3), **15.51** (5). These are recorded as explicit coverage backlog (not counted as Lean-verified). No 15.4 or 15.7 gaps remain after repairs. To close them: formalize those equations in textbook-lean, or regenerate the affected items restricted to verified equations (block-scoped Lean refs now make that possible).
 - Minor (non-blocking) findings kept in the report: 5 missing_premise, 2 overclaim_derivation, 1 unsupported_claim annotations on pass_with_gaps items; no material missing preconditions in pass items.
 
 ### Evaluation & DS error analysis (final, after Lean/quality/DS iterations)
@@ -128,10 +139,10 @@ Pilot eval `section-ch15-lean-qa-v1` (183 objective items × DS + Qwen4; pilot r
 
 ### Remaining coverage gaps (explicit, not counted as Lean-verified)
 
-- 25 `pass_with_gaps` + 4 `needs_lean_formalization` = **30 items** rely on textbook-lean equations still only extracted/unverified: **15.20/15.21** (energy-change coefficients, 10+10 items), **15.24/15.25**, **15.31–15.33** (multilayer/minimum-energy extensions), **15.49** (equidistribution criterion, 3), **15.51** (5), plus one 15.4 item using I_c/A definitions. Their verified components pass; the unverified components are explicitly listed (see `docs/lean-verification-ch15.md`).
+- 25 `pass_with_gaps` + 4 `needs_lean_formalization` = **29 items** rely on textbook-lean equations still only extracted/unverified: **15.20/15.21** (energy-change coefficients, 10+10 items), **15.24/15.25**, **15.31–15.33** (multilayer/minimum-energy extensions), **15.49** (equidistribution criterion, 3), **15.51** (5). Their verified components pass; the unverified components are explicitly listed (see `docs/lean-verification-ch15.md`).
 - 13 DS `needs_manual_review` rows in the final pilot report have recorded cross-stage conflicts (not question defects per arbitration); they remain flagged.
 - Minor non-blocking annotations on pass/pass_with_gaps items: 5 `missing_premise`, 2 `overclaim_derivation`, 1 `unsupported_claim` (detailed in report; no material missing precondition among fully verified pass items).
 
 ### Promotion
 
-The main v5 dataset under `/Users/xsc/d/try/book` and its 651-question evaluation/report were **not modified**; the pilot lives only in `/Users/xsc/d/try/book-lean-pilot` (a 492 MB copy). To promote, copy the ch15 questions + Lean gate outputs, then re-run full 651-question eval + DS post-analysis (the v2.3 cache handles unchanged rows). On the next generation, block-scoped Lean refs and `--lean-refs=1` are ready; close the 30 coverage gaps first by formalizing the listed equations in textbook-lean or regenerating those items restricted to verified equations.
+The main v5 dataset under `/Users/xsc/d/try/book` and its 651-question evaluation/report were **not modified**; the pilot lives only in `/Users/xsc/d/try/book-lean-pilot` (a 492 MB copy). To promote, copy the ch15 questions + Lean gate outputs, then re-run full 651-question eval + DS post-analysis (the v2.3 cache handles unchanged rows). On the next generation, block-scoped Lean refs and `--lean-refs=1` are ready; close the 29 coverage gaps first by formalizing the listed equations in textbook-lean or regenerating those items restricted to verified equations.
