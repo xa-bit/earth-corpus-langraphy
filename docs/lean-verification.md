@@ -2,6 +2,8 @@
 
 Status: **chapter-15 pilot implemented and running** — this file is finalized after the pilot gate + eval.
 
+> **2026-12-31 update — Chapter 3 has its own Lean audit.** The `workspace` DB now reports **Ch3 48/48 kernel-verified** (38 numbered + 10 unnumbered; only 7 nodes/8 assumptions; only 3.19 has a non-self premise 3.1) and semantic review is still running. The 514-node / 169-kernel snapshot and counts below predate this update and must be **re-exported** before using this page's Ch15-era snapshot for Ch3. Read-only audit + findings + patch list: [ch3-lean-rigor-audit.md](ch3-lean-rigor-audit.md); machine-readable crosswalk: [ch3-lean-crosswalk.json](ch3-lean-crosswalk.json). No Ch3 data was changed in that audit.
+
 ## What problem this closes
 
 Generated questions about geostrophic adjustment, thermal wind, energetics, upwelling, numerical limiter bounds, etc. are mathematical claims: an expression can drop a factor (g, ρ0, a square root), an option can be overstrong ("must vary with height" without a nonzero density gradient), a derivation can claim more than the textbook proves, or a key can be non-unique. The separate `textbook-lean` project formalizes textbook equations in Lean 4 + Mathlib and keeps, per equation: the formal statement, kernel verification (`lake build` + `#print axioms`, no sorry/placeholders), the assumptions needed (with `explicit_in_source` / `introduced_during_formalization` flags), semantic-review status, and explicit **limitations** of what was formalized.

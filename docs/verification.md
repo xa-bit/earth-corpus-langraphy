@@ -1388,3 +1388,23 @@ ho/\partial x$. All 10 then passed the independent referee.
 - 新增：`docs/ch1-3-block-qa-round.md`、`docs/wrong-answer-analysis-flow.md`、`docs/qwen-wrong-answer-review.md`；更新 README、config/prompts/README、verification。
 - 新增脚本：`scripts/analyze-qwen-wrong-answers.js`、`scripts/merge-evals.js`、`scripts/merge-supplement-rows.js`、`scripts/repair-ch1-3-ds-adjudications.js`、service `src/workflow/services/qwen-wrong-answer-review.js`、prompt `config/prompts/qwen-wrong-answer-confirm.md`。
 - 测试：`npm test` **110/110**（新增 `tests/workflow/wrong-answer-flow.test.js` 3 tests）；`npm run test:browser` **2/2**；live Model Eval 页面实测（Chrome headless）：`Wrong-answer analysis · DS first → Qwen confirmation` 显示 DS 214/0/0/0、14 arbitrated conflicts、`Qwen: 363/363 LLM errors · all confirmed`，无 page errors。
+
+
+## 78. Chapter 3 Lean 对照：当前逻辑与问题的严谨性审计 (2026-12-31 12:00–12:20 CET)
+
+- **只读来源**：`textbook-lean` commit `6905b0b`；`workspace/database/textbook-lean.sqlite`；`lean/Books/Gfd/Chapter03/`；`examples/gfd-combined-all-formalizations.json`。未改 `textbook-lean`。
+- **快照（12:17 CET）**：Ch3 **48 个节点**（38 numbered 3.1–3.38 + 10 unnumbered eq011–014/023/025/026/032/044/047），**48/48 `kernel_verified`**；只有 **7 个节点 / 8 条**显式 assumption（3.1, 3.19, 3.21, 3.22, 3.24, 3.34, 3.35）；**47/48 直接前提只有自身**，唯一跨公式前提是 **3.19 → 3.1**；额外 helper 仅 **3** 个（3.1 `continuity_expansion_identity_3_1`、`perturbation_div_bound_3_1`；3.19 `boussinesq_consequence_3_19`）。Semantic review 仍在运行：**25 changes_requested / 13 reviewed / 10 not_started**（10 个 not_started 均是无编号节点；38 个 numbered 已有 review 结果；3.14/3.25/3.28/3.29/3.34/3.38 review 为 blocked）。
+- **当前 Ch3 数据（未修改）**：8 sections / 22 blocks / 43 section steps / 81 small-chain steps / **38 base QA / 190 items**（base+trap+TF+SC+MC）。
+- **公式层面**：逐项对照 190 items 与 48 Lean 定义，**未发现公式/符号/因子/分量/objective key 冲突**；(3.30) 的 `dt → dV` 校勘在 logic/items 中正确保留；3.11/3.18/3.23/3.36 未按编号引用但均有 Lean 节点或按公式出现。
+- **关键结论**：48/48 kernel 覆盖 ≠ 每个公式已从物理前提推导。47/48 为定义型谓词（`rfl`/定义展开）；**没有** Lean theorem 把 (3.2)→(3.21)、3.10–3.13→3.14、3.27+3.19→3.28、3.28+3.29→3.30、3.30→3.33–3.38 证明出来；3.29 `divergence_theorem_definition_3_29` 只是 `intdiv ↔ intflux`，不是散度定理；3.30 `passed` 是标量抽象通过。
+- **本轮 5 个严谨性发现（Ch3 文本；不改数据）**：
+  1. **F1 高 — 3.4/3.14 位温链缺 `p=ρRT` 与定义域**：`RT/ρ → p/ρ²` 需要 (3.7)；block 3.4#2 / section 3.4 / `c25::qb2::base2` 组（5 items）均未列 (3.7)、`ρ>0, T>0, Cv>0`；Lean 3.14 blocked、3.13/3.11 changes。
+  2. **F2 高 — 3.5 air closure 干/湿 EOS 混用**：`c26::qb2::base1`、`base3`（10 items）与 block 3.5#2 在含 `q` 时仍用 dry (3.7) 且写 “air (or any ideal gas)”；Lean 3.7/3.8/3.9 已分开，应 dry q=0 用 3.7、moist 用 3.8。
+  3. **F3 高 — 3.7 Boussinesq 近似写成由 `|ρ′|≪ρ0` 精确推出**：block 3.7#2 / section 3.7 / `c27::qb1`、`qb2` 两组（10 items）缺显式 ε 与 approximation 标签；Lean 只有 `perturbation_div_bound_3_1`（ε-界）与 `happrox: div_u=0` assumption；3.19 changes。
+  4. **F4 中 — 除法非零/正性条件不齐**：`c29::qb2` 组（5）缺 `Δx_i>0`；block 3.9#1/#3 与 section 3.9 缺 `Δx_i>0 / Δt_n>0`；`c25::qb2::base2`、`c27::qb4::base2`、`qb5::base1` 使用 `Cv`/`R`/`T` 分母未写 `Cv>0, R>0, T>0`；`c24::qb1::base3`、`c24::qb2::base1` 的 3.7/3.8/3.9 分母或 q 质量域亦未显式。Lean 有 3.21/22/24 的 `ρ0≠0`、3.34/35 的 `dx≠0`，但 3.11/3.13/3.14/3.36–3.38 缺条件，semantic 已标。
+  5. **F5 中 — 3.9 平均尺度说法过强**：block 3.9#2 与 `c29::qb2::base1::mc` option D/rationale 说平均“只保留 >Δx 尺度/消除短于 Δx 尺度”；cell average 不是尖锐低通滤波，严格说法是“不能确定次网格分布与界面通量”。key 可保留。
+- **不要引入的 Lean 结果**：`boussinesq_consequence_3_19` 在“精确 3.1 恒等式 + 精确 `div_u=0`”下推出 `Dρ′/Dt=0`；而 3.26 写 `Dρ′/Dt=κ∇²ρ′`。作为普遍精确律二者冲突；3.19 semantic 已标 changes（`happrox` 是精确等式、`dL=0` 不在原文、小量论证未形式化）。当前 Ch3 未引用 `dL=0`，应保持。
+- **3.1 rule-audit**：唯一 `changes_requested` 来自 `rule-audit-v1`，指 helper 参数不在主定理 binders；`Eq_3_1.lean` 的两条 helper 实际有显式 binders，疑似 rule-audit 机械误报，反馈 textbook-lean 复核，不是 3.1 物理/数学失败。
+- **产出**：新增 `docs/ch3-lean-rigor-audit.md`（完整逐节对照、F1–F5、§5 覆盖边界、§7 修正清单）与机器可读 `docs/ch3-lean-crosswalk.json`（48 节点 assumption/前提/semantic/helper 与受影响 item 组）；README 最新段落、`docs/lean-verification.md` 顶部更新提示；**未改** Ch3 logic/questions/key、未重跑生成/eval、未改 `textbook-lean`。
+- **下一步**：先按报告 §7 做 P1–P3 小修（assumptions/conditions/解释文字；预计不改 key），再重新导出/跑 Ch3 Lean gate；textbook-lean 侧先处理 3.14/3.19/3.29 等 semantic 与 helper binder 问题。
+- **本轮校验**：`npm test` **110/110**；`git diff --check` clean；报告附录表 48 行（38 numbered + 10 unnumbered），JSON parse OK。仅文档改动，无代码/Ch3 数据改动；未重跑 Ch3 生成/eval。

@@ -1,0 +1,1925 @@
+{
+  "auditDate": "2026-12-31",
+  "snapshotTime": "2026-12-31T11:16:59.508Z",
+  "textbookLean": {
+    "repo": "/Users/xsc/d/git project/textbook-lean",
+    "commit": "6905b0b",
+    "workspaceDb": "workspace/database/textbook-lean.sqlite",
+    "export": "examples/gfd-combined-all-formalizations.json"
+  },
+  "ch3": {
+    "equationNodes": 48,
+    "numbered": 38,
+    "unnumbered": 10,
+    "kernelVerified": 48,
+    "formalizationStatus": {
+      "kernel_verified": 35,
+      "semantic_reviewed": 13
+    },
+    "semanticStatus": {
+      "changes_requested": 25,
+      "reviewed": 13,
+      "not_started": 10
+    },
+    "assumptionBearingNodes": 7,
+    "assumptionRows": 8,
+    "nonselfPremiseNodes": [
+      "3.19"
+    ],
+    "helperTheorems": [
+      {
+        "equationNumber": "3.1",
+        "name": "continuity_expansion_identity_3_1"
+      },
+      {
+        "equationNumber": "3.1",
+        "name": "perturbation_div_bound_3_1"
+      },
+      {
+        "equationNumber": "3.19",
+        "name": "boussinesq_consequence_3_19"
+      }
+    ]
+  },
+  "equations": [
+    {
+      "equationNumber": "3.1",
+      "label": "3.1",
+      "equationId": "book_gfd_ce60786f-ch03-eq001",
+      "sourceSection": "3.1",
+      "leanTheorem": "mass_conservation_definition_3_1",
+      "helperTheorems": [
+        "continuity_expansion_identity_3_1",
+        "perturbation_div_bound_3_1"
+      ],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "mass_conservation_principle_3_1",
+          "kind": "first-principle",
+          "statement": "质量守恒作为第一性原理直接采用 (mass conservation adopted directly as a first principle, §3.1)"
+        }
+      ],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Define the mass-conservation predicate; prove the exact expansion identity regrouping it into the rho0-weighted divergence plus perturbation terms.",
+      "semanticReview": null,
+      "ruleAudit": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "createdAt": "2026-12-31T10:59:53.935Z",
+        "findings": [
+          "Expected source parameters are not explicit Lean binders: w0, s2, dL, drhp, fp, rho0, rho_p, div_u, h31, hsum1, hw0, hs2, h4, h5",
+          "At least one expected parameter is not visibly universally bound by the theorem header.",
+          "Rule audit input source hash: bbd924e317ac02e1…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.2",
+      "label": "3.2",
+      "equationId": "book_gfd_ce60786f-ch03-eq002",
+      "sourceSection": "3.2",
+      "leanTheorem": "x_momentum_definition_3_2",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for the x-momentum equation (3.2): ρ(du/dt + f_* w − f v) = −∂p/∂x + ∂τ^{xx}/∂x + ∂τ^{xy}/∂y + ∂τ^{xz}/∂z. All derivatives are scalar parameters.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:04:47.309Z",
+        "findings": [
+          "The RHS of the Lean equivalence reproduces the displayed x-momentum balance exactly: rho * (dudt + fstar * w - f * v) = -dpdx + dtxxdx + dtxydy + dtxzdz, including all signs and all four force/stress terms.",
+          "The Lean theorem packages the equation as an equivalence between the named proposition gfd03_eq2 and the algebraic equality. The rfl proof indicates definitional identity, so this is a definitional record rather than an assertion that the physical balance holds for arbitrary real values.",
+          "All ten scalar quantities appearing in the displayed equation are represented as ℝ parameters: rho, dudt, fstar, w, f, v, dpdx, dtxxdx, dtxydy, and dtxzdz.",
+          "As disclosed in the formalization limitations, partial derivatives are represented by scalar derivative values rather than by derivative operators acting on fields. This limits the calculus-level semantics but preserves the pointwise algebraic expression of equation (3.2).",
+          "The source equation has no explicit positivity, smoothness, or differentiability side conditions in the displayed expression; none are added by the theorem. Because derivative values are inputs, no differentiability assumption is needed for the definition itself.",
+          "The theorem does not encode the contextual definitions f = 2Ω sin φ and f_* = 2Ω cos φ, but those relations are not part of the displayed equation and do not alter its local algebraic form.",
+          "No physical law or empirical premise is proved as a mathematical theorem; the theorem only identifies a named proposition with an algebraic equality."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:04:06.743Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 941ab37627be6ecf…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.3",
+      "label": "3.3",
+      "equationId": "book_gfd_ce60786f-ch03-eq003",
+      "sourceSection": "3.2",
+      "leanTheorem": "y_momentum_definition_3_3",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for the y-momentum equation (3.3): ρ(dv/dt + f u) = −∂p/∂y + ∂τ^{xy}/∂x + ∂τ^{yy}/∂y + ∂τ^{yz}/∂z.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:10:28.582Z",
+        "findings": [
+          "The right-hand side of the Lean biconditional matches equation (3.3) term by term: rho*(dvdt + f*u) = -dpdy + dtxxdy + dtyydy + dtyzdz.",
+          "The density multiplies the material-acceleration and Coriolis terms, the pressure-gradient term is negative, and all three stress-divergence terms are positive, as in the source.",
+          "All eight pointwise scalar components are represented: density, dv/dt, f, u, ∂p/∂y, and the three stress-derivative terms located on the right-hand side.",
+          "The theorem is a definitional biconditional for `gfd03_eq3`; the `rfl` proof indicates that the named predicate unfolds definitionally to the displayed equality. It does not assert that the physical momentum balance holds for arbitrary real tuples.",
+          "The universal quantification over real numbers is the total domain of the syntactic definition. It does not convert the geophysical momentum balance into an unrestricted physical law.",
+          "Representing the derivatives as scalar parameters suppresses differentiability and field dependence. This abstraction is explicitly disclosed as a formalization limitation rather than hidden.",
+          "No approximation or physical premise is promoted to an exact mathematical theorem; the exact algebraic form of equation (3.3) is what is defined."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:09:58.418Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 14a908bdee4232b7…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.4",
+      "label": "3.4",
+      "equationId": "book_gfd_ce60786f-ch03-eq004",
+      "sourceSection": "3.2",
+      "leanTheorem": "z_momentum_definition_3_4",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for the z-momentum equation (3.4): ρ(dw/dt − f_* u) = −∂p/∂z − ρg + ∂τ^{xz}/∂x + ∂τ^{yz}/∂y + ∂τ^{zz}/∂z.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:14:53.176Z",
+        "findings": [
+          "The Lean right-hand side is rho * (dwdt - fstar * u) = -dpdz - rhog + dtxzdx + dtyzdy + dtxzdz, matching the signs, products, and six right-hand-side contributions of equation (3.4).",
+          "Derivative terms such as dwdt and dpdz are free Real parameters, as disclosed by the known limitations; the theorem therefore does not encode differentiability, field dependence, or the definitions of material and partial derivatives.",
+          "The gravity term is represented by the scalar rhog, as disclosed. This removes an explicit relation between rhog and rho*g, though the theorem is a definitional packaging rather than an assertion of physical validity.",
+          "The proof is by rfl, confirming that the biconditional is definitional packaging of gfd03_eq4 rather than a mathematical proof that the momentum balance holds for arbitrary real data.",
+          "The final binder is named dtxzdz, even though the final source term is the z-derivative of the normal stress tau^{zz}. Because Lean binder names are alpha-renamable, this does not change the theorem's truth conditions, but it is misleading for source traceability and should ideally be named for tau^{zz}."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:13:44.944Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: d85881dbc5806526…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.5",
+      "label": "3.5",
+      "equationId": "book_gfd_ce60786f-ch03-eq005",
+      "sourceSection": "3.2",
+      "leanTheorem": "material_derivative_definition_3_5",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean predicate for (3.5): for a scalar field T with partial derivatives tT=∂T/∂t, xT=∂T/∂x, yT=∂T/∂y, zT=∂T/∂z and velocity components u,v,w, the material derivative is dT/dt = ∂T/∂t + u∂T/∂x + v∂T/∂y + w∂T/∂z.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:14:28.068Z",
+        "findings": [
+          "Equation (3.5) is an identity between differential operators: d/dt and ∂/∂t + u∂/∂x + v∂/∂y + w∂/∂z. The Lean right-hand side is plain real arithmetic, tT + u*xT + v*yT + w*zT; no differential operator, function, or operator application is represented.",
+          "The theorem quantifies dTdt, tT, xT, yT, zT, u, v, and w as eight independent real numbers. In the source, u, v, and w are velocity-field components depending on time and position, while the partial terms are derivatives of the same scalar field evaluated at the same point.",
+          "No domain or differentiability/smoothness condition is imposed. Thus the source's implicit requirement that the relevant partial derivatives and trajectory derivatives exist is absent.",
+          "The conclusion is substantially weakened: it states only an algebraic equality between arbitrary real scalars rather than an equality of material and spatial differential operators acting on an admissible field.",
+          "Because the proof is by rfl, the theorem merely unfolds the definition gfd03_eq5; it does not establish the material-derivative operator identity or the moving-particle chain-rule derivation noted as unformalized.",
+          "All named quantities u, v, w and the four derivative slots are present, though only as scalar stand-ins.",
+          "There is no approximation in the source being promoted to an exact equality, and no physical premise is asserted as a mathematical theorem.",
+          "No additional hypotheses are added to the Lean theorem, but the necessary hypotheses and function-dependent structure are omitted.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:13:44.946Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6338b861d13b33c9…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.6",
+      "label": "3.6",
+      "equationId": "book_gfd_ce60786f-ch03-eq006",
+      "sourceSection": "3.3",
+      "leanTheorem": "equation_of_state_linear_definition_3_6",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.6): ρ = ρ0[1 − α(T−T0) + β(S−S0)].",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:15:20.026Z",
+        "findings": [
+          "The right-hand side `rho0 * (1 - alpha * (T - T0) + beta * (S - S0))` matches the algebraic expression in equation (3.6), including the signs of the thermal and saline terms.",
+          "All eight source quantities (`rho`, `rho0`, `alpha`, `T`, `T0`, `beta`, `S`, `S0`) appear as variables, but they are all represented simply as arbitrary real numbers without physical dimensions, units, salinity scale, or temperature convention.",
+          "The Lean theorem universally ranges over arbitrary `ℝ` values, whereas the textbook context limits use to seawater, oceanographic conditions, pressure-independent behavior, and “most applications.”",
+          "The textbook states that the linear dependence “can be assumed” for most applications; the Lean statement uses exact equality over all reals and provides no error term, validity range, or approximation parameter.",
+          "The proof is `rfl`, indicating that the result is merely the definitional unfolding of the predicate `gfd03_eq6`; it does not establish that actual seawater density obeys this relation.",
+          "The theorem does not itself assert a physical law over empirical density values: it states a definitional equivalence between `gfd03_eq6` and a real-valued formula. Thus the physical assumption is not proven, but the linearized model is still encoded as an exact definitional equality.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "Universal quantification over all real values of the eight quantities.",
+          "Exact algebraic equality rather than an approximate or conditional model relation.",
+          "Reliance on the unshown but definitionally reducible predicate `gfd03_eq6`, as evidenced by the `rfl` proof.",
+          "No encoding of pressure, validity region, dimensions, or an approximation error."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:14:53.188Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6924e014516773d2…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.7",
+      "label": "3.7",
+      "equationId": "book_gfd_ce60786f-ch03-eq007",
+      "sourceSection": "3.3",
+      "leanTheorem": "ideal_gas_definition_3_7",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.7): ρ = p/(RT).",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:15:48.757Z",
+        "findings": [
+          "The right-hand side, `rho = p / (R * T)`, matches the algebraic form of source equation (3.7).",
+          "The proof by `rfl` can only establish that `gfd03_eq7` is a definitional abbreviation or equivalent predicate; it provides no semantic justification about ideal-gas behavior.",
+          "The Lean theorem quantifies over arbitrary real `rho`, `p`, `R`, and `T`. It omits the physical domain: positive density/pressure where applicable, positive absolute temperature, and positive/nonzero gas constant.",
+          "Lean's real division is total and defines division by zero as zero, so at `R * T = 0` the theorem admits `rho = 0`. Ordinary real division and the physical equation do not cover this case.",
+          "The source describes dry air as behaving only approximately as an ideal gas and specifies `R = 287 m^2/(s^2 K)` at ordinary temperatures and pressures. The Lean statement instead gives an exact equivalence for every real `R`, with no approximation qualifier or ordinary-range restriction.",
+          "The dimensional physical quantities are represented as dimensionless real numbers; units and the fixed numerical value of `R` for dry air are not represented.",
+          "The theorem is definitional and does not itself assert that atmospheric dry air satisfies the ideal-gas relation, but its unguarded universal form can still be misused as an exact physical law.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "For physical use, require `R > 0` and absolute temperature `T > 0` (and positive pressure/density for an actual atmospheric state).",
+          "For the dry-air specialization quoted in the source, fix `R = 287 m^2/(s^2 K)` in the appropriate dimensional unit system and restrict to ordinary temperatures and pressures.",
+          "Keep explicit that dry-air ideal-gas behavior is an approximation valid only in the stated physical regime, not an exact universal relation.",
+          "Avoid the `R * T = 0` case, or use a partial-division/domain-specific representation rather than Lean's totalized division."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:14:53.189Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6e69ad79428d8893…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.8",
+      "label": "3.8",
+      "equationId": "book_gfd_ce60786f-ch03-eq008",
+      "sourceSection": "3.3",
+      "leanTheorem": "moist_ideal_gas_definition_3_8",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.8): ρ = p/(RT(1 + 0.608 q)), the moist-air correction with specific humidity q.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:16:44.313Z",
+        "findings": [
+          "The Lean right-hand equality has the same algebraic form as equation (3.8): rho = p / (R * T * (1 + 0.608 * q)); only multiplication grouping differs.",
+          "All four original quantities plus density are represented: rho, p, R, T, and q are universally quantified as real variables.",
+          "The proof is by rfl, so gfd03_eq8 is definitionally the displayed equality; the theorem supplies a definitional characterization rather than asserting the moist-air idealization as a proved physical law.",
+          "The supplied context gives q's mass-ratio meaning but no explicit inequality, positivity, or nonzero-denominator condition for equation (3.8). Lean therefore extends the formal predicate over all real numbers and uses total real division; physical-domain applicability is not encoded. No such formal restriction was recorded in the source assumptions.",
+          "The coefficient 0.608 appears as displayed in the source equation rather than being changed to a different approximation. The empirical/ideal-gas character belongs to the physical interpretation of the formula, which the definitional theorem does not assert as universally true of matter.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:15:48.769Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6a80b5c3f3a81f2f…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.9",
+      "label": "3.9",
+      "equationId": "book_gfd_ce60786f-ch03-eq009",
+      "sourceSection": "3.3",
+      "leanTheorem": "specific_humidity_definition_3_9",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.9): q = (mass of water vapor)/(mass of dry air + mass of water vapor); mv and md are the vapor and dry-air masses.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:16:48.729Z",
+        "findings": [
+          "The right-hand side q = mv / (md + mv) matches the expanded final expression in equation (3.9), with mv representing water-vapor mass, md dry-air mass, and md + mv total air mass.",
+          "The Lean statement quantifies over arbitrary real numbers q, mv, and md. It does not require masses to be nonnegative or the total mass md + mv to be positive.",
+          "Because Lean real division is total, mv / 0 is defined as 0. Thus the theorem extends to md + mv = 0, whereas the textbook fraction requires a nonzero total physical mass and is undefined there.",
+          "Negative masses are also admitted, allowing physically impossible values of q; under the physical restrictions, q should lie in [0,1].",
+          "The identifier gfd03_eq9 is not defined in the supplied fragment. The proof by rfl indicates that it is definitionally identical to q = mv / (md + mv), so the theorem is essentially a restatement of that definition rather than an independent derivation.",
+          "The source is an exact definition rather than an approximation, and the Lean conclusion uses an exact equality.",
+          "The source equation is definitional, not an empirical law; the main fidelity defect is the omitted physical domain condition rather than promotion of an empirical premise.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "Lean's implicit total-division convention: division by zero yields zero, which is absent from the textbook formula.",
+          "The physical domain should require md ≥ 0, mv ≥ 0, and md + mv > 0; at minimum, well-definedness of the displayed fraction requires md + mv ≠ 0.",
+          "The declaration or definition of gfd03_eq9 should be supplied if the theorem is to be independently auditable."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:15:48.770Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: cfb0239b83f49b8c…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.10",
+      "label": "3.10",
+      "equationId": "book_gfd_ce60786f-ch03-eq010",
+      "sourceSection": "3.4",
+      "leanTheorem": "internal_energy_balance_definition_3_10",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for (3.10): de/dt = Q − W, the first law for internal energy per unit mass.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:00:47.464Z",
+        "findings": [
+          "The Lean statement represents equation (3.10) at the pointwise rate level: dedt = Q - W, with gfd03_eq10 definitionally equated to that equality as indicated by rfl.",
+          "The quantities dedt, Q, and W are represented as real scalars. This matches the real-valued per-unit-mass rates appearing in the equation, although the internal-energy field e, temperature T, and the material-derivative operator are not represented.",
+          "The loss of material-derivative structure is explicitly declared by the formalization limitation 'de/dt is a scalar parameter'; dedt denotes the value of the derivative rather than a function or differential operator.",
+          "The theorem is definitional rather than an assertion that the actual physical energy-conservation law holds. It does not turn the first law of thermodynamics into a mathematical theorem.",
+          "The source's additional relation e = C_v T is outside the targeted expression (3.10) and is not required for this definition.",
+          "No approximation or numerical discretization appears; Q - W is preserved as an exact algebraic equality."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T10:59:53.936Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6e8e93ef6926f1b8…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.11",
+      "label": "3.11",
+      "equationId": "book_gfd_ce60786f-ch03-eq015",
+      "sourceSection": "3.4",
+      "leanTheorem": "temperature_equation_definition_3_11",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.11): C_v dT/dt = (k_T/ρ)∇²T − p d𝔳/dt = (k_T/ρ)∇²T + (p/ρ²) dρ/dt (both forms as a conjunction).",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:01:40.403Z",
+        "findings": [
+          "The right-hand side explicitly contains both equalities shown in (3.11): Cv*dTdt = kT/rho*lapT - p*dvdt and Cv*dTdt = kT/rho*lapT + p/rho^2*drho. This is equivalent to the source's chained equality when rho is nonzero.",
+          "All textual quantities are present, but only as independent real scalars: Cv, dTdt, kT, rho, lapT, p, dvdt, and drho. The source's temperature, density, and velocity fields, their space-time domain, differentiability, and Laplacian as a differential operator are not modeled.",
+          "No hypothesis excludes rho = 0. Lean's real division is totalized, so the Lean expression has a value at rho = 0 even though both source expressions contain rho in the denominator and are classically undefined there. This removes an implicit domain restriction.",
+          "The relation d𝔳/dt = -rho^(-2) * dρ/dt between specific volume and density is not formalized; dvdt and drho are unrelated input scalars. The displayed equation can still be evaluated as a conjunction, but the derivation linking its two right-hand sides is absent.",
+          "The proof is `rfl`, so the theorem is a definitional equivalence introducing or unfolding `gfd03_eq11`, not a proof that the physical energy equation holds. This avoids treating a physical premise as a proven mathematical theorem.",
+          "The source equation uses ordinary equality rather than an approximation symbol, so representing its two sides by exact real equalities does not turn an indicated approximation into an exact equality.",
+          "The source gives no explicit quantifiers. The Lean declaration universally quantifies over arbitrary reals as parameters of a predicate definition; because the source is a pointwise field equation, its implicit physical-domain quantification is not represented.",
+          "For nonzero rho and as an instantaneous scalar relation, the operators and signs match (3.11): subtraction of p*dvdt and addition of (p/rho^2)*drho are both preserved.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "A nonzero-density condition such as rho ≠ 0, or physically 0 < rho, is needed to keep the source divisions well-defined.",
+          "If the equation is intended at the field level rather than as an instantaneous scalar predicate, smoothness and domain assumptions are needed for the time derivative and Laplacian.",
+          "If the second expression is meant to follow from the first through specific volume, the relation d𝔳/dt = -rho^(-2) * dρ/dt must be supplied."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:00:47.474Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6b33901dbaa1f179…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.12",
+      "label": "3.12",
+      "equationId": "book_gfd_ce60786f-ch03-eq016",
+      "sourceSection": "3.4",
+      "leanTheorem": "temperature_equation_definition_3_12",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for (3.12): ρC_v dT/dt + p(∂u/∂x+∂v/∂y+∂w/∂z) = k_T ∇²T.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:01:09.081Z",
+        "findings": [
+          "The Lean right-hand side matches equation (3.12) term by term: rho * Cv * dTdt corresponds to ρ C_v dT/dt, p * (ux + vy + wz) corresponds to p(∂u/∂x + ∂v/∂y + ∂w/∂z), and kT * lapT corresponds to k_T ∇²T.",
+          "All displayed quantities in the source equation are mapped to real scalar parameters; the velocity derivatives ux, vy, wz and the Laplacian term lapT are values rather than derivative operators, consistent with the stated scalar-parameter limitation.",
+          "The theorem is a definitional equivalence for the equation predicate gfd03_eq12, not a claim that the physical energy equation is universally true for arbitrary reals or a derivation from the continuity equation.",
+          "No positivity, differentiability, field-domain, initial-condition, or boundary-condition assumptions are introduced or omitted relative to the recorded source context, because the derivatives are supplied directly as scalar values.",
+          "The continuity-equation elimination mentioned in the surrounding context is not formalized, but it is not part of the target expression (3.12) itself."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:00:47.475Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 2496a9019df1037e…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.13",
+      "label": "3.13",
+      "equationId": "book_gfd_ce60786f-ch03-eq017",
+      "sourceSection": "3.4",
+      "leanTheorem": "potential_temperature_definition_3_13",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.13): θ = T(ρ0/ρ)^{R/C_v}.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:02:24.621Z",
+        "findings": [
+          "The displayed right-hand side exactly matches (3.13): theta = T * (rho0 / rho) ^ (R / Cv), using a real power as disclosed.",
+          "All variables are declared as unconstrained real numbers. The source concerns potential temperature for air with physical quantities such as absolute temperature, densities, gas constant, and heat capacity, for which positivity and nonvanishing restrictions are physically required.",
+          "The Lean statement applies to arbitrary real R and Cv rather than treating them as the fixed positive thermodynamic constants of the air model; it also permits negative or zero T, rho0, rho, and Cv.",
+          "In the unconstrained-real setting, Lean's totalized division and Real.rpow give unintended values or conventions when rho = 0, Cv = 0, or the base rho0/rho is nonpositive. These cases are not part of the textbook definition.",
+          "The source context restricts equation (3.13) to air; no predicate or hypothesis in the Lean theorem enforces that applicability restriction.",
+          "The theorem is wrapped as an equivalence with gfd03_eq13; the definition of that predicate is not shown, although `by rfl` indicates it must be definitionally an alias for the same equality. This does not check the missing physical-domain conditions.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "No additional hypotheses are explicit in Lean; the deficiency is omission of source domain conditions such as T > 0, rho > 0, rho0 > 0, R > 0, and Cv > 0.",
+          "The proof relies on Mathlib's totalized real division and Real.rpow conventions outside the physically meaningful domain, and on the unshown definition of gfd03_eq13."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:01:40.410Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: b4f457e9da9a5f92…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.14",
+      "label": "3.14",
+      "equationId": "book_gfd_ce60786f-ch03-eq018",
+      "sourceSection": "3.4",
+      "leanTheorem": "potential_temperature_equation_definition_3_14",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.14), all three displayed forms: C_v dθ/dt = (ρ0/ρ)^{R/C_v}(C_v dT/dt − RT/ρ dρ/dt); C_v dθ/dt = (θ/T)(C_v dT/dt − p/ρ² dρ/dt); ρC_v dθ/dt = k_T(θ/T)∇²T.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:02:33.114Z",
+        "findings": [
+          "The three displayed equalities appear syntactically in the conjunction on the right-hand side, and each term, power, quotient and product matches the corresponding source line.",
+          "The Lean conclusion is only `gfd03_eq14 ... ↔ conjunction`: because the proof is `rfl`, it is a definitional unfolding of the predicate. It does not assert that the three physical equations hold.",
+          "All eleven arguments are universally quantified as independent real numbers, whereas the source describes pointwise relations among spatial/temporal fields and their material derivatives; the Lean theorem cannot enforce that `dTdt`, `drho`, `dthetadt` or `lapT` are actual derivatives/Laplacian.",
+          "No positivity or nonzero restrictions are present for quantities used in denominators and powers, including `Cv`, `rho`, `T`, and the base `rho0 / rho`. Lean's totalized real division and real exponentiation do not preserve the physical domains of these expressions.",
+          "The source context invokes earlier material-derivative/thermodynamic relations (including a reference to equation (3.11)) and the conversion to the heat-conduction form. None of those model premises, differentiability conditions, or relations linking the three forms are represented in Lean.",
+          "Because the Lean statement only records a tautological predicate equivalence, it is substantially weaker than asserting equation (3.14) under the source's physical hypotheses.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "A space-time domain with differentiable scalar fields and with `dtheta/dt`, `dT/dt`, `drho/dt`, and `lapT` denoting the corresponding material derivatives and Laplacian.",
+          "Physical domain restrictions such as positivity/nonzeroness of density and absolute temperature and nonzero or positive `Cv`, so that the quotients and powered expression are meaningful in the intended domain.",
+          "The model/thermodynamic relations used to move between the first and second lines, and the heat-transfer premise used to obtain the third line.",
+          "A clear separation between defining the predicate `gfd03_eq14` and asserting that Eq. (3.14) holds under the required physical hypotheses."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:01:40.411Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 462a46dea69c79ad…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.15",
+      "label": "3.15",
+      "equationId": "book_gfd_ce60786f-ch03-eq019",
+      "sourceSection": "3.4",
+      "leanTheorem": "adiabatic_potential_temperature_definition_3_15",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.15): dθ/dt = 0 (adiabatic case).",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:03:05.641Z",
+        "findings": [
+          "The Lean statement contains the expression `dthetadt = 0`, matching the displayed equality in (3.15), and `rfl` indicates that `gfd03_eq15 dthetadt` is definitionally that equality.",
+          "`dthetadt` is only an unconstrained real scalar; there is no representation of θ(t), time t, differentiability, k_T, or the dependence of the equation on setting k_T to zero or negligible.",
+          "The source's condition that k_T is zero or negligible, and the contextual absence of heat diffusion, are absent from the theorem.",
+          "The source states a physical consequence for an air parcel under those conditions, whereas the Lean theorem is an unconditional definitional biconditional for every real `dthetadt`.",
+          "The theorem does not derive or assert `dthetadt = 0` under the source conditions; it merely relates an opaque predicate to zero by definition, so the physical conclusion is not preserved as a conditional law.",
+          "The wording 'zero or negligible' is collapsed into exact equality `dthetadt = 0`, with no approximation relation or error condition.",
+          "The physical condition itself is not asserted as a theorem, but it is silently omitted and the resulting equality is treated as a definitional identity.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "`dthetadt` is treated as an unconstrained real scalar.",
+          "The statement relies on an unshown reducible definition of `gfd03_eq15`; its displayed behavior is inferred from the `rfl` proof."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:02:33.120Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 6a98b47901a0667d…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.16",
+      "label": "3.16",
+      "equationId": "book_gfd_ce60786f-ch03-eq020",
+      "sourceSection": "3.5",
+      "leanTheorem": "salinity_diffusion_definition_3_16",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.16): dS/dt = κ_S ∇²S.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:03:27.785Z",
+        "findings": [
+          "The right-hand side of the Lean biconditional has the same scalar algebraic skeleton, dSdt = kappaS * lapS, as the source equation with ∇²S abstracted.",
+          "dS/dt and ∇²S are represented by arbitrary independent real numbers; no salinity field S(t,x), time/space domain, derivative operator, or Laplacian operator is present.",
+          "The source equation is a field evolution law, whereas the Lean theorem quantifies over arbitrary real triples. It therefore does not preserve the field-level quantification or the requirement that the derivative and Laplacian come from the same sufficiently differentiable S.",
+          "No differentiability or smoothness condition is stated, although dS/dt and ∇²S are only meaningful on an appropriate domain. For a purely syntactic definition this assumption may be unnecessary, but for interpreting the budget equation it is absent.",
+          "gfd03_eq16 is defined extensionally by an iff to the equality; the theorem is a definitional tautology and does not by itself assert that seawater salinity obeys the physical budget equation.",
+          "Replacing ∇²S with an unconstrained real lapS weakens the semantic constraint: lapS no longer has to equal the Laplacian of any salinity field.",
+          "The known limitation that ∇²S is represented by the scalar parameter lapS is disclosed, so the abstraction is not hidden, but it means the Lean target is only an algebraic schema rather than the referenced differential expression.",
+          "No numerical or asymptotic approximation is being promoted to an exact equality; the source balance equation is itself written as an equality.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "All quantities are real-valued, as enforced by dSdt kappaS lapS : ℝ.",
+          "The Laplacian value is treated as an independent scalar parameter rather than an operator applied to a salinity field.",
+          "No time dependence, spatial dependence, or differentiability of S is represented."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:02:33.121Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: e140eef453df60d6…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.17",
+      "label": "3.17",
+      "equationId": "book_gfd_ce60786f-ch03-eq021",
+      "sourceSection": "3.5",
+      "leanTheorem": "moisture_diffusion_definition_3_17",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for (3.17): dq/dt = κ_q ∇²q.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:04:03.227Z",
+        "findings": [
+          "The Lean statement records equation (3.17) as the definitional equivalence gfd03_eq17 dqdt kappaq lapq ↔ dqdt = kappaq * lapq; the proof by rfl confirms it is an unfolding of the predicate rather than a substantive mathematical derivation.",
+          "The three expression-level quantities in the source—d q/d t, κ_q, and ∇²q—are represented respectively by real parameters dqdt, kappaq, and lapq, with the same multiplicative relation and sign.",
+          "The disclosed scalarization of ∇²q as lapq is explicit in the known limitations. The formalization does not model q as a field, spacetime coordinates, differentiability, or the Laplacian operator itself, but this is a declared abstraction for recording the pointwise relation rather than an undisclosed operator identity.",
+          "Because the theorem defines a predicate instead of asserting that every specific-humidity field satisfies the equation, it does not promote the physical modeling assumption to a proved physical law.",
+          "No positivity condition on κ_q, moisture bounds on q, or boundary/domain conditions are added or required for the definitional equivalence; the quoted source does not state such conditions as part of equation (3.17)."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:03:27.801Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: ed976a2605c5d557…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.18",
+      "label": "3.18",
+      "equationId": "book_gfd_ce60786f-ch03-eq022",
+      "sourceSection": "3.7",
+      "leanTheorem": "density_perturbation_definition_3_18",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.18): ρ = ρ0 + ρ′ with |ρ′| ≪ ρ0, formalized as ρ=ρ0+ρ′ ∧ 0<ε<1 ∧ |ρ′|≤ερ0 with an explicit smallness parameter ε.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:04:06.727Z",
+        "findings": [
+          "The source writes rho' as a field depending on (x,y,z,t), whereas the Lean statement uses only a scalar `rhop : ℝ`; neither coordinates nor function-valued densities are present.",
+          "The Lean declaration universally quantifies scalar reals rho, rho0, rhop, and eps. It does not preserve the source's field-level/spacetime setting, and it introduces a new epsilon parameter absent from equation (3.18).",
+          "The source relation |rho'| ≪ rho0 is qualitative/asymptotic smallness. Lean replaces it with the exact constraint |rhop| ≤ eps * rho0 for an arbitrary chosen 0 < eps < 1. Since eps may be arbitrarily close to 1, this does not capture 'much smaller than' rho0.",
+          "There is no quantifier requiring eps to be very small or existentially selecting a sufficiently small eps; the theorem merely parameterizes the predicate by any eps in (0,1). The non-strict inequality also permits boundary equality.",
+          "No positivity condition is placed on rho0 or rho. The constructed bound incidentally excludes negative rho0 when true but allows rho0 = 0 and rhop = 0, unlike a mean reference density in the physical context.",
+          "The bound is presented as part of an exact biconditional definition, converting a modeling approximation into an exact formal inequality.",
+          "The proof is `rfl`, indicating that the biconditional is only unfolding the definition `gfd03_eq18`; it provides no additional mathematical justification or verification of the physical smallness assumption.",
+          "The Lean theorem does not assert that actual fluid densities satisfy the condition, so it does not prove the physical premise as a theorem; it only defines a parameterized predicate.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "An explicit smallness parameter eps is added with 0 < eps < 1.",
+          "The perturbation is reduced from rho'(x,y,z,t) to a scalar rhop at an unspecified point.",
+          "Smallness is replaced by the exact inequality |rhop| ≤ eps * rho0 rather than qualitative/asymptotic relation ≪."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:03:27.803Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 50bdde9a56a06d56…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.19",
+      "label": "3.19",
+      "equationId": "book_gfd_ce60786f-ch03-eq024",
+      "sourceSection": "3.7",
+      "leanTheorem": "incompressibility_definition_3_19",
+      "helperTheorems": [
+        "boussinesq_consequence_3_19"
+      ],
+      "directPremises": [
+        "3.1"
+      ],
+      "assumptions": [
+        {
+          "key": "boussinesq_volume_conservation_3_19",
+          "kind": "approximation",
+          "statement": "采用体积守恒近似 div_u = 0(即 (3.19) 本身,由 |rho'| << rho0 的 Boussinesq 量级论证支持)"
+        },
+        {
+          "key": "source_premise_identity_3_1",
+          "kind": "source-premise",
+          "statement": "使用 (3.1) 的精确摄动展开恒等式 w0 + s2 + dL = 0"
+        }
+      ],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definition of the incompressibility constraint, plus the Boussinesq consequence: adopting div_u = 0 in the exact perturbation identity of (3.1) yields material conservation of the density perturbation, Drho'/Dt = 0.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:05:29.326Z",
+        "findings": [
+          "The Lean predicate `gfd03_eq19 ux vy wz ↔ ux + vy + wz = 0` contains the algebraic expression of equation (3.19), and `rfl` indicates a definitional equivalence. However, it characterizes a predicate; it does not assert that an actual velocity field satisfies the equation.",
+          "Only the derivative values `ux`, `vy`, and `wz` are represented, as arbitrary real numbers. The fields `u`, `v`, `w`, the spatial variables `x,y,z`, and the flow domain are absent.",
+          "The source is a field equation (implicitly pointwise throughout its spatial domain) arising from a reduced continuity equation. The Lean theorem universally quantifies over arbitrary real derivative values in a definitional equivalence, rather than over points of a velocity-field domain.",
+          "Differentiability or existence of the partial derivatives is not represented. Treating `ux`, `vy`, and `wz` atomically avoids that requirement but does not preserve the analytic domain assumptions inherent in writing partial derivatives.",
+          "The Boussinesq order argument `|rho'| << rho0`, which justifies retaining only the first group of terms, is not formalized. In the second theorem, `div_u = 0` is simply taken as an explicit hypothesis; no theorem derives it from small relative density variation.",
+          "The second theorem adds the conclusion `dL = 0` from the explicit assumptions `hident`, `hw0`, `hs2`, and `happrox`. The algebra is conditional and valid, but `dL = 0` is not itself stated in the quoted source equation/context and is an exact consequence under an idealized exact hypothesis.",
+          "Although `happrox` is explicitly labeled as an approximation, its Lean type is the exact equality `div_u = 0`, and `gfd03_eq19` is likewise an exact equality predicate. No error term, asymptotic order, or approximate-equality relation preserves the truncation character of (3.19).",
+          "There is no hidden physical theorem: the small-density premise is neither proved nor silently encoded as a mathematical theorem. All hypotheses of `boussinesq_consequence_3_19` are explicit.",
+          "The right-hand expression `ux + vy + wz = 0` matches the displayed equation (3.19) once the partial derivatives are abstracted as real symbols.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "`hident : w0 + s2 + dL = 0`, described as an exact perturbation identity from equation (3.1).",
+          "`hw0 : w0 = rho0 * div_u`.",
+          "`hs2 : s2 = rho_p * div_u`.",
+          "`happrox : div_u = 0`, stated as an exact equality rather than an approximate relation with an error bound or small parameter."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:04:06.741Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 7f1f89b9efe39c0c…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.20",
+      "label": "3.20",
+      "equationId": "book_gfd_ce60786f-ch03-eq027",
+      "sourceSection": "3.7",
+      "leanTheorem": "stress_tensor_zz_definition_3_20",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for (3.20): τ^{zz}=μ(∂w/∂z+∂w/∂z).",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:05:37.558Z",
+        "findings": [
+          "The Lean conclusion tzz = mu * (wz + wz) is the same algebraic form as source equation (3.20), τ^zz = μ(∂w/∂z + ∂w/∂z).",
+          "The partial derivative ∂w/∂z is represented by the scalar wz, exactly as disclosed in the formalization limitations; no spatial variable or function w is introduced.",
+          "The Lean variables tzz, mu, and wz range over ℝ. Source equation (3.20) states no additional domain restriction, although the surrounding text calls μ a dynamic viscosity coefficient.",
+          "The theorem is an exact equality/definition, with no approximation converted into an equality and no physical premise asserted as a theorem.",
+          "The use of gfd03_eq20 in an iff and proof by rfl is consistent with treating the equation as a definitional relation; no extra assumption is visible in the theorem."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:05:29.332Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: c5f0629dbc4687d5…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.21",
+      "label": "3.21",
+      "equationId": "book_gfd_ce60786f-ch03-eq028",
+      "sourceSection": "3.7",
+      "leanTheorem": "x_momentum_primitive_definition_3_21",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "nonzero_reference_density_3_21",
+          "kind": "mathematical",
+          "statement": "rho0 != 0"
+        }
+      ],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean predicate for (3.21): du/dt + f*w − f v = −(1/ρ0)∂p/∂x + ν∇²u, with ρ0≠0. This equation is the direct ancestor of the chapter-15 alongshore balances (15.1, 15.30b).",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:06:16.190Z",
+        "findings": [
+          "The theorem's right-hand equality is exactly the algebraic content of equation (3.21): dudt + fstar * w - f * v = -(1 / rho0) * px + nu * lapu.",
+          "All source symbols are represented as scalar placeholders: du/dt, f_*, w, f, v, rho0, ∂p/∂x, nu, and ∇²u.",
+          "The necessary division condition rho0 ≠ 0 is supplied explicitly as hrho and recorded; no positivity or other unstated numerical restriction is asserted.",
+          "The equivalence is definitional: gfd03_eq21 is used as a predicate and rfl proves the iff, so the theorem does not assert the primitive equation as an unconditional physical theorem.",
+          "The scalar treatment of du/dt, ∂p/∂x, and ∇²u and the omission of the derivation from (3.2) through the Boussinesq/turbulent-closure approximations are disclosed formalization limitations rather than promoted exact physical derivations.",
+          "The referenced target is equation (3.21), the x-momentum expression, not equation (3.22) or the vertical momentum reduction."
+        ],
+        "additionalAssumptions": [
+          "rho0 ≠ 0, explicitly present as the Lean hypothesis hrho and needed because the equation contains division by rho0."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:05:29.333Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 7e6406fb3b228d4b…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.22",
+      "label": "3.22",
+      "equationId": "book_gfd_ce60786f-ch03-eq029",
+      "sourceSection": "3.7",
+      "leanTheorem": "y_momentum_primitive_definition_3_22",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "nonzero_reference_density_3_22",
+          "kind": "mathematical",
+          "statement": "rho0 != 0"
+        }
+      ],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean predicate for (3.22): dv/dt + f u = −(1/ρ0)∂p/∂y + ν∇²v, with ρ0≠0. Direct ancestor of the chapter-15 alongshore momentum balances.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:06:52.405Z",
+        "findings": [
+          "The Lean right-hand side `dvdt + f * u = -(1 / rho0) * py + nu * lapv` matches equation (3.22), with dvdt, py, and lapv standing for dv/dt, ∂p/∂y, and ∇²v as disclosed scalar placeholders.",
+          "The theorem is a definitional biconditional for `gfd03_eq22`, proved by `rfl`; it characterizes the predicate rather than asserting that the physical momentum balance is universally true.",
+          "The added restriction `rho0 ≠ 0` is visible in the theorem signature and recorded; it is mathematically implicit in the source's division by rho0, although not stated explicitly in the quoted text.",
+          "The assumption `hrho` is not used in the algebraic right-hand side, but the theorem is nevertheless restricted to the domain where division by rho0 is meaningful.",
+          "The formalization does not represent v as a field, differentiability, a spacetime point, or the differential operators themselves; this is the disclosed scalarization limitation, so fidelity is at the level of the displayed algebraic equation schema."
+        ],
+        "additionalAssumptions": [
+          "rho0 ≠ 0, implicit in the division by rho0 rather than explicitly stated in the source sentence.",
+          "All displayed differential terms and coefficients are treated as real scalar quantities; spacetime dependence and differentiability are not modeled."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:06:16.198Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 819bfcc179151ecf…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.23",
+      "label": "3.23",
+      "equationId": "book_gfd_ce60786f-ch03-eq030",
+      "sourceSection": "3.7",
+      "leanTheorem": "pressure_splitting_definition_3_23",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean predicate for (3.23): the pressure decomposes as p = p0 + p′ with the hydrostatic background p0(z) = P0 − ρ0 g z. This background state is the direct ancestor of the hydrostatic balance used by the chapter-15 chain.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:07:09.740Z",
+        "findings": [
+          "The right-hand side of the Lean equivalence contains both defining equalities from (3.23): p = p0 + pp and p0 = P0 - rho0 * g * z, with pp corresponding to the perturbation pressure p'.",
+          "The Lean statement is pointwise: p, p0, and pp are real values rather than functions. This matches the local algebraic content of the displayed equation; x, y, and t need not appear separately because the value of p'(x,y,z,t) enters through pp.",
+          "All principal quantities are represented as real parameters: pressure p, background pressure p0, perturbation pressure pp, reference pressure P0, reference density rho0, gravity g, and vertical coordinate z.",
+          "No positivity or other restriction on P0, rho0, g, or z is imposed; equation (3.23) itself introduces none, and none is needed for this definitional algebraic relation.",
+          "The predicate equivalence is definitional, as evidenced by the rfl proof; it does not assert the pressure decomposition or hydrostatic relation as a theorem about an independently specified physical system.",
+          "Equation (3.23) is a defining decomposition rather than an approximation, so the exact real-valued equalities do not promote an approximation to an equality.",
+          "The Lean theorem does not formalize the subsequent vertical-momentum balance or derive the background state; those lie outside the displayed definition."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:06:16.199Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 7dea1796507d457c…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.24",
+      "label": "3.24",
+      "equationId": "book_gfd_ce60786f-ch03-eq031",
+      "sourceSection": "3.7",
+      "leanTheorem": "z_momentum_primitive_definition_3_24",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "nonzero_reference_density_3_24",
+          "kind": "mathematical",
+          "statement": "rho0 != 0"
+        }
+      ],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean predicate for (3.24): dw/dt − f*w = −(1/ρ0)∂p′/∂z − ρ′g/ρ0 + ν∇²w, with ρ0≠0. Direct ancestor of the hydrostatic balance (15.2).",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:07:32.046Z",
+        "findings": [
+          "The Lean right-hand side is `dwdt - fstar * u = -(1 / rho0) * dpz - rhop * g / rho0 + nu * lapw`, matching all terms, signs, and operations in equation (3.24): `dwdt` is `dw/dt`, `dpz` is `∂p′/∂z`, `rhop` is `ρ′`, and `lapw` is `∇²w`.",
+          "Division by `rho0` is accompanied by `hrho : rho0 ≠ 0`. This is the mathematically necessary nonzero-denominator condition for the displayed expression and is recorded in the supplied assumptions.",
+          "The proof is `rfl`, so the theorem only identifies the named predicate `gfd03_eq24` with the displayed equation. This is consistent with the catalog category `definition`; it does not present the physical momentum equation or its derivation as a mathematical theorem.",
+          "The derivative and Laplacian expressions are abstracted as the scalar inputs `dwdt`, `dpz`, and `lapw`. No differentiability assumptions are needed for this pointwise algebraic definition, and the scalar abstraction is disclosed in the known limitations.",
+          "`hrho` is not computationally needed by Lean because real division is total, but it appropriately restricts the declaration to the nonzero-denominator domain and introduces no undisclosed assumption.",
+          "No hydrostatic balance, Boussinesq approximation, or other physical premise from the context is promoted to a theorem; only the stated momentum-equation form is encoded.",
+          "No approximation is converted into a stronger exact claim beyond the exact algebraic relation already displayed in (3.24)."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:07:09.751Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 4490a1ba319975d7…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.25",
+      "label": "3.25",
+      "equationId": "book_gfd_ce60786f-ch03-eq033",
+      "sourceSection": "3.7",
+      "leanTheorem": "thermal_diffusivity_definition_3_25",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.25): dT/dt = κ_T∇²T.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:08:14.727Z",
+        "findings": [
+          "The Lean statement uses three arbitrary real parameters—dTdt, kappaT, and lapT—whereas the source equation concerns a temperature field and its temporal and spatial differential operators. The derivative and Laplacian are only represented by pre-evaluated scalar placeholders.",
+          "The theorem is an iff stating that the named predicate gfd03_eq25 is definitionally the scalar equality dTdt = kappaT * lapT; the proof is rfl. It records an algebraic product skeleton rather than the original differential equation's operator and field semantics.",
+          "The Lean statement universally ranges over arbitrary real triples. The source relation is implicit for admissible temperature fields and points/times and presupposes sufficient differentiability; these restrictions are not encoded.",
+          "The source context derives the equation after approximately replacing ρ by ρ0 and after defining κ_T = k_T/(ρ0 C_v). Neither that physical approximation nor the diffusivity definition is represented in the Lean theorem.",
+          "Treating equation (3.25) as an exact scalar equality for every real triple promotes the approximate model-level relation to an unconditional mathematical identity.",
+          "The gfd03_eq25 tag corresponds to the referenced equation number, and κ_T∇²T is represented algebraically as kappaT * lapT as disclosed. However, this does not restore the missing derivative, Laplacian, field, or approximation semantics.",
+          "No extra hypotheses are explicitly added: the Lean statement introduces no positivity, smoothness, or physical premises. The problem is omission and abstraction, not an undisclosed extra premise.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:07:09.752Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 3530af2d89c55e4c…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.26",
+      "label": "3.26",
+      "equationId": "book_gfd_ce60786f-ch03-eq034",
+      "sourceSection": "3.7",
+      "leanTheorem": "density_diffusion_definition_3_26",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.26): dρ′/dt = κ∇²ρ′.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:09:18.923Z",
+        "findings": [
+          "The Lean theorem's right-hand side, drhodt = kappa * laprho, reproduces the scalar sign-and-product structure of dρ′/dt = κ∇²ρ′, and `rfl` indicates that gfd03_eq26 is definitionally this scalar equality.",
+          "The derivative and Laplacian are not modeled as differential operators acting on a density-variation field ρ′(x,t). Both drhodt and laprho are independent ℝ-valued parameters; only laprho is acknowledged as a scalar abstraction in the recorded limitations.",
+          "The source's density field ρ′, time/space variables, smoothness or differentiability requirements, and the requirement that both derivative and Laplacian come from the same ρ′ are all absent.",
+          "The context's essential hypotheses are absent: equality of salt and heat diffusivities, the turbulent/eddy-diffusivity regime rather than molecular diffusion, positivity or admissibility of κ, and derivation from conservation equations plus the equation of state.",
+          "The theorem universally quantifies over arbitrary real triples, so it defines the predicate even for negative κ or mutually unrelated derivative and Laplacian values. This does not assert a physical law, but it cannot by itself support PDE or physical consequences of equation (3.26).",
+          "Because the statement is only a definitional equivalence, it does not present the physical assumption κ_S = κ_T, eddy mixing, or the resulting model simplification as a mathematical theorem.",
+          "No additional physical assumptions are introduced; the added structure is the typing of three quantities as arbitrary real scalars, together with the definitional wrapper gfd03_eq26.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:08:14.740Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: e8aebbdf21f99b8e…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.27",
+      "label": "3.27",
+      "equationId": "book_gfd_ce60786f-ch03-eq035",
+      "sourceSection": "3.8",
+      "leanTheorem": "advection_diffusion_definition_3_27",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.27): ∂T/∂t + u∂T/∂x + v∂T/∂y + w∂T/∂z = κ_T∇²T.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:09:32.189Z",
+        "findings": [
+          "The right-hand side `Tt + u * Tx + v * Ty + w * Tz = kappaT * lapT` matches the algebraic skeleton of equation (3.27) after replacing each partial-derivative value, the velocity components, kappa_T, and the Laplacian by real scalars.",
+          "The source is a PDE field equation for T and velocity components u, v, w over space-time, whereas the Lean statement only considers nine arbitrary real numbers. It represents neither fields, evaluation points, derivatives, nor a space-time domain.",
+          "The term `lapT` is an independent scalar parameter rather than the defined expression ∂²T/∂x² + ∂²T/∂y² + ∂²T/∂z². This is a disclosed pointwise-jet abstraction, but it does not preserve the Laplacian's mathematical structure.",
+          "No differentiability, smoothness, coordinate-domain, or boundary conditions are present. The source context also places the equation under the Boussinesq approximation, while the Lean declaration records no such qualification.",
+          "The Lean universal parameterization ranges over arbitrary real tuples, rather than the admissible derivative values arising from smooth physical fields on the domain of the matched PDE.",
+          "The theorem proves only `gfd03_eq27 ... ↔` the displayed scalar equality by `rfl`, so it is a definitional alias theorem. It does not assert that the physical equation holds for any field, and therefore does not turn the Boussinesq premise into a mathematical theorem.",
+          "Because the statement is definitional rather than an existence or solution claim, it does not promote the Boussinesq approximation into an asserted exact physical law; however, the approximation qualification is absent from the encoded relation.",
+          "The definition of `gfd03_eq27` is not shown in the supplied Lean text; `rfl` indicates that it must be definitionally an alias for the right-hand equality, but the standalone snippet does not display that definition.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "All nine arguments are treated as arbitrary real values at a single unnamed point.",
+          "The Laplacian and each first partial derivative are taken as primitive independent scalar parameters rather than derived from a differentiable field T.",
+          "The velocity components and kappa_T are taken as pointwise real scalars; no functional dependence on space, time, or T is represented."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:08:14.741Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 9d64d4c1848789e0…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.28",
+      "label": "3.28",
+      "equationId": "book_gfd_ce60786f-ch03-eq036",
+      "sourceSection": "3.8",
+      "leanTheorem": "conservative_transport_definition_3_28",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.28): ∂T/∂t + ∂(uT)/∂x + ∂(vT)/∂y + ∂(wT)/∂z − ∂(κ_T∂T/∂x)/∂x − ∂(κ_T∂T/∂y)/∂y − ∂(κ_T∂T/∂z)/∂z = 0.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:09:58.404Z",
+        "findings": [
+          "The source equation (3.28) is a PDE involving the field T and the transport fields u, v, w, conductivity κ_T, and partial derivatives in t, x, y, and z. The Lean theorem contains only seven independent real parameters representing scalar terms.",
+          "The Lean theorem unfolds `gfd03_eq28` to the algebraic equation `Tt + uTx + vTy + wTz - kTx - kTy - kTz = 0` by `rfl`; it does not encode partial derivatives, field dependence, or coordinate variables.",
+          "The source equation's term signs are reflected symbolically, but the derivative operators and their nesting are absent: in particular, `∂(κ_T ∂T/∂x)/∂x` and the corresponding y and z terms are replaced by arbitrary reals `kTx`, `kTy`, and `kTz`.",
+          "The Lean statement quantifies universally over arbitrary real parameters, whereas the source equation is a pointwise transport balance for fields on a spatial-temporal domain, subject to differentiability where the derivatives occur.",
+          "No spatial-temporal domain, differentiability assumptions, or interpretation of the scalar parameters as derivatives is present in the Lean statement. The recorded assumptions are empty.",
+          "The Lean equivalence is definitional and tautological once `gfd03_eq28` is unfolded; it does not preserve the mathematical content or domain structure of the original PDE.",
+          "No approximation is introduced, and the definitional equivalence itself does not assert the physical PDE as a universally true mathematical theorem.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "Each derivative or divergence term in (3.28) is abstracted into an independent real scalar with no relation to any underlying field.",
+          "The dependence of T, u, v, w, and κ_T on (t, x, y, z) and the required differentiability are omitted.",
+          "The physical conservation context and the role of volume conservation in deriving the conservative form are not represented."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:09:32.201Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 56fcd0e310c52a95…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.29",
+      "label": "3.29",
+      "equationId": "book_gfd_ce60786f-ch03-eq037",
+      "sourceSection": "3.8",
+      "leanTheorem": "divergence_theorem_definition_3_29",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.29): ∫_V(∂q_x/∂x+∂q_y/∂y+∂q_z/∂z)dV = ∫_S(q_x n_x+q_y n_y+q_z n_z)dS; both integrals are represented by scalars intdiv and intflux.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:09:44.797Z",
+        "findings": [
+          "Equation (3.29) is an equality between a volume integral of a divergence and a surface flux integral for a vector field (q_x,q_y,q_z) over a volume V and its boundary S.",
+          "The Lean theorem only relates two real scalars, intdiv and intflux, through the predicate gfd03_eq29 and the equality intdiv = intflux.",
+          "The proof is `rfl`, showing that the theorem merely unfolds the definition of gfd03_eq29; it does not establish the divergence theorem or the integral identity.",
+          "The vector-field components, coordinates, volume, orientation, outward unit normal, volume integral, and surface integral are all absent from the Lean statement.",
+          "The source context's 'for any vector' scope over a suitable volume and boundary is replaced by arbitrary real scalar parameters.",
+          "Necessary regularity and domain conditions for the divergence theorem—such as suitable differentiability/integrability of the vector field and a sufficiently regular volume and boundary—are not stated.",
+          "The scalar predicate may serve as a placeholder encoding the equality, but by itself it does not preserve the source theorem's mathematical content or conclusion.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "The unshown definition of gfd03_eq29 is definitionally intdiv = intflux.",
+          "The two integrals are abstracted to arbitrary real scalars rather than defined from vector fields, a volume, and its boundary."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:09:32.202Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: bc01852722818eb8…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.30",
+      "label": "3.30",
+      "equationId": "book_gfd_ce60786f-ch03-eq038",
+      "sourceSection": "3.8",
+      "leanTheorem": "integrated_conservation_definition_3_30",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean statement for (3.30): d/dt∫_V T dV + ∫_S q·n dS = 0, with the two integral values represented by scalars dintTdt and flux.",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:10:46.051Z",
+        "findings": [
+          "The right-hand side, `dintTdt + flux = 0`, is the scalar form of equation (3.30) after taking `dintTdt = d/dt ∫_V T` and `flux = ∫_S q · n dS`.",
+          "Because the proof is `rfl`, `gfd03_eq30 dintTdt flux` must be definitionally the proposition `dintTdt + flux = 0`; the theorem introduces no additional physical claim or hidden hypothesis.",
+          "The theorem quantifies over arbitrary real scalar terms only to define the equation predicate; it does not assert that `dintTdt + flux = 0` holds for every pair of reals.",
+          "The integrand T, volume V, surface S, normal n, flux field q, and fixed-volume geometry are not individually represented. This is the disclosed scalar-integral abstraction; outward flux sign and fixed-volume meaning remain implicit in the parameters `flux` and `dintTdt`.",
+          "No approximation is promoted to equality, and the physical balance/conservation premise is not proved or presented as a mathematical theorem."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:09:58.419Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 804c7750dfc5b5ec…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.31",
+      "label": "3.31",
+      "equationId": "book_gfd_ce60786f-ch03-eq039",
+      "sourceSection": "3.9",
+      "leanTheorem": "local_conservation_definition_3_31",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean predicate for (3.31): ∂T/∂t + ∂q/∂x = 0, the pointwise balance behind the finite-volume balances of chapter 15.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:11:53.011Z",
+        "findings": [
+          "The Lean theorem only quantifies over two real numbers, dTdt and dqdx, and states gfd03_eq31 dTdt dqdx ↔ dTdt + dqdx = 0. Thus it captures the source balance algebraically using scalar placeholders for the two partial derivatives.",
+          "The source context describes T = T(x,t) and a one-dimensional spatial balance, so the PDE implicitly ranges pointwise over positions and times with T and q as fields. The Lean statement has no functions T,q, no coordinates x,t, and no pointwise quantification over a spatial/temporal domain.",
+          "The scalar parameters dTdt and dqdx are unconstrained real numbers. No differentiability or regularity assumptions on T or q are represented, although the derivative notation requires them if these numbers are interpreted as actual partial derivatives.",
+          "The source relation (3.32), q = uT - κ_T ∂T/∂x, and the finite-volume integration are not encoded here. This is consistent with targeting only (3.31), and the omission is disclosed in the recorded limitations.",
+          "No approximation from the finite-volume discussion is promoted to an exact equality. Equation (3.31) itself is represented by an exact algebraic equality.",
+          "The theorem is a definitional unfolding of gfd03_eq31, as indicated by the proof term rfl; it does not assert the physical temperature balance or conservation law as a mathematical theorem.",
+          "At the level of derivative-value placeholders, the right side dTdt + dqdx = 0 structurally matches ∂T/∂t + ∂q/∂x = 0.",
+          "No additional hypotheses are introduced beyond real-valued parameters; the main issue is omission and abstraction of the field/domain structure rather than a hidden extra premise.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:10:46.064Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 1aea31149c212e76…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.32",
+      "label": "3.32",
+      "equationId": "book_gfd_ce60786f-ch03-eq040",
+      "sourceSection": "3.9",
+      "leanTheorem": "advection_diffusion_flux_definition_3_32",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean predicate for (3.32): q = uT − κT ∂T/∂x. This is the direct ancestor of the moving-mesh flux q-hat of (15.67).",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:11:57.613Z",
+        "findings": [
+          "The right-hand side q = u * T - kappa * Tx matches the algebraic form and signs of (3.32) if Tx is interpreted as ∂T/∂x.",
+          "The source states T = T(x,t) and uses the partial derivative ∂T/∂x, whereas the Lean statement quantifies over five independent real numbers; no function T(x,t), spatial/time domain, or derivative operator is represented.",
+          "Tx is an unconstrained real argument and is not linked to T by equalities, differentiability, or a derivative definition. Thus the Lean predicate defines a pointwise algebraic relation on arbitrary scalar arguments rather than the derivative-based flux relation in the stated field context.",
+          "Differentiability or equivalent existence conditions for ∂T/∂x are absent. They are not needed for an independent scalar predicate, which confirms that the derivative value has been abstractioned away.",
+          "The body of gfd03_eq32 is not shown. The proof term rfl can only check a definitional unfolding if accepted by the Lean kernel; it does not establish that the hidden predicate faithfully encodes the physical flux law.",
+          "Equation (3.32) is a constitutive/model definition of the flux, not a mathematically derived theorem. Encoding gfd03_eq32 as a definitional predicate does not turn the physical law itself into a theorem, provided it is not later cited as physically established.",
+          "No numerical approximation is introduced: both source and Lean expression use an exact equality.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "All quantities are modeled as unstructured real scalars, omitting the source's T = T(x,t) field dependence.",
+          "Tx is modeled as an independent real argument rather than as the partial derivative of a differentiable field T.",
+          "For rfl to prove the displayed equivalence, gfd03_eq32 must have a transparent definition equal to q = u * T - kappa * Tx; its declaration is not included in the audit material."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:10:46.065Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: eabcb1c891492f96…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.33",
+      "label": "3.33",
+      "equationId": "book_gfd_ce60786f-ch03-eq041",
+      "sourceSection": "3.9",
+      "leanTheorem": "integrated_balance_definition_3_33",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean predicate for (3.33): d/dt∫T dx + q_{i+1/2}−q_{i−1/2} = 0, the undivided form of (3.35) and direct ancestor of the chapter-15 balances (15.68)/(15.69).",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:12:29.855Z",
+        "findings": [
+          "The Lean theorem has the form `gfd03_eq33 dint dt qR qL ↔ dint + qR - qL = 0`, and `by rfl` indicates that it merely exposes the definition of the predicate.",
+          "The original derivative of an integral, `d/dt ∫_{x_{i-1/2}}^{x_{i+1/2}} T dx`, is replaced by an unconstrained real scalar `dint`; no integral, integrand `T`, differentiation operation, or interval appears.",
+          "The parameter `dt` is universally quantified but unused, so it does not represent the derivative or time step in any meaningful structural way.",
+          "The half-cell indexed fluxes `q_{i+1/2}` and `q_{i-1/2}` are replaced by arbitrary real scalars `qR` and `qL`, without cell indexing or dependence on the temperature field.",
+          "The finite-cell-width condition `Δx_i = x_{i+1/2} - x_{i-1/2}` and the domain/integrability or differentiability conditions needed to form the derivative of the integral are absent.",
+          "The source's exact integration claim introduces no numerical approximation, and the Lean statement likewise does not promote an approximation to an equality.",
+          "The Lean theorem is a definitional characterization of a predicate rather than a proof of the physical balance law, so it does not present the physical equation as a proved mathematical theorem.",
+          "Although the algebraic sign pattern `dint + qR - qL = 0` matches the source after replacing the derivative integral by a scalar, the target lacks the source's integral expression and cannot be identified with the full referenced expression (3.33).",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "Interpreting `dint` as denoting `d/dt ∫_{x_{i-1/2}}^{x_{i+1/2}} T dx`; this interpretation is not encoded in Lean.",
+          "Treating both cell-face heat fluxes as unconstrained real scalars with no formal link to temperature, position, time, or cell index."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:11:57.637Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 185da95effbc76dd…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.34",
+      "label": "3.34",
+      "equationId": "book_gfd_ce60786f-ch03-eq042",
+      "sourceSection": "3.9",
+      "leanTheorem": "cell_average_definition_3_34",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "nonzero_cell_width_3_34",
+          "kind": "mathematical",
+          "statement": "dx != 0"
+        }
+      ],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean predicate for (3.34): T̄ᵢ = (1/Δxᵢ)∫T dx, with Δxᵢ≠0.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:12:23.476Z",
+        "findings": [
+          "Equation (3.34) defines Tbar_i as the scaled integral over the cell [x_{i-1/2}, x_{i+1/2}]. The Lean theorem instead relates Tbar to an arbitrary real scalar intT via Tbar = intT / dx; it does not encode a function T, integration limits, or the integral operator.",
+          "The proposition gfd03_eq34 Tbar dx intT ↔ Tbar = intT / dx is definitional, but the definition of gfd03_eq34 is not supplied. Even granting that it unfolds to the displayed division equation, the integral itself is only carried informally as the scalar intT.",
+          "The original statement is indexed by cell i and requires cell geometry and a continuous field T(x). Lean universally quantifies over three real scalars and drops the index, spatial endpoints, and temperature field.",
+          "The original cell width is geometrically positive, whereas Lean only assumes dx ≠ 0; it does not require dx > 0 or identify dx with x_{i+1/2} - x_{i-1/2}.",
+          "The assumption dx ≠ 0 is explicit in Lean and recorded, so no additional undisclosed assumption is introduced for the division. However, the essential condition that intT equals ∫ T dx over the specified cell is not formalized.",
+          "Because intT is an unconstrained real number, the Lean statement is weaker than the original definition: it establishes only an algebraic relation for arbitrary scalar inputs and cannot express the cell-average construction of Tbar.",
+          "No approximation is promoted to an exact equality; the defect is omission of the integral semantics rather than replacement by a numerical approximation.",
+          "The statement invokes no physical premise as a theorem; the physical context of cell width and advective flux is omitted.",
+          "The target does not match equation (3.34): it replaces the defining integral by an unconstrained scalar argument and therefore cannot be identified with the referenced source expression.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "dx ≠ 0 is assumed explicitly by hdx and is already recorded.",
+          "Informally, intT is treated as carrying the value of ∫_{x_{i-1/2}}^{x_{i+1/2}} T dx, but this identification is not represented or asserted in Lean."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:11:57.640Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 7fee315d86dff660…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.35",
+      "label": "3.35",
+      "equationId": "book_gfd_ce60786f-ch03-eq043",
+      "sourceSection": "3.9",
+      "leanTheorem": "finite_volume_balance_definition_3_35",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [
+        {
+          "key": "nonzero_cell_width_3_35",
+          "kind": "mathematical",
+          "statement": "dx != 0"
+        }
+      ],
+      "formalizationStatus": "semantic_reviewed",
+      "semanticStatus": "reviewed",
+      "derivationSummary": "Definitional Lean predicate for (3.35): dT̄ᵢ/dt + (q_{i+1/2}−q_{i−1/2})/Δxᵢ = 0, with Δxᵢ≠0. Direct ancestor of the chapter-15 moving-cell balance (15.69) and flux-form update (15.74).",
+      "semanticReview": {
+        "status": "passed",
+        "recommendation": "approve",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:13:12.484Z",
+        "findings": [
+          "The right-hand side `dTbardt + (qR - qL) / dx = 0` matches Eq. (3.35) after the substitutions qR = q_{i+1/2}, qL = q_{i-1/2}, dx = Δx_i, and dTbardt = dT̄_i/dt.",
+          "The Lean quantities are real scalars representing the derivative and instantaneous interface-flux values. Index and time dependence are not formalized explicitly, consistently with the stated scalarization limitation.",
+          "The hypothesis `hdx : dx ≠ 0` is explicit in the theorem, not hidden. It is required for the quotient to represent the usual real division and is consistent with Δx_i being a grid width; physical positivity is not separately encoded.",
+          "The coefficients and sign structure are preserved: the incoming/right flux qR is subtracted by qL and divided by dx, exactly as in the source.",
+          "No flux-closure relation such as q = uT is introduced. This matches the source context, which explicitly says (3.35) is incomplete because T̄_i and the interface fluxes are different variables.",
+          "The source explicitly states that this averaged balance equation is exact; the Lean conclusion is an exact algebraic equality rather than an approximation.",
+          "The predicate `gfd03_eq35` is described as definitional, and the proof by `rfl` merely unfolds it. The theorem therefore defines the balance predicate and does not present the physical discretization premise as a proved physical theorem."
+        ],
+        "additionalAssumptions": [
+          "dx ≠ 0, explicitly included as `hdx` in the Lean theorem and implicitly required by the source denominator/grid width."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:12:29.866Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 9749fb57a353e2bb…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.36",
+      "label": "3.36",
+      "equationId": "book_gfd_ce60786f-ch03-eq045",
+      "sourceSection": "3.9",
+      "leanTheorem": "time_averaged_flux_definition_3_36",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.36): q̂ = (1/Δt_n)∫_{t^n}^{t^{n+1}} q dt, i.e. qhat = qint/Δtn.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:12:54.714Z",
+        "findings": [
+          "The source defines qhat as (1/Δt_n) times the definite integral of q(t) from t^n to t^{n+1}. The Lean theorem instead states only qhat = qint / dtn, where qint is an arbitrary real scalar.",
+          "The function q(t), the time nodes t^n and t^{n+1}, the integration interval, and the definite integral are absent from the Lean statement. qint is not constrained to equal any integral.",
+          "The Lean theorem universally quantifies over dtn : ℝ without requiring dtn > 0 or even dtn ≠ 0. Real division in Lean is total, so the dtn = 0 case is admitted despite being outside the source's time-step domain.",
+          "The original Δt_n is tied to a finite time step t^{n+1} − t^n and requires an ordered/nonzero interval; that relation is not represented.",
+          "The source assumes an integrable flux and existence of the integral. No integrability or interval-integral hypothesis appears in the Lean statement.",
+          "The Lean theorem is proved by rfl from gfd03_eq36 and only reduces to the algebraic quotient relation. It does not establish that qint is the source integral or that qhat is a time average of q.",
+          "The source equation is explicitly exact, and the Lean statement indeed uses exact equality; no discretization approximation is asserted. However, this exact algebraic equality concerns an unconstrained scalar qint, not the original integral equality.",
+          "No physical conservation or heat-content premise is promoted to a mathematical theorem; the Lean statement remains an algebraic relation.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "Fidelity would require the undisclosed identification of qint with the definite integral of q over [t^n, t^{n+1}], which is not part of the Lean statement.",
+          "No explicit extra hypothesis is added, but universal real division implicitly includes the degenerate dtn = 0 case absent from the source."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:12:29.867Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 2462a6f5bb7cb595…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.37",
+      "label": "3.37",
+      "equationId": "book_gfd_ce60786f-ch03-eq046",
+      "sourceSection": "3.9",
+      "leanTheorem": "finite_volume_discrete_balance_definition_3_37",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.37): (T̄_i^{n+1}−T̄_i^n)/Δt_n + (q̂_{i+1/2}−q̂_{i−1/2})/Δx_i = 0, with the difference quotient as scalar dTbar.",
+      "semanticReview": {
+        "status": "changes_requested",
+        "recommendation": "revise",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:13:44.932Z",
+        "findings": [
+          "The source's first term is (Tbar_i^{n+1} - Tbar_i^n) / Δt_n. The Lean theorem uses only one arbitrary real dTbar; it does not represent Tbar_i^{n+1}, Tbar_i^n, or Δt_n, and it gives no relation defining dTbar as that quotient. The stated limitation confirms this compression.",
+          "The source spacing Δx_i is a discretization cell width and therefore must be nonzero (physically, positive). Lean quantifies dx : ℝ without dx ≠ 0. Because division on ℝ in Lean is totalized, the expression at dx = 0 reduces to dTbar + 0 = 0, unlike the original quotient, whose denominator is undefined at zero.",
+          "The theorem is a definitional equivalence with gfd03_eq37, as indicated by `by rfl`; it does not independently assert or derive the finite-volume balance. It therefore cannot supply the omitted temperature-difference and time-step structure.",
+          "The interface flux symbols qhatplus and qhatminus preserve the signed difference (qhat_{i+1/2} - qhat_{i-1/2}) / dx in symbolic form, but the cell and time indices of the original discrete equation are not represented as structured quantities.",
+          "Universal quantification over arbitrary dTbar, qhatplus, qhatminus, and dx omits the source context's indexed grid and nonzero/positive spacing restrictions; it is not the same quantified domain as the original finite-volume identity.",
+          "No closure or approximation for qhat is asserted, so no discretization approximation is promoted to an exact equality. Likewise, the theorem does not turn a physical conservation premise into a proved mathematical theorem.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": []
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:13:12.497Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: fe14413cc4918bdd…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": "3.38",
+      "label": "3.38",
+      "equationId": "book_gfd_ce60786f-ch03-eq048",
+      "sourceSection": "3.9",
+      "leanTheorem": "domain_integral_balance_definition_3_38",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "changes_requested",
+      "derivationSummary": "Definitional Lean statement for (3.38): d/dt∫_{x_{1/2}}^{x_{m+1/2}} T dx = q_{1/2} − q_{m+1/2}.",
+      "semanticReview": {
+        "status": "blocked",
+        "recommendation": "block",
+        "reviewerModel": "deepseek-v4.1-flash",
+        "createdAt": "2026-12-31T11:13:41.601Z",
+        "findings": [
+          "The original left-hand side is d/dt of an integral of T over [x_{1/2}, x_{m+1/2}]. The Lean statement replaces it with an unconstrained real parameter `dintdt`; T, t, both integration limits, m, and the derivative/integral are absent.",
+          "The Lean statement only proves `gfd03_eq38 dintdt qL qR ↔ dintdt = qL - qR` by `rfl`, so it is a definitional/algebraic unfolding rather than an assertion about an integral balance.",
+          "`qL` and `qR` are arbitrary real scalars; the statement encodes no relationship to fluxes at the two domain boundaries or to cell-interface flux definitions.",
+          "No finite-volume domain, grid structure, or boundary-insulation condition is represented, so the source context's global conservation claim is not formalized.",
+          "The arbitrary-real equality is much weaker than the targeted derivative-integral conservation equation; kernel acceptance of the `rfl` theorem does not establish fidelity.",
+          "No numerical approximation is promoted to an exact equality in the Lean statement; rather, the integral balance has been erased.",
+          "At least one semantic fidelity check was not explicitly true; model review did not approve."
+        ],
+        "additionalAssumptions": [
+          "`dintdt` is stipulated to be an arbitrary real scalar representing d/dt∫T dx, without any formal link to T, time differentiation, or the interval endpoints.",
+          "`qL` and `qR` are arbitrary real scalars with no modeled connection to the specified boundary fluxes."
+        ]
+      },
+      "ruleAudit": {
+        "status": "passed",
+        "recommendation": "approve",
+        "createdAt": "2026-12-31T11:13:12.499Z",
+        "findings": [
+          "Rule-audit checks passed. This is an independent mechanical pre-audit, not a proof of semantic equivalence; a model or human semantic review is still required before semantic_reviewed.",
+          "Rule audit input source hash: 0377f4ac7e5e889a…; kernel verification: yes."
+        ]
+      }
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq011",
+      "equationId": "book_gfd_ce60786f-ch03-eq011",
+      "sourceSection": "3.4",
+      "leanTheorem": "specific_internal_energy_definition_e11",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the unnumbered caloric relation e = C_v T (constant-volume specific heat).",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq012",
+      "equationId": "book_gfd_ce60786f-ch03-eq012",
+      "sourceSection": "3.4",
+      "leanTheorem": "heat_flux_definition_Q12",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the unnumbered heat flux relation Q = (k_T/ρ) ∇²T; lapT is the scalar Laplacian ∇²T.",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq013",
+      "equationId": "book_gfd_ce60786f-ch03-eq013",
+      "sourceSection": "3.4",
+      "leanTheorem": "laplacian_definition_013",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the unnumbered Laplacian definition: ∇² = ∂²/∂x² + ∂²/∂y² + ∂²/∂z², with lapT = Txx+Tyy+Tzz.",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq014",
+      "equationId": "book_gfd_ce60786f-ch03-eq014",
+      "sourceSection": "3.4",
+      "leanTheorem": "work_definition_014",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the unnumbered work term W = p d𝔳/dt (𝔳 = 1/ρ specific volume).",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq023",
+      "equationId": "book_gfd_ce60786f-ch03-eq023",
+      "sourceSection": "3.7",
+      "leanTheorem": "boussinesq_continuity_definition_023",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the expanded continuity equation: ρ0 div u + ρ′ div u + (∂ρ′/∂t + u ∂ρ′/∂x + v ∂ρ′/∂y + w ∂ρ′/∂z) = 0, with divu = ∂u/∂x+∂v/∂y+∂w/∂z and scalar derivative parameters.",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq025",
+      "equationId": "book_gfd_ce60786f-ch03-eq025",
+      "sourceSection": "3.7",
+      "leanTheorem": "stress_tensor_xx_xy_xz_definition_025",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the stress components: τ^{xx}=μ(∂u/∂x+∂u/∂x), τ^{xy}=μ(∂u/∂y+∂v/∂x), τ^{xz}=μ(∂u/∂z+∂w/∂x).",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq026",
+      "equationId": "book_gfd_ce60786f-ch03-eq026",
+      "sourceSection": "3.7",
+      "leanTheorem": "stress_tensor_yy_yz_definition_026",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the stress components: τ^{yy}=μ(∂v/∂y+∂v/∂y), τ^{yz}=μ(∂v/∂z+∂w/∂y).",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq032",
+      "equationId": "book_gfd_ce60786f-ch03-eq032",
+      "sourceSection": "3.7",
+      "leanTheorem": "heat_equation_definition_032",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the unnumbered reduced heat equation ρC_v dT/dt = k_T∇²T.",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq044",
+      "equationId": "book_gfd_ce60786f-ch03-eq044",
+      "sourceSection": "3.9",
+      "leanTheorem": "finite_volume_balance_definition_044",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for eq044: T̄_i^{n+1} − T̄_i^n + (∫q_{i+1/2}dt − ∫q_{i−1/2}dt)/Δx_i = 0, with the two time integrals as scalar parameters intqplus, intqminus.",
+      "semanticReview": null,
+      "ruleAudit": null
+    },
+    {
+      "equationNumber": null,
+      "label": "unnumbered:eq047",
+      "equationId": "book_gfd_ce60786f-ch03-eq047",
+      "sourceSection": "3.9",
+      "leanTheorem": "finite_volume_cell_updates_definition_047",
+      "helperTheorems": [],
+      "directPremises": [],
+      "assumptions": [],
+      "formalizationStatus": "kernel_verified",
+      "semanticStatus": "not_started",
+      "derivationSummary": "Definitional Lean statement for the five-line equation eq047: Δx_k T̄_k^{n+1} = Δx_k T̄_k^n + Δt_n q̂_{k−1/2} − Δt_n q̂_{k+1/2} for the cells 1, i−1, i, i+1 and m (with shared interface fluxes q4=q̂_{i−1/2}, q5=q̂_{i+1/2} reused as in the text).",
+      "semanticReview": null,
+      "ruleAudit": null
+    }
+  ],
+  "auditClusters": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "areas": [
+        "§3.4 / (3.14)"
+      ],
+      "items": [
+        "c25::qb2::base2",
+        "c25::qb2::base2::trap",
+        "c25::qb2::base2::tf",
+        "c25::qb2::base2::sc",
+        "c25::qb2::base2::mc"
+      ],
+      "chains": [
+        "section 3.4",
+        "block 3.4#2"
+      ],
+      "finding": "Potential-temperature chain uses p=ρRT implicitly; ideal gas (3.7) and positivity/nonzero conditions (ρ>0,T>0,Cv>0) are not publicly stated. Lean 3.14 is definitional and semantic-blocked; Lean 3.13/3.11 changes_requested."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "areas": [
+        "§3.5 / (3.7),(3.8)"
+      ],
+      "items": [
+        "c26::qb2::base1",
+        "c26::qb2::base1::trap",
+        "c26::qb2::base1::tf",
+        "c26::qb2::base1::sc",
+        "c26::qb2::base1::mc",
+        "c26::qb2::base3",
+        "c26::qb2::base3::trap",
+        "c26::qb2::base3::tf",
+        "c26::qb2::base3::sc",
+        "c26::qb2::base3::mc"
+      ],
+      "chains": [
+        "section 3.5",
+        "block 3.5#2"
+      ],
+      "finding": "Closure items use dry-air EOS (3.7) alongside humidity q, without distinguishing moist-air EOS (3.8); 'any ideal gas' is overgeneralized."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "areas": [
+        "§3.7 / (3.19)"
+      ],
+      "items": [
+        "c27::qb1::base",
+        "c27::qb1::trap",
+        "c27::qb1::tf",
+        "c27::qb1::sc",
+        "c27::qb1::mc",
+        "c27::qb2::base",
+        "c27::qb2::trap",
+        "c27::qb2::tf",
+        "c27::qb2::sc",
+        "c27::qb2::mc"
+      ],
+      "chains": [
+        "section 3.7",
+        "block 3.7#1",
+        "block 3.7#2",
+        "block 3.7#3"
+      ],
+      "finding": "Boussinesq reduction is described as if div u=0 followed exactly from |ρ'|≪ρ0; no explicit ε or approximation label. Lean 3.19 semantic changes; Lean 3.1 helper gives exact identity and ε-bound, not div u=0."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "areas": [
+        "§3.9 / §3.4 / §3.7 divisions"
+      ],
+      "items": [
+        "c29::qb2::base",
+        "c29::qb2::trap",
+        "c29::qb2::tf",
+        "c29::qb2::sc",
+        "c29::qb2::mc",
+        "c25::qb2::base2",
+        "c25::qb2::base2::trap",
+        "c25::qb2::base2::tf",
+        "c25::qb2::base2::sc",
+        "c25::qb2::base2::mc",
+        "c27::qb4::base2",
+        "c27::qb4::base2::trap",
+        "c27::qb4::base2::tf",
+        "c27::qb4::base2::sc",
+        "c27::qb4::base2::mc",
+        "c27::qb5::base1",
+        "c27::qb5::base1::trap",
+        "c27::qb5::base1::tf",
+        "c27::qb5::base1::sc",
+        "c27::qb5::base1::mc"
+      ],
+      "chains": [
+        "section 3.9",
+        "block 3.9#1",
+        "block 3.9#3"
+      ],
+      "finding": "Nonzero/positivity conditions for divisions not stated consistently: Δx_i>0 (c29 qb2 group), Δt_n>0/Δx_i>0 in block 3.9#3, Cv>0 / ρ>0 / T>0 where R/Cv, θ/T, κT=kT/(ρ0Cv) are used. Lean has rho0≠0 for 3.21/22/24 and dx≠0 for 3.34/35 but is silent for several others; semantic reviews flag them."
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "areas": [
+        "§3.9 averaging"
+      ],
+      "items": [
+        "c29::qb2::base1::mc",
+        "c29::qb2::base"
+      ],
+      "chains": [
+        "section 3.9",
+        "block 3.9#2"
+      ],
+      "finding": "'cell averaging retains only scales longer than Δx / eliminates shorter scales' is an overstatement. Rigorous: the cell average does not determine subcell distribution or interface fluxes. Lean 3.34 is only the scalar definition Tbar=intT/dx."
+    },
+    {
+      "id": "F4b",
+      "severity": "medium-low",
+      "areas": [
+        "§3.3 / (3.7),(3.8),(3.9)"
+      ],
+      "items": [
+        "c24::qb1::base3",
+        "c24::qb1::base3::trap",
+        "c24::qb1::base3::tf",
+        "c24::qb1::base3::sc",
+        "c24::qb1::base3::mc",
+        "c24::qb2::base1",
+        "c24::qb2::base1::trap",
+        "c24::qb2::base1::tf",
+        "c24::qb2::base1::sc",
+        "c24::qb2::base1::mc"
+      ],
+      "chains": [
+        "section 3.3",
+        "block 3.3#1",
+        "block 3.3#2"
+      ],
+      "finding": "EOS and specific-humidity denominators/domain conditions are not explicit: 3.7 needs R>0,T>0; 3.8 needs R>0,T>0,q≥0 (1+0.608q>0); 3.9 needs m_d,m_v≥0 and m_d+m_v>0 (q∈[0,1]). Semantic reviews 3.7/3.8/3.9 are changes_requested."
+    }
+  ],
+  "notes": [
+    "snapshotTime is when the crosswalk was generated; semantic audits were still running. 38 numbered equations all had a semantic or rule-audit review; 10 unnumbered nodes were not yet reviewed.",
+    "directPremises excludes the node itself; 47/48 nodes have only themselves as premises.",
+    "Only 7 nodes have assumptions; the 3.1 helper theorem hypotheses (0<rho0, 0<=epsilon<1, |rho'|<=epsilon*rho0) are not in the assumptions table.",
+    "Semantic review verdicts can be 'blocked' while equation semantic_status is recorded as 'changes_requested'.",
+    "Audit findings F1-F5 and patch list are in docs/ch3-lean-rigor-audit.md; no Ch3 question/logic data was changed by this audit."
+  ]
+}
