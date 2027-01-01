@@ -621,11 +621,29 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
           const fullQuestion = row.question || sourceQuestion.question || "";
           const stem = evalQuestionStem(fullQuestion, richOptions);
           const correctLabels = evalCorrectOptionLabels(row.kind, row.referenceAnswer || "");
+          let modelPayload = null;
+          try { const p = JSON.parse(row.modelAnswer || ""); if (p && typeof p === "object") modelPayload = p; } catch { /* legacy plain answer */ }
+          const rawOptionTruth = (row.optionTruth && typeof row.optionTruth === "object" && Object.keys(row.optionTruth).length ? row.optionTruth : null) || (modelPayload && (modelPayload.option_truth || modelPayload.optionTruth)) || null;
+          const optionTruthHtml = rawOptionTruth && typeof rawOptionTruth === "object"
+            ? Object.keys(rawOptionTruth).filter((k) => /^[A-D]$/i.test(k)).sort().map((label) => {
+                const entry = rawOptionTruth[label] || {};
+                return {
+                  label: label.toUpperCase(),
+                  truth: entry.truth === true || String(entry.truth).toLowerCase() === "true",
+                  reasonHtml: rich(entry.reason || ""),
+                };
+              })
+            : [];
+          const tfReasoning = row.kind === "trueFalse" ? (modelPayload && (modelPayload.reasoning || modelPayload.reason) ? String(modelPayload.reasoning || modelPayload.reason) : "") : "";
           richFields = {
             questionHtml: rich(fullQuestion),
             stemHtml: rich(stem),
             referenceAnswerHtml: rich(row.referenceAnswer || ""),
             modelAnswerHtml: rich(row.modelAnswer || ""),
+            modelChoiceHtml: rich(row.modelAnswer || ""),
+            modelReasoningHtml: rich(tfReasoning),
+            optionTruthHtml,
+            wrongReasonHtml: rich(row.wrongReason || row.modelReason || ""),
             correctOptionLabels: correctLabels,
             optionHtml: richOptions.map((o) => ({
               label: text(o && o.label),

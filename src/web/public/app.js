@@ -3436,16 +3436,27 @@
     const answers = wrong.map(({ modelKey, row }) => {
       const verdictClass = row.verdict === "partial" ? "partial" : "wrong";
       const verdictText = row.verdict === "partial" ? "Partial" : "Wrong";
-      const answerHtml = row.modelAnswerHtml || `<p>${esc(row.modelAnswer || "Empty response")}</p>`;
-      // Objective-key comparison (row.reason) is backend diagnostics only.
-      // The card shows the eval-stage wrong-answer reason summary instead.
+      const choiceLabel = evalParsedAnswerLabel(row);
+      const optionTruthHtml = Array.isArray(row.optionTruthHtml) ? row.optionTruthHtml : [];
+      const modelReasoningHtml = row.modelReasoningHtml || "";
       const wrongReason = row.wrongReason || row.modelReason || "";
-      const reasonHtml = wrongReason ? `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Reason</div><div class="eval-wrong-reason">${esc(evalLocalizeReason(wrongReason))}</div></div>` : "";
+      const wrongReasonHtml = row.wrongReasonHtml || (wrongReason ? `<p>${esc(evalLocalizeReason(wrongReason))}</p>` : "");
+      let detailHtml = "";
+      if (row.kind === "trueFalse") {
+        if (modelReasoningHtml) {
+          detailHtml = `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Model reasoning</div><div class="eval-wrong-reason eval-math-text">${modelReasoningHtml}</div></div>`;
+        } else if (wrongReasonHtml) {
+          detailHtml = `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Reason</div><div class="eval-wrong-reason eval-math-text">${wrongReasonHtml}</div></div>`;
+        }
+      } else if (optionTruthHtml.length) {
+        detailHtml = `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Option judgments <span class="eval-wrong-legend-inline">model's own truth call · reason</span></div><div class="eval-optjudge-list">${optionTruthHtml.map((o) => `<div class="eval-optjudge ${o.truth ? "truth-true" : "truth-false"}"><span class="eval-optjudge-label">${esc(o.label)}</span><span class="eval-optjudge-verdict">${o.truth ? "True" : "False"}</span><div class="eval-optjudge-reason eval-math-text">${o.reasonHtml || ""}</div></div>`).join("")}</div></div>`;
+      } else if (wrongReasonHtml) {
+        detailHtml = `<div class="eval-wrong-judgment"><div class="eval-wrong-label">Reason</div><div class="eval-wrong-reason eval-math-text">${wrongReasonHtml}</div></div>`;
+      }
       return `<div class="eval-wrong-modelanswer">
         <div class="eval-wrong-modelhead"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelLabel(modelKey))}</strong><span class="eval-wrong-verdict ${verdictClass}">${verdictText}</span><span class="eval-wrong-score">score ${esc(evalScoreText(row.score))} / 1</span></div>
-        <div class="eval-wrong-label bad">Model answer (wrong)</div>
-        <div class="eval-math-text eval-wrong-answer">${answerHtml}</div>
-        ${reasonHtml}
+        <div class="eval-wrong-answerhead"><span class="eval-wrong-label bad">Model answer (wrong)</span><span class="eval-wrong-choice">${esc(choiceLabel)}</span></div>
+        ${detailHtml}
       </div>`;
     }).join("");
     return `<article class="eval-wrong-card" data-eval-wrong-question="${esc(question.questionId)}">
@@ -3454,7 +3465,7 @@
         <span class="eval-wrong-loc">${esc(location)}</span>
         <span class="eval-wrong-count${allWrong ? " all" : ""}">${esc(wrongBadge)}</span>
       </div>
-      <div class="eval-wrong-field"><div class="eval-wrong-label">Question</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
+      <div class="eval-wrong-field eval-wrong-question-field"><div class="eval-wrong-label">Question</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
       ${notationHtml ? `<div class="eval-wrong-field"><div class="eval-wrong-label">Notation / 符号说明</div><div class="eval-math-text eval-wrong-notation">${notationHtml}</div></div>` : ""}
       ${optionsBlock}
       <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">Correct answer</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
@@ -3613,6 +3624,84 @@
     </div>`;
   }
 
+  function evalChapterChartData(questions, models, latest) {
+    const map = new Map();
+    for (const q of questions) {
+      const chapter = evalQuestionChapter(q) || "Other";
+      if (!map.has(chapter)) map.set(chapter, { chapter, total: 0, byModel: new Map() });
+      const entry = map.get(chapter);
+      entry.total++;
+      for (const m of models) if (!entry.byModel.has(m)) entry.byModel.set(m, { correct: 0, answered: 0 });
+      const cells = latest[q.questionId] || {};
+      for (const m of models) {
+        const row = cells[m];
+        if (!row) continue;
+        const bucket = entry.byModel.get(m);
+        bucket.answered++;
+        if (row.verdict === "correct") bucket.correct++;
+      }
+    }
+    return [...map.values()]
+      .sort((a, b) => (Number(a.chapter) || 999) - (Number(b.chapter) || 999) || String(a.chapter).localeCompare(String(b.chapter)))
+      .map((entry) => ({
+        chapter: entry.chapter,
+        total: entry.total,
+        byModel: Object.fromEntries(models.map((m) => {
+          const b = entry.byModel.get(m) || { correct: 0, answered: 0 };
+          return [m, { correct: b.correct, answered: b.answered, accuracy: b.answered ? Math.round(b.correct / b.answered * 1000) / 10 : null }];
+        })),
+      }));
+  }
+
+  function evalChapterChartSvg(data, models) {
+    if (!data.length || !models.length) return `<div class="empty eval-chart-empty-mini">No chapter results in this selection.</div>`;
+    const W = 1040, H = 332, left = 54, right = 22, top = 30, bottom = 68;
+    const plotW = W - left - right, plotH = H - top - bottom;
+    const groupW = plotW / data.length;
+    const innerPad = Math.max(12, groupW * 0.12);
+    const usable = Math.max(40, groupW - innerPad * 2);
+    const gap = Math.min(8, Math.max(3, usable * 0.05));
+    const barW = Math.max(10, Math.min(36, (usable - gap * (models.length - 1)) / Math.max(1, models.length)));
+    const barsW = barW * models.length + gap * (models.length - 1);
+    const showValueLabels = models.length <= 4 && barW >= 14;
+    let svg = "";
+    for (const tick of [0, 25, 50, 75, 100]) {
+      const y = top + plotH * (1 - tick / 100);
+      svg += `<line x1="${left}" x2="${W - right}" y1="${y}" y2="${y}" stroke="${tick === 0 ? "#cbd5e1" : "#e8edf5"}" stroke-width="${tick === 0 ? 1.2 : 1}" ${tick === 0 ? "" : 'stroke-dasharray="3 5"'}></line>`;
+      svg += `<text x="${left - 10}" y="${y + 3.5}" text-anchor="end" class="eval-chapter-ylabel">${tick}%</text>`;
+    }
+    data.forEach((entry, ci) => {
+      const gx = left + ci * groupW;
+      const startX = gx + (groupW - barsW) / 2;
+      models.forEach((m, mi) => {
+        const val = entry.byModel[m] ? entry.byModel[m].accuracy : null;
+        const answered = entry.byModel[m] ? entry.byModel[m].answered : 0;
+        const correct = entry.byModel[m] ? entry.byModel[m].correct : 0;
+        if (val == null || !answered) return;
+        const h = Math.max(2, plotH * Math.max(0, Math.min(100, val)) / 100);
+        const x = startX + mi * (barW + gap);
+        const y = top + plotH - h;
+        const color = evalModelColor(m);
+        const tip = `Ch ${entry.chapter} · ${evalModelShort(m)}: ${val.toFixed(1)}% (${correct}/${answered})`;
+        svg += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}" height="${h.toFixed(2)}" rx="${Math.min(5, barW / 3).toFixed(2)}" fill="${color}" opacity="0.94"><title>${esc(tip)}</title></rect>`;
+        if (showValueLabels) svg += `<text x="${(x + barW / 2).toFixed(2)}" y="${(Math.max(12, y - 6)).toFixed(2)}" text-anchor="middle" class="eval-chapter-val">${val.toFixed(1)}%</text>`;
+      });
+      svg += `<text x="${(gx + groupW / 2).toFixed(2)}" y="${top + plotH + 24}" text-anchor="middle" class="eval-chapter-xlabel">Ch ${esc(entry.chapter)}</text>`;
+      svg += `<text x="${(gx + groupW / 2).toFixed(2)}" y="${top + plotH + 40}" text-anchor="middle" class="eval-chapter-n">n=${entry.total}</text>`;
+    });
+    return `<svg class="eval-chapter-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by chapter for each selected model"><title>Accuracy by major chapter</title><desc>Grouped bars: the percentage of correct answers for each selected model in each major chapter; lower bars mean a higher error rate.</desc>${svg}</svg>`;
+  }
+
+  function evalChapterChartCard(group, view, dash) {
+    const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
+    const data = evalChapterChartData(group.questions || [], models, dash.latest || {});
+    const legend = models.map((m) => `<span class="eval-chapter-legend-item"><span class="eval-legend-dot" style="background:${evalModelColor(m)}"></span>${esc(evalModelShort(m))}</span>`).join("");
+    return `<div class="eval-chart-card eval-chapter-card">
+      <div class="eval-chart-head"><div><div class="eval-chart-title">Accuracy by chapter</div><div class="eval-chart-sub">Correct share per model and major chapter · lower bars = higher error rate · n = questions in chapter</div></div><div class="eval-chapter-legend">${legend}</div></div>
+      ${evalChapterChartSvg(data, models)}
+    </div>`;
+  }
+
   function evalAnalyticsBlock(group, view, dash, { compact = false } = {}) {
     const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
     const stats = evalStats(group.questions || [], models, dash.latest || {});
@@ -3624,7 +3713,7 @@
     ];
     const legend = legendItems.map(([key, label, color]) => `<div class="eval-legend-item"><span class="eval-legend-dot" style="background:${color}"></span><span>${label}</span><strong>${fmtNum(stats.dist[key])}</strong><span class="muted">${stats.total ? `${Math.round(stats.dist[key] / stats.total * 100)}%` : "—"}</span></div>`).join("");
     const donutCard = `<div class="eval-chart-card">
-      <div class="eval-chart-head"><div><div class="eval-chart-title">Score distribution</div><div class="eval-chart-sub">${fmtNum(stats.evaluatedQuestions)} of ${fmtNum(stats.questions)} questions evaluated · ${fmtNum(stats.evaluated)} of ${fmtNum(stats.total)} model cells</div></div><span class="eval-chart-tag">Verdict mix</span></div>
+      <div class="eval-chart-head"><div><div class="eval-chart-title">Score distribution</div><div class="eval-chart-sub">Verdict mix across evaluated model cells</div></div><span class="eval-chart-tag">Verdict mix</span></div>
       <div class="eval-donut-wrap">${evalDonutSvg(stats)}<div class="eval-legend">${legend}</div></div>
     </div>`;
     const modelBars = stats.byModel.length ? stats.byModel.map((row) => evalBarRow(
@@ -3647,16 +3736,10 @@
       <div class="eval-chart-head"><div><div class="eval-chart-title">Average score by question type</div><div class="eval-chart-sub">Which formats are strongest?</div></div><span class="eval-chart-tag">By format</span></div>
       <div class="eval-bars">${kindBars}</div>
     </div>`;
-    const kpis = `<div class="eval-kpi-grid">
-      <div class="eval-kpi"><div class="eval-kpi-label">Questions</div><div class="eval-kpi-value">${fmtNum(stats.questions)}</div><div class="eval-kpi-sub">in current selection</div></div>
-      <div class="eval-kpi"><div class="eval-kpi-label">Evaluated cells</div><div class="eval-kpi-value">${fmtNum(stats.evaluated)}<span> / ${fmtNum(stats.total)}</span></div><div class="eval-kpi-sub">${stats.total ? `${Math.round(stats.coverage * 100)}% coverage` : "no cells yet"}</div></div>
-      <div class="eval-kpi"><div class="eval-kpi-label">Mean score</div><div class="eval-kpi-value">${stats.mean == null ? "—" : `${esc(stats.mean)}<span>%</span>`}</div><div class="eval-kpi-sub">${stats.evaluated ? "weighted across evaluated cells" : "awaiting first evaluation"}</div></div>
-      <div class="eval-kpi"><div class="eval-kpi-label">Full-credit rate</div><div class="eval-kpi-value">${stats.evaluated ? `${Math.round(stats.dist.correct / stats.evaluated * 100)}<span>%</span>` : "—"}</div><div class="eval-kpi-sub">${fmtNum(stats.dist.correct)} of ${fmtNum(stats.evaluated)} evaluated cells</div></div>
-    </div>`;
     return `<div class="eval-analytics-block ${compact ? "compact" : ""}">
       ${group.label ? `<div class="eval-group-heading"><div><div class="eval-section-kicker">${esc(group.kicker || "Overview")}</div><div class="eval-group-title">${esc(group.label)}</div></div><div class="eval-group-sub">${esc(group.subtitle || "")}</div></div>` : ""}
-      ${kpis}
       <div class="eval-chart-grid ${compact ? "compact" : ""}">${donutCard}${modelCard}${compact ? "" : kindCard}</div>
+      ${compact ? "" : evalChapterChartCard(group, view, dash)}
     </div>`;
   }
 

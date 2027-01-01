@@ -683,3 +683,31 @@ summary { cursor: pointer; color: var(--accent); font-size: 12px; }
 .eval-pager .btn[disabled] { opacity:.45; cursor:not-allowed; }
 .eval-q-notation summary { color:#175cd3; }
 .eval-wrong-notation { border-left:4px solid #2e90fa; background:#f0f7ff; }
+
+/* Wrong-answer review: make Question prominent; show concise model choice and per-option reasons */
+.eval-wrong-question-field .eval-wrong-label { font-size: 12.5px; font-weight: 820; letter-spacing: .07em; color: #0f172a; margin-bottom: 6px; }
+.eval-wrong-question-field .eval-wrong-label::before { content: "Q"; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 5px; background: #175cd3; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0; vertical-align: 1px; }
+.eval-wrong-question { font-size: 15px; line-height: 1.72; font-weight: 550; padding: 12px 14px; background: #f7faff; border-color: #d6e4ff; border-left: 4px solid #2e90fa; box-shadow: inset 0 0 0 1px rgba(255,255,255,.65); }
+.eval-wrong-question p { margin: 4px 0; }
+.eval-wrong-answerhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.eval-wrong-answerhead .eval-wrong-label { margin-bottom: 0; }
+.eval-wrong-choice { display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; color: #b42318; background: #fff1f0; border: 1px solid #fecdca; border-radius: 7px; padding: 2px 8px; }
+.eval-optjudge-list { display: grid; gap: 5px; }
+.eval-optjudge { display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; border: 1px solid #e7edf5; border-radius: 8px; background: #fcfdff; }
+.eval-optjudge-label { flex: 0 0 18px; font-weight: 800; color: #344054; font-size: 12px; }
+.eval-optjudge-verdict { flex: 0 0 auto; font-size: 10px; font-weight: 750; border-radius: 99px; padding: 1px 7px; }
+.eval-optjudge.truth-true .eval-optjudge-verdict { color: #067647; background: #dcfce7; }
+.eval-optjudge.truth-false .eval-optjudge-verdict { color: #b42318; background: #fee4e2; }
+.eval-optjudge-reason { flex: 1; min-width: 0; font-size: 11.5px; line-height: 1.55; color: #344054; overflow-wrap: anywhere; }
+.eval-optjudge-reason p { margin: 0; }
+
+/* Full-width chapter accuracy chart */
+.eval-chapter-card { margin-top: 12px; padding-bottom: 10px; }
+.eval-chapter-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 11px; font-weight: 650; color: #475467; }
+.eval-chapter-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.eval-chapter-svg { width: 100%; height: auto; display: block; margin-top: 2px; overflow: visible; }
+.eval-chapter-ylabel { font-size: 10px; fill: #98a2b3; font-weight: 600; }
+.eval-chapter-xlabel { font-size: 11.5px; fill: #344054; font-weight: 750; }
+.eval-chapter-n { font-size: 9.5px; fill: #98a2b3; font-weight: 500; }
+.eval-chapter-val { font-size: 10px; fill: #344054; font-weight: 750; }
+.eval-chart-empty-mini { padding: 28px 8px; text-align: center; color: #98a2b3; font-size: 12px; }

@@ -55,7 +55,7 @@ The paragraph contains no equation, derivation, or general principle from which 
 - `evaluate-block-round.js` skips Introduction chunks by default; config records `skipIntroduction: true`, `excludedChapters: [1]`, `excludedQuestionIds`.
 - **Active evaluation changed to** `section-ch2-6-benchmark-eval-v2` (derived from the Ch1–6 eval by dropping Ch1 and the contract-excluded item; same model answers, no re-run of models).
 - Old `section-ch1-6-benchmark-eval-v1` remains as archive only; Model Eval's latest `current-question-set` scope now selects the Ch2–6 eval.
-- **Statistics/analytics** are computed from the active eval: 788 objective questions (Ch2: 177, Ch3: 111, Ch4: 177, Ch5: 144, Ch6: 180); Ch1's 219 objective items + 1 excluded non-intro item are removed.
+- **Statistics/analytics** are computed from the active eval: 788 objective questions (Ch2: 177, Ch3: 111, Ch4: 177, Ch5: 143, Ch6: 180); Ch1's 219 objective items + 1 excluded non-intro item are removed.
 - **DS wrong-answer report** regenerated for Ch2–6 only: `docs/ch2-6-ds-error-analysis.md` (also mirrored to the legacy path so no report still contains the Introduction rows); Qwen report: `docs/ch2-6-qwen-wrong-answer-review.md`.
 
 ## 3. Active Ch2–6 results
