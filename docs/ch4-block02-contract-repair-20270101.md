@@ -75,17 +75,17 @@
 
 ## 3. 验证与当前状态
 
-- 单元测试：`npm test` **118/118 pass**（新增 `tests/workflow/lean-gate.test.js` 5 项 + 原 inner-segmenter 新测试等）；`node --check` 通过；`git diff --check` clean。
+- 单元测试：`npm test` **119/119 pass**（新增 `tests/workflow/lean-gate.test.js` 6 项 + 原 inner-segmenter 新测试等）；`node --check` 通过；`git diff --check` clean。
 - 数据确定性检查（本轮实际执行）：
   - 10/10 block 02 items 的 public 文本包含其 family 所需标记（extraction / product rule / incompressibility / ρ0≠0 / differentiability / symbol definitions）；0 missing；
   - block 4.1#2 `small_chain.conditions` 含不可压缩；`leanCoverageWarnings=[]`；
   - trap answers/thinking 的 question 镜像已同步（2 行）。
-- **Gate 重跑（2027-01-01 下午，新默认 key `go-2`）**：已用新 prompt/gate 代码对 block 02 全部 10 items 运行 `ch4-block02-regate-v3`；因新 key 被 OpenCode 返回 **401 Invalid credential**，10/10 均为 `error`，没有 pass/pass_with_gaps 结论。更早的 `ch4-block02-regate-v2` Base1 探测也因旧 key 不可用（`fetch failed`）为 error。见 [opencode-key-switching.md](opencode-key-switching.md) 与 [lean-verification-ch4-block02-regate-v3.md](lean-verification-ch4-block02-regate-v3.md)。因此：
+- **Gate 重跑（2027-01-01 下午，修正大小写后的新默认 key `go-2`）**：用新 prompt/gate 代码对 block 02 全部 10 items 运行 **`ch4-block02-regate-v4`**，结果 **10/10 `pass_with_gaps`、0 error、0 fail**；`gateOk=true`、`coverageComplete=false`；required-hypothesis coverage `expected=98, returned=98, missing=0, invalidEvidence=0`；`auditGapItems=0`；`semanticGapItems=10`（4.3/4.4 semantic review 仍 blocked/changes_requested，source-supported 推导只能 pass_with_gaps，不是 full Lean pass）。报告 [lean-verification-ch4-block02-regate-v4.md](lean-verification-ch4-block02-regate-v4.md)。历史：`ch4-block02-regate-v3` 使用大小写错误的首次 key（大写 `R`）→ 10/10 401，保留为历史；更早 `regate-v2` Base1 探测因旧 key 不可用为 error。因此：
   - `docs/lean-verification-ch4.md` 与 `lean-verification.jsonl` 的 `ch4-lean-gate-v1` 是**修复前**记录，不能再作为修复后“通过”的证明；
   - 预期未来重跑后，Base2 的 4.3/4.4 推导会产生 `semantic_gaps`，状态至少 `pass_with_gaps`；Base1/Base2 的 required-hypothesis 检查将按新 expected set 对账（可能新增检查行要求）；
   - 旧 caches 会因 block-logic / block-qa-set / lean-math-audit prompt hash 改变而失效，下一次生成/ gate 会重新调用 LLM。
 - **无 LLM 重新生成**：本次只 patch 现有数据；下一次完整生成可能得到不同题面。旧 `block-logic` / `QA` cache 已因 prompt 变化失效（不会命中旧结果），当前修复后的数据保存在 section-questions/block-logic/answers/thinking + `docs/ch4-block02-repaired-data.json`。
-- **Key 切换（同日）**：新 key `go-2` 已注册到 OpenCode CLI auth + 本地 registry；默认 key 已切换为 `go-2`（模型仍 `deepseek-v4.1-flash`）。新 key 目前 401，需在 OpenCode Console 确认/激活；详见 [opencode-key-switching.md](opencode-key-switching.md)。
+- **Key 切换（同日）**：两个 key 均已注册到 OpenCode CLI auth + 本地 registry；默认 key 为 `go-2`（正确小写 `r`，fingerprint `7317a7156acb`；模型仍 `deepseek-v4.1-flash`），直接 chat 实测 200。详见 [opencode-key-switching.md](opencode-key-switching.md)。
 
 ## 4. 剩余限制
 

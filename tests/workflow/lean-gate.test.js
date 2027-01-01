@@ -129,3 +129,11 @@ test("combineStatus: missing expected checks downgrade pass; invalid public evid
   assert.equal(c.semanticGaps.length, 1);
   assert.equal(c.semanticGaps[0].type, "semantic_unverified_derivation");
 });
+
+test("public evidence matching treats LaTeX and Unicode math as equivalent", () => {
+  const G = require("../../src/workflow/services/lean-gate");
+  assert.equal(G.evidenceInPublic("⟨u'⟩=⟨v'⟩=0", String.raw`$\langle u'\rangle=\langle v'\rangle=0$`), true);
+  assert.equal(G.evidenceInPublic("ρ0≠0", String.raw`$\rho_0\neq0$`), true);
+  assert.equal(G.evidenceInPublic("⟨⟨u⟩v'⟩=⟨u⟩⟨v'⟩", String.raw`$\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$`), true);
+  assert.equal(G.evidenceInPublic("not present", String.raw`$\rho_0\neq0$`), false);
+});

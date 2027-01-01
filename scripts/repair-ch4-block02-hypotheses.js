@@ -35,10 +35,13 @@ const blockLogicFile = path.join(step4, "block-logic.jsonl");
 const qid = (s) => `${BOOK}::c30::qb2::${s}`;
 
 const BASE1_Q = String.raw`For a turbulent velocity field decomposed as $u=\langle u\rangle+u'$ and $v=\langle v\rangle+v'$, with the averaging operator linear, idempotent on mean fields ($\langle\langle u\rangle\rangle=\langle u\rangle$), leaving mean fields fixed and able to pull them out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$, and $\langle\langle u\rangle\langle v\rangle\rangle=\langle u\rangle\langle v\rangle$), and satisfying $\langle u'\rangle=\langle v'\rangle=0$, derive the identity for $\langle uv\rangle$ and explain why the average of a product is not generally the product of the averages.`;
-const BASE1_MEAN_PULL = String.raw`mean fields invariant under averaging and pullable out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$)`;
-const BASE2_Q = String.raw`Starting from the $x$-momentum equation in flux form for velocity components $u,v,w$ and pressure $p$, $\partial u/\partial t+\partial(uu)/\partial x+\partial(vu)/\partial y+\partial(wu)/\partial z+f_*w-fv=-(1/\rho_0)\partial p/\partial x+\nu\nabla^2 u$, where $f$ is the Coriolis parameter, $f_*$ the reciprocal Coriolis parameter, $\rho_0\neq0$ the constant reference density, and $\nu$ the kinematic viscosity, assume the flow is incompressible, the velocity and pressure fields are sufficiently differentiable, and Reynolds averaging is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages (e.g. $\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$); assume also that the product-average rule $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$ holds for every pair of velocity components and that $\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$. The constants $f$, $f_*$, $\rho_0\neq0$, and $\nu$ are independent of the averaging variable. Derive the averaged equation (4.3) and then, using the product-average rule, obtain the expanded mean equation (4.4) with the three fluctuation-correlation terms on the right-hand side.`;
-const BASE2_PREFIX = String.raw`For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\rho_0\neq0$ (constant reference density) and $\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$), the product-average rule $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$ for all velocity-component pairs, and sufficiently differentiable fields,`;
+const BASE1_OLD_MEAN = String.raw`mean fields invariant under averaging and pullable out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$)`;
+const BASE1_MEAN_PULL = String.raw`mean fields invariant under averaging and pullable out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$, and $\langle\langle u\rangle\langle v\rangle\rangle=\langle u\rangle\langle v\rangle$)`;
+const BASE2_Q = String.raw`Starting from the $x$-momentum equation in flux form for velocity components $u,v,w$ and pressure $p$, $\partial u/\partial t+\partial(uu)/\partial x+\partial(vu)/\partial y+\partial(wu)/\partial z+f_*w-fv=-(1/\rho_0)\partial p/\partial x+\nu\nabla^2 u$, where $f$ is the Coriolis parameter, $f_*$ the reciprocal Coriolis parameter, $\rho_0\neq0$ the constant reference density, and $\nu$ the kinematic viscosity, assume the flow is incompressible, the velocity and pressure fields are sufficiently differentiable, and Reynolds averaging is linear, idempotent on mean fields ($\langle\langle u\rangle\rangle=\langle u\rangle$), commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$, and $\langle\langle u\rangle\langle v\rangle\rangle=\langle u\rangle\langle v\rangle$); assume also that the product-average rule $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$ holds for every pair of velocity components and that $\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$. The constants $f$, $f_*$, $\rho_0\neq0$, and $\nu$ are independent of the averaging variable. Derive the averaged equation (4.3) and then, using the product-average rule, obtain the expanded mean equation (4.4) with the three fluctuation-correlation terms on the right-hand side.`;
+const BASE2_PREFIX = String.raw`For incompressible flow with linear, idempotent averaging ($\langle\langle u\rangle\rangle=\langle u\rangle$) that commutes with time and space derivatives and lets mean fields be pulled out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$, and $\langle\langle u\rangle\langle v\rangle\rangle=\langle u\rangle\langle v\rangle$), constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\rho_0\neq0$ (constant reference density) and $\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$), the product-average rule $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$ for all velocity-component pairs, and sufficiently differentiable fields,`;
+const BASE2_PREV_PREFIX = String.raw`For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\rho_0\neq0$ (constant reference density) and $\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$), the product-average rule $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$ for all velocity-component pairs, and sufficiently differentiable fields,`;
 const BASE2_OLD_PREFIXES = [
+  BASE2_PREV_PREFIX,
   String.raw`For incompressible flow with linear averaging that commutes with time and space derivatives, constant $f$, $f_*$, $\rho_0\neq0$ and $\nu$, and Reynolds decomposition with $\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$,`,
   String.raw`For incompressible flow with linear averaging commuting with time and space derivatives, constant $f$, $f_*$, $\rho_0\neq0$ and $\nu$, and Reynolds decomposition with zero-mean fluctuations,`,
   String.raw`For incompressible flow with linear averaging commuting with time and space derivatives, constant $f$, $f_*$, $\rho_0\neq0$ and $\nu$, and Reynolds decomposition with $\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$,`,
@@ -81,8 +84,10 @@ function main() {
   for (const s of ["base1::trap", "base1::tf", "base1::sc", "base1::mc"]) {
     const q = must(s);
     const old = String(q.kind === "trueFalse" ? q.statement : q.question);
-    const next = old.replace("mean fields invariant under averaging", BASE1_MEAN_PULL);
-    if (next === old) throw new Error(`${s}: base1 mean phrase not found`);
+    let next = old;
+    if (old.includes(BASE1_OLD_MEAN)) next = old.replace(BASE1_OLD_MEAN, BASE1_MEAN_PULL);
+    else if (old.includes("mean fields invariant under averaging")) next = old.replace("mean fields invariant under averaging", BASE1_MEAN_PULL);
+    else if (!old.includes("pullable out of averages")) throw new Error(`${s}: base1 mean phrase not found`);
     setPublic(q, next);
     q.assumptions = BASE1_ASSUMPTIONS.slice();
   }
@@ -93,10 +98,12 @@ function main() {
     const q = must(s);
     const old = String(q.kind === "trueFalse" ? q.statement : q.question);
     let next = old;
-    for (const pre of BASE2_OLD_PREFIXES) {
-      if (next.startsWith(pre)) { next = BASE2_PREFIX + next.slice(pre.length); break; }
+    if (!old.startsWith(BASE2_PREFIX)) {
+      for (const pre of BASE2_OLD_PREFIXES) {
+        if (next.startsWith(pre)) { next = BASE2_PREFIX + next.slice(pre.length); break; }
+      }
+      if (next === old) throw new Error(`${s}: base2 prefix not replaced (${old.slice(0, 100)})`);
     }
-    if (next === old) throw new Error(`${s}: base2 prefix not replaced (${old.slice(0, 100)})`);
     setPublic(q, next);
     q.assumptions = BASE2_ASSUMPTIONS.slice();
   }

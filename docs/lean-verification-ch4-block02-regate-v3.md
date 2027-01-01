@@ -1,3 +1,5 @@
+> Historical note: this run used the first-pass key string with uppercase `R` at position 19 (`…_RZcb…`), which OpenCode rejected with 401. The corrected key uses lowercase `r` (`…_rZcb…`); see [opencode-key-switching.md](opencode-key-switching.md) and the successful rerun [lean-verification-ch4-block02-regate-v4.md](lean-verification-ch4-block02-regate-v4.md).
+
 # Lean math verification — ch4-block02-regate-v3
 
 Generated: 2027-01-01T15:01:05.629Z · model: `deepseek-v4.1-flash` · snapshot: `296de181da3f` · prompt: `61d38445f395877d`

@@ -13,7 +13,20 @@
 const L = require("./lean-knowledge");
 
 const str = (v) => String(v == null ? "" : v).trim();
-const norm = (v) => str(v).replace(/\s+/g, " ").trim();
+const norm = (v) => str(v)
+  // Evidence quotes in real LLM output may use Unicode math while the stem uses
+  // LaTeX (or vice versa), and the auditor may omit LaTeX spacing. Normalize
+  // both sides before substring checking.
+  .replace(/\\(?:left|right|displaystyle)(?![A-Za-z])/g, "")
+  .replace(/\\langle\s*/g, "⟨").replace(/\\rangle\s*/g, "⟩")
+  .replace(/\^\{\\prime\}/g, "'").replace(/\^\{?\s*\\prime\s*\}?/g, "'")
+  .replace(/\\(prime|rho|nu|partial|neq|ne|nabla|cdot)(?![A-Za-z])/g, (_, c) => ({
+    prime: "'", rho: "ρ", nu: "ν", partial: "∂", neq: "≠", ne: "≠", nabla: "∇", cdot: "·",
+  }[c]))
+  .replace(/([ρν])\s*_\s*\{?(\w+)\}?/g, "$1$2")
+  .replace(/\\[,;! ]/g, " ")
+  .replace(/\\/g, "")
+  .replace(/\s+/g, " ").trim();
 
 function expectedHypotheses(ctx, usedEquations) {
   const used = new Set((usedEquations || []).map(str).filter(Boolean));
