@@ -838,6 +838,11 @@ const SECTION_QA_CSS = `
 .sec-q-note { margin-left:auto; font-size:10px; color:#98a2b3; }
 .sec-q-body { padding:10px 12px 11px; font-size:13px; line-height:1.68; color:#1d2939; overflow-wrap:anywhere; }
 .sec-q-body p { margin:4px 0; }
+.sec-q-notation { margin:8px 0 9px; border:1px solid #d7e5f7; background:#f4f8fd; border-radius:8px; padding:6px 9px; font-size:12px; color:#344054; }
+.sec-q-notation summary { cursor:pointer; font-weight:600; color:#1d4f91; }
+.sec-q-notation-body { margin-top:4px; line-height:1.62; color:#475467; }
+.sec-q-notation-body ul { margin:4px 0 4px 18px; padding:0; }
+.sec-q-notation-body p { margin:3px 0; }
 .sec-opts { display:grid; gap:5px; margin-top:7px; }
 .sec-opt { display:flex; gap:7px; align-items:flex-start; border:1px solid #e7edf5; border-radius:8px; padding:5px 8px; background:#fcfdff; }
 .sec-opt-label { flex:0 0 auto; font-weight:750; color:#175cd3; font-size:12px; }
@@ -1179,12 +1184,13 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       : kind === "counterexample" && hasTrapArtifacts
         ? "陷阱题标注仅存内部元数据；该陷阱题的参考 Thinking / Answer 已生成并保存，题面不展示。"
         : `答案键、评分依据${kind === "counterexample" ? "与内部陷阱题标注" : ""}仅存内部元数据供后续评分；题面不展示答案，也没有模型回答 / Thinking。`;
+    const notationHtml = q.notation ? `<details class="sec-q-notation" open><summary>Notation / 符号说明</summary><div class="sec-q-notation-body">${renderText(q.notation)}</div></details>` : "";
     const leanQ = lean?.questionByHash?.get(questionHash(q)) || null;
     const leanId = "lean-q-" + questionHash(q).slice(0, 12) + "-" + number;
     const leanToggle = leanQ ? `<button type="button" class="sec-q-lean-toggle" data-lean-toggle aria-expanded="false" aria-controls="${esc(leanId)}"><span class="sec-lean-toggle-label">展开 Lean 验证</span><span class="sec-lean-toggle-icon" aria-hidden="true">▾</span></button>` : "";
     return `<article ${attrs}>
       <div class="sec-q-head"><span class="sec-q-num">Q${number}</span><span class="sec-q-type ${esc(kind)}">${esc(typeLabels[kind] || kind || "问题")}</span>${relation}<span class="sec-q-note">${hasQaArtifact ? "参考 Answer / Thinking 可展开" : "仅题面 · 不生成回答 / Thinking"}</span></div>
-      <div class="sec-q-body">${renderText(q.question || q.stem || "")}${opts}</div>
+      <div class="sec-q-body">${renderText(q.question || q.stem || "")}${notationHtml}${opts}</div>
       <div class="sec-q-foot"><div class="sec-q-lean-footrow"><span>${foot}</span><span class="sec-q-foot-actions">${qaToggle}${leanToggle}</span></div></div>
       ${qaArtifactHtml}
       ${leanQ ? `<div class="sec-q-lean-body" id="${esc(leanId)}" data-lean-body hidden>${leanQuestionPanelHtml(leanQ)}</div>` : ""}
