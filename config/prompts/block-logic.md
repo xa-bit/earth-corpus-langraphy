@@ -8,6 +8,7 @@ You write the logic metadata for ONE inner block of a section chunk. The section
 - `section`: `{chunk_id, section_key, title}`
 - `section_chain`: the accepted section-level chain (`reasoning_steps`, etc.)
 - `block`: `{block_index, heading, text}` — exact text of this inner block.
+- `lean_reference` (optional; enabled for the Chapter 4 Lean-aware pilot): kernel-verified `textbook-lean` equations for this block. Only `verified_equations` whose equation number or formula actually appears in THIS block may support the chain; `section_context_equations` are other blocks' results and must not be imported. `required_hypotheses` are the Lean theorem's hypotheses (with `lean_representation` and `source_clarity`); `source_unclear_hypotheses` are the subset the Lean statement needs that the source text may not state clearly (hidden `m>0`, `Δt≠0`, `a≠0`, `ρ0≠0`, `L,U,H,Ω>0`, `Δx≠0`, `κT≠0`, `2κT+u_bΔx≠0`, smoothness/Taylor conditions, closure/linearization assumptions, etc.). `limitations`, `semantic_status`, `derivation.status` and `derivation.unresolved_questions` bound what the Lean record actually proves (a definitional/`rfl` record does not prove a physical derivation; `changes_requested`/`blocked` semantic reviews mean caveats remain).
 
 ## Output JSON (return ONLY JSON, no markdown fence)
 
@@ -38,6 +39,16 @@ You write the logic metadata for ONE inner block of a section chunk. The section
 - Use LaTeX for all formulas/symbols (`$...$`); no bare Unicode math; no typos.
 - No claims from outside `block.text`; no reference to “chunk”, “chain”, “section” in scientific content except metadata `role` may say section-chain steps.
 - If the block is very short/transitional, still give a 2-step small chain grounded in its text.
+
+## Lean-required hypotheses (`lean_reference`)
+
+When `lean_reference` is present, bake its requirements into the block logic rather than leaving them in a separate assumption list:
+
+- For every `source_unclear_hypotheses` entry that belongs to a formula/derivation the small chain actually relies on, add the hypothesis explicitly to `small_chain.conditions` **and** mention it at the step/result where it is used (for example `m>0`, `Δt≠0`, `a≠0`; `ρ0≠0`; `U>0, L>0, H>0, Ω>0`; `Δx>0`; `κT≠0`; smoothness needed for a Taylor expansion; equal diffusivities / linearized EOS / closure assumptions). These conditions are part of the logic: without them the step or its conclusion need not hold.
+- State the mathematical content as an ordinary assumption in LaTeX; **never** write “Lean says”, “the Lean theorem”, or a theorem name in `small_chain` text. Do not invent conditions that are neither in the block/section chain nor in `lean_reference`.
+- Do not turn a Lean hypothesis into a stronger physical conclusion. If the source uses an approximation (e.g. dropping higher-order terms, treating $\rho\approx\rho_0$, using a leading-order error ansatz), keep it labelled as an approximation and include its range condition; do not present the result as exact for arbitrary data.
+- Do not import `section_context_equations` or their hypotheses into this block. If an in-block equation's hypothesis is not needed by this block's claim, do not force it into the chain. If a Lean record is only definitional, do not claim a derivation beyond the block's own argument.
+- `conditions` must still read as a normal list of assumptions specific to this block; the Lean requirement is not an extra condition type, it is what makes the block's equations true over the stated range.
 
 ## Known source errors (`known_source_errors`) — overrides the textbook
 

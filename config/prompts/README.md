@@ -26,7 +26,7 @@ The following prompts are new for the refactored workflow:
 | `classification.md` | Step 6 discipline classification |
 | `wrong-answer-reason.md` | Eval stage, only after a wrong objective answer: 1–2 sentence summary of the reasoning that led to the wrong choice (answer prompts never request a reason) |
 | `qwen-wrong-answer-confirm.md` | Stage-2 wrong-answer confirmation (after the DS clean gate): DeepSeek independently verifies whether each Qwen wrong answer is an LLM error or exposes a question/key defect |
-| `lean-math-audit.md` | Post-generation Lean math gate (textbook-lean): checks expressions, public-stem preconditions, derivations and keys against kernel-verified equations |
+| `lean-math-audit.md` | Post-generation Lean math gate (textbook-lean): checks expressions, public-stem preconditions (including `required_hypotheses` / `source_unclear_hypotheses` via `required_hypothesis_checks`), derivations and keys against kernel-verified equations |
 
 The following mature prompts are loaded from the migrated bundled modules and can be overridden by a file with the corresponding override key:
 

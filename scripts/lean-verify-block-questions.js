@@ -76,6 +76,10 @@ function normalizeResult(raw) {
     used_unverified_equations: arr(raw.used_unverified_equations).map((x) => (typeof x === "string" ? x : str(x?.equation || x?.formula || x))).filter(Boolean),
     expression_checks: arr(raw.expression_checks).map((x) => ({ equation: str(x?.equation), item_expression: str(x?.item_expression), matches: x?.matches !== false, note: str(x?.note) })),
     precondition_checks: arr(raw.precondition_checks).map((x) => ({ equation: str(x?.equation), required: arr(x?.required).map(str), stated_in_public: arr(x?.stated_in_public).map(str), missing: arr(x?.missing).map(str), material: x?.material !== false })),
+    required_hypothesis_checks: arr(raw.required_hypothesis_checks).map((x) => ({
+      equation: str(x?.equation), hypothesis: str(x?.hypothesis || x?.statement), lean_representation: x?.lean_representation == null ? null : str(x.lean_representation),
+      source_clarity: str(x?.source_clarity || "unknown"), stated_in_public: x?.stated_in_public === true, material: x?.material !== false,
+    })).filter((x) => x.equation || x.hypothesis),
     derivation_checks: arr(raw.derivation_checks).map((x) => ({ claim: str(x?.claim), supported_by_lean: x?.supported_by_lean !== false, note: str(x?.note) })),
     defects, verdict,
     confidence: ["high", "medium", "low"].includes(str(raw.confidence).toLowerCase()) ? str(raw.confidence).toLowerCase() : "medium",
@@ -108,6 +112,14 @@ function combineStatus(parsed, ctx, item) {
   const defects = parsed.defects.map((d) => ({ ...d }));
   // deterministic issues
   if (ctx.cited_unknown.length) defects.push({ type: "cited_equation_unknown", severity: "material", description: `Item cites equation(s) not present in the Lean snapshot: ${ctx.cited_unknown.join(", ")}`, fix: "" });
+  // A source-unclear / required Lean hypothesis marked missing and material by the
+  // auditor is a missing-premise defect even if the model forgot to echo it in defects.
+  const usedEqSet = new Set([...(parsed.used_verified_equations || []), ...(ctx.cited_verified || [])]);
+  for (const h of parsed.required_hypothesis_checks || []) {
+    if (h.material && h.stated_in_public === false && usedEqSet.has(h.equation)) {
+      defects.push({ type: "missing_premise", severity: "material", description: `Required Lean hypothesis${h.lean_representation ? ` (${h.lean_representation})` : ""} not stated in public text for (${h.equation || "?"}): ${h.hypothesis || h.source_clarity}`, fix: "State the hypothesis in the public stem/statement (and assumptions metadata), or restrict the claim to where it holds." });
+    }
+  }
   const usedVerified = new Set(parsed.used_verified_equations);
   for (const n of ctx.cited_verified) usedVerified.add(n);
   const normalizedUnverified = normalizeUnverifiedList(parsed.used_unverified_equations, ctx);
@@ -218,7 +230,8 @@ async function main() {
         status: c.gateStatus, verdict: c.verdict, coverage: c.coverage,
         math_related: parsed.math_related, usedVerified: c.usedVerified, usedUnverified: c.usedUnverified,
         cited_verified: ctx.cited_verified, cited_unverified: ctx.cited_unverified, cited_unknown: ctx.cited_unknown,
-        defects: c.defects, expression_checks: parsed.expression_checks, precondition_checks: parsed.precondition_checks, derivation_checks: parsed.derivation_checks,
+        defects: c.defects, expression_checks: parsed.expression_checks, precondition_checks: parsed.precondition_checks,
+        required_hypothesis_checks: parsed.required_hypothesis_checks || [], derivation_checks: parsed.derivation_checks,
         confidence: parsed.confidence, reason: parsed.reason, suggested_fix: parsed.suggested_fix,
         promptVersion, snapshotHash: snapshot.sha256.slice(0, 16), analyzedAt: now(),
       };

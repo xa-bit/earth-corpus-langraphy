@@ -43,6 +43,7 @@ const BLOCK_LOGIC_VERSION = "block-qa-v1";
 // (e.g. new cross-type defect lessons) must invalidate old question sets even
 // though questionSetVersion remains block-qa-v2 for existing data.
 const QA_PROMPT_REV = require("crypto").createHash("sha256").update(getPrompt("block-qa-set")?.currentText || "").digest("hex").slice(0, 12);
+const BLOCK_LOGIC_PROMPT_REV = require("crypto").createHash("sha256").update(getPrompt("block-logic")?.currentText || "").digest("hex").slice(0, 12);
 // Default iteration scope: chapters 15 and 16. Use --sections=... for an explicit
 // subset of these, or --target-prefixes=13.,14. to widen the chapter scope itself.
 const TARGET_PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
@@ -61,6 +62,25 @@ const log = (...a) => console.log(...a);
 const lower = (s) => normSpace(s).toLowerCase();
 function seedFrom(s) { const h = require("crypto").createHash("sha1").update(String(s)).digest(); return h.readUInt32BE(0); }
 function seededShuffle(arr, seedStr) { const a = arr.slice(); let s = seedFrom(seedStr); for (let i = a.length - 1; i > 0; i--) { s = (s * 1664525 + 1013904223) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Compact, deterministic record of what the Lean reference asked this block to
+// carry. Kept on block-logic rows so the Lean-aware logic is auditable even
+// after the LLM prose is read on its own (and is passed to QA generation).
+function summarizeLeanRequirements(leanReference, snapshotHash = "") {
+  if (!leanReference) return null;
+  const pick = (h) => ({
+    id: h.id, equation: h.equation, source: h.source, statement: h.statement, kind: h.kind,
+    lean_representation: h.lean_representation || null, source_clarity: h.source_clarity,
+    explicit_in_source: h.explicit_in_source === true,
+    introduced_during_formalization: h.introduced_during_formalization === true,
+  });
+  return {
+    snapshotHash: snapshotHash || null,
+    equations: (leanReference.verified_equations || []).map((e) => e.equation),
+    required_hypotheses: (leanReference.required_hypotheses || []).map(pick),
+    source_unclear_hypotheses: (leanReference.source_unclear_hypotheses || []).map(pick),
+  };
+}
 
 const HINT_RE = /\b(if not|if any|whether|is (?:this|it|the (?:statement|claim|assertion)) (?:correct|true|valid)|do you agree|check whether|identify (?:the )?(?:error|mistake|issue|problem|flaw)|what is wrong|what is the (?:error|problem|mistake)|comment on|spot the error|false premise|counterexample|trap|explain why or why not|is it possible that|can (?:this|these|the) .* (?:exist|hold|coexist))\b/i;
 const META_RE = /\b(according to (?:the )?(?:passage|text|source|section|chunk|block|excerpt)|in this (?:passage|chunk|section|block|excerpt)|the (?:passage|chunk|source|section|block|excerpt) (?:states|explains|mentions|provides)|from the (?:passage|section|text|chunk|block)|logic (?:chain|network)|main thread|master thread)\b/i;
@@ -435,11 +455,13 @@ async function main() {
   for (const cd of chunkData) {
     const tasks = cd.segs.map((seg, i) => ({ cd, seg, blockIndex: i + 1 }));
     const results = await pool(tasks, concurrency, async ({ cd, seg, blockIndex }) => {
-      const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}.json`);
+      const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}${useLeanRefs ? `__lean-${leanSnapshot.sha256.slice(0, 10)}` : ""}.json`);
       if (fs.existsSync(cacheFile)) {
         const hit = readJson(cacheFile, null);
-        if (hit && hit.version === BLOCK_LOGIC_VERSION) return hit.data;
+        if (hit && hit.version === BLOCK_LOGIC_VERSION && (!useLeanRefs || (hit.promptRevision === BLOCK_LOGIC_PROMPT_REV && hit.snapshotHash === leanSnapshot.sha256.slice(0, 10)))) return hit.data;
       }
+      const leanReference = useLeanRefs ? leanKnowledge.generationReference(leanSnapshot, cd.chunk.sectionKey, { blockText: seg.text || "" }) : null;
+      const leanRequirements = summarizeLeanRequirements(leanReference, useLeanRefs ? leanSnapshot.sha256.slice(0, 10) : "");
       let feedback = null;
       // Known source errors are block-local; build them inside this task (the
       // old reference to the question-loop variable threw for every new block).
@@ -453,11 +475,12 @@ async function main() {
             section_chain: cd.chain,
             ...(knownSourceErrors.length ? { known_source_errors: knownSourceErrors } : {}),
             block: { block_index: blockIndex, heading: seg.heading || `${cd.chunk.sectionKey} block ${blockIndex}`, text: seg.text || "" },
+            ...(leanReference ? { lean_reference: leanReference } : {}),
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep the same small-chain task and source basis." } } : {}),
           }, { maxTokens: 12288, temperature: 0.2 });
           const v = validateBlockLogic(raw, { chain: cd.chain, blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, blockIndex });
-          const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "" };
-          writeJson(cacheFile, { version: BLOCK_LOGIC_VERSION, data, at: new Date().toISOString() });
+          const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "", ...(leanRequirements ? { leanRequirements } : {}) };
+          writeJson(cacheFile, { version: BLOCK_LOGIC_VERSION, promptRevision: BLOCK_LOGIC_PROMPT_REV, snapshotHash: useLeanRefs ? leanSnapshot.sha256.slice(0, 10) : null, data, at: new Date().toISOString() });
           return data;
         } catch (e) { feedback = e.message; }
       }
@@ -639,6 +662,7 @@ async function main() {
     runId: RUN, bookId: BOOK, chunkId: b.chunkId, sectionKey: b.sectionKey, sectionTitle: b.sectionTitle, order: Number(chunks.find((c) => c.chunkId === b.chunkId)?.order || 0),
     blockIndex: b.blockIndex, blockId: `${b.chunkId}::block:${b.blockIndex}`, heading: b.heading, stepIndices: b.stepIndices,
     stepIndicesFallback: b.stepIndicesFallback || [], role: b.role, smallChain: b.smallChain, evidenceQuotes: b.evidenceQuotes,
+    ...(b.leanRequirements ? { leanRequirements: b.leanRequirements } : {}),
   }));
   writeJsonlAtomic(blockLogicFile, [...existingBlock, ...newBlockRows].sort((a, b) => Number(a.order) - Number(b.order) || a.blockIndex - b.blockIndex));
   // logic rows: update chain where repaired; write
@@ -692,6 +716,14 @@ async function main() {
     trapForms: { statement: allBlockQs.filter((q) => q.variant === "trap_qa" && q.trapForm === "statement").length, question: allBlockQs.filter((q) => q.variant === "trap_qa" && q.trapForm === "question").length },
     chainAudits: [...chainAuditResults.values()].map((r) => ({ verdict: r?.verdict, issues: r?.issues || [] })), repairedChains: chunkData.filter((cd) => cd.logicRow.chainAudit?.verdict === "repaired").map((cd) => cd.chunk.sectionKey),
     coverage: Object.fromEntries(chunkData.map((cd) => [cd.chunk.sectionKey, { steps: cd.chain.reasoningSteps.length, assigned: unique(blockRows.filter((b) => b.chunkId === cd.chunk.chunkId).flatMap((b) => b.stepIndices)).length }])),
+    leanCalibration: useLeanRefs ? {
+      enabled: true, snapshotPath: leanSnapshotPath, snapshotHash: leanSnapshot.sha256,
+      targetPrefixes: TARGET_PREFIXES,
+      blocksWithLeanReference: blockRows.filter((b) => b.leanRequirements).length,
+      requiredHypotheses: blockRows.reduce((n, b) => n + (b.leanRequirements?.required_hypotheses?.length || 0), 0),
+      sourceUnclearHypotheses: blockRows.reduce((n, b) => n + (b.leanRequirements?.source_unclear_hypotheses?.length || 0), 0),
+      note: "Lean reference is injected into block-logic and block-QA prompts; block rows carry leanRequirements; public stems must state source-unclear required hypotheses (see block-qa-set.md).",
+    } : { enabled: false },
   };
   writeJson(path.join(step4, "chapter14-15-block-qa-summary.json"), summary);
   const oldGen = manifest.logicQuestionsGeneration || {};

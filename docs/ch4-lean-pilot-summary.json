@@ -1,0 +1,168 @@
+{
+  "pilot": "chapter4-lean-aware-block-qa",
+  "generatedAt": "2027-01-01T01:04:55.682Z",
+  "textbookLean": {
+    "commit": "1aa06e1",
+    "snapshotPath": "data/lean/gfd-textbook-lean-snapshot.json",
+    "snapshotSha256": "296de181da3fa87a2ff920315fc43aa362f2fc40dd140ddb28ed4b8fccfc665e",
+    "snapshotGeneratedAt": "2026-12-31T22:45:53.712Z",
+    "contentHash": "1b26024c61428717fbeb47f30aeea81baee7eb034c311761db86a4ca2908f1a7",
+    "ch4": {
+      "equations": 76,
+      "kernelVerified": 76,
+      "numbered": 60,
+      "unnumbered": 16,
+      "semanticStatus": {
+        "reviewed": 7,
+        "changes_requested": 69
+      },
+      "assumptions": {
+        "linkingRows": 187,
+        "implicitNecessary": 113,
+        "explicitNecessary": 73,
+        "explicitOptional": 1,
+        "equationsWithImplicit": 46,
+        "equationsWithSemanticAdditional": 48,
+        "semanticAdditionalEntries": 145
+      },
+      "semanticModelReviews": {
+        "total": 56,
+        "blocked": 17,
+        "changes_requested": 32,
+        "passed": 7,
+        "noModelReview": 20
+      },
+      "note": "Frozen snapshot captured 2026-12-31T22:45:53.712Z before a separate textbook-lean run --stop-after compile reset the live DB; pinned copy at /tmp/ch4-lean-snapshot-pinned-20261231.json."
+    }
+  },
+  "prompts": {
+    "blockLogicSha256": "c2872e2160c2e500",
+    "blockQaSetSha256": "af0cda3d68204652",
+    "leanMathAuditSha256": "486ffb333b2f353c"
+  },
+  "generation": {
+    "scope": "4.",
+    "chapters": [
+      "4"
+    ],
+    "sections": 8,
+    "blocks": 33,
+    "blocksWithLeanRequirements": 33,
+    "baseQa": 60,
+    "items": 300,
+    "multiBaseBlocks": 22,
+    "baseDistribution": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      4
+    ],
+    "requiredHypotheses": 373,
+    "sourceUnclearHypotheses": 284,
+    "distinctLeanNodesReferenced": 76
+  },
+  "gate": {
+    "gateId": "ch4-lean-gate-v1",
+    "total": 300,
+    "byStatus": {
+      "pass": 282,
+      "pass_with_gaps": 17,
+      "needs_lean_formalization": 1
+    },
+    "gateOk": true,
+    "gateStatus": "pass_with_coverage_gaps",
+    "coverageComplete": false,
+    "requiredHypothesisChecks": {
+      "items": 248,
+      "total": 939,
+      "stated": 711,
+      "missingMaterial": 0,
+      "missingMinor": 228,
+      "byClarity": {
+        "explicit-in-source": 195,
+        "not-explicit-in-source": 635,
+        "semantic-review-additional": 109
+      }
+    },
+    "remainingGaps": {
+      "passWithGaps": [
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1",
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1::mc",
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2",
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::trap",
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::tf",
+        "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::mc",
+        "Introduction to Geophysical Fluid Dynamics::c34::qb1::base",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb1::base",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb1::trap",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb1::tf",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb1::sc",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb1::mc",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::trap",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::tf",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::sc",
+        "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::mc"
+      ],
+      "needsLeanFormalization": [
+        "Introduction to Geophysical Fluid Dynamics::c35::qb3::base2::tf"
+      ]
+    }
+  },
+  "repairs": {
+    "script": "scripts/repair-ch4-lean-gate-defects.js",
+    "items": [
+      "c37::qb5::base2",
+      "c37::qb5::base2::mc",
+      "c37::qb6::base1::trap",
+      "c37::qb6::base1::sc",
+      "c37::qb6::base1::mc"
+    ],
+    "summary": "Sign of a in (4.50) under ε=ũ-u; reciprocal-ratio orientation of (4.54); pseudo-trap replaced; SC key B→A; MC key B,C→A,B,C."
+  },
+  "qualityAudit": {
+    "evalId": "ch4-lean-pilot-quality",
+    "scope": "4.8",
+    "total": 55,
+    "valid": 49,
+    "invalid": 6,
+    "auditErrors": 6,
+    "realInvalid": 0,
+    "note": "49 completed items all valid; 6 items hit workspace HTTP 429 and were not audited."
+  },
+  "docs": {
+    "report": "docs/chapter4-lean-aware-block-qa-round.md",
+    "gateReport": "docs/lean-verification-ch4.md",
+    "block02DeepDive": "docs/ch4-block02-pipeline-report.md",
+    "block02Data": "docs/ch4-block02-pipeline-data.json"
+  }
+}
