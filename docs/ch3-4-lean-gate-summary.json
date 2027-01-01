@@ -1,7 +1,7 @@
 {
   "schemaVersion": "lean-gate-v1",
-  "gateId": "ch3-4-lean-gate-v1",
-  "generatedAt": "2027-01-01T16:45:08.703Z",
+  "gateId": "ch3-4-lean-gate-v2",
+  "generatedAt": "2027-01-01T17:54:02.353Z",
   "evalId": null,
   "scope": {
     "root": "/Users/xsc/d/try/book",
@@ -12,110 +12,94 @@
     "model": "deepseek-v4.1-flash",
     "snapshot": "/Users/xsc/d/git project/earth-corpus-langraphy/data/lean/gfd-textbook-lean-snapshot.json",
     "snapshotHash": "296de181da3fa87a2ff920315fc43aa362f2fc40dd140ddb28ed4b8fccfc665e",
-    "promptVersion": "61d38445f395877d"
+    "promptVersion": "1ddbf2d36a701c1d"
   },
   "total": 490,
   "byStatus": {
-    "pass_with_gaps": 349,
-    "pass": 105,
-    "fail": 36
+    "pass_with_gaps": 387,
+    "pass": 102,
+    "needs_lean_formalization": 1
   },
   "byKind": {
     "qa": {
-      "pass_with_gaps": 72,
-      "fail": 14,
-      "pass": 12
+      "pass_with_gaps": 84,
+      "pass": 14
     },
     "counterexample": {
-      "pass_with_gaps": 72,
-      "pass": 21,
-      "fail": 5
+      "pass_with_gaps": 80,
+      "pass": 18
     },
     "trueFalse": {
-      "pass": 27,
-      "pass_with_gaps": 62,
-      "fail": 9
+      "pass_with_gaps": 71,
+      "pass": 26,
+      "needs_lean_formalization": 1
     },
     "singleChoice": {
-      "pass": 30,
-      "pass_with_gaps": 65,
-      "fail": 3
+      "pass": 27,
+      "pass_with_gaps": 71
     },
     "multiChoice": {
-      "pass_with_gaps": 78,
-      "pass": 15,
-      "fail": 5
+      "pass_with_gaps": 81,
+      "pass": 17
     }
   },
   "bySection": {
     "3.1": {
-      "pass_with_gaps": 7,
-      "pass": 3
+      "pass_with_gaps": 8,
+      "pass": 2
     },
     "3.2": {
-      "fail": 1,
-      "pass_with_gaps": 12,
-      "pass": 7
+      "pass_with_gaps": 14,
+      "pass": 6
     },
     "3.3": {
-      "pass": 10,
-      "pass_with_gaps": 12,
-      "fail": 3
+      "pass": 9,
+      "pass_with_gaps": 16
     },
     "3.4": {
-      "pass_with_gaps": 11,
-      "pass": 1,
-      "fail": 3
+      "pass_with_gaps": 14,
+      "pass": 1
     },
     "3.5": {
-      "pass_with_gaps": 15,
-      "pass": 10
+      "pass_with_gaps": 16,
+      "pass": 9
     },
     "3.7": {
       "pass_with_gaps": 43,
-      "pass": 5,
-      "fail": 2
+      "pass": 7
     },
     "3.8": {
       "pass_with_gaps": 12,
-      "fail": 1,
-      "pass": 2
+      "pass": 3
     },
     "3.9": {
-      "pass_with_gaps": 28,
-      "fail": 2
+      "pass_with_gaps": 30
     },
     "4.1": {
-      "pass_with_gaps": 23,
-      "pass": 3,
-      "fail": 9
+      "pass_with_gaps": 32,
+      "pass": 3
     },
     "4.2": {
-      "pass_with_gaps": 19,
-      "fail": 2,
-      "pass": 4
+      "pass_with_gaps": 22,
+      "pass": 3
     },
     "4.3": {
-      "pass_with_gaps": 28,
-      "fail": 2
+      "pass_with_gaps": 30
     },
     "4.4": {
-      "fail": 1,
-      "pass": 5,
-      "pass_with_gaps": 14
+      "pass_with_gaps": 15,
+      "pass": 5
     },
     "4.5": {
-      "pass_with_gaps": 19,
-      "fail": 1
+      "pass_with_gaps": 20
     },
     "4.6": {
-      "pass_with_gaps": 50,
-      "pass": 38,
-      "fail": 2
+      "pass_with_gaps": 52,
+      "pass": 37,
+      "needs_lean_formalization": 1
     },
     "4.7": {
-      "fail": 7,
-      "pass_with_gaps": 13,
+      "pass_with_gaps": 20,
       "pass": 5
     },
     "4.8": {
@@ -123,70 +107,36 @@
       "pass_with_gaps": 43
     }
   },
-  "passed": 105,
-  "passWithGaps": 349,
-  "failed": 36,
-  "needsLeanFormalization": 0,
+  "passed": 102,
+  "passWithGaps": 387,
+  "failed": 0,
+  "needsLeanFormalization": 1,
   "errors": 0,
   "coverageComplete": false,
-  "auditGapItems": 125,
-  "semanticGapItems": 371,
+  "auditGapItems": 146,
+  "semanticGapItems": 370,
   "evidenceComplete": false,
   "requiredHypothesisCoverage": {
-    "itemsWithChecks": 406,
-    "expectedTotal": 3550,
-    "missingTotal": 25,
-    "invalidEvidenceTotal": 337
+    "itemsWithChecks": 401,
+    "expectedTotal": 3504,
+    "missingTotal": 8,
+    "invalidEvidenceTotal": 361
   },
-  "failedIds": [
-    "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1",
-    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base2::tf",
-    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base2::mc",
-    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base3::trap",
-    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1",
-    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2",
-    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2::tf",
-    "Introduction to Geophysical Fluid Dynamics::c27::qb2::trap",
-    "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c28::qb1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2::mc",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::sc",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::sc",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::mc",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::tf",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::mc",
-    "Introduction to Geophysical Fluid Dynamics::c31::qb2::base2",
-    "Introduction to Geophysical Fluid Dynamics::c31::qb3::trap",
-    "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1",
-    "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::tf",
-    "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1",
-    "Introduction to Geophysical Fluid Dynamics::c34::qb2::base1",
-    "Introduction to Geophysical Fluid Dynamics::c35::qb4::base2",
-    "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb1::base",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb1::trap",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb1::sc",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1::trap",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2",
-    "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc"
-  ],
+  "failedIds": [],
   "passWithGapsIds": [
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base1",
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c22::qb1::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base2",
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c22::qb1::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c22::qb1::base2::sc",
-    "Introduction to Geophysical Fluid Dynamics::c22::qb1::base2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1",
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::tf",
@@ -198,9 +148,13 @@
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c24::qb1::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c24::qb1::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base2::tf",
+    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c24::qb1::base3",
+    "Introduction to Geophysical Fluid Dynamics::c24::qb1::base3::trap",
     "Introduction to Geophysical Fluid Dynamics::c24::qb1::base3::mc",
     "Introduction to Geophysical Fluid Dynamics::c24::qb2::base1",
+    "Introduction to Geophysical Fluid Dynamics::c24::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c24::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c24::qb2::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c24::qb2::base2",
@@ -212,38 +166,43 @@
     "Introduction to Geophysical Fluid Dynamics::c25::qb1::trap",
     "Introduction to Geophysical Fluid Dynamics::c25::qb1::sc",
     "Introduction to Geophysical Fluid Dynamics::c25::qb1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c25::qb2::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c26::qb1::base1",
-    "Introduction to Geophysical Fluid Dynamics::c26::qb1::base2::tf",
+    "Introduction to Geophysical Fluid Dynamics::c26::qb1::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c26::qb1::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::sc",
-    "Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base2",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base2::tf",
+    "Introduction to Geophysical Fluid Dynamics::c26::qb2::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::trap",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf",
     "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::sc",
+    "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::mc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c27::qb1::trap",
-    "Introduction to Geophysical Fluid Dynamics::c27::qb1::tf",
     "Introduction to Geophysical Fluid Dynamics::c27::qb1::sc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb2::base",
+    "Introduction to Geophysical Fluid Dynamics::c27::qb2::trap",
     "Introduction to Geophysical Fluid Dynamics::c27::qb2::tf",
     "Introduction to Geophysical Fluid Dynamics::c27::qb2::sc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb2::mc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1",
     "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb3::base2",
@@ -261,7 +220,6 @@
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base1",
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base1::tf",
-    "Introduction to Geophysical Fluid Dynamics::c27::qb5::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base2",
     "Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::trap",
@@ -279,6 +237,7 @@
     "Introduction to Geophysical Fluid Dynamics::c27::qb6::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c28::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c28::qb1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c28::qb1::tf",
     "Introduction to Geophysical Fluid Dynamics::c28::qb1::sc",
     "Introduction to Geophysical Fluid Dynamics::c28::qb1::mc",
     "Introduction to Geophysical Fluid Dynamics::c28::qb2::base1",
@@ -287,7 +246,6 @@
     "Introduction to Geophysical Fluid Dynamics::c28::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c28::qb2::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c28::qb2::base2",
-    "Introduction to Geophysical Fluid Dynamics::c28::qb2::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c28::qb2::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c29::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c29::qb1::trap",
@@ -301,12 +259,14 @@
     "Introduction to Geophysical Fluid Dynamics::c29::qb2::mc",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2::sc",
+    "Introduction to Geophysical Fluid Dynamics::c29::qb3::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c29::qb4::base",
     "Introduction to Geophysical Fluid Dynamics::c29::qb4::trap",
     "Introduction to Geophysical Fluid Dynamics::c29::qb4::tf",
@@ -330,16 +290,25 @@
     "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1",
     "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2",
     "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::tf",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::sc",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1::trap",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1::sc",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::tf",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::sc",
+    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c31::qb1::trap",
     "Introduction to Geophysical Fluid Dynamics::c31::qb1::tf",
@@ -350,14 +319,17 @@
     "Introduction to Geophysical Fluid Dynamics::c31::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c31::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb2::base1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c31::qb2::base2",
     "Introduction to Geophysical Fluid Dynamics::c31::qb2::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c31::qb2::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb3::base",
+    "Introduction to Geophysical Fluid Dynamics::c31::qb3::trap",
     "Introduction to Geophysical Fluid Dynamics::c31::qb3::sc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb3::mc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb4::base",
     "Introduction to Geophysical Fluid Dynamics::c31::qb4::trap",
     "Introduction to Geophysical Fluid Dynamics::c31::qb4::tf",
+    "Introduction to Geophysical Fluid Dynamics::c31::qb4::sc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb4::mc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c32::qb1::trap",
@@ -369,12 +341,14 @@
     "Introduction to Geophysical Fluid Dynamics::c32::qb2::tf",
     "Introduction to Geophysical Fluid Dynamics::c32::qb2::sc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::trap",
+    "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb4::base1",
@@ -387,13 +361,14 @@
     "Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1",
+    "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c33::qb1::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2",
     "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c33::qb1::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c33::qb2::base1",
-    "Introduction to Geophysical Fluid Dynamics::c33::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c33::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c33::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c33::qb2::base1::mc",
@@ -406,6 +381,7 @@
     "Introduction to Geophysical Fluid Dynamics::c34::qb1::tf",
     "Introduction to Geophysical Fluid Dynamics::c34::qb1::sc",
     "Introduction to Geophysical Fluid Dynamics::c34::qb1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c34::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::sc",
@@ -431,7 +407,9 @@
     "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb4::base1",
+    "Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c35::qb4::base2",
     "Introduction to Geophysical Fluid Dynamics::c35::qb4::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c35::qb4::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c35::qb4::base2::sc",
@@ -449,7 +427,6 @@
     "Introduction to Geophysical Fluid Dynamics::c35::qb6::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c35::qb6::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb6::base1::mc",
-    "Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb7::base1",
     "Introduction to Geophysical Fluid Dynamics::c35::qb7::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c35::qb7::base1::tf",
@@ -461,31 +438,38 @@
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base1",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base1::sc",
+    "Introduction to Geophysical Fluid Dynamics::c35::qb8::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base2",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3::trap",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3::tf",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3::sc",
     "Introduction to Geophysical Fluid Dynamics::c35::qb8::base3::mc",
-    "Introduction to Geophysical Fluid Dynamics::c35::qb8::base4::mc",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb1::base",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb1::trap",
     "Introduction to Geophysical Fluid Dynamics::c36::qb1::tf",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb1::sc",
     "Introduction to Geophysical Fluid Dynamics::c36::qb1::mc",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1::tf",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base1::mc",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::mc",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2",
     "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::sc",
+    "Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb1::trap",
     "Introduction to Geophysical Fluid Dynamics::c37::qb1::sc",
-    "Introduction to Geophysical Fluid Dynamics::c37::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c37::qb2::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb2::base2",
     "Introduction to Geophysical Fluid Dynamics::c37::qb2::base2::trap",
@@ -512,6 +496,7 @@
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::sc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2",
+    "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::mc",
@@ -525,18 +510,15 @@
     "Introduction to Geophysical Fluid Dynamics::c37::qb6::base2::tf",
     "Introduction to Geophysical Fluid Dynamics::c37::qb6::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c37::qb6::base2::mc",
-    "Introduction to Geophysical Fluid Dynamics::c37::qb6::base3"
+    "Introduction to Geophysical Fluid Dynamics::c37::qb6::base3::trap"
   ],
-  "needsLeanFormalizationIds": [],
+  "needsLeanFormalizationIds": [
+    "Introduction to Geophysical Fluid Dynamics::c35::qb3::base2::tf"
+  ],
   "errorIds": [],
   "topDefectTypes": {
-    "missing_premise": 200,
-    "overclaim_derivation": 3,
-    "unverified_math": 2,
-    "cited_equation_unknown": 1,
-    "wrong_expression": 1,
-    "unsupported_claim": 1
+    "unverified_math": 2
   },
-  "gateOk": false,
-  "gateStatus": "fail"
+  "gateOk": true,
+  "gateStatus": "pass_with_coverage_gaps"
 }

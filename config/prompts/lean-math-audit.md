@@ -23,6 +23,21 @@ You are the **Lean mathematics gate** for one generated question item. A separat
 - Only these may be skipped: (a) hypotheses of equations the item does **not** use; (b) entries that are purely Lean proof-structure caveats (e.g. "equation (4.4) is assumed already scalarized") and not scientific conditions. For (b), still return a check row with `applicable:false` and `applicable_reason` — never silently omit an entry.
 - If a condition makes the item's key non-unique/false or a derivation invalid, that is material; if only a harmless style issue, minor. For this pilot, missing relevant smoothness/Taylor/mean-field properties that the derivation actually uses are material.
 
+### Pure Lean proof-structure caveats (`applicable:false`) vs scientific preconditions
+
+`source_unclear_hypotheses` mixes scientific preconditions with artifacts of the Lean encoding. For this pilot, return the required check row but set **`applicable:false` + `applicable_reason` + `material:false`** when — and only when — the entry is purely a formalization/encoding caveat that does **not** change the scientific truth, uniqueness or key of the item. Examples:
+
+- Mathlib totalized real division / `Real.rpow` conventions outside the physical domain, an unshown reducible definition (`gfd03_eq13`, `gfd03_eq15`, etc.), an `rfl`-proved definitional wrap, or the mere separation of a predicate definition from its asserted equation;
+- derivatives/field values replaced by arbitrary/unconstrained independent real scalars, or "no formal link to a differentiable field" — a Lean formalization choice, not a missing physical assumption;
+- exact polynomial/Taylor truncation artifacts introduced to close a formal model (e.g. "the two node values are exactly the cubic Taylor truncations with zero higher-order remainder", "the neglected cubic term vanishes exactly", "T1/T2 are exact quadratic sample values"), when the public item states the textbook approximation/order correctly;
+- convenience hypotheses that merely restate a decomposition/averaging/derivative identity already checked under another required-hypothesis key for the same item.
+
+Do **not** use this exception for real scientific conditions: nonzero denominators/densities/temperatures/scales, signs (α>0, β>0, Ω>0, ρ0>0), sufficient differentiability/Taylor order for the claimed accuracy, symmetric node placement, incompressibility, closure/eddy-viscosity, averaging commutation/extraction, material-derivative definition, pointwise-evaluation domain, or initial/boundary conditions. `source_clarity: semantic-review-additional` alone does not make an entry a proof caveat. If unsure, keep it material.
+
+### Deliberately false trap/counterexample items
+
+For a trap item (`kind: counterexample`, or a statement whose `reference_answer` explicitly says the displayed statement/formula is incorrect and gives the correction), the displayed trap statement/formula is **intentionally** false. Do not raise `wrong_expression` merely because that trap statement differs from the Lean equation. Instead verify that the **corrected expression in the reference answer** matches the verified Lean formula and that the explanation of the error is right. Missing public preconditions still apply when the item's key/reference correction relies on them. For ordinary items, expression checking remains strict.
+
 ## What to check
 
 1. **Identify the math actually used.** Which verified equation(s) does the item's stem/statement, options (especially keyed/true ones), key and rationale actually use? List their numbers in `used_verified_equations`. If the item relies on formulas/relations that are not in the verified list, list them in `used_unverified_equations` (by number if available, else a short formula).
