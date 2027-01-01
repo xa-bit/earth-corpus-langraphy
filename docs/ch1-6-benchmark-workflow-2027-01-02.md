@@ -1,3 +1,5 @@
+> **Update (2027-01-02, follow-up):** after the “supported by the discussion” review, Chapter 1 (*Introduction*) is skipped by default. The active evaluation is now **`section-ch2-6-benchmark-eval-v2`** (788 objective questions, Ch2–6); the 1,008-question Ch1–6 results below are retained as the archive baseline. See `docs/ch2-6-scope-update-2027-01-02.md` for the investigation, root-cause fixes, and new scores.
+
 # Ch1–6 benchmark production line + root-cause audit fixes (2027-01-02)
 
 ## Scope

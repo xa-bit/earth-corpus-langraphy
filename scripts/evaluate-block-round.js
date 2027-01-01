@@ -27,6 +27,7 @@ const { chatCompletion, testModel } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { extractJson } = require("./generate-section-logic-questions");
 const { runDsErrorAnalysis } = require("../src/workflow/services/ds-error-analysis");
+const { isIntroductionChunk } = require("../src/workflow/services/question-contract");
 const { runQwenWrongAnswerReview } = require("../src/workflow/services/qwen-wrong-answer-review");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
@@ -411,8 +412,17 @@ async function main() {
   const chunkMap = new Map(chunks.map((c) => [String(c.chunkId), c]));
   const questionsAll = readJsonl(path.join(step4, "section-questions.jsonl"));
   const targetPrefixes = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
-  const targetChunks = new Set(chunks.filter((c) => c.processable !== false && targetPrefixes.some((p) => String(c.sectionKey || "").startsWith(p))).map((c) => String(c.chunkId)));
+  const selectedChunks = chunks.filter((c) => c.processable !== false && targetPrefixes.some((p) => String(c.sectionKey || "").startsWith(p)));
+  const introChunkIds = new Set(chunks.filter(isIntroductionChunk).map((c) => String(c.chunkId)));
+  const skipIntroduction = arg("include-introduction", "0") !== "1";
+  const introTargetCount = selectedChunks.filter((c) => introChunkIds.has(String(c.chunkId))).length;
+  const effectiveChunks = skipIntroduction ? selectedChunks.filter((c) => !introChunkIds.has(String(c.chunkId))) : selectedChunks;
+  if (skipIntroduction && introTargetCount) log(`SKIP Introduction chapter: ${introTargetCount} chunk(s) excluded by default (--include-introduction=1 to override)`);
+  const targetChunks = new Set(effectiveChunks.map((c) => String(c.chunkId)));
   let questions = questionsAll.filter((q) => targetChunks.has(String(q.chunkId)) && q.generationType === ROUND && OBJECTIVE_KINDS.includes(q.kind));
+  const excludedByContract = questions.filter((q) => q.excludedFromActiveEval === true).map((q) => q.questionId);
+  if (arg("include-excluded", "0") !== "1") questions = questions.filter((q) => q.excludedFromActiveEval !== true);
+  if (excludedByContract.length) log(`SKIP ${excludedByContract.length} contract-excluded question(s): ${excludedByContract.join(", ")}`);
   const onlyQids = arg("question-ids", "") ? new Set(arg("question-ids", "").split(",").map(str)) : null;
   if (onlyQids) questions = questions.filter((q) => onlyQids.has(String(q.questionId)));
   const onlyKinds = arg("kinds", "") ? new Set(arg("kinds", "").split(",").map(str).filter(Boolean)) : null;
@@ -484,18 +494,19 @@ async function main() {
   const qsvs = uniq(questions.map((q) => q.questionSetVersion).filter(Boolean));
   const config = {
     evalId: EVAL_ID, schemaVersion: SCHEMA, status: "running", outputRoot, bookId: BOOK, runId: RUN, sourceRunId: RUN,
-    evaluationScope: SUPPLEMENT ? "supplement" : "current-question-set", scopeNote: `Target prefixes ${targetPrefixes.join(", ")} — objective questions of the current block round; older question sets for the same chunks are not included.`,
+    evaluationScope: SUPPLEMENT ? "supplement" : "current-question-set", scopeNote: `Target prefixes ${targetPrefixes.join(", ")} — objective questions of the current block round; Introduction chapter skipped; contract-excluded items removed; older question sets for the same chunks are not included.`,
     questionSetVersion: qsvs.length === 1 ? qsvs[0] : (qsvs.length ? "mixed" : "unknown"), questionSetVersions: qsvs, generationType: ROUND,
     questionIds: questions.map((q) => q.questionId),
     models: models.map((m) => ({ key: m.key, name: m.name || m.key, provider: m.provider || null, transport: m.transport || (isCliModel(m) ? "opencode-cli" : "http"), modelId: m.modelId || m.modelName || null, cliModel: m.cliModel || null })),
     kinds: selectedKinds, defaultKinds: OBJECTIVE_KINDS, onlyObjective: true,
+    skipIntroduction, excludedChapters: skipIntroduction ? [1] : [], excludedQuestionIds: excludedByContract,
     judgeModel: null, grading: "deterministic-objective-key", attributionModel: "deepseek-v4.1-flash",
     answerFormat: "answer-only: T/F boolean or option letters; the answering stage never asks for or stores a reason",
     wrongReasonStage: { stage: "eval", when: "verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", contract: "neutral decision-process extraction; the model is never told its verdict and never sees the key", answerFormat: "answer-only" },
     judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
     temperature: 0, answerMaxTokens: 4000, answerMaxTokensByKind: { trueFalse: 1400, singleChoice: 2200, multiChoice: 4000 }, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },
-    chapters: uniq(targetPrefixes.map((p) => Number(String(p).replace(/\..*$/, "")))).filter((x) => Number.isFinite(x)), sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
+    chapters: uniq(questions.map((q) => Number(String(q.sectionKey || "").split(".")[0]))).filter((x) => Number.isFinite(x)).sort((a, b) => a - b), sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
     blockCount: uniq(questions.map((q) => `${q.chunkId}#${q.blockIndex}`)).length,
     createdAt: startedAt, completedAt: null,
   };

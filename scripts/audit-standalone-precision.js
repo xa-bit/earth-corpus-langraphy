@@ -3,14 +3,17 @@
 // Standalone-wording regression gate for generated objective questions.
 // Mirrors the precision contract in config/prompts/block-qa-set.md and the
 // deterministic checks embedded in generate-chapter14-15-block-questions.js.
-// Exit code 1 when any derived TF/SC/MC item violates a rule.
+// Covers standalone wording, source-scaffolding and Introduction exclusion.
+// Exit code 1 when any active derived TF/SC/MC item violates a rule.
 const fs = require("fs");
 const path = require("path");
+const { detectSourceScaffolding, isIntroductionSectionKey } = require("../src/workflow/services/question-contract");
 const arg = (n, d = "") => { const hit = process.argv.find((x) => x.startsWith(`--${n}=`)); return hit ? hit.slice(n.length + 3) : d; };
 const outputRoot = arg("output-root", "/Users/xsc/d/try/book");
 const bookId = arg("book", "Introduction to Geophysical Fluid Dynamics");
 const runId = arg("run-id", "section-chunks-review-v2");
-const prefixes = arg("target-prefixes", "1.,2.,3.,4.,5.,6.").split(",").map((x) => x.trim()).filter(Boolean);
+const prefixes = arg("target-prefixes", "2.,3.,4.,5.,6.").split(",").map((x) => x.trim()).filter(Boolean);
+const includeIntroduction = arg("include-introduction", "0") === "1";
 const step4 = path.join(outputRoot, bookId, "earth corpus graphy-section-review", "step 04-knowledge-questions", runId);
 const file = path.join(step4, "section-questions.jsonl");
 const rows = fs.readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
@@ -24,6 +27,8 @@ function check(row) {
   const pub = `${t}\n${(row.assumptions || []).join("\n")}`;
   const issues = [];
   const add = (code, detail) => issues.push({ code, detail });
+  const scaffold = detectSourceScaffolding(t);
+  if (scaffold) add("source_scaffolding", `public item depends on unprovided discourse: "${scaffold}"`);
   if (/uniform level of approximation/i.test(t) && !/formal order|same order of accuracy|uniform error magnitude/i.test(pub)) add("uniform_level_without_formal_order", "use 'same formal order of accuracy' or state the baseline");
   if (/\b(?:greater|higher|better) accuracy\b|\bmore accurate\b/i.test(t) && !/\b(?:than|compared (?:with|to)|relative to|rather than|baseline)\b/i.test(t)) add("comparator_without_baseline", "name the comparison scheme/metric");
   const bf = /(?:boundary[- ]point(?:s)?|boundary points|fraction of (?:the )?(?:grid|domain) points (?:that (?:are|lie) on|near) the boundary)/i.test(t) && /(?:tends? to zero|goes? to zero|vanishes?|disappears?|negligible)/i.test(t);
@@ -38,7 +43,8 @@ function check(row) {
   return issues;
 }
 
-const targets = rows.filter((r) => prefixes.some((p) => String(r.sectionKey || "").startsWith(p)) && /^[1-6]\./.test(String(r.sectionKey || "")) && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind));
+const skippedExcluded = rows.filter((r) => r.excludedFromActiveEval === true && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind)).map((r) => ({ questionId: r.questionId, sectionKey: r.sectionKey, exclusionReason: r.exclusionReason || "" }));
+const targets = rows.filter((r) => r.excludedFromActiveEval !== true && prefixes.some((p) => String(r.sectionKey || "").startsWith(p)) && /^[1-6]\./.test(String(r.sectionKey || "")) && !isIntroductionSectionKey(r.sectionKey) === !includeIntroduction && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind));
 const flagged = [];
 for (const r of targets) {
   const issues = check(r);
@@ -46,5 +52,5 @@ for (const r of targets) {
 }
 const byCode = {};
 for (const f of flagged) for (const i of f.issues) byCode[i.code] = (byCode[i.code] || 0) + 1;
-console.log(JSON.stringify({ file, scanned: targets.length, flagged: flagged.length, byCode, flaggedItems: flagged }, null, 2));
+console.log(JSON.stringify({ file, scanned: targets.length, flagged: flagged.length, byCode, skippedExcluded, flaggedItems: flagged }, null, 2));
 if (flagged.length) process.exitCode = 1;

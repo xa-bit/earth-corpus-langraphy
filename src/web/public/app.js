@@ -3315,7 +3315,22 @@
     // the models that actually have results in the new scope.
     const currentScopeKey = evalScopeKey(dash);
     const scopeChanged = Boolean(state.evalSavedScopeKey && currentScopeKey && state.evalSavedScopeKey !== currentScopeKey);
-    if (scopeChanged) state.evalSavedScopeKey = currentScopeKey;
+    if (scopeChanged) {
+      state.evalSavedScopeKey = currentScopeKey;
+      // A new scoped eval can drop a chapter (e.g. Introduction) or a question
+      // excluded by the standalone contract; never carry old chapter filters into it.
+      view.chapters = null;
+      view.page = 1;
+      view.verdicts = ["correct", "wrong"];
+      view.focus = "all";
+      view.cell = null;
+    }
+    const availableChapters = [...new Set((dash.questions || []).map((q) => evalQuestionChapter(q)).filter(Boolean))];
+    if (Array.isArray(view.chapters) && view.chapters.length && view.chapters.some((ch) => !availableChapters.includes(ch))) {
+      const kept = view.chapters.filter((ch) => availableChapters.includes(ch));
+      view.chapters = kept.length && kept.length < availableChapters.length ? kept : null;
+      view.page = 1;
+    }
     if (view.models === null || scopeChanged) {
       view.models = withData.length ? [...withData] : [...options];
     } else {

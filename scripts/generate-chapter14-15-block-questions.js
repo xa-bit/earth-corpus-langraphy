@@ -28,6 +28,7 @@ const path = require("path");
 const { getRawModel } = require("../src/workflow/services/config-store");
 const { getPrompt } = require("../src/workflow/services/prompt-registry");
 const { loadTextbookErrors, activeErrorsForChunk } = require("../src/workflow/services/textbook-errors");
+const { isIntroductionChunk, detectSourceScaffolding } = require("../src/workflow/services/question-contract");
 const { chatCompletion } = require("../src/core/answers/server/llm");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic, safeFilename } = require("../src/workflow/services/store");
 const { writeChunkPreviews } = require("../src/workflow/services/chunk-preview");
@@ -115,6 +116,8 @@ function cleanPublic(text, label, { allowQuestion = true, allowStatement = true 
   const v = str(text);
   if (!v) throw new Error(`${label} is empty`);
   if (META_RE.test(v)) throw new Error(`${label} refers to source/chunk/chain scaffolding`);
+  const scaff = detectSourceScaffolding(v);
+  if (scaff) throw new Error(`${label} contains unprovided-discourse scaffolding ("${scaff}"); rewrite self-contained without "the discussion/passage/text"`);
   return v;
 }
 function assertEvidence(blockTextOrSection, quotes, label) {
@@ -202,7 +205,7 @@ const TRAP_CORRECT_REF_RE = /^(?:the (?:statement|claim|assertion) is (?:correct
 function assertOpenMath(text, label) {
   const v = str(text);
   if (!v) return;
-  if (META_RE.test(v)) throw new Error(`${label} contains source/scaffolding language; answers and thinking must be self-contained`);
+  if (META_RE.test(v) || detectSourceScaffolding(v)) throw new Error(`${label} contains source/scaffolding language; answers and thinking must be self-contained`);
   const dollars = (v.match(/\$/g) || []).length;
   if (dollars % 2) throw new Error(`${label} has unbalanced $ math delimiters`);
 }
@@ -417,6 +420,11 @@ async function main() {
     .filter((r) => ["open", "repair_applied", "acknowledged"].includes(r.status));
   if (textbookErrorRows.length) console.log(`[textbook-errors] ${textbookErrorRows.length} active entries loaded from registry`);
   let targets = chunks.filter((c) => c.processable !== false && c.previewOnly !== true && TARGET_PREFIXES.some((p) => String(c.sectionKey || "").startsWith(p)));
+  if (arg("include-introduction", "0") !== "1") {
+    const before = targets.length;
+    targets = targets.filter((c) => !isIntroductionChunk(c));
+    if (before !== targets.length) console.log(`SKIP Introduction chapter: ${before - targets.length} chunks excluded by default (--include-introduction=1 to override)`);
+  }
   if (wanted.size) targets = targets.filter((c) => wanted.has(String(c.sectionKey || "")));
   const step4 = path.join(out, "step 04-knowledge-questions", RUN);
   const logicFile = path.join(step4, "section-logic.jsonl");

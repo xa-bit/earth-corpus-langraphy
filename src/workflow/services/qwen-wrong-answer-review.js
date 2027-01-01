@@ -247,9 +247,16 @@ async function runQwenWrongAnswerReview(options = {}) {
   writeJsonlAtomic(path.join(P.evalDir, "qwen-wrong-answer-review.jsonl"), items);
   writeJson(path.join(P.evalDir, "qwen-wrong-answer-review-summary.json"), summary);
   const md = markdownReport(summary, items);
-  fs.writeFileSync(path.join(P.evalDir, "qwen-wrong-answer-review.md"), md, "utf8");
+  const qcfg = readJson(path.join(P.evalDir, "config.json"), {});
+  const qReportDoc = str(qcfg.qwenReportDoc) || "qwen-wrong-answer-review.md";
+  const qScopeLine = (qcfg.excludedChapters || []).length
+    ? `> Scope: chapter(s) ${qcfg.excludedChapters.join(", ")} (Introduction) excluded from this review; ${qcfg.questionCount || "?"} questions in scope.`
+    : "";
+  const qmdOut = qScopeLine ? md.replace(/\n\n/, `\n\n${qScopeLine}\n\n`) : md;
+  fs.writeFileSync(path.join(P.evalDir, "qwen-wrong-answer-review.md"), qmdOut, "utf8");
   fs.mkdirSync(P.docsDir, { recursive: true });
-  fs.writeFileSync(path.join(P.docsDir, "qwen-wrong-answer-review.md"), md, "utf8");
+  fs.writeFileSync(path.join(P.docsDir, qReportDoc), qmdOut, "utf8");
+  if (qReportDoc !== "qwen-wrong-answer-review.md") fs.writeFileSync(path.join(P.docsDir, "qwen-wrong-answer-review.md"), qmdOut, "utf8");
   // Manifest / run-state pointer (non-destructive).
   const cfgRunId = str(readJson(path.join(P.evalDir, "config.json"), {}).runId) || DEFAULT_RUN_ID;
   const runDir = path.join(outputRoot, "earth corpus graphy", "runs", cfgRunId);

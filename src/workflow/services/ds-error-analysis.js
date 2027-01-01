@@ -699,9 +699,15 @@ async function runDsErrorAnalysis(options = {}) {
   writeJson(path.join(P.evalDir, "ds-post-analysis-summary.json"), summary);
   writeJsonlAtomic(path.join(P.evalDir, "ds-error-analysis.jsonl"), items);
   writeJson(path.join(P.evalDir, "ds-error-analysis-summary.json"), { ...summary, items });
-  fs.writeFileSync(path.join(P.evalDir, "ds-error-analysis.md"), md, "utf8");
+  const reportDoc = str(cfg0.reportDoc) || "chapter14-15-ds-error-analysis.md";
+  const scopeLine = (cfg0.excludedChapters || []).length
+    ? `> Scope: chapter(s) ${cfg0.excludedChapters.join(", ")} (Introduction) excluded from this report; ${cfg0.questionCount || "?"} questions / ${dsRows.length} DS non-correct answers in scope.`
+    : "";
+  const mdOut = scopeLine ? md.replace(/\n\n/, `\n\n${scopeLine}\n\n`) : md;
+  fs.writeFileSync(path.join(P.evalDir, "ds-error-analysis.md"), mdOut, "utf8");
   fs.mkdirSync(P.docsDir, { recursive: true });
-  fs.writeFileSync(path.join(P.docsDir, "chapter14-15-ds-error-analysis.md"), md, "utf8");
+  fs.writeFileSync(path.join(P.docsDir, reportDoc), mdOut, "utf8");
+  if (reportDoc !== "chapter14-15-ds-error-analysis.md") fs.writeFileSync(path.join(P.docsDir, "chapter14-15-ds-error-analysis.md"), mdOut, "utf8");
 
   // Update manifest / run-state with the formal post-analysis pointer.
   const runDir = path.join(outputRoot, "earth corpus graphy", "runs", DEFAULT_RUN_ID);

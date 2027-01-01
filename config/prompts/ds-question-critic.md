@@ -51,3 +51,9 @@ Return ONLY JSON:
 ## Known source errors probe (`block.known_source_errors`)
 
 If present, each entry is a verified textbook error (wrongQuote → correctedQuote). Do NOT flag items that follow the corrected fact as "source mismatch" or "stale_source_mismatch"; the corrected fact is the ground truth for this block. Only flag an item if it still copies the wrong span or contradicts the corrected fact.
+
+## 2027-01-02 source-scaffolding probe (material)
+
+- Probe the public text for unprovided-discourse references: “supported by the discussion”, “according to the discussion”, “the discussion/text/passage states”, “as presented in the introductory discussion”, etc. If present, set `material_defect_found: true` and report `source_scaffolding`; do not accept the framing because the block contains the claims or because the key matches the source.
+- Ask: could a strong solver who has never seen the book decide every option from the public stem + standard physics? If not (e.g. narrative facts: which warning failed, a forecast lead time, which alternative power law “some investigators” proposed), the item is source-dependent and invalid. This is material even when the factual answer is correct.
+- Allow only the explicit hedged textbook-heuristic attribution with its caveat/scope (e.g. boundary-point heuristic: “may sometimes be tolerated; global effect must still be assessed”).

@@ -65,3 +65,10 @@ Classify:
 ## Known source errors (`block.known_source_errors`) — corrected fact overrides the source
 
 If the payload's `block.known_source_errors` is non-empty, each entry marks a span of `block_text` that is **verified to be wrong** (the printed textbook contradicts the underlying equations), with `correctedQuote` giving the corrected fact. Policy: **objective correctness takes priority over source fidelity.** Re-derive the item from the corrected fact, not from the wrong span; an item/option/wording that uses the corrected fact is CORRECT even though it differs from the printed source. Never mark an item invalid merely because it disagrees with a listed wrong span.
+
+## 2027-01-02 source-scaffolding / self-containedness gate (material)
+
+- The public stem, statement and options must be answerable **without the book**. Any reference to an unprovided discourse is a material `source_scaffolding` defect: “supported by the discussion”, “according to the discussion”, “the discussion shows/states”, “the passage/text/section states”, “as presented in the introductory discussion”, “the author says”, “according to the source”, etc. Mark `question_valid: false` even when the key matches the source, and state the offending phrase in `defects`/`reason`.
+- A question of the form “Which statements about … are supported by the discussion?” is **not valid** merely because the source block contains the claims: it is reading-comprehension of a passage the solver does not see; empirical narrative claims (e.g. a tsunami warning failure, El Niño lead time) cannot be decided from the stem alone. This applies even if the source scope was quoted; do **not** rationalize “matches the source scope” as valid.
+- Exception: an explicit hedge that attributes a **source heuristic** to the textbook *with its caveat and scope in the public text* (“the textbook’s argument is that … may sometimes be tolerated; global effect must still be assessed”) is allowed. It is not a licence to say “the discussion says …” without the content/caveat.
+- If the defect exists, it is material regardless of whether the model answered correctly/incorrectly.
