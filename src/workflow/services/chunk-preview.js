@@ -737,13 +737,17 @@ function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
   const medium = /medium-window/i.test(method);
   const subs = Array.isArray(innerData?.stats?.subsections) ? innerData.stats.subsections : [];
   const subSummary = subs.map((x) => `${String(x.title || "").replace(/^\d+\.\d+\.\d+\s*/, "")} ${x.blocks} 块`).join(" / ");
-  const methodNote = aware
+  const baseMethodNote = aware
     ? `本小节使用<strong>小小节边界优先的中等粒度智能切分</strong>：先在每个 ${esc(subs.length ? subs[0].title.split(" ")[0].split(".").slice(0, 2).join(".") + ".x" : "N.M.K")} 小小节边界切组（<strong>${esc(subSummary)}</strong>），<strong>块组不跨小小节</strong>；仅当某小小节总长 < minBlockChars=${esc(String(cfg.minBlockChars ?? 900))} 时才允许并入前一块。组内用 <code>buildWindows</code>（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}）+ 回指句/段落前移、标签回移、尾随续段与短块并回。`
     : medium
     ? `本小节使用<strong>中等粒度智能切分</strong>：<code>buildWindows</code> 语义窗口（目标 interval=${esc(String(cfg.interval ?? 1800))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 3600))}、minBlock=${esc(String(cfg.minBlockChars ?? 900))}）+ 句级边界修复。回指上一块的首句或整段前移（This set of equations… / From the preceding solution… / During … Equation (15.39)…）；尾随续段（Adding to…）与短块并回前块。`
     : atomic
     ? `本小节含内部小标题；切分沿用旧 chunk 切分的“小节整体进块”经验：以 <strong>15.4.x 这类小小节为原子单位</strong>，整块按 maxChars=${esc(String(cfg.maxChars ?? 16000))} 上限贪心装箱，绝不在小小节中间断开（单个小小节超长时才用语义窗口继续切并修复边界）。因此 15.4.1–15.4.3 合并为第 1 块，15.4.4 为第 2 块；“At superinertial…”与“15.4.3 Finite-amplitude upwelling”及“This set of equations…”均与所在小小节的公式同块，不会出现指向上一块的悬空切口。`
     : `本小节没有内部小标题；切分复用 <code>buildWindows</code> 语义窗口（interval=${esc(String(cfg.interval ?? 2000))}、overlap=${esc(String(cfg.overlap ?? 0))}、maxChars=${esc(String(cfg.maxChars ?? 16000))}），并加入句级边界修复：回指上一块的引导句（This set of equations… / During… Equation (15.39)… / At superinertial…）前移，尾随续段（Adding to…）整段前移，保持公式与 where 解释在同一块。`;
+  const contextOverlapNote = cfg.contextOverlap && cfg.contextOverlap !== "off"
+    ? ` <strong>边界上下文重叠：</strong>以 display math 开头的块会重复上一块末尾的短引导句（≤ ${esc(String(cfg.contextOverlapChars ?? 240))} 字符）；同一段文字可以同时出现在相邻两块中，用于保留“引语 → 公式”的连贯性（coreText/coreChars 仍记录无重叠的原始块）。`
+    : "";
+  const methodNote = baseMethodNote + contextOverlapNote;
   const lens = segments.map((x) => x.chars || 0);
   const total = lens.reduce((a, b) => a + b, 0);
   const minLen = lens.length ? Math.min(...lens) : 0;
@@ -756,8 +760,12 @@ function innerSegmentedPreviewHtml({ book, runId, chunk, innerData }) {
   const legend = PALETTE.map((c) => `<span><i style="background:${c.bg};border:1px solid ${c.fg}55"></i>${esc(c.name)}</span>`).join("");
   const blocks = segments.map((seg, i) => {
     const col = PALETTE[i % PALETTE.length];
+    const overlap = seg.overlap?.leading;
+    const overlapBadge = overlap
+      ? `<span class="inner-block-meta" style="color:#7a5a00;background:#fff7d6;border:1px solid #f2d98a;border-radius:99px;padding:1px 7px;margin-left:6px" title="同一段文字允许同时出现在相邻块中">↳ 含上块 p${esc(String(overlap.paragraphOrder || ""))} 末句 · +${esc(String(overlap.chars || 0))} 字符（重叠）</span>`
+      : "";
     return `<section class="inner-block" id="inner-block-${i + 1}" data-inner-block="${i + 1}" style="--block-bg:${col.bg};--block-fg:${col.fg};--block-accent:${col.fg}">
-      <div class="inner-block-head"><span class="inner-block-no">切分块 ${esc(String(seg.index || i + 1).padStart(2, "0"))} <small>/ ${esc(String(segments.length).padStart(2, "0"))}</small></span><span class="inner-block-meta">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span></div>
+      <div class="inner-block-head"><span class="inner-block-no">切分块 ${esc(String(seg.index || i + 1).padStart(2, "0"))} <small>/ ${esc(String(segments.length).padStart(2, "0"))}</small></span><span class="inner-block-meta">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span>${overlapBadge}</div>
       <div class="inner-block-body source-piece">${renderMarkdownWithMath(seg.text || "")}</div>
     </section>`;
   }).join("\\n");
@@ -1281,6 +1289,10 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       : qList.map((q, qi) => renderQuestionCard(q, qi + 1, { relevant: assignedBlock.get(q.questionId) === i })).join("\n");
     const questionCount = blockScopedQuestions ? blockQuestions.length : qTotal;
     const heading = logicRow ? blockHeadingOf(logicRow, seg) : "";
+    const overlap = seg.overlap?.leading;
+    const overlapBadge = overlap
+      ? ` · <span style="color:#7a5a00;background:#fff7d6;border:1px solid #f2d98a;border-radius:99px;padding:1px 7px" title="同一段文字允许同时出现在相邻块中">↳ 含上块 p${esc(String(overlap.paragraphOrder || ""))} 末句 · +${esc(String(overlap.chars || 0))} 字符（重叠）</span>`
+      : "";
     const blockPanels = [];
     if (hasBlockLogic) {
       if (logicRow) {
@@ -1307,7 +1319,7 @@ function sectionLogicQuestionsPreviewHtml({ book, runId, chunk, logic, questions
       : `问题 ${qTotal}`;
     return `<section class="preview-section qa-block" id="qa-block-${i + 1}" data-qa-block="${i + 1}" data-inner-block="${i + 1}" data-block-index="${blockIndex}" data-section-key="${esc(chunk.sectionKey || "")}" style="--section-accent:${col.fg};--section-tint:${col.bg};">
       <div class="section-source-wrap">
-        <div class="section-topline"><span class="section-index">切分块 ${esc(String(i + 1).padStart(2, "0"))} / ${esc(String(segs.length).padStart(2, "0"))}</span><span class="section-meta">所属小节 <strong>${esc(sectionTitle)}</strong> · 小节内切换分块${heading ? ` · ${esc(heading)}` : ""}</span><span class="section-range">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符</span><button type="button" class="section-toggle qa-top-toggle" data-qa-toggle data-qa-jump="1" aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-icon" aria-hidden="true">▾</span></button></div>
+        <div class="section-topline"><span class="section-index">切分块 ${esc(String(i + 1).padStart(2, "0"))} / ${esc(String(segs.length).padStart(2, "0"))}</span><span class="section-meta">所属小节 <strong>${esc(sectionTitle)}</strong> · 小节内切换分块${heading ? ` · ${esc(heading)}` : ""}</span><span class="section-range">p${esc(String(seg.paragraphStart || ""))}–${esc(String(seg.paragraphEnd || ""))} · ${esc(String(seg.paragraphCount || 0))} 段 · ${esc(String(seg.chars || 0))} 字符${overlapBadge}</span><button type="button" class="section-toggle qa-top-toggle" data-qa-toggle data-qa-jump="1" aria-expanded="false" aria-controls="qa-panel-${i + 1}"><span class="toggle-label">展开生成内容</span><span class="toggle-icon" aria-hidden="true">▾</span></button></div>
         <div class="source-piece highlighted" data-block-source="${i + 1}" style="background-color:${col.bg}; box-shadow:0 0 0 2px ${col.bg}; border-radius:6px">${renderText(seg.text || "")}</div>
       </div>
       <div class="section-controls">

@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildInnerSegments, repairWindowBoundaries, splitParagraphGroups } = require("../../src/workflow/services/inner-segmenter");
+const { buildInnerSegments, repairWindowBoundaries, splitParagraphGroups, attachBoundaryContextOverlap } = require("../../src/workflow/services/inner-segmenter");
 const { buildSectionTaskMap } = require("../../src/workflow/services/section-task-map");
 
 const P = (sentence, times) => (sentence + " ").repeat(times).trim();
@@ -101,6 +101,43 @@ test("a sub-subsection shorter than minBlockChars may merge into the previous bl
   assert.equal(tiny.text.startsWith("#### 15.9.2"), false, "tiny subsection < minBlockChars may be merged into the previous block");
   const firstGroup = result.segments.find((s) => s.text.startsWith("#### 15.9.1 Long part"));
   assert.ok(firstGroup && firstGroup.text.includes("#### 15.9.2 Tiny part"));
+});
+
+test("display-math-starting block repeats the previous block's trailing lead-in as boundary context overlap", () => {
+  const lead = "Similar averages of the y- and z-momentum equations (3.22)-(3.24) over the turbulent fluctuations yield";
+  const formula = "$$\n\\begin{array}{l} x = y \\\\ z = w \\tag{4.5} \\end{array}\n$$";
+  const first = {
+    index: 1, id: "B1", paragraphStart: 16, paragraphEnd: 16, paragraphCount: 1, chars: lead.length,
+    text: lead, paragraphs: [{ order: 16, text: lead }],
+  };
+  const second = {
+    index: 2, id: "B2", paragraphStart: 17, paragraphEnd: 17, paragraphCount: 1, chars: formula.length,
+    text: formula, paragraphs: [{ order: 17, text: formula }],
+  };
+  const out = attachBoundaryContextOverlap([first, second], { maxChars: 3600, overlapChars: 240 });
+  assert.equal(out.length, 2);
+  assert.equal(out[0].text, lead, "previous block keeps its lead-in");
+  assert.equal(out[1].text.startsWith(lead), true, "math-starting block repeats the previous lead-in");
+  assert.equal(out[1].coreText, formula);
+  assert.equal(out[1].coreChars, formula.length);
+  assert.equal(out[1].chars, lead.length + 2 + formula.length);
+  assert.equal(out[1].overlap.leading.fromBlock, 1);
+  assert.equal(out[1].overlap.leading.paragraphOrder, 16);
+  assert.equal(out[1].paragraphCount, 2);
+  assert.equal(out[1].text.includes(formula), true);
+  // Disabled: no overlap.
+  const off = attachBoundaryContextOverlap([
+    { ...first, paragraphs: first.paragraphs.map((p) => ({ ...p })) },
+    { ...second, paragraphs: second.paragraphs.map((p) => ({ ...p })) },
+  ], { maxChars: 3600, overlapChars: 0 });
+  assert.equal(off[1].text, formula);
+  assert.equal(off[1].overlap, undefined);
+  // maxChars cap: do not add context if it would overshoot the hard cap.
+  const tight = attachBoundaryContextOverlap([
+    { ...first, paragraphs: first.paragraphs.map((p) => ({ ...p })) },
+    { ...second, paragraphs: second.paragraphs.map((p) => ({ ...p })) },
+  ], { maxChars: formula.length + 5, overlapChars: 240 });
+  assert.equal(tight[1].text, formula);
 });
 
 test("boundary repair handles look-backs at paragraph and sentence level, trailing continuations, heading absorption and final-heading clean starts", () => {

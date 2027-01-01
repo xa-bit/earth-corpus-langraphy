@@ -41,6 +41,7 @@ const interval = Math.max(200, Number(arg("interval", "1800")) || 1800);
 const maxChars = Math.max(interval, Number(arg("max-chars", "3600")) || 3600);
 const minBlockChars = Math.max(0, Number(arg("min-block-chars", "900")) || 900);
 const overlap = 0;
+const contextOverlapChars = Math.max(0, Number(arg("context-overlap-chars", "240")) || 0);
 
 const runDirPath = runDir(outputRoot, runId);
 const manifestFile = path.join(runDirPath, "manifest.json");
@@ -63,7 +64,7 @@ fs.mkdirSync(innerDir, { recursive: true });
 const now = new Date().toISOString();
 const summaries = [];
 for (const chunk of targets) {
-  const inner = buildInnerSegments(chunk, { maxChars, interval, minBlockChars });
+  const inner = buildInnerSegments(chunk, { maxChars, interval, minBlockChars, contextOverlapChars });
   const segments = inner.segments.map((w, i) => ({
     index: i + 1,
     id: `B${i + 1}`,
@@ -73,6 +74,10 @@ for (const chunk of targets) {
     paragraphEnd: Number(w.paragraphEnd || 1),
     paragraphCount: Number(w.paragraphCount || 0),
     chars: Number(w.chars || w.text.length),
+    coreChars: w.coreChars === undefined ? undefined : Number(w.coreChars),
+    coreParagraphStart: w.coreParagraphStart === undefined ? undefined : Number(w.coreParagraphStart),
+    coreParagraphEnd: w.coreParagraphEnd === undefined ? undefined : Number(w.coreParagraphEnd),
+    overlap: w.overlap || undefined,
     startOffset: w.paragraphs?.[0]?.startOffset,
     endOffset: w.paragraphs?.[w.paragraphs.length - 1]?.endOffset,
     text: w.text,
@@ -92,13 +97,13 @@ for (const chunk of targets) {
     previewOnlyExperiment: true,
     processed: false,
     method: inner.method,
-    config: { ...inner.config, interval, overlap, maxChars, minBlockChars, note: "Sub-subsection-aware medium inner segmentation: blocks never straddle internal N.M.K headings (15.4.1 → 2 blocks, 15.4.2 → 3, 15.4.3 → 3, 15.4.4 → 1); a sub-subsection shorter than minBlockChars (900) may merge into the previous block. Within each sub-subsection: buildWindows (~1800 target, 3600 max) + look-back/label/trailing-continuation/short-block boundary repair. No LLM call. Alternating palette is presentation-only." },
+    config: { ...inner.config, interval, overlap, maxChars, minBlockChars, contextOverlapChars, note: "Sub-subsection-aware medium inner segmentation: blocks never straddle internal N.M.K headings (15.4.1 → 2 blocks, 15.4.2 → 3, 15.4.3 → 3, 15.4.4 → 1); a sub-subsection shorter than minBlockChars (900) may merge into the previous block. Within each sub-subsection: buildWindows (~1800 target, 3600 max) + look-back/label/trailing-continuation/short-block boundary repair. Boundary context overlap: a display-math-starting block repeats the previous block's short trailing lead-in (≤ contextOverlapChars; default 240); the same text may appear in both adjacent blocks, while coreText/coreChars preserve the disjoint blocks. No LLM call. Alternating palette is presentation-only." },
     stats: inner.stats,
     segments,
   };
   const file = path.join(innerDir, `${safeFilename(chunk.chunkId)}.json`);
   writeJson(file, record);
-  summaries.push({ chunkId: chunk.chunkId, order: chunk.order, sectionKey: chunk.sectionKey, title: record.sectionTitle, method: inner.method, interval, maxChars, minBlockChars, blocks: segments.length, chars: record.chunkChars, minBlock: Math.min(...segments.map((x) => x.chars)), maxBlock: Math.max(...segments.map((x) => x.chars)), file });
+  summaries.push({ chunkId: chunk.chunkId, order: chunk.order, sectionKey: chunk.sectionKey, title: record.sectionTitle, method: inner.method, interval, maxChars, minBlockChars, contextOverlapChars, blocks: segments.length, chars: record.chunkChars, minBlock: Math.min(...segments.map((x) => x.chars)), maxBlock: Math.max(...segments.map((x) => x.chars)), file });
 }
 
 // Regenerate the HTML preview(s) for the experimental chunk(s).
@@ -134,7 +139,7 @@ manifest.innerSegmentationExperiment = {
   sectionTitle: (primary.sectionPath || [])[0] || primary.title || "",
   chunkId: primary.chunkId,
   chunkOrder: primary.order,
-  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars },
+  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars, contextOverlapChars },
   trialScope: allSections ? "all-sections" : summaries.map((x) => x.sectionKey),
   mixedStrategies: !allSections && Array.isArray(previousExperiment?.chunks) ? true : false,
   chunks: mergedSummaries,
@@ -147,7 +152,7 @@ manifest.innerSegmentationExperiment = {
 writeJson(path.join(runDirPath, "inner-segments-experiment.json"), {
   runId,
   generatedAt: now,
-  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars },
+  config: { strategy: "subsubsection-aware-medium-window", interval, overlap, maxChars, minBlockChars, contextOverlapChars },
   chunks: summaries,
   previews,
   focusChunkId: primary.chunkId,

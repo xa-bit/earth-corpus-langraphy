@@ -66,6 +66,17 @@ function seededShuffle(arr, seedStr) { const a = arr.slice(); let s = seedFrom(s
 // Compact, deterministic record of what the Lean reference asked this block to
 // carry. Kept on block-logic rows so the Lean-aware logic is auditable even
 // after the LLM prose is read on its own (and is passed to QA generation).
+// Blocks whose visible text includes boundary context overlap get a cache tag
+// derived from that text. The overlap is deliberately duplicated in the
+// neighboring block, so its prompt/cache identity must change once (and then
+// stay stable): old non-overlap block4 caches must not silently mask the new
+// lead-in context on the next generation run.
+function overlapCacheTag(seg) {
+  if (!seg || !seg.overlap) return "";
+  const hash = require("crypto").createHash("sha1").update(String(seg.text || "")).digest("hex").slice(0, 10);
+  return `__ctx${hash}`;
+}
+
 function summarizeLeanRequirements(leanReference, snapshotHash = "") {
   if (!leanReference) return null;
   const pick = (h) => ({
@@ -455,7 +466,7 @@ async function main() {
   for (const cd of chunkData) {
     const tasks = cd.segs.map((seg, i) => ({ cd, seg, blockIndex: i + 1 }));
     const results = await pool(tasks, concurrency, async ({ cd, seg, blockIndex }) => {
-      const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}${useLeanRefs ? `__lean-${leanSnapshot.sha256.slice(0, 10)}` : ""}.json`);
+      const cacheFile = path.join(cacheDir, `${safeFilename(cd.chunk.chunkId)}__block${blockIndex}${useLeanRefs ? `__lean-${leanSnapshot.sha256.slice(0, 10)}` : ""}${overlapCacheTag(seg)}.json`);
       if (fs.existsSync(cacheFile)) {
         const hit = readJson(cacheFile, null);
         if (hit && hit.version === BLOCK_LOGIC_VERSION && (!useLeanRefs || (hit.promptRevision === BLOCK_LOGIC_PROMPT_REV && hit.snapshotHash === leanSnapshot.sha256.slice(0, 10)))) return hit.data;
@@ -533,7 +544,7 @@ async function main() {
         .filter((r) => r.wrongQuote)
         .map((r) => ({ wrongQuote: r.wrongQuote, correctedQuote: r.correctedQuote || "", explanation: r.explanation || "", guidance: r.guidance || "Do not copy this source text; generate from the corrected fact.", status: r.status }));
       const texErrHash = knownSourceErrors.length ? require("crypto").createHash("sha256").update(JSON.stringify(knownSourceErrors)).digest("hex").slice(0, 8) : "";
-      const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}${texErrHash ? `__texerr${texErrHash}` : ""}.json`);
+      const cacheFile = path.join(qCacheDir, `${safeFilename(cd.chunk.chunkId)}__block${bl.blockIndex}${texErrHash ? `__texerr${texErrHash}` : ""}${overlapCacheTag(seg)}.json`);
       if (fs.existsSync(cacheFile)) { const hit = readJson(cacheFile, null); if (hit && hit.version === VERSION && hit.promptRevision === QA_PROMPT_REV) return hit.data; }
       // Traps are always statement form (no question-form traps in this round).
       const trapForm = "statement";

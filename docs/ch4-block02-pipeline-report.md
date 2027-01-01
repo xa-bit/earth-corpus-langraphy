@@ -6,6 +6,8 @@
 > 对象：`Introduction to Geophysical Fluid Dynamics`，run `section-chunks-review-v1`，section **4.1 Reynolds-averaged equations**，chunk `c30`。  
 > 模板／数据：`docs/ch4-block02-pipeline-data.json`（本报告引用的原始 block 生成物、问题、gate 记录与提示词 hash）。  
 > 模型：`deepseek-v4.1-flash`；Lean 快照：`data/lean/gfd-textbook-lean-snapshot.json`，sha256 `296de181da3f…`（textbook-lean commit `1aa06e1`）。  
+> **2027-01-01 追加优化**：已按用户“允许相邻块共享少量文字”的思路实现 **boundary context overlap**；4.1 块04 preview 现在是 p16–18 / 1786 字符（开头为“Similar averages…yield”，同一句仍保留在块03），见 §I.3.4。本次优化不重跑 LLM；现有 4.1 题目/逻辑仍是优化前 1681 文本的生成结果；4.1 block02 文本未变（2149），第二部分仍完全适用。
+>
 > 说明：这是对已经发生的生成（2026-12-31 晚）与本次可复核数据的说明。LLM 的逐次 **raw completion** 没有持久化日志；持久化的是输入数据（block、section chain、Lean 快照）、prompt 模板（hash 与 cache 一致）、cache 中的结构化输出和后置 gate 结果。本报告中的 prompt 为 cache 对应版本的模板原文（全文见附录 D）；实际渲染时的 `{{payload}}` 由文中列出的数据构成。
 
 ---
@@ -80,7 +82,7 @@ $$
 $$
 ````
 
-核对：这段文本只有 `$$…$$` 两个公式和 `\tag {4.5}`/`\tag {4.6}`；去掉数学块后没有自然语言句子。块 04 的 `heading` 为空；界面上的“所属小节 4.1 Reynolds-averaged equations”是 `sectionTitle` 字段，不是块内标题。
+核对（**优化前**的切分）：这段文本只有 `$$…$$` 两个公式和 `\tag {4.5}`/`\tag {4.6}`；去掉数学块后没有自然语言句子。块 04 的 `heading` 为空；界面上的“所属小节 4.1 Reynolds-averaged equations”是 `sectionTitle` 字段，不是块内标题。**2027-01-01 优化后**：块 04 的 `text` 现在以 paragraph 16 的引导句开头（p16–18，1786 字符；`coreText` 仍为本文 1681 字符）；下面全文与生成结果保留为优化前基线，见 §I.3.4。
 
 `c30` 的源 chunk 元数据：`charLen=6942`、18 paragraphs、`sourceRange={startOffset:204003,endOffset:210945}`；块 04 对应源偏移 `209264..210945`，块 03 最后一句在 `209159..209262`。
 
@@ -193,30 +195,40 @@ c30 相关段落的长度：
 4. **读 block-logic 的 `smallChain` 与 `leanRequirements`**：`c30::block:4` 已把 (4.5)/(4.6) 的项、条件、前置关系写成可审查的 4 步链。
 5. **以题目/ gate 复核**：`c30::qb4::base1/base2` 及 derived 的 `usedVerified`、`required_hypothesis_checks`、`cited_unknown` 都记录在 gate 文件；纯公式块如果单独送入 QA 且不带 section chain，模型就会缺少“为什么”的证据，因此 QA 仍使用块 03 的 section chain 和 Lean 参考。
 
-### I.3.4 建议的修复（本报告不改数据；供下一轮实现）
+### I.3.4 最终落地：边界上下文重叠（2027-01-01 优化）
 
-**推荐 A：forward lead-in repair（把上一块末尾的引导句移到公式块开头）**
+报告初稿曾建议 A（把 p16 移到块 04）；按用户“允许少量文字同时存在于多个小节/块”的思路，实际实现为 **boundary context overlap**：**不移动** p16，保留在块 03 末尾，同时把它复制到块 04 开头（同一段文字同时属于两块）。
 
-在 `repairWindowBoundaries` 增加一个对称规则（在 look-back 之前或之后）：
+**实现（已提交）**
 
-- 条件：当前块以 display math 开头（如 `^\$\$` / `^\s*\\begin`），且上一块最后一个 paragraph 是**短引导段**（例如 `<200` 字符，无 `$$`，末词为 `yield/gives/are/is/becomes/…` 或末尾为冒号），并且把该段移到当前块后，当前块不超过 `maxChars`；
-- 动作：把上一块最后一个 paragraph 移到当前块 `paragraphs.unshift()`，`recalc` 两块；记录 `reason: "forward-lead-in-repair"`。
-- 对 c30 的效果：块 03 从 1621 变 **1516** 字符，块 04 从 1681 变 **1786** 字符（`103 + 2 + 1681`），两块都仍小于 1800 target，且块 04 的第一句成为“Similar averages … yield”，随后紧接 4.5/4.6；信息完整、粒度不变。
-- 需防误伤：不能把长段或真正的结论段前移；只在“当前块开头是 math”并且“上一块末段是短 lead-in”时触发；若前移后当前块超 `maxChars` 则不移动。
+- `src/workflow/services/inner-segmenter.js` 新增 `attachBoundaryContextOverlap`（`buildInnerSegments` 默认启用；`DEFAULT_CONTEXT_OVERLAP_CHARS=240`；CLI `--context-overlap-chars=240`，传 `0` 关闭）。
+- 触发条件（保守，避免噪音）：
+  1. 当前块第一个 paragraph 以 display math 开头（`$$` / `\[` / `\begin{equation|align|...}`）；
+  2. 两个块属于同一 sub-subsection（有内部 N.M.K heading 时不允许跨组；保持“块不跨小小节”的不变量）；
+  3. 上一块最后 paragraph 是短 narrative（整段 ≤ maxChars，或长段的最后一句是 lead-in 且 ≤ maxChars；不含 heading/display math）；
+  4. 加入后当前块不超过 `maxChars`（3600）。
+- 动作：克隆该段到当前块开头；保存 `coreText` / `coreChars` / `coreParagraphStart` / `coreParagraphEnd`（不重叠的原始块文本）和 `overlap.leading = {fromBlock, fromBlockId, paragraphOrder, chars, maxChars, reason: "lead-in-context"}`；重算 `text/chars/paragraphStart/paragraphCount`。上一块完全不变（其 `coreText` 等于 `text`）。
+- 预算：“少量”默认 **≤240 字符**，且只取**一段**（短段全文或长段末句）；不是把任意相邻正文都复制。
 
-**备选 B：formula-only block merge**
+**对 c30 / 4.1 的效果（preview 已重跑；所有 Ch4 preview 均已重跑）**
 
-若块无自然语言（剥离 math 后为空）、上一块末尾是 lead-in、两块合计 ≤ `maxChars`（c30：3304 ≤ 3600），可合并。但这样会得到 3304 字符的大块，削弱 inner block 的粒度；作为 fallback 可以，优先 A。
+| 指标 | 优化前 | 优化后 |
+|---|---:|---:|
+| block 04 paragraphs | 17–18 | **16–18**（3 段） |
+| block 04 `chars` | 1681 | **1786**（`coreChars=1681` + 2 + 103） |
+| block 04 `text` 开头 | `$$ …` | **“Similar averages of the y- and z-momentum equations (3.22)–(3.24) over the turbulent fluctuations yield”** 后接 (4.5)/(4.6) |
+| block 03 | p13–16, 1621 | **不变**（仍含 p16） |
+| block 02 / block 01 | 2149 / 1485 | **不变**（2 部分报告继续完全适用） |
+| `stats` 4.1 | totalChars 6936, overlap 0 | totalChars 7041, overlapChars **103**, overlapBlocks **1** |
 
-**备选 C（UI / 只读数据）**
+`previews/inner-segments/.../Introduction_to_Geophysical_Fluid_Dynamics_c30.json` 已更新：block4 `overlap.leading={fromBlock:3, paragraphOrder:16, chars:103,...}`，`p16–18 / 1786 字符`；HTML 顶部显示 `↳ 含上块 p16 末句 · +103 字符（重叠）`。4.3 block2 也自然触发（p10–18 → p9–18，1656 → 1764，重叠 106 字符），说明它是通用规则而非针对 c30 的硬编码。
+生成器缓存现在对带 `overlap` 的块加 `__ctx<hash>` tag，下一次生成会用新的 1786 字符块文本并绕过旧 block4 cache；**本次不重跑 LLM**（额度限制），所以 `block-logic.jsonl` / `section-questions.jsonl` 中的 block4 生成结果仍是旧 1681 文本的版本（10/10 gate pass）。下一次生成会重新生成 block4；block1–3 文本未变，cache 可继续命中。
 
-不改切分，在预览中为“纯公式块”显示：
+**与初稿 A/B/C 的关系**
 
-- `承接上一块末句：…`；
-- `section step: …`；
-- 或同时显示前一块最后段与当前块（上下文窗口）。
-  
-在 `inner-segments` 输出中增加 `contextLeadIn` / `needsContextFromPrevious` 字段，便于下游只读数据时自动拼回；同时对纯公式块显示“无正文，建议与前一块合读”的提示。这可以立刻改善“看到块 04 不知道它从哪里来”的体验，而且不影响已经生成的问题。
+- A（forward lead-in repair）**未采用**：移动会从块 03 拿走 p16；重叠版本保留了两块各自的完整性。
+- B（formula-only merge）未采用：不把 3304 字符合并成大块。
+- C（UI 提示）已部分落地：预览显示“含上块 p16 末句（重叠）”badge 和说明文字。
 
 ---
 
@@ -1133,6 +1145,6 @@ Read `section.text` closely and reconstruct the reasoning the whole section actu
 - block small chain 漏 incompressibility；QA 补回。
 - `ρ0≠0`/differentiability 在 assumptions 而不在 public stem；gate 判 minor。
 - `4.2:semantic-review-0` 是内部 ID，不是可读条件。
-- Block 04 纯公式块未修；建议 forward lead-in repair（§I.3.4）。
+- Block 04：已实现 boundary context overlap（§I.3.4）；preview 已更新为 p16–18 / 1786；LLM 生成物未重跑（旧 1681 文本，10/10 gate pass）；下次生成会重生成 block4。
 - block 02 独立质量审计未完成（429 周额度）；全 Ch4 质量审计只做到 4.8 的 49/55 valid；无 DS/Qwen eval；无 lean-natural-review。
-- 本次报告没有修改 4.1 数据或切分算法；所有数据引用为生成后只读读取。
+- 本次报告初稿为只读分析；2027-01-01 追加了 boundary context overlap 优化（§I.3.4），改了 `src/workflow/services/inner-segmenter.js`、`scripts/plan-inner-segments.js`、`src/workflow/services/chunk-preview.js`、生成器 cache tag、测试和 preview 数据；未改 4.1 的 block logic/questions 生成物，未改 Lean snapshot。

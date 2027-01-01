@@ -34,6 +34,13 @@ const { splitSentencesProtected } = require("../../core/chunking/server/derivati
 const DEFAULT_MAX_CHARS = 3600;
 const DEFAULT_MIN_BLOCK_CHARS = 900;
 const DEFAULT_INTERVAL = 1800;
+// Small boundary context overlap: a block that starts with display math may
+// repeat the previous block's final narrative lead-in at its start. The same
+// paragraph then belongs to both blocks (so the previous block is unchanged
+// and the formula block no longer loses the sentence that introduces it).
+const DEFAULT_CONTEXT_OVERLAP_CHARS = 240;
+const DISPLAY_MATH_START_RE = /^\s*(?:\$\$|\\\[|\\begin\{(?:equation|align|alignat|gather|multline|eqnarray|array)\*?\})/;
+const LEAD_IN_END_RE = /(?:yield|yields|gives?|becomes?|follows?|as follows|read(?:s)?|where|is|are|be|with|:)\s*$/i;
 
 const LOOKBACK_START_RE = /^(This (?:set of equations|equations?|equation|result|relation|solution|expression|formula|balance|argument|analysis|approach|treatment|model|system|condition|value|estimate|quantity|effect|term|process|example|point|section|chapter)\b|These\b|That\b|Those\b|Such\b|It\b|They\b|Here\b|Hence\b|Thus\b|Therefore\b|From (?:the|this|these|that|above|preceding)\b|Using\b|Substituting\b|Combining\b|Inserting\b|Applying\b|According to\b|Equation\s*\(|Relation\s*\(|Formula\s*\(|During\b|At (?:superinertial|subinertial|long|short|small|large|low|high|leading|first|zero|steady|finite)\b|For (?:superinertial|subinertial|long|short|small|large|low|high|finite|weak|strong)\b|If we were now\b|Adding to\b|Because\b|Since\b|When\b|As\b|On the other hand\b|In (?:this|that|the same|contrast|addition|either|both)\b|where\b|with\b|which\b|and\b|on which\b)/i;
 const EXPLICIT_EQ_REF_RE = /(?:Equation|Eq\.?|relation|formula|expression)\s*\(?\s*\d+\.\d+[a-z]?\s*\)?|\(\s*\d+\.\d+[a-z]?\s*\)/i;
@@ -44,6 +51,91 @@ function internalHeadingTitleOfParagraph(text) {
   INTERNAL_HEADING_LINE_RE.lastIndex = 0;
   const m = INTERNAL_HEADING_LINE_RE.exec(value);
   return m ? m[2].trim() : "";
+}
+
+function isHeadingParagraph(text) {
+  return /^#{1,6}\s+/.test(String(text || "").trim());
+}
+
+/**
+ * Pick a short narrative lead-in from the end of a paragraph. A whole short
+ * prose paragraph is preferred; for a longer one only its final sentence is
+ * used when it ends like a lead-in ("... yield", "... gives", "...:").
+ */
+function leadInContextFromParagraph(paragraph, maxChars = DEFAULT_CONTEXT_OVERLAP_CHARS) {
+  const raw = String(paragraph?.text || "").trim();
+  if (!raw || maxChars <= 0) return "";
+  if (isHeadingParagraph(raw) || /^\s*\$\$/.test(raw) || raw.includes("$$") || DISPLAY_MATH_START_RE.test(raw)) return "";
+  if (raw.length <= maxChars) return raw;
+  const sentences = splitSentencesProtected(raw).map((s) => s.trim()).filter(Boolean);
+  const last = sentences[sentences.length - 1] || "";
+  if (last && last.length <= maxChars && LEAD_IN_END_RE.test(last)) return last;
+  return "";
+}
+
+/**
+ * Add small leading-context overlap to display-math-starting blocks.
+ *
+ * Only two adjacent blocks inside the same sub-subsection are eligible: the
+ * current block's first paragraph must start with display math, and the
+ * previous block's last paragraph must be a short narrative paragraph (or end
+ * in a short lead-in sentence). The source paragraph is cloned into the
+ * current block, so its text exists in both blocks. `coreText` preserves the
+ * disjoint block text, and `overlap.leading` records provenance.
+ */
+function attachBoundaryContextOverlap(segments, {
+  maxChars = DEFAULT_MAX_CHARS,
+  overlapChars = DEFAULT_CONTEXT_OVERLAP_CHARS,
+  groupRanges = null,
+} = {}) {
+  if (!overlapChars || overlapChars <= 0 || !Array.isArray(segments) || segments.length < 2) return segments;
+  // Clone input blocks so callers can reuse fixtures and rerun with different caps.
+  segments = segments.map((s) => ({ ...s, paragraphs: (s.paragraphs || []).map((p) => ({ ...p })) }));
+  const groupOf = (order) => {
+    if (!Array.isArray(groupRanges) || !groupRanges.length) return 0;
+    const n = Number(order);
+    const hit = groupRanges.find((g) => n >= g.from && n <= g.to);
+    return hit ? hit.index : -1;
+  };
+  for (let i = 1; i < segments.length; i++) {
+    const prev = segments[i - 1];
+    const cur = segments[i];
+    const first = cur.paragraphs?.[0];
+    const last = prev.paragraphs?.[prev.paragraphs.length - 1];
+    if (!first || !last) continue;
+    if (!DISPLAY_MATH_START_RE.test(String(first.text || "").trim())) continue;
+    if (isHeadingParagraph(first.text) || isHeadingParagraph(last.text)) continue;
+    if (groupOf(last.order) !== groupOf(first.order)) continue;
+    const ctxText = leadInContextFromParagraph(last, overlapChars);
+    if (!ctxText) continue;
+    if (Number(cur.chars || cur.text?.length || 0) + 2 + ctxText.length > maxChars) continue;
+
+    cur.coreText = cur.text;
+    cur.coreChars = cur.chars;
+    cur.coreParagraphStart = cur.paragraphStart;
+    cur.coreParagraphEnd = cur.paragraphEnd;
+    cur.coreParagraphCount = cur.paragraphCount;
+    const contextParagraph = {
+      ...last,
+      text: ctxText,
+      contextOverlap: true,
+      overlapRole: "leading",
+      overlapFromBlock: prev.index || prev.id || null,
+    };
+    cur.paragraphs = [contextParagraph, ...cur.paragraphs];
+    recalc(cur);
+    cur.overlap = {
+      leading: {
+        fromBlock: prev.index || null,
+        fromBlockId: prev.id || null,
+        paragraphOrder: Number(last.order || 0) || null,
+        chars: ctxText.length,
+        maxChars: overlapChars,
+        reason: "lead-in-context",
+      },
+    };
+  }
+  return segments;
 }
 
 function unitDescriptor(paragraphs, heading = "", reason = "semantic-window") {
@@ -281,6 +373,10 @@ function buildInnerSegments(chunk, options = {}) {
   const maxChars = Math.max(200, Number(options.maxChars ?? options.max_chars) || DEFAULT_MAX_CHARS);
   const minBlockChars = Math.max(0, Number(options.minBlockChars ?? options.min_block_chars) || DEFAULT_MIN_BLOCK_CHARS);
   const interval = Math.max(200, Number(options.interval) || DEFAULT_INTERVAL);
+  const rawOverlap = options.contextOverlapChars ?? options.context_overlap_chars;
+  const contextOverlapChars = rawOverlap === 0 || rawOverlap === "0" || options.contextOverlap === false
+    ? 0
+    : Math.max(0, Number(rawOverlap ?? DEFAULT_CONTEXT_OVERLAP_CHARS) || 0);
   const sectionTitle = String((chunk.sectionPath || [])[0] || chunk.title || "").trim();
 
   const headings = [];
@@ -295,6 +391,7 @@ function buildInnerSegments(chunk, options = {}) {
   let blocks = [];
   let strategy = "smart-medium-window";
   let groupInfo = [];
+  let groupRanges = null;
 
   if (headings.length) {
     // Sub-subsection-aware mode: default boundaries align with internal
@@ -303,6 +400,11 @@ function buildInnerSegments(chunk, options = {}) {
     // into the previous block as the "too short" exception.
     strategy = "subsubsection-aware-medium-window";
     const groups = splitParagraphGroups(chunk.paragraphs);
+    groupRanges = groups.map((g, gi) => ({
+      index: gi,
+      from: Number(g.paragraphs[0]?.order || 0),
+      to: Number(g.paragraphs[g.paragraphs.length - 1]?.order || 0),
+    }));
     const parts = [];
     for (let gi = 0; gi < groups.length; gi++) {
       const g = groups[gi];
@@ -330,12 +432,19 @@ function buildInnerSegments(chunk, options = {}) {
     blocks = segmentParagraphRun(chunk.paragraphs, { chunkId: chunk.chunkId, interval, maxChars, minBlockChars });
   }
 
-  const segments = blocks.map((b, index) => ({ ...b, index: index + 1, id: `B${index + 1}` }));
+  let segments = blocks.map((b, index) => ({ ...b, index: index + 1, id: `B${index + 1}` }));
+  if (contextOverlapChars > 0) {
+    segments = attachBoundaryContextOverlap(segments, { maxChars, overlapChars: contextOverlapChars, groupRanges });
+  }
+  const overlapBlocks = segments.filter((s) => s.overlap?.leading?.chars > 0);
+  const overlapChars = overlapBlocks.reduce((sum, s) => sum + Number(s.overlap.leading.chars || 0), 0);
   const stats = {
     segments: segments.length,
     minChars: Math.min(...segments.map((s) => s.chars)),
     maxChars: Math.max(...segments.map((s) => s.chars)),
     totalChars: segments.reduce((sum, s) => sum + s.chars, 0),
+    overlapChars,
+    overlapBlocks: overlapBlocks.length,
     internalHeadings: headings.length,
   };
   if (groupInfo.length) stats.subsections = groupInfo;
@@ -343,8 +452,10 @@ function buildInnerSegments(chunk, options = {}) {
     method: strategy,
     config: {
       strategy, interval, overlap: 0, maxChars, minBlockChars,
+      contextOverlap: contextOverlapChars > 0 ? "lead-in" : "off",
+      contextOverlapChars,
       subsectionPolicy: headings.length ? "never-straddle-internal-headings; merge-subsection-only-if-shorter-than-minBlockChars" : "n/a (no internal headings)",
-      boundaryRepair: "lookback-first-sentence-or-paragraph + leading-label/trailing-continuation + short-block-merge (within subsection)",
+      boundaryRepair: "lookback-first-sentence-or-paragraph + leading-label/trailing-continuation + short-block-merge (within subsection) + leading-context-overlap (display-math-starting blocks repeat the previous short lead-in; coreText stays disjoint)",
     },
     segments,
     stats,
@@ -353,5 +464,7 @@ function buildInnerSegments(chunk, options = {}) {
 
 module.exports = {
   buildInnerSegments, repairWindowBoundaries, splitSentencesProtected, mergeShortBlocks, splitParagraphGroups,
+  attachBoundaryContextOverlap, leadInContextFromParagraph,
   LOOKBACK_START_RE, EXPLICIT_EQ_REF_RE, DEFAULT_MAX_CHARS, DEFAULT_MIN_BLOCK_CHARS, DEFAULT_INTERVAL,
+  DEFAULT_CONTEXT_OVERLAP_CHARS,
 };
