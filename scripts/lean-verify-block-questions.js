@@ -247,7 +247,7 @@ async function main() {
     let lastErr = "", parsed = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: 6000, reasoningId: "effort:none" }, promptText, { timeoutMs: 300000, retries: 1 });
+        const raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: 10000, reasoningId: "effort:none" }, promptText, { timeoutMs: 300000, retries: 1 });
         parsed = normalizeResult(extractJsonFromLLMOutput(raw));
         if (parsed) break;
         lastErr = "unparseable JSON";
