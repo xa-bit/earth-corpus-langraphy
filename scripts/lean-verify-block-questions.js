@@ -231,7 +231,11 @@ async function main() {
   const results = await pool(questions, CONCURRENCY, async (q) => {
     const item = L.itemForLeanAudit(q);
     const ctx = L.gateContext(snapshot, q);
-    const cacheKey = sha1(JSON.stringify({ q, ctx, prompt: prompt.currentText, snapshot: snapshot.sha256 }));
+    // Notation fields are a separate reader-facing glossary; they do not alter
+    // the mathematical question used by the Lean audit. Exclude them from the
+    // cache key so adding/refreshing notation does not force a full re-audit.
+    const stripNotation = (v) => Array.isArray(v) ? v.map(stripNotation) : (v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !["notation", "notationSymbols", "notationAssumptions", "notationUpdatedAt"].includes(k)).map(([k, x]) => [k, stripNotation(x)])) : v);
+    const cacheKey = sha1(JSON.stringify({ q: stripNotation(q), ctx, prompt: prompt.currentText, snapshot: snapshot.sha256 }));
     const cacheFile = path.join(cacheDir, `${cacheKey}.json`);
     if (!FORCE && fs.existsSync(cacheFile)) {
       const hit = readJson(cacheFile, null);

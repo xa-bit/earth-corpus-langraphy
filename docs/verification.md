@@ -1503,3 +1503,13 @@ ho/\partial x$. All 10 then passed the independent referee.
 - **报告/脚本**：`render-ch3-4-wrong-answer-report.js` 增加 MC 一致性表与 fault category 计数（posthoc_reason_final_contradiction 1、option_set_incomplete 11、option_label/component 3、derivation/knowledge 13、other 8）；`render-ch3-4-ds-wrong-answer-report.js` 改为 DS 36 题、补齐题型分母/错误率，明确 wrongReason 是 post-hoc 摘要而非原始 CoT。数据修复：4.1 重复清理（4 题）、4.8/4.15/4.23、c32 MC 仲裁再次校正（cache 修正, 保持 key A,B,C 正确）。
 - **更正对上一轮数字的表述**：此前“Ch3–4 DS 52 wrong / Qwen 75 wrong / full 251 & 407”是结构化 MC 重评与 4.8/4.15/4.23 修订前的旧结果；当前有效数字为上文 36/50/235/382。
 - **限制**：原始 CoT 未保存，`posthoc_reason_final_contradiction` 仅指 post-hoc 摘录与最终答案矛盾；MC 结构化重评未覆盖 Ch1–2/13–16；Qwen 2 题缺 option_truth；`f_* reciprocal Coriolis parameter` 是教材 c17 原文命名（不是 1/f），本轮澄清但不改题。
+
+## 87. Ch3–4 全部 490 题的 f_* 规范化与变量说明栏（Notation）
+
+- **触发**：用户指出 `c23::qb1::base1::sc` 选项的 `f_*` 显示异常（应为 f 右下角 *），且几乎所有题目的符号未解释，路人无法作答。
+- **f_* 修正**：`scripts/add-ch3-4-notation.js` 将 Ch3–4 中 27 题（含 c23 qb1 base1 TF/SC/MC、base2 SC）统一为 `$f_{*}$` 规范 LaTeX，并重写 c23 base1 TF/SC/MC 的题干/选项/理由/假设；当前 raw `f_*` = 0。SC 选项现为 `$f_{*}\,w-f\,v$` / `$f\,u$` / `$-f_{*}u$` / `$f\,v-f_{*}\,w$`，dashboard API 已由 KaTeX 输出 MathML。
+- **变量说明栏**：全部 490 条 Ch3–4 生成结果加入 `notation`（Markdown：Notation + Assumptions）、`notationSymbols`、`notationAssumptions`、`assessmentMeta.notation`；490/490 有 notation，438 题有符号定义（均值 5.34 条），52 道概念题仅 assumptions；原有 assumptions 全部公开。mirrors/16 文件同步。
+- **UI/API/评测**：`src/workflow/services/evaluation.js` 在 dashboard 返回 `notation` + `notationHtml`；`app.js` 在 wrong card/inspector/matrix 显示 “Notation / 符号说明”；`styles.css` 增加样式；`evaluate-block-round.js` 的 prompt 与结果 rows 携带 notation；本地服务已重启并验证 `/api/eval/dashboard` 返回。
+- **回归**：f_* 改动的 14 道 objective + 2 道补前提 TF 重评（`section-ch3-4-notation-eval-v1`、`section-ch3-4-notation-gate-fix-eval-v1`），回写 Ch3-4/Ch4/Ch1-3/full 四个 eval 并重算 summary；DS clean、Qwen review 重跑。最终：Ch3–4 DS **257/294=87.4%**（37 wrong；TF14/SC7/MC16），Qwen **244/294=83.0%**（50 wrong）；全量 1341：DS **1105/1341=82.4%**（236 wrong），Qwen **959/1341=71.5%**（382 wrong）。DS 37/37、236/236 model；Qwen 50/50、382/382 confirmed。MC 一致性：DS 98/98 完整 0 冲突；Qwen 96/98 完整，1 `reason_key_inconsistency` + 2 `missing_option_truth`。
+- **Gate v2**：cache key 排除 notation 元数据（不改变数学文本），f_* 改动后重跑并补 c30 qb4 base2 tf、c32 qb4 base2 tf 公开前提；最终 **104 pass / 385 pass_with_gaps / 1 needs_lean_formalization / 0 fail / 0 error**，`gateOk=true`；expected 3493/missing 8/invalid 352；auditGap 141、semanticGap 368。
+- **产物**：DS-only 报告 37 题并逐题展示 Notation/Assumptions；分析报告 §11。脚本：`scripts/add-ch3-4-notation.js`、`apply-ch3-4-notation-evals.js`、`apply-ch3-4-notation-gate-fix.js`、`repair-ch3-4-notation-gate-fails.js`。范围：仅 Ch3–4；仅重评 16 道 objective，其他 objective 结果保留原评测（notation 为阅读辅助，不改 key）。

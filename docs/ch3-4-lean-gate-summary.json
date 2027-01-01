@@ -1,7 +1,7 @@
 {
   "schemaVersion": "lean-gate-v1",
   "gateId": "ch3-4-lean-gate-v2",
-  "generatedAt": "2027-01-01T19:06:09.770Z",
+  "generatedAt": "2027-01-01T19:50:21.125Z",
   "evalId": null,
   "scope": {
     "root": "/Users/xsc/d/try/book",
@@ -16,8 +16,8 @@
   },
   "total": 490,
   "byStatus": {
-    "pass_with_gaps": 387,
-    "pass": 102,
+    "pass_with_gaps": 385,
+    "pass": 104,
     "needs_lean_formalization": 1
   },
   "byKind": {
@@ -35,8 +35,8 @@
       "needs_lean_formalization": 1
     },
     "singleChoice": {
-      "pass": 27,
-      "pass_with_gaps": 71
+      "pass": 29,
+      "pass_with_gaps": 69
     },
     "multiChoice": {
       "pass_with_gaps": 81,
@@ -49,8 +49,8 @@
       "pass": 2
     },
     "3.2": {
-      "pass_with_gaps": 14,
-      "pass": 6
+      "pass_with_gaps": 13,
+      "pass": 7
     },
     "3.3": {
       "pass": 9,
@@ -76,8 +76,8 @@
       "pass_with_gaps": 30
     },
     "4.1": {
-      "pass_with_gaps": 32,
-      "pass": 3
+      "pass_with_gaps": 31,
+      "pass": 4
     },
     "4.2": {
       "pass_with_gaps": 22,
@@ -107,20 +107,20 @@
       "pass_with_gaps": 43
     }
   },
-  "passed": 102,
-  "passWithGaps": 387,
+  "passed": 104,
+  "passWithGaps": 385,
   "failed": 0,
   "needsLeanFormalization": 1,
   "errors": 0,
   "coverageComplete": false,
-  "auditGapItems": 144,
-  "semanticGapItems": 370,
+  "auditGapItems": 141,
+  "semanticGapItems": 368,
   "evidenceComplete": false,
   "requiredHypothesisCoverage": {
     "itemsWithChecks": 401,
-    "expectedTotal": 3502,
+    "expectedTotal": 3493,
     "missingTotal": 8,
-    "invalidEvidenceTotal": 358
+    "invalidEvidenceTotal": 352
   },
   "failedIds": [],
   "passWithGapsIds": [
@@ -136,7 +136,6 @@
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::mc",
     "Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::trap",
-    "Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::trap",
     "Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::tf",
@@ -307,7 +306,6 @@
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::trap",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::tf",
-    "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::sc",
     "Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::mc",
     "Introduction to Geophysical Fluid Dynamics::c31::qb1::base",
     "Introduction to Geophysical Fluid Dynamics::c31::qb1::trap",

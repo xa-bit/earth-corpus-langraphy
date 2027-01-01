@@ -151,6 +151,7 @@ function collectEvaluationQuestions({
       question: question.question,
       options: question.assessmentMeta?.options || [],
       referenceAnswer: reference.answer,
+      notation: question.notation || "",
     })),
     _complete: questions,
   };
@@ -485,6 +486,7 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
             question: row.question,
             options: Array.isArray(row.options) ? row.options : [],
             referenceAnswer: row.referenceAnswer || "",
+            notation: row.notation || "",
             round: scfg.generationType || "",
           });
         }
@@ -557,6 +559,11 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
     if (!richCache.has(src)) richCache.set(src, renderEvalRich(src));
     return richCache.get(src);
   };
+  for (const meta of catalog) {
+    for (const q of meta.questions || []) {
+      if (!q.notationHtml) q.notationHtml = rich(q.notation || "");
+    }
+  }
   for (const bookId of selectedIds) {
     const meta = bookMeta.get(bookId);
     if (!meta) continue;
@@ -593,6 +600,7 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
             question: row.question,
             options: [],
             referenceAnswer: row.referenceAnswer || "",
+            notation: row.notation || "",
             synthetic: true,
           };
           questionMap.set(row.questionId, synthetic);
@@ -621,6 +629,8 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
         latest[row.questionId][row.modelKey] = {
           ...row,
           ...richFields,
+          notation: row.notation || sourceQuestion.notation || "",
+          notationHtml: rich(row.notation || sourceQuestion.notation || ""),
           bookId,
           evalId: evalRun.evalId,
           runId: cfg.runId || evalRun.runId,

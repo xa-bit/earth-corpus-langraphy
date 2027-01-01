@@ -65,10 +65,12 @@ function answerPrompt(q, { batchId = "" } = {}) {
     instruction = `For every option A-D, judge its truth and give a brief reason (one short clause, <= 20 words). Then set "answer" to EXACTLY the list of option letters whose option_truth.truth is true (2 or 3 options may be correct). The final answer must be the deterministic set of true options, not a subset of "obviously correct" options.`;
     outputSpec = `Return ONLY a JSON object with this exact shape: {"option_truth":{"A":{"truth":true,"reason":"..."},"B":{"truth":false,"reason":"..."},"C":{"truth":true,"reason":"..."},"D":{"truth":true,"reason":"..."}},"answer":["A","C","D"]}. Include every option A-D with a boolean truth and short reason. "answer" must equal exactly {letters with truth=true}. No markdown fence.`;
   }
+  const notation = q.notation ? `Notation / 符号说明 (definitions and assumptions for this item):\n${q.notation}` : "";
   return [
     `You are answering a closed-book physics/oceanography evaluation item. Answer it yourself; do not use tools, files, or the web.`,
     `Type: ${kindLabel}. ${instruction}`,
     `Be careful with signs, square roots, dimensions, stated approximations, hemisphere/f-plane, and the fluid domain.`,
+    notation,
     outputSpec,
     batchId ? `Item id: ${batchId}` : "",
     q.kind === "trueFalse" ? `Statement:\n${stem}` : `Question:\n${stem}\nOptions:\n${options}`,
@@ -493,6 +495,7 @@ async function main() {
           question: publicQuestionText(q), options: publicOptions(q), referenceAnswer: referenceAnswerText(q), expectedKey: expectedKey(q),
           assumptions: q.assumptions || [], focusPoint: q.focusPoint || "", chainStepIds: q.chainStepIds || [],
           modelAnswer: r.raw, modelReason: "", answerParsed: r.answerParsed,
+          ...(q.notation ? { notation: q.notation, notationSymbols: q.notationSymbols || [], notationAssumptions: q.notationAssumptions || [] } : {}),
           ...(r.optionTruth ? { optionTruth: r.optionTruth } : {}),
           ...(r.optionTruthConsistency !== undefined ? { optionTruthConsistency: r.optionTruthConsistency } : {}),
           ...(r.consistencyError ? { consistencyError: r.consistencyError } : {}),

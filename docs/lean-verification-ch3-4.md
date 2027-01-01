@@ -1,13 +1,13 @@
 # Lean math verification — ch3-4-lean-gate-v2
 
-Generated: 2027-01-01T19:06:09.770Z · model: `deepseek-v4.1-flash` · snapshot: `296de181da3f` · prompt: `1ddbf2d36a701c1d`
+Generated: 2027-01-01T19:50:21.125Z · model: `deepseek-v4.1-flash` · snapshot: `296de181da3f` · prompt: `1ddbf2d36a701c1d`
 
 Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_coverage_gaps** · coverageComplete: **false**
 
 | status | count |
 |---|---:|
-| pass | 102 |
-| pass_with_gaps | 387 |
+| pass | 104 |
+| pass_with_gaps | 385 |
 | fail | 0 |
 | needs_lean_formalization | 1 |
 | error | 0 |
@@ -23,14 +23,14 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | section | pass | pass_with_gaps | fail | needs_lean_formalization | error |
 |---|---:|---:|---:|---:|---:|
 | 3.1 | 2 | 8 | 0 | 0 | 0 |
-| 3.2 | 6 | 14 | 0 | 0 | 0 |
+| 3.2 | 7 | 13 | 0 | 0 | 0 |
 | 3.3 | 9 | 16 | 0 | 0 | 0 |
 | 3.4 | 1 | 14 | 0 | 0 | 0 |
 | 3.5 | 9 | 16 | 0 | 0 | 0 |
 | 3.7 | 7 | 43 | 0 | 0 | 0 |
 | 3.8 | 3 | 12 | 0 | 0 | 0 |
 | 3.9 | 0 | 30 | 0 | 0 | 0 |
-| 4.1 | 3 | 32 | 0 | 0 | 0 |
+| 4.1 | 4 | 31 | 0 | 0 | 0 |
 | 4.2 | 3 | 22 | 0 | 0 | 0 |
 | 4.3 | 0 | 30 | 0 | 0 | 0 |
 | 4.4 | 5 | 15 | 0 | 0 | 0 |
@@ -95,32 +95,26 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c23::qb1::base1 — pass_with_gaps (qa, 3.2) — coverage: full
 
 - used verified equations: 3.2, 3.3, 3.4
-- semantic gap **semantic_unverified_derivation**: When Ω = 0 the per-unit-volume momentum equations reduce to the Navier-Stokes equations. (3.2, 3.3, 3.4; passed)
-- audit reason: The item uses the verified momentum equations (3.2)–(3.4), and its stated Coriolis additions f_* w − f v, f u, and −f_* u match the Lean expressions exactly. The public assumptions state the axis orientation and the definitions of f and f_* needed to interpret those terms. The Ω = 0 reduction to Navier-Stokes is a qualitative consequence supported by the verified equations, though not itself kernel-derived; this is an evidence gap rather than a material defect.
+- semantic gap **semantic_unverified_derivation**: In the absence of rotation (Ω = 0) the equations reduce to the Navier-Stokes equations; with rotation the acceleration terms are augmented by the Coriolis terms f_* w − f v, f u, and −f_* u. (3.2, 3.3, 3.4; passed)
+- audit reason: The item's mathematical content is the per-unit-volume momentum equations and their Coriolis augmentation, which match the kernel-verified equations 3.2, 3.3 and 3.4 exactly (f_* w − f v, f u, −f_* u). The stated assumptions (east/north/up axes, f = 2Ω sin φ, f_* = 2Ω cos φ) are consistent with the verified records, and the Ω = 0 reduction to Navier-Stokes is a standard qualitative statement not contradicted by Lean. No material missing precondition, wrong expression, or overclaim was found; the only gap is that Lean records the equations definitionally rather than deriving the reduction, which is not a defect in the item.
 
 ### qb1::base1::trap — pass_with_gaps (counterexample, 3.2) — coverage: full
 
 - used verified equations: 3.4
 - semantic gap **semantic_unverified_derivation**: The vertical momentum equation (3.4) contains the Coriolis term −f_* u, so the claim that the z-equation has no Coriolis term is false. (3.4; passed)
-- audit reason: This is a trap item whose displayed statement (no Coriolis term in the z-equation) is intentionally false. The corrected expression in the reference answer matches the kernel-verified equation (3.4) exactly, including the −f_* u term with f_* = 2Ω cos φ. The explanation of the error is correct and the assumptions (axis orientation, definition of f_*) are stated. No material precondition is missing and no overclaim is made.
+- audit reason: This is a trap item whose displayed statement (no Coriolis term in the vertical equation) is intentionally false. The reference answer's corrected z-momentum equation matches the kernel-verified equation (3.4) exactly, including the −f_* u term with f_* = 2Ω cos φ, and the item's assumptions state the axis orientation and the definition of f_*. The explanation of the error is correct and no material precondition is missing.
 
 ### qb1::base1::mc — pass_with_gaps (multiChoice, 3.2) — coverage: full
 
 - used verified equations: 3.2, 3.3, 3.4
-- semantic gap **semantic_unverified_derivation**: Setting Ω = 0 removes all Coriolis terms and leaves the Navier-Stokes equations. (3.2, 3.3, 3.4; passed)
-- audit reason: The item uses verified equations (3.2), (3.3), and (3.4). Option A matches the x-bracket f_* w − f v, option C matches the z-bracket −f_* u, and option B is correctly rejected because the y-bracket contains only f u. Option D is supported by the verified equations since f and f_* vanish when Ω = 0, removing the Coriolis terms. No material missing precondition or key contradiction is present.
+- semantic gap **semantic_unverified_derivation**: Setting Ω = 0 removes all Coriolis terms (both f and f_* vanish), leaving the Navier-Stokes equations. (3.2, 3.3, 3.4; passed)
+- audit reason: Options A, B, and C are checked directly against kernel-verified equations 3.2, 3.3, and 3.4: the x-bracket contains f_* w − f v (A true), the y-bracket contains only f u with no f_* w (B false), and the z-bracket contains −f_* u (C true). Option D follows immediately from the verified expressions since f and f_* are proportional to Ω, so Ω = 0 removes all Coriolis terms. The stem states the axis orientation and the definitions of f and f_*, matching the Lean assumptions; no material precondition is missing and the key/rationale correctly classify every option.
 
 ### qb1::base2::trap — pass_with_gaps (counterexample, 3.2) — coverage: full
 
 - used verified equations: 3.2, 3.3, 3.4
 - semantic gap **semantic_unverified_derivation**: The effective gravitational force ρg appears only in the z-component equation (3.4) as −ρg, not in the x- and y-component equations (3.2) and (3.3). (3.2, 3.3, 3.4; passed)
 - audit reason: The trap statement is intentionally false, and the reference answer correctly identifies that ρg appears only in the vertical equation (3.4) as −ρg. The verified equations 3.2 and 3.3 contain no gravitational term, while 3.4 contains −ρg, so the correction matches the Lean-verified expressions. The public assumptions state the upward z-axis and the definition of effective gravity, so no material precondition is missing.
-
-### qb1::base2::sc — pass_with_gaps (singleChoice, 3.2) — coverage: full
-
-- used verified equations: 3.2, 3.3, 3.4
-- semantic gap **semantic_unverified_derivation**: −ρg appears only in the z-component equation (3.4); pressure gradient and stress-divergence terms appear in all three; −f_* u is inside the LHS acceleration bracket, not on the RHS (3.2, 3.3, 3.4; passed)
-- audit reason: The item is a qualitative comparison of the three rotating momentum equations (3.2)–(3.4), all kernel-verified with semantic review passed. The keyed option C (−ρg) is indeed the only RHS term unique to the z-equation, while the pressure gradient and stress-divergence terms appear in all three and −f_* u sits inside the LHS bracket of (3.4). No material precondition is missing and the rationale correctly classifies every option.
 
 ### c23::qb2::base1 — pass_with_gaps (qa, 3.2) — coverage: full
 
@@ -545,14 +539,15 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c27::qb3::base1 — pass_with_gaps (qa, 3.7) — coverage: full
 
 - used verified equations: 3.18, 3.19, 3.20, 3.21, 3.22
-- semantic gap **semantic_unverified_derivation**: Replacing \rho by \rho_0 in the horizontal momentum equations and reducing the Newtonian viscous stress terms using the reduced continuity equation yields the x- and y-momentum equations with \nu\nabla^2 u and \nu\nabla^2 v. (3.18, 3.19, 3.20, 3.21, 3.22; changes_requested)
-- audit reason: The item uses verified equations 3.18, 3.19, 3.20, 3.21, and 3.22. All expressions match the kernel-verified Lean formulas, including the signs and factors in the x- and y-momentum equations. The public stem states \rho_0>0, |\rho'|\ll\rho_0, and the reduced continuity equation, covering the relevant nonzero-denominator and modeling preconditions. The derivation is source-supported but not kernel-verified as a derivation (Lean records list it as future work), which is a gap rather than a material defect.
+- semantic gap **semantic_unverified_derivation**: Since ρ=ρ0+ρ' with |ρ'|≪ρ0, ρ may be replaced by ρ0 in the horizontal momentum equations (ρ appears only as a multiplicative prefactor). (3.18, 3.21, 3.22; changes_requested)
+- semantic gap **semantic_unverified_derivation**: Using the reduced continuity equation, the Newtonian viscous stresses reduce to μ∇²u and μ∇²v, giving ν∇²u and ν∇²v after dividing by ρ0 with ν=μ/ρ0. (3.19, 3.20, 3.21, 3.22; changes_requested)
+- audit reason: The item uses verified equations 3.18, 3.19, 3.20, 3.21 and 3.22; the density split, reduced continuity, Newtonian stress components and the final x- and y-momentum equations all match the kernel-verified expressions exactly. The public stem states the needed preconditions (constant ρ0>0, |ρ'|≪ρ0, reduced continuity), so the nonzero-denominator and Boussinesq conditions are satisfied publicly. The asserted derivation (neglect of ρ' in the prefactor and reduction of viscous terms to ν∇²u, ν∇²v) is supported by the source and the verified expressions, though Lean does not formalize the derivation itself; this is an evidence gap, not a defect. No material wrong expression, missing premise, or overclaim was found.
 
 ### qb3::base1::trap — pass_with_gaps (counterexample, 3.7) — coverage: full
 
 - used verified equations: 3.21, 3.22, 3.20
-- semantic gap **semantic_unverified_derivation**: Substituting Newtonian stresses into the momentum equations and dividing by ρ0 yields viscous terms ν∇²u and ν∇²v with ν = μ/ρ0, not μ∇²u and μ∇²v. (3.21, 3.22, 3.20; passed)
-- audit reason: The item is a trap/counterexample: the displayed statement (viscous terms μ∇²u, μ∇²v without dividing by ρ0) is intentionally false, and the reference answer's correction matches the kernel-verified equations 3.21 and 3.22 exactly (ν∇²u, ν∇²v with ν = μ/ρ0, and the 1/ρ0 pressure-gradient factor). The stress form in the rationale is consistent with verified equation 3.20. The only unstated Lean side condition is ρ0 ≠ 0, which is a standard reference-density condition that does not affect the truth of the trap or the correction, so it is not material. No overclaim: the item does not assert Lean proved the derivation, only the correct mathematical conclusion.
+- semantic gap **semantic_unverified_derivation**: The viscous terms in the horizontal momentum equations are ν∇²u and ν∇²v (not μ∇²u, μ∇²v), because substituting Newtonian stresses and dividing by ρ0 introduces ν=μ/ρ0. (3.21, 3.22, 3.20; passed)
+- audit reason: The item is an intentional trap: the displayed statement wrongly claims viscous terms are μ∇²u, μ∇²v. The reference answer correctly identifies the error and gives the corrected equations du/dt+f_*w−fv=−(1/ρ0)∂p/∂x+ν∇²u and dv/dt+fu=−(1/ρ0)∂p/∂y+ν∇²v, which match kernel-verified Lean equations 3.21 and 3.22 exactly, with ν=μ/ρ0 consistent with the Newtonian stress definition (3.20). The missing explicit ρ0≠0 is a Lean side condition that is implicit in the physical Boussinesq setting (ρ0 is the constant reference density) and does not affect the trap's truth or key. No material defect found.
 
 ### qb3::base1::tf — pass_with_gaps (trueFalse, 3.7) — coverage: full
 
@@ -598,14 +593,16 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c27::qb4::base1 — pass_with_gaps (qa, 3.7) — coverage: full
 
 - used verified equations: 3.18, 3.23, 3.24
-- semantic gap **semantic_unverified_derivation**: Replacing \rho by \rho_0 on the left-hand side is justified by |\rho'|/\rho_0\ll 1, while \rho'g on the right-hand side is retained; subtracting the hydrostatic pressure p_0(z) yields the buoyancy term -\rho'g/\rho_0 in (3.24). (3.18, 3.23, 3.24; changes_requested)
-- audit reason: The item uses verified equations (3.18), (3.23), and (3.24); the density split, hydrostatic pressure decomposition, and reduced vertical momentum equation with buoyancy term -\rho'g/\rho_0 all match the Lean records. The public stem states \rho_0>0, g>0, and |\rho'|\ll\rho_0, so the nonzero-denominator and smallness preconditions are present. The derivation is source-supported but not kernel-proved, which is a tracked gap rather than a material defect.
+- semantic gap **semantic_unverified_derivation**: Replacing ρ by ρ0 on the left-hand side changes the term by a relative amount of order |ρ′|/ρ0 ≪ 1, while ρg on the right-hand side must retain ρ′g because it is not negligible relative to the dynamically relevant pressure gradient. (3.18; changes_requested)
+- semantic gap **semantic_unverified_derivation**: With p = p0(z) + p′ and p0(z) = P0 − ρ0 g z, dp0/dz = −ρ0 g, so the ρ0 g part of the weight is exactly balanced by the hydrostatic pressure gradient, and after dividing by ρ0 the vertical equation becomes dw/dt − f_*u = −(1/ρ0)∂p′/∂z − ρ′g/ρ0 + ν∇²w. (3.23, 3.24; passed)
+- semantic gap **semantic_unverified_derivation**: The remaining term −ρ′g/ρ0 is the buoyancy term and cannot be absorbed into p0(z) because p0 depends only on z and contains only the reference-density hydrostatic balance, whereas ρ′ varies with x,y,z,t. (3.23, 3.24; passed)
+- audit reason: The item uses the verified density split (3.18), the verified hydrostatic pressure splitting (3.23), and the verified reduced vertical momentum equation (3.24); all displayed expressions match the Lean raw_latex exactly, including signs, the 1/ρ0 factors, the −f_*u Coriolis term, and the buoyancy term −ρ′g/ρ0. The public stem states ρ0>0, |ρ′|≪ρ0, g>0, and the constant kinematic viscosity ν=μ/ρ0, so the nonzero-denominator and sign preconditions needed by (3.23)–(3.24) are publicly present. The remaining source_unclear_hypotheses for (3.18) are Lean encoding caveats (ε-parameterization, scalarization of ρ′) that do not alter the scientific claim. The derivation claims are supported by the textbook/Lean derivation summaries but are not kernel-proved derivations, which is a tracked evidence gap rather than a defect.
 
 ### qb4::base1::trap — pass_with_gaps (counterexample, 3.7) — coverage: full
 
 - used verified equations: 3.18, 3.23, 3.24
-- semantic gap **semantic_unverified_derivation**: The rho_0 g part is balanced by dp_0/dz = -rho_0 g, while rho'g remains as buoyancy; dividing by rho_0 gives the corrected vertical momentum equation with -rho'g/rho_0. (3.23, 3.24; passed)
-- audit reason: This is a trap/counterexample item whose displayed statement is intentionally false. The corrected expression in the reference answer matches the kernel-verified Lean equation (3.24) exactly, including the retained buoyancy term -rho'g/rho_0, and the pressure splitting matches (3.23). The explanation of why rho'g cannot be dropped (hydrostatic cancellation of rho_0 g, buoyancy retention) is mathematically correct and consistent with the verified records. The only Lean-required hypothesis not stated publicly is rho_0 != 0, which is a standard background condition for the Boussinesq reference density and does not affect the truth or uniqueness of the trap item's key.
+- semantic gap **semantic_unverified_derivation**: With p=p0(z)+p' and p0(z)=P0-ρ0gz, the ρ0g part is canceled by dp0/dz=-ρ0g, while ρ'g remains as buoyancy; dividing by ρ0 gives dw/dt-f_*u=-(1/ρ0)∂p'/∂z-ρ'g/ρ0+ν∇²w. (3.18, 3.23, 3.24; changes_requested)
+- audit reason: The trap statement is intentionally false, and the reference answer's correction matches the kernel-verified vertical momentum equation 3.24 together with the verified pressure splitting 3.23 and density split 3.18. The explanation correctly distinguishes replacing ρ by ρ0 in the inertial factor from retaining ρ'g as buoyancy after hydrostatic subtraction. The only Lean-required side condition (ρ0≠0) is a standard nonzero-denominator condition implicit in the Boussinesq reference density and does not affect the truth or uniqueness of the item's claim.
 
 ### qb4::base1::tf — pass_with_gaps (trueFalse, 3.7) — coverage: full
 
@@ -1125,35 +1122,33 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 
 - used verified equations: 4.3, 4.4
 - semantic gap **semantic_unverified_derivation**: Averaging the flux-form x-momentum equation term by term and commuting the average with derivatives gives equation (4.3). (4.3; blocked)
-- semantic gap **semantic_unverified_derivation**: Applying the product-average identity to ⟨uu⟩, ⟨vu⟩, and ⟨wu⟩ and moving the fluctuation-correlation terms to the right-hand side yields equation (4.4). (4.4; changes_requested)
-- audit reason: The item uses verified equations (4.3) and (4.4), and the reference answer's expressions match the verified raw_latex term by term, including signs, Coriolis terms, pressure gradient, viscosity, and the three Reynolds-stress divergence terms. The public stem explicitly states incompressibility, sufficient differentiability, linear/idempotent/derivative-commuting averaging, mean-field extraction, the product-average rule, zero mean fluctuations, and ρ0≠0 with constants independent of the averaging variable, so no material precondition is missing. The Lean semantic reviews for (4.3) and (4.4) are blocked/changes_requested and the theorems assume scalarized/downstream premises, so kernel_verified_derivation is false; this is an evidence gap rather than a defect in the item's mathematical content. No overclaim, key ambiguity, or expression error is present.
+- semantic gap **semantic_unverified_derivation**: Applying the product-average identity to the double velocity averages in (4.3) and moving fluctuation terms to the right-hand side yields (4.4). (4.3, 4.4; blocked)
+- audit reason: The item uses verified equations (4.3) and (4.4), and the reference answer's expressions match the verified raw_latex exactly, including signs, coefficients, and the three Reynolds-stress divergence terms. The public stem explicitly states incompressibility, sufficient differentiability, linearity/idempotence/derivative-commutation of averaging, mean-field extraction, the product-average rule for every pair of velocity components, zero-mean fluctuations, and ρ0≠0. The Lean derivations are not kernel-verified under semantic review (blocked/changes_requested), but the item's derivation is source-supported and does not overclaim Lean verification; no material defect was found.
 
 ### qb2::base2::trap — pass_with_gaps (counterexample, 4.1) — coverage: full
 
 - used verified equations: 4.3, 4.4, 4.2, 4.1
-- audit gap **public_evidence_invalid**: 4.3 hk_920dd2b1d35e \frac{du}{dt} = \frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} + w\frac{\partial u}{\partial z}
 - semantic gap **semantic_unverified_derivation**: Averaging the flux-form x-momentum equation gives (4.3), and expanding the convective products via the product-average rule yields (4.4) with the three Reynolds-stress divergence terms on the right-hand side. (4.3, 4.4, 4.2; blocked)
-- audit reason: The trap item's corrected claim matches the kernel-verified expressions of (4.3) and (4.4): the three Reynolds-stress divergence terms −∂⟨u′u′⟩/∂x − ∂⟨u′v′⟩/∂y − ∂⟨u′w′⟩/∂z appear on the right-hand side, and the product-average identity (4.2) justifies the expansion. The public stem states all relevant preconditions (incompressibility, linear idempotent averaging commuting with derivatives, mean-field extraction, zero-mean fluctuations, product-average rule, ρ0≠0, constant coefficients, sufficient differentiability). The Lean derivations are not semantically verified (blocked/changes_requested, with downstream equations assumed), so kernel_verified_derivation is false, but the item does not overclaim Lean proof and the source-supported derivation is correct; no material defect.
+- audit reason: The item is a deliberate trap: it asserts that no additional terms appear in the averaged x-momentum equation, and the reference answer correctly rejects this, citing the verified (4.3) and the verified (4.4) with its three Reynolds-stress divergence terms −∂⟨u′u′⟩/∂x − ∂⟨u′v′⟩/∂y − ∂⟨u′w′⟩/∂z. The public stem states all the preconditions the correction relies on: incompressibility, linear idempotent averaging commuting with derivatives, mean-field extraction, zero-mean fluctuations, the product-average rule, constant f, f_*, ρ0≠0, ν, and sufficient differentiability. The Lean derivations of (4.3)/(4.4) are not kernel-verified as derivations (semantic review blocked/changes_requested, with the decomposed equation assumed as a premise), but the item does not overclaim Lean proof; the corrected expression matches the verified formulas exactly.
 
 ### qb2::base2::tf — pass_with_gaps (trueFalse, 4.1) — coverage: full
 
-- used verified equations: 4.4, 4.3, 4.2, 4.1
-- semantic gap **semantic_unverified_derivation**: Averaging the flux-form x-momentum equation (4.3) and expanding the three convective products with the product-average identity yields (4.4), i.e. the original form plus the three Reynolds-stress divergence terms on the right-hand side. (4.4, 4.3, 4.2, 4.1; blocked)
-- audit reason: The item's statement uses verified equations 4.1–4.4; the three Reynolds-stress divergence terms with minus signs match the verified raw_latex of (4.4) exactly, and the public statement explicitly supplies the incompressibility, Reynolds decomposition, zero-mean fluctuations, product-average rule, linear/idempotent averaging commuting with derivatives, mean-field extraction identities, constant coefficients with ρ0≠0, and sufficient differentiability. All relevant required hypotheses are stated in the public text; the remaining Lean entries are pure proof-structure caveats. The derivation is source-supported but not kernel-verified (semantic review changes_requested/blocked, Lean assumes the decomposed equation), which is a semantic/evidence gap rather than a material defect in the item as written.
+- used verified equations: 4.3, 4.4
+- semantic gap **semantic_unverified_derivation**: Averaging the flux-form x-momentum equation gives (4.3); expanding the three convective products with the product-average identity and moving the fluctuation covariances to the right-hand side produces (4.4) with the three Reynolds-stress divergence terms. (4.3, 4.4; blocked)
+- audit reason: The item's statement is a true/false claim about the form of the averaged x-momentum equation (4.4), and the three additional right-hand terms it names match the verified raw_latex of (4.4) exactly in sign and structure. The public statement explicitly supplies the incompressibility, Reynolds decomposition with zero-mean fluctuations, product-average rule, linear idempotent averaging commuting with derivatives, mean-field extraction, constant coefficients with ρ0≠0, and sufficient differentiability that the derivation relies on. The Lean theorems for (4.3)/(4.4) are semantically blocked and assume the target equation as a premise, so the derivation is not kernel-verified, but the item does not overclaim Lean proof and the source derivation summary supports the claim; this is a pass with an evidence gap rather than a defect.
 
 ### qb2::base2::sc — pass_with_gaps (singleChoice, 4.1) — coverage: full
 
 - used verified equations: 4.4, 4.2, 4.1
-- semantic gap **semantic_unverified_derivation**: Splitting ⟨uu⟩, ⟨vu⟩, ⟨wu⟩ via the product-average rule and moving the fluctuation covariances to the right-hand side yields the three terms in option A with minus signs. (4.4, 4.2, 4.1; changes_requested)
-- audit reason: The keyed option A reproduces verbatim the three fluctuation-covariance divergence terms on the right-hand side of kernel-verified equation (4.4), with the correct minus signs and derivative directions; the stem's product-average rule and Reynolds decomposition match verified (4.2) and (4.1). The public stem states all the preconditions the item relies on: incompressibility, zero-mean fluctuations, linear idempotent averaging commuting with derivatives, mean-field factorization, the product-average rule, constant f, f_*, ρ0≠0, ν, and sufficient differentiability. Distractors B (wrong pairs), C (wrong sign) and D (mean-product terms already on the left) are correctly classified by the rationale. The Lean derivation of (4.4) is not kernel-verified (semantic review changes_requested, flux decompositions assumed), which is a recorded evidence gap rather than a defect in the item.
+- semantic gap **semantic_unverified_derivation**: Splitting ⟨uu⟩, ⟨vu⟩, ⟨wu⟩ via the product-average rule and moving the fluctuation covariances to the right-hand side of the averaged x-momentum equation yields the three terms -∂⟨u′u′⟩/∂x - ∂⟨u′v′⟩/∂y - ∂⟨u′w′⟩/∂z in addition to -(1/ρ0)∂⟨p⟩/∂x + ν∇²⟨u⟩. (4.4, 4.2, 4.1; changes_requested)
+- audit reason: The keyed option A reproduces verbatim the three fluctuation-covariance divergence terms on the right-hand side of kernel-verified equation (4.4), with correct signs and correct component pairs; the stem publicly states the Reynolds decomposition, zero-mean fluctuations, linear idempotent averaging commuting with derivatives, mean-field extraction, the product-average rule, ρ0≠0, and sufficient differentiability. Distractors B (wrong pairs), C (wrong sign) and D (mean-product terms already on the left) are correctly classified by the rationale. The Lean derivation of (4.4) is not kernel-verified as a derivation (semantic review changes_requested, scalarized premises assumed), but the item asserts no stronger claim than the verified expression, so this is a recorded gap rather than a defect.
 
 ### qb2::base2::mc — pass_with_gaps (multiChoice, 4.1) — coverage: full
 
 - used verified equations: 4.3, 4.4, 4.2, 4.1
-- audit gap **public_evidence_invalid**: 4.3 hk_920dd2b1d35e \frac{du}{dt} = \frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} + w\frac{\partial u}{\partial z}
 - semantic gap **semantic_unverified_derivation**: Averaging the flux-form x-momentum equation term by term gives (4.3). (4.3; blocked)
-- semantic gap **semantic_unverified_derivation**: Expanding the convective products and moving the fluctuation covariances to the right-hand side yields the three Reynolds-stress divergences of (4.4). (4.4, 4.2; changes_requested)
-- audit reason: The item is a multi-choice question about the averaged x-momentum equation. Option A reproduces the verified (4.3) exactly, option B reproduces the three fluctuation-covariance divergences of the verified (4.4) with the correct minus signs, and option C is a correct structural restatement; option D is correctly identified as false since zero-mean fluctuations do not imply zero covariance. The public stem states all the preconditions the used equations rely on (incompressibility, linear idempotent averaging commuting with derivatives, mean-field extraction, constant f, f_*, ρ0≠0, ν, zero-mean fluctuations, product-average rule, sufficient differentiability), so no material precondition is missing. The Lean derivations of (4.3)/(4.4) are not kernel-verified (semantic review blocked/changes_requested, premises assumed), but the item asserts no stronger claim than the source-supported derivation, so this is a gap rather than a defect.
+- semantic gap **semantic_unverified_derivation**: Expanding the convective products and moving the fluctuation covariances to the right-hand side yields (4.4) with −∂⟨u′u′⟩/∂x−∂⟨u′v′⟩/∂y−∂⟨u′w′⟩/∂z. (4.4, 4.2; changes_requested)
+- audit reason: The item uses verified equations (4.3), (4.4), (4.2) and (4.1). Option A reproduces (4.3) exactly, option B states exactly the three fluctuation-covariance divergences that (4.4) places on the right-hand side, and option C is a correct structural restatement; option D is correctly identified as false since zero-mean fluctuations do not imply zero covariance. The public stem states the decisive preconditions (incompressibility, linear idempotent averaging commuting with derivatives, mean-field factorization, zero-mean fluctuations, product-average rule, ρ0≠0, constant coefficients, sufficient differentiability). The Lean derivations are not kernel-verified (semantic review blocked/changes_requested, downstream equation assumed as premise), which is an evidence gap rather than a defect in the item's claims.
 
 ### c30::qb3::base1 — pass_with_gaps (qa, 4.1) — coverage: full
 
@@ -1284,8 +1279,8 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c30::qb4::base2 — pass_with_gaps (qa, 4.1) — coverage: full
 
 - used verified equations: 4.6
-- semantic gap **semantic_unverified_derivation**: Averaging the z-momentum equation with Reynolds decomposition and derivative-commuting averaging yields (4.6) with the three viscous-minus-Reynolds-stress divergences. (4.6; changes_requested)
-- audit reason: The item asks for the Reynolds-averaged z-momentum equation (4.6), and its reference answer reproduces the kernel-verified raw_latex of (4.6) exactly, including the −f_*⟨u⟩ Coriolis term, the −(1/ρ0)∂⟨p⟩/∂z pressure term, the −g⟨ρ⟩ buoyancy term, and the three viscous-minus-Reynolds-stress divergences. All material preconditions the Lean record relies on (ρ0 ≠ 0, constant ν, Boussinesq reference density, zero-mean fluctuations, the product-average identity, and averaging commuting with derivatives) are stated verbatim in the public stem. The remaining source_unclear_hypotheses are Lean encoding caveats (scalarized derivative/closure parameters, auxiliary names sx/sy/sz) that do not alter the scientific content. No material defect found; the derivation is not kernel-proved under a passed semantic review, which is a gap rather than a failure.
+- semantic gap **semantic_unverified_derivation**: Averaging the z-momentum equation under the stated Reynolds rules yields (4.6) with the buoyancy term −g⟨ρ⟩ and the three Reynolds-stress divergences. (4.6; changes_requested)
+- audit reason: The item asks for the Reynolds-averaged z-momentum equation (4.6), and the reference answer reproduces the kernel-verified raw_latex for (4.6) term by term, including the −f_*⟨u⟩ Coriolis term, the −(1/ρ0)∂⟨p⟩/∂z pressure term, the −g⟨ρ⟩ buoyancy term, and the three viscous-minus-Reynolds-stress divergences. All material preconditions (ρ0≠0, constant ν, Boussinesq, zero-mean fluctuations, product-average identity, derivative commutation, constant f_* and g) are stated in the public stem. The Lean semantic review for (4.6) is changes_requested, but the remaining caveats are Lean encoding artifacts (scalarized derivatives, hclose) that do not alter the scientific content of the displayed equation, and the item does not assert a derivation beyond writing the equation.
 
 ### qb4::base2::trap — pass_with_gaps (counterexample, 4.1) — coverage: full
 
@@ -1293,26 +1288,20 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 - audit gap **public_evidence_invalid**: 4.6 hk_c52a492dc0ff ⟨q′⟩ = 0 and ⟨q⟩ is independent of the turbulent-fluctuation average, so cross terms such as ⟨⟨a⟩ b′⟩ vanish.
 - audit gap **public_evidence_invalid**: 4.6 hk_54cea7e8a904 ⟨∂_t q⟩ = ∂_t⟨q⟩ and ⟨∂_{x_i} F⟩ = ∂_{x_i}⟨F⟩ for the smooth fields involved.
 - audit gap **public_evidence_invalid**: 4.6 hk_226c479bf7de Linear terms such as f_*u, ∂p/∂z, and ρ average by replacing each field by its mean.
-- semantic gap **semantic_unverified_derivation**: In (4.6) the buoyancy term −g⟨ρ⟩ is on the right-hand side, not the left; the left-hand side contains the mean advective divergence, −f_*⟨u⟩, and −(1/ρ0)∂⟨p⟩/∂z; the right-hand side contains −g⟨ρ⟩ plus the three viscous-minus-Reynolds-stress divergences. (4.6; changes_requested)
-- audit reason: The item is an intentional trap: it asserts that −g⟨ρ⟩ sits on the left of (4.6), and the reference answer correctly says this is false and reproduces the verified raw_latex of (4.6) with −g⟨ρ⟩ on the right-hand side and the three viscous-minus-Reynolds-stress divergences. All public preconditions the verified equation depends on (ρ0≠0, constant ν, Boussinesq, Reynolds decomposition with zero-mean fluctuations, averaging commuting with derivatives, constant f_* and g) are stated in the public assumptions. The only gaps are Lean encoding caveats (scalarized derivatives, auxiliary scalars) and the semantic review status 'changes_requested', which do not affect the truth of the item's claim.
+- semantic gap **semantic_unverified_derivation**: In (4.6) the buoyancy term $-g\langle\rho\rangle$ is on the right-hand side, not the left; the left-hand side contains the mean advective divergence, $-f_*\langle u\rangle$, and $-\frac{1}{\rho_0}\partial\langle p\rangle/\partial z$; the right-hand side contains $-g\langle\rho\rangle$ plus the three viscous-minus-Reynolds-stress divergences. (4.6; changes_requested)
+- audit reason: The item is a trap counterexample whose corrected expression in the reference answer matches the kernel-verified raw LaTeX for (4.6) term by term, including the right-hand placement of $-g\langle\rho\rangle$ and the three viscous-minus-Reynolds-stress divergences. All relevant public preconditions (Boussinesq with $\rho_0\neq 0$, constant $\nu$, zero-mean Reynolds decomposition, averaging commutation/smoothness, constant $f_*$ and $g$) are stated in the public assumptions. The remaining source-unclear hypotheses are Lean encoding caveats (scalarized derivatives, auxiliary hclose/hdwdt) that do not affect the scientific truth of the correction. No material defect found.
 
 ### qb4::base2::tf — pass_with_gaps (trueFalse, 4.1) — coverage: full
 
 - used verified equations: 4.6
-- semantic gap **semantic_unverified_derivation**: Equation (4.6) places $-g\langle\rho\rangle$ on the right-hand side and the three Reynolds-stress terms enter with minus signs inside the directional divergences grouped with the viscous fluxes. (4.6; changes_requested)
-- audit reason: The item is a true/false statement about the placement of the buoyancy term and the three Reynolds-stress divergences in the Reynolds-averaged z-momentum equation (4.6). The quoted expressions match the kernel-verified raw_latex of (4.6) exactly, including the minus signs and the grouping with the viscous fluxes. The public statement explicitly states the Boussinesq approximation with constant $\rho_0\neq 0$ and constant $\nu$, covering the material nonzero-denominator and constant-viscosity preconditions. The remaining unstated hypotheses (Reynolds decomposition, averaging commutation, smoothness) are standard background for the textbook equation and do not change the truth of the T/F claim; the Lean semantic review is 'changes_requested' but only for formalization-encoding caveats, not for the displayed expression.
-
-### qb4::base2::sc — pass_with_gaps (singleChoice, 4.1) — coverage: full
-
-- used verified equations: 4.6
-- semantic gap **semantic_unverified_derivation**: Option A is the complete right-hand side of the averaged z-momentum equation (4.6). (4.6; changes_requested)
-- audit reason: The item uses verified equation (4.6), and option A reproduces its right-hand side exactly: buoyancy $-g\langle\rho\rangle$ plus the three flux divergences with $\langle u'w'\rangle$, $\langle v'w'\rangle$, $\langle w'w'\rangle$. The public stem states all relevant preconditions (Boussinesq, $\rho_0\neq 0$, constant $\nu$, averaging commutation, zero-mean fluctuations, product-average identity, smoothness). Distractors B, C, D are correctly identified as wrong in the rationale. The Lean semantic review is changes_requested only for proof-structure encoding caveats, not for the expression itself.
+- semantic gap **semantic_unverified_derivation**: In the Reynolds-averaged z-momentum equation (4.6), the buoyancy term $-g\langle\rho\rangle$ appears on the right-hand side and the three Reynolds-stress terms enter as $-\partial\langle u'w'\rangle/\partial x$, $-\partial\langle v'w'\rangle/\partial y$, $-\partial\langle w'w'\rangle/\partial z$ grouped with the viscous fluxes. (4.6; changes_requested)
+- audit reason: The item is a true/false statement about equation (4.6), which is kernel-verified: its raw_latex places $-g\langle\rho\rangle$ on the right-hand side and groups the three Reynolds-stress terms $-\partial_x\langle u'w'\rangle$, $-\partial_y\langle v'w'\rangle$, $-\partial_z\langle w'w'\rangle$ with the viscous fluxes, exactly as the statement says. The public statement explicitly supplies all relevant preconditions (Boussinesq with $\rho_0\neq0$, constant $\nu$, linear averaging commuting with derivatives, mean-field extraction, zero-mean fluctuations, product-average rule, smoothness, constant $f_*$ and $g$). The remaining source-unclear hypotheses are Lean encoding caveats (scalarized derivatives, scalar abbreviations) that do not change the scientific truth of the T/F claim. The derivation is not kernel-verified under a semantically reviewed formalization (semantic review is changes_requested), but the item asserts only the verified expression, not a stronger derivation, so this is a gap rather than a defect.
 
 ### qb4::base2::mc — pass_with_gaps (multiChoice, 4.1) — coverage: full
 
-- used verified equations: 4.6
-- semantic gap **semantic_unverified_derivation**: The averaged z-momentum equation (4.6) has $-f_*\langle u\rangle$ and $-\frac{1}{\rho_0}\partial\langle p\rangle/\partial z$ on the left, $-g\langle\rho\rangle$ on the right, and the grouped viscous-minus-Reynolds-stress flux terms on the right. (4.6; changes_requested)
-- audit reason: The item uses the kernel-verified equation (4.6). Options A, B, and D match its verified raw_latex exactly (signs, $1/\rho_0$, $-g\langle\rho\rangle$ placement, and the grouped $\nu\partial-\langle\cdot\rangle$ flux terms), while C is correctly keyed false because the buoyancy term is on the right-hand side. The public stem states the Boussinesq/constant-$\rho_0\neq0$, constant-$\nu$, derivative-commuting averaging, zero-mean fluctuation, and product-average preconditions; the only unstated item is generic smoothness, which is not material for this structural question. The Lean semantic review of (4.6) is changes_requested, so the derivation is not kernel-verified, but the item asserts no derivation beyond the verified displayed equation, so this is a gap rather than a defect.
+- used verified equations: 4.6, 005
+- semantic gap **semantic_unverified_derivation**: Equation (4.6) places $-f_*\langle u\rangle$ and $-\frac{1}{\rho_0}\partial\langle p\rangle/\partial z$ on the left, $-g\langle\rho\rangle$ on the right, and groups viscous and Reynolds-stress fluxes as in option D. (4.6, 005; blocked)
+- audit reason: The item is a multi-choice check on the structure of the Reynolds-averaged z-momentum equation (4.6). Options A, B and D reproduce the verified raw_latex of (4.6) and the verified flux-term record 005 exactly (signs, 1/ρ0, -g⟨ρ⟩ on the RHS, and the grouped ν∂−⟨u′w′⟩ divergences), while option C is correctly identified as false. The public stem states all the preconditions the Lean records require (Boussinesq, ρ0≠0, constant ν, averaging commuting with derivatives, zero-mean fluctuations, and the product-average rule). The only gaps are Lean proof-structure caveats (scalarized derivatives, unshown definition, assumed closure), which do not affect the item's truth or key; the averaging derivation is not kernel-verified, so the harness may mark pass_with_gaps.
 
 ### c31::qb1::base — pass_with_gaps (qa, 4.2) — coverage: full
 
@@ -1567,10 +1556,10 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c32::qb3::base1 — pass_with_gaps (qa, 4.3) — coverage: full
 
 - used verified equations: 4.15, 4.16, 4.17, 4.18
-- semantic gap **semantic_unverified_derivation**: Because W≪U and Ω>0, ΩW≪ΩU, so the vertical Coriolis term may be neglected relative to the horizontal Coriolis term. (4.15, 4.18; changes_requested)
-- semantic gap **semantic_unverified_derivation**: Matching the pressure-gradient acceleration to the Coriolis scale gives P/(ρ0L)=ΩU and hence P=ρ0ΩLU. (4.16; changes_requested)
-- semantic gap **semantic_unverified_derivation**: Since rotation remains dominant, the turbulent and sub-grid dissipation terms satisfy A U/L^2≲ΩU and νE U/H^2≲ΩU. (4.17; changes_requested)
-- audit reason: The item uses verified equations 4.15, 4.16, 4.17, and 4.18, and its expressions for W≪U, P=ρ0ΩLU, the two dissipation bounds, and ΩW≪ΩU match the Lean records. The public stem states the relevant positivity, nonzero-density, scaling, smoothness, and asymptotic-composition conditions, including the conditions flagged in the source-unclear hypotheses. The derivation claims are source-supported and expression-verified, though the Lean semantic reviews are marked changes_requested, so they are not counted as kernel-verified derivations. No material defect was found.
+- semantic gap **semantic_unverified_derivation**: Because W ≪ U and Ω > 0, ΩW ≪ ΩU, so the vertical Coriolis term may be neglected relative to the horizontal Coriolis term. (4.15, 4.18; changes_requested)
+- semantic gap **semantic_unverified_derivation**: Matching the pressure-gradient acceleration to the Coriolis scale gives P/(ρ0L) = ΩU and hence P = ρ0ΩLU. (4.16; changes_requested)
+- semantic gap **semantic_unverified_derivation**: Since rotation remains dominant, the turbulent and sub-grid dissipation terms satisfy A U/L² ≲ ΩU and ν_E U/H² ≲ ΩU. (4.17; changes_requested)
+- audit reason: The item uses verified equations 4.15–4.18, and its expressions for W ≪ U, the pressure scale P = ρ0ΩLU, and both dissipation bounds match the Lean formulas. The public stem explicitly states the positivity, nonzero-density, scaling, smoothness, and asymptotic-composition conditions needed by those equations. The derivation claims are source-supported and expression-verified, though the Lean semantic reviews are marked changes_requested, so they are not counted as kernel-verified derivations. No material missing premise, wrong expression, or key ambiguity was found.
 
 ### qb3::base1::trap — pass_with_gaps (counterexample, 4.3) — coverage: full
 
@@ -1684,41 +1673,37 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 
 - used verified equations: 4.13, 4.16, 4.19, 4.20
 - audit gap **public_evidence_invalid**: 4.19 hk_3f309c0d8875 |f_*| is of order Omega, so |f_* u| has scale Omega U.
-- audit gap **public_evidence_invalid**: 4.19 hk_bf08f1a9bdbf Terms much smaller than the retained leading-order vertical balance may be dropped in the asymptotic limit.
-- semantic gap **semantic_unverified_derivation**: Setting rho -> 0 removes the buoyancy term from 4.19, leaving 0 = -(1/rho0) partial p/partial z (4.20). (4.19, 4.20; blocked)
-- semantic gap **semantic_unverified_derivation**: The candidate vertical Coriolis balance f_* u would give a vertical pressure variation of scale rho0 Omega H U, which is smaller than P = rho0 Omega L U by H/L << 1, so p is nearly z-independent and the hydrostatic balance persists. (4.13, 4.16, 4.19, 4.20; blocked)
-- audit reason: The item uses verified equations 4.19, 4.20, 4.16 and 4.13; the displayed hydrostatic balance, homogeneous limit, pressure scale and aspect ratio all match the Lean raw formulas. The public stem states rho0 != 0, the unstratified limit rho -> 0, the established pressure scale P = rho0 Omega L U, H << L, and the vertical Coriolis scale Omega U, so the relevant preconditions are public. The scale comparison rho0 Omega H U << rho0 Omega L U follows from H << L and supports the qualitative claim that p is nearly z-independent. The Lean derivations are not semantically reviewed as passed, so kernel_verified_derivation is false, but the item does not overclaim Lean proof and no material defect was found.
+- semantic gap **semantic_unverified_derivation**: Setting rho -> 0 removes the buoyancy term from the hydrostatic balance, leaving 0 = -(1/rho0) dp/dz. (4.19, 4.20; blocked)
+- semantic gap **semantic_unverified_derivation**: A vertical Coriolis balance f_* u would produce a vertical pressure variation of scale rho0 Omega H U, which is smaller than P = rho0 Omega L U by H/L << 1, so p is nearly z-independent and the hydrostatic balance persists. (4.13, 4.16, 4.19, 4.20; blocked)
+- audit reason: The item uses the verified hydrostatic balances (4.19) and (4.20), the pressure scale (4.16), and the shallow aspect ratio (4.13); all displayed expressions match the Lean records. The public stem states rho0 != 0, the unstratified limit rho -> 0, the pressure scale, H << L, and the vertical Coriolis scale Omega U, so the scale comparison is well posed. The derivation is source-supported but not kernel-verified under a passed semantic review, which is an evidence gap rather than a material defect.
 
 ### qb4::base2::trap — pass_with_gaps (counterexample, 4.3) — coverage: full
 
 - used verified equations: 4.13, 4.16, 4.20
-- audit gap **public_evidence_invalid**: 4.16 hk_6b0a5786d937 \rho_0 \neq 0 and L \neq 0 so that P/(\rho_0 L) is defined and multiplication by \rho_0 L is valid.
-- audit gap **public_evidence_invalid**: 4.16 hk_1393fa79cc74 rho0 ≠ 0 and L ≠ 0 (explicit in Lean; required algebraically when clearing the denominator and implicit in the physical division).
-- semantic gap **semantic_unverified_derivation**: The candidate vertical Coriolis balance f_* u produces a vertical pressure variation of scale ρ0 Ω H U, whose ratio to P = ρ0 Ω L U is H/L ≪ 1, so p is nearly z-independent and the hydrostatic balance (4.20) persists. (4.13, 4.16, 4.20; changes_requested)
-- audit reason: This is a trap item whose displayed statement is intentionally false; the reference answer correctly identifies the error. The corrected expressions match verified Lean equations: P = ρ0 Ω L U (4.16), H ≪ L (4.13), and the unstratified hydrostatic balance 0 = -(1/ρ0)∂p/∂z (4.20). The ratio ρ0 Ω H U / P = H/L ≪ 1 is algebraically correct given the publicly stated ρ0 ≠ 0 and L ≠ 0, so the vertical pressure variation is negligible and the hydrostatic balance does not fail. No material missing precondition or overclaim was found; the only gaps are Lean proof-structure caveats and the absence of a kernel-verified derivation, which do not make the item defective.
+- semantic gap **semantic_unverified_derivation**: The candidate vertical Coriolis balance f_* u produces a vertical pressure variation of scale ρ0 Ω H U, whose ratio to P = ρ0 Ω L U is H/L ≪ 1, so the variation is negligible and the hydrostatic balance persists in the unstratified limit. (4.13, 4.16, 4.20; changes_requested)
+- audit reason: The item is an intentionally false trap statement; its reference answer correctly identifies the error and uses the verified pressure scale P = ρ0 Ω L U (4.16), the verified shallow aspect ratio H ≪ L (4.13), and the verified unstratified hydrostatic balance (4.20). The ratio ρ0 Ω H U / P = H/L ≪ 1 is algebraically correct, and the public stem states ρ0 ≠ 0, H ≪ L, and the unstratified limit. No material missing precondition or overclaim was found; the only gap is that the Lean semantic reviews for the used equations are marked changes_requested, which is an evidence gap rather than a defect in the item.
 
 ### qb4::base2::tf — pass_with_gaps (trueFalse, 4.3) — coverage: full
 
-- used verified equations: 4.19, 4.20, 4.16, 4.18
-- audit gap **public_evidence_invalid**: 4.19 hk_3f309c0d8875 |f_*| is of order Omega, so |f_* u| has scale Omega U.
-- semantic gap **semantic_unverified_derivation**: Setting rho -> 0 removes the buoyancy term from (4.19), leaving the hydrostatic balance (4.20); the candidate vertical Coriolis pressure variation rho0*Omega*H*U is smaller than P = rho0*Omega*L*U by H/L << 1, so p is nearly z-independent. (4.19, 4.20, 4.16, 4.18; blocked)
-- audit reason: The item's statement and rationale use verified equations (4.19), (4.20), (4.16) and the ordering from (4.18); the displayed expressions match the Lean raw_latex exactly, including the sign and 1/rho0 factor. The public statement explicitly supplies the decisive preconditions rho0 != 0, rho -> 0, H << L, and P = rho0*Omega*L*U, so the H/L << 1 comparison is well posed. The only unstated Lean side conditions (L != 0, Omega > 0) are harmless for an order-of-magnitude comparison and do not change the truth of the T/F claim. The derivation is source-supported but not semantically kernel-verified (4.19/4.20 are changes_requested/blocked), which is a gap rather than a defect; the item does not overclaim Lean proof.
+- used verified equations: 4.16, 4.19, 4.20
+- audit gap **required_hypothesis_unchecked**: 4.16 hk_eba6b157831e In the scaling estimate, the pressure-gradient acceleration P/(\rho_0 L) has the same scale as the rotation terms, namely \Omega U.
+- semantic gap **semantic_unverified_derivation**: In the unstratified limit ρ→0, the hydrostatic balance persists as 0 = -(1/ρ0) ∂p/∂z because the candidate vertical Coriolis balance would produce a pressure variation of scale ρ0 Ω H U ≪ P = ρ0 Ω L U. (4.16, 4.19, 4.20; blocked)
+- audit reason: The item uses verified equations (4.16), (4.19), and (4.20); the pressure scale P = ρ0 Ω L U, the hydrostatic balance with buoyancy, and the unstratified limit 0 = -(1/ρ0) ∂p/∂z all match the verified expressions. The public statement explicitly supplies the material preconditions ρ0 ≠ 0, characteristic scales, |f_*| ~ Ω, H ≪ L, and the asymptotic-neglect rule. The scale comparison ρ0 Ω H U ≪ ρ0 Ω L U follows from H ≪ L and ρ0 ≠ 0, so the true/false key is correct. The only gaps are Lean encoding caveats and the absence of a kernel-verified derivation of the asymptotic argument, which do not make the item defective.
 
 ### qb4::base2::sc — pass_with_gaps (singleChoice, 4.3) — coverage: full
 
-- used verified equations: 4.16, 4.20, 4.19
-- audit gap **required_hypothesis_unchecked**: 4.16 hk_eba6b157831e In the scaling estimate, the pressure-gradient acceleration P/(\rho_0 L) has the same scale as the rotation terms, namely \Omega U.
-- audit gap **public_evidence_invalid**: 4.19 hk_3f309c0d8875 |f_*| is of order Omega, so |f_* u| has scale Omega U.
-- semantic gap **semantic_unverified_derivation**: Integrating the candidate vertical Coriolis balance f_* u over depth H gives a vertical pressure variation of scale ρ0 Ω H U, which is smaller than P = ρ0 Ω L U by H/L ≪ 1, so p is nearly z-independent and leaves 0 = -(1/ρ0) ∂p/∂z. (4.16, 4.20; changes_requested)
-- audit reason: The item uses verified equations 4.16 (P = ρ0 Ω L U) and 4.20 (0 = -(1/ρ0) ∂p/∂z), with 4.19 as the unstratified parent balance. The keyed option B correctly gives the vertical pressure variation scale ρ0 Ω H U, which is smaller than P by H/L ≪ 1, and the rationale correctly classifies the distractors. The public stem states ρ0 ≠ 0, ρ→0, H ≪ L, and the pressure scale; the only unstated Lean side condition is L ≠ 0, which is harmless because L is a positive horizontal length scale in the stated large-scale regime. No material defect or overclaim was found.
+- used verified equations: 4.16, 4.20
+- semantic gap **semantic_unverified_derivation**: Integrating the candidate vertical Coriolis balance f_* u over depth H gives a vertical pressure variation of scale ρ0 Ω H U, whose ratio to P = ρ0 Ω L U is H/L ≪ 1, so p is nearly z-independent and the unstratified limit leaves 0 = -(1/ρ0) ∂p/∂z. (4.16, 4.20; changes_requested)
+- audit reason: The item uses the verified pressure scale (4.16) and the verified unstratified hydrostatic balance (4.20). The stem publicly states ρ0 ≠ 0, H ≪ L, and the unstratified limit ρ → 0, so the relevant denominator and regime conditions are present. The keyed option B correctly gives the vertical pressure variation ρ0 Ω H U, which is smaller than P by H/L ≪ 1, and the rationale correctly distinguishes the distractors. The derivation is source-supported but not kernel-verified as a derivation, which is a gap rather than a material defect.
 
 ### qb4::base2::mc — pass_with_gaps (multiChoice, 4.3) — coverage: full
 
-- used verified equations: 4.16, 4.19, 4.20
-- semantic gap **semantic_unverified_derivation**: The buoyancy term -gρ/ρ0 vanishes in the limit ρ→0. (4.19; blocked)
-- semantic gap **semantic_unverified_derivation**: The candidate vertical Coriolis balance f_* u gives a vertical pressure variation of scale ρ0 Ω H U, much smaller than P = ρ0 Ω L U because H ≪ L. (4.16; changes_requested)
-- semantic gap **semantic_unverified_derivation**: Because the vertical Coriolis balance is negligible, p is nearly z-independent and 0 = -(1/ρ0) ∂p/∂z holds in the limit. (4.19, 4.20; blocked)
-- audit reason: The item uses verified equations 4.16, 4.19 and 4.20. The pressure scale P = ρ0 Ω L U, the buoyancy term -gρ/ρ0, and the unstratified limit equation 0 = -(1/ρ0)∂p/∂z all match the verified expressions. The public stem states ρ0 ≠ 0, ρ→0, H ≪ L and the pressure scale, so the keyed options A, B and D are correct and C is correctly rejected. The Lean derivations for 4.19/4.20 are not semantically passed, so no kernel-verified derivation is claimed, but this is an evidence gap rather than a material defect in the item.
+- used verified equations: 4.13, 4.16, 4.19, 4.20
+- audit gap **public_evidence_invalid**: 4.19 hk_3f309c0d8875 |f_*| is of order Omega, so |f_* u| has scale Omega U.
+- semantic gap **semantic_unverified_derivation**: The buoyancy term -gρ/ρ0 vanishes as ρ → 0 (option A). (4.19, 4.20; blocked)
+- semantic gap **semantic_unverified_derivation**: The candidate vertical Coriolis balance f_* u gives a vertical pressure variation of scale ρ0 Ω H U, much smaller than P = ρ0 Ω L U since H ≪ L (option B). (4.13, 4.16; changes_requested)
+- semantic gap **semantic_unverified_derivation**: Because the vertical Coriolis balance is negligible, p is nearly z-independent and 0 = -(1/ρ0) ∂p/∂z holds in the limit (option D), while hydrostatic balance persists (C false). (4.19, 4.20; blocked)
+- audit reason: The item uses verified equations 4.13, 4.16, 4.19 and 4.20. Option A matches the buoyancy term in 4.19, option B's scale ρ0 Ω H U versus P = ρ0 Ω L U follows from 4.13 and 4.16, and option D matches the verified homogeneous-fluid balance 4.20; option C is correctly rejected because the vertical Coriolis term is negligible. The public stem states ρ0 ≠ 0, the unstratified limit ρ → 0, H ≪ L, and the pressure scale, so no material precondition is missing. The Lean derivations are marked changes_requested, so kernel_verified_derivation is false, but the item's claims are source-supported and do not overclaim Lean verification.
 
 ### c33::qb1::base1 — pass_with_gaps (qa, 4.4) — coverage: partial
 
@@ -2893,7 +2878,7 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | c23::qb1::base2 | qa | 3.2 | pass | full | 3.2, 3.3, 3.4 | — |
 | qb1::base2::trap | counterexample | 3.2 | pass_with_gaps | full | 3.2, 3.3, 3.4 | — |
 | qb1::base2::tf | trueFalse | 3.2 | pass | full | 3.2, 3.3, 3.4 | — |
-| qb1::base2::sc | singleChoice | 3.2 | pass_with_gaps | full | 3.2, 3.3, 3.4 | — |
+| qb1::base2::sc | singleChoice | 3.2 | pass | full | 3.2, 3.3, 3.4 | — |
 | qb1::base2::mc | multiChoice | 3.2 | pass | full | 3.2, 3.3, 3.4 | — |
 | c23::qb2::base1 | qa | 3.2 | pass_with_gaps | full | 3.2, 3.3, 3.4, 3.5 | — |
 | qb2::base1::trap | counterexample | 3.2 | pass_with_gaps | full | 3.2, 3.3, 3.4 | — |
@@ -3077,7 +3062,7 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | qb2::base1::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.2 | — |
 | c30::qb2::base2 | qa | 4.1 | pass_with_gaps | full | 4.3, 4.4 | — |
 | qb2::base2::trap | counterexample | 4.1 | pass_with_gaps | full | 4.3, 4.4, 4.2, 4.1 | — |
-| qb2::base2::tf | trueFalse | 4.1 | pass_with_gaps | full | 4.4, 4.3, 4.2, 4.1 | — |
+| qb2::base2::tf | trueFalse | 4.1 | pass_with_gaps | full | 4.3, 4.4 | — |
 | qb2::base2::sc | singleChoice | 4.1 | pass_with_gaps | full | 4.4, 4.2, 4.1 | — |
 | qb2::base2::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.3, 4.4, 4.2, 4.1 | — |
 | c30::qb3::base1 | qa | 4.1 | pass_with_gaps | full | 005, 4.1, 4.2, 4.4 | — |
@@ -3098,8 +3083,8 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | c30::qb4::base2 | qa | 4.1 | pass_with_gaps | full | 4.6 | — |
 | qb4::base2::trap | counterexample | 4.1 | pass_with_gaps | full | 4.6 | — |
 | qb4::base2::tf | trueFalse | 4.1 | pass_with_gaps | full | 4.6 | — |
-| qb4::base2::sc | singleChoice | 4.1 | pass_with_gaps | full | 4.6 | — |
-| qb4::base2::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.6 | — |
+| qb4::base2::sc | singleChoice | 4.1 | pass | full | 4.6 | — |
+| qb4::base2::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.6, 005 | — |
 | c31::qb1::base | qa | 4.2 | pass_with_gaps | full | 4.7a, 4.7b, 4.7c, 4.8, 4.10 | — |
 | c31::qb1::trap | counterexample | 4.2 | pass_with_gaps | full | 4.7a, 4.7b, 4.7c, 4.8, 4.10 | — |
 | c31::qb1::tf | trueFalse | 4.2 | pass_with_gaps | full | 4.7a, 4.7b, 4.7c, 4.8, 4.10 | — |
@@ -3152,9 +3137,9 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | qb4::base1::mc | multiChoice | 4.3 | pass_with_gaps | full | 4.13, 4.14, 4.15, 4.16, 4.17, 4.18, 4.19 | — |
 | c32::qb4::base2 | qa | 4.3 | pass_with_gaps | full | 4.13, 4.16, 4.19, 4.20 | — |
 | qb4::base2::trap | counterexample | 4.3 | pass_with_gaps | full | 4.13, 4.16, 4.20 | — |
-| qb4::base2::tf | trueFalse | 4.3 | pass_with_gaps | full | 4.19, 4.20, 4.16, 4.18 | — |
-| qb4::base2::sc | singleChoice | 4.3 | pass_with_gaps | full | 4.16, 4.20, 4.19 | — |
-| qb4::base2::mc | multiChoice | 4.3 | pass_with_gaps | full | 4.16, 4.19, 4.20 | — |
+| qb4::base2::tf | trueFalse | 4.3 | pass_with_gaps | full | 4.16, 4.19, 4.20 | — |
+| qb4::base2::sc | singleChoice | 4.3 | pass_with_gaps | full | 4.16, 4.20 | — |
+| qb4::base2::mc | multiChoice | 4.3 | pass_with_gaps | full | 4.13, 4.16, 4.19, 4.20 | — |
 | c33::qb1::base1 | qa | 4.4 | pass_with_gaps | partial | 4.21c, 4.21d | unverified_math |
 | qb1::base1::trap | counterexample | 4.4 | pass_with_gaps | full | 4.21c, 4.21d | — |
 | qb1::base1::tf | trueFalse | 4.4 | pass | full | 4.21c | — |

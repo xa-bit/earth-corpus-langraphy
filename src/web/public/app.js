@@ -2209,6 +2209,7 @@
       qrows,
       (q) => `<div class="artifact-card"><div class="row" style="justify-content:space-between"><strong class="small mono">${esc(q.questionId || q.id || "")}</strong>${badge(assessmentKindLabel(q.assessmentKind) || q.questionType || q.status || "question")}</div>
         <div class="artifact-body">${esc(q.question || "")}</div>
+        ${q.notation ? `<details class="artifact-notation"><summary>Notation / 符号说明</summary><div class="artifact-body artifact-notation-body">${esc(q.notation)}</div></details>` : ""}
         <div class="artifact-meta">${esc(q.segmentId ? `起分段 ${q.segmentId} · ` : "")}${esc(q.questionType || "")}${q.classification && q.classification.subjects ? ` · ${esc((q.classification.subjects || []).map((s) => s.label || s.name || s).join(" / "))}` : ""}</div></div>`,
       "Questions 尚未运行 — 空白占位"
     );
@@ -3351,7 +3352,7 @@
       const cells = latest[question.questionId] || {};
       if (view.focus === "missed" && !models.some((m) => cells[m] && cells[m].verdict !== "correct")) return false;
       if (query) {
-        const hay = [question.question, question.questionId, question.bookId, question.chunkTitle, question.segmentId, EVAL_KIND_LABELS[question.kind] || question.kind].join(" ").toLowerCase();
+        const hay = [question.question, question.notation || "", question.questionId, question.bookId, question.chunkTitle, question.segmentId, EVAL_KIND_LABELS[question.kind] || question.kind].join(" ").toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
@@ -3384,6 +3385,7 @@
     const first = wrong[0].row;
     const selected = state.evalSelection.has(question.questionId);
     const questionHtml = first.stemHtml || first.questionHtml || `<p>${esc(question.question || "")}</p>`;
+    const notationHtml = first.notationHtml || question.notationHtml || "";
     const referenceHtml = first.referenceAnswerHtml || `<p>${esc(first.referenceAnswer || question.referenceAnswer || "")}</p>`;
     const optionHtml = Array.isArray(first.optionHtml) ? first.optionHtml : [];
     const optionsBlock = optionHtml.length
@@ -3418,6 +3420,7 @@
         <span class="eval-wrong-count${allWrong ? " all" : ""}">${esc(wrongBadge)}</span>
       </div>
       <div class="eval-wrong-field"><div class="eval-wrong-label">Question</div><div class="eval-math-text eval-wrong-question">${questionHtml}</div></div>
+      ${notationHtml ? `<div class="eval-wrong-field"><div class="eval-wrong-label">Notation / 符号说明</div><div class="eval-math-text eval-wrong-notation">${notationHtml}</div></div>` : ""}
       ${optionsBlock}
       <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">Correct answer</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
       <div class="eval-wrong-answers">${answers}</div>
@@ -3625,11 +3628,14 @@
     const color = evalModelColor(modelKey);
     const location = [question.bookId, `#${question.chunkOrder} · ${question.segmentId}`].filter(Boolean).join(" · ");
     const questionHtml = `<div class="eval-inspector-section"><div class="eval-inspector-label">Question</div><div class="eval-rich-text">${esc(question.question || "")}</div><div class="eval-inspector-foot">${esc(location)} · ${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</div></div>`;
+    const inspectorNotationHtml = (row && row.notationHtml) || question.notationHtml || "";
+    const notationBlock = inspectorNotationHtml ? `<div class="eval-inspector-section"><div class="eval-inspector-label">Notation / 符号说明</div><div class="eval-rich-text">${inspectorNotationHtml}</div></div>` : "";
     if (!row) {
       return `<div class="eval-inspector-head"><div><div class="eval-inspector-kicker">Selected cell</div><div class="eval-inspector-title">${esc(evalModelLabel(modelKey))}</div></div><span class="eval-cell-state blank">Blank</span></div>
         <div class="eval-inspector-meta"><span class="eval-model-dot" style="background:${color}"></span>${esc(evalModelLabel(modelKey))} <span class="muted">· not evaluated for this question yet</span></div>
         <div class="eval-blank-note">This cell is still blank. Run an evaluation below to fill it; the latest result will replace this placeholder.</div>
-        ${questionHtml}`;
+        ${questionHtml}
+        ${notationBlock}`;
     }
     const badgeClass = row.verdict === "correct" ? "correct" : row.verdict === "partial" ? "partial" : "wrong";
     const errorHtml = row.error ? `<div class="eval-inspector-error"><strong>Run error</strong><br>${esc(evalLocalizeReason(row.error))}</div>` : "";
@@ -3640,6 +3646,7 @@
       ${errorHtml}
       ${inspectorReasonHtml}
       ${questionHtml}
+      ${notationBlock}
       <div class="eval-inspector-section"><div class="eval-inspector-label">Model answer</div><div class="eval-answer-text">${esc(row.modelAnswer || "Empty response")}</div></div>
       <div class="eval-inspector-section"><div class="eval-inspector-label">Reference answer</div><div class="eval-reference-text">${esc(row.referenceAnswer || question.referenceAnswer || "")}</div></div>
       <div class="eval-inspector-foot">Source: <span class="mono">${esc(row.evalId || "—")}</span>${row.createdAt ? ` · ${esc(fmtDate(row.createdAt))}` : ""}</div>`;
@@ -3665,7 +3672,7 @@
       const loc = `#${esc(question.chunkOrder || "—")} · ${esc(question.segmentId || "—")}`;
       return `<tr class="eval-matrix-row">
         <td class="eval-col-pick"><input type="checkbox" data-eval-pick="${esc(question.questionId)}" ${selected ? "checked" : ""} aria-label="Select question ${esc(question.questionId)}" /></td>
-        <td class="eval-q-cell"><div class="eval-q-top"><span class="eval-kind-pill kind-${esc(question.kind)}">${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</span><span class="eval-q-loc">${loc}</span><span class="eval-q-book">${esc(question.bookId || "")}</span></div><div class="eval-q-stem" title="${esc(question.question || "")}">${esc(question.question || "")}</div></td>
+        <td class="eval-q-cell"><div class="eval-q-top"><span class="eval-kind-pill kind-${esc(question.kind)}">${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</span><span class="eval-q-loc">${loc}</span><span class="eval-q-book">${esc(question.bookId || "")}</span></div><div class="eval-q-stem" title="${esc(question.question || "")}">${esc(question.question || "")}</div>${question.notationHtml || question.notation ? `<details class="eval-q-notation"><summary>Notation / 符号说明</summary><div class="eval-math-text">${question.notationHtml || esc(question.notation)}</div></details>` : ""}</td>
         ${scoreCells}
       </tr>`;
     }).join("");

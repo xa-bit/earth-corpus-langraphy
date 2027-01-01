@@ -69,6 +69,17 @@ for (const c of byChapter) {
     P(`**原题**：`, "");
     const qtext = String(r.question || "").trim();
     for (const line of qtext.split(/\n+/)) P(`> ${line}`, ">");
+    P("");
+    if (Array.isArray(r.notationSymbols) && r.notationSymbols.length) {
+      P("**符号说明（Notation）**：", "");
+      for (const s of r.notationSymbols) P(`- ${s.symbol} — ${s.definition}`);
+      P("");
+    }
+    if (Array.isArray(r.notationAssumptions) && r.notationAssumptions.length) {
+      P("**假设与约定（Assumptions）**：", "");
+      for (const a of r.notationAssumptions) P(`- ${a}`);
+      P("");
+    }
     if (Array.isArray(r.options) && r.options.length) {
       P("", "**选项**：", "");
       for (const o of r.options) P(`- **${o.label}.** ${String(o.text || "").replace(/\n+/g, " ")}`);
