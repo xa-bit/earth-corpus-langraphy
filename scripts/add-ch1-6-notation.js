@@ -11,6 +11,12 @@
  *    Ch3-4 item: relevant symbol definitions (curated for Ch3-4) + the item's
  *    own assumptions. `notationSymbols`/`notationAssumptions` are structured;
  *    `notation` is the markdown panel shown by the dashboard/reports.
+ *
+ * LEGACY: the generic dictionary can contradict item-local usage (e.g. U as
+ * an absolute velocity component vs a velocity scale; V omitted).  Items with
+ * notationSource starting with "llm-notation-audit" are skipped unless --force
+ * is explicitly passed; use scripts/repair-notation.js for the canonical
+ * item-aware regeneration.
  */
 const fs = require("fs"), path = require("path");
 const { readJson, readJsonl, writeJson, writeJsonlAtomic } = require("../src/workflow/services/store");
@@ -227,7 +233,10 @@ function buildNotation(q) {
 }
 
 let withNotation = 0, minSyms = 99, noSyms = [];
+const FORCE_LEGACY = process.argv.includes("--force");
+let skippedLlm = 0;
 for (const q of ch34) {
+  if (String(q.notationSource || "").startsWith("llm-notation-audit") && !FORCE_LEGACY) { skippedLlm++; continue; }
   const n = buildNotation(q);
   q.notation = n.notation;
   q.notationSymbols = n.notationSymbols;
