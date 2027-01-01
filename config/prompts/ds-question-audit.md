@@ -32,6 +32,16 @@ Classify:
 - `defects`: list `{type, severity, description}`; types: `wrong_key`, `incomplete_key`, `missing_condition`, `missing_constant`, `undefined_symbol`, `ambiguous_wording`, `overstrong_claim`, `stale_source_mismatch`, `other`.
 - `suggested_fix`: concise, concrete repair (empty only if valid).
 
+## 2027-01-02 ambiguity checks (accepted audit-loop root causes)
+
+- **Comparison baseline:** for any option saying “more accurate / greater accuracy / higher order / better” or comparing placements/stencils, require an explicit baseline and metric. If B says a wider on-boundary stencil can be second order and C says half-step placement is more accurate, C must be limited to the specific two-point one-sided comparison; otherwise flag `ambiguous_wording`.
+- **Formal order vs actual error:** “same truncation order / same formal order” is not “uniform error magnitude”; a boundary-point fraction → 0 argument does not prove disappearance of global error. Flag unconditional versions of these claims as `overstrong_claim`/`ambiguous_wording`; if the textbook only says it heuristically, the item must say so or narrow the claim.
+- **Symbols and conventions:** require `ρ` vs `ρ'` (density vs density anomaly) and `p` vs `p'` (total vs perturbation pressure) to be defined in the public stem whenever the section uses the reduced/Boussinesq equations. Flag undefined/overloaded symbols and notation-vs-stem contradictions as `undefined_symbol`/`ambiguous_wording`.
+- **Full vs perturbation pressure:** under `p0(z)` only, `∂p_total/∂x = ∂p'/∂x`; an option that only asserts equality of horizontal gradients is not false merely because the reduced-equation variable is conventionally called `p'`. To make such an option false, the stem/option must test the **definition of the variable**, not a numerically identical horizontal derivative.
+- **Pressure-variable definition:** if the option tests “full pressure vs perturbation pressure”, state explicitly which variable the reduced equation uses; do not infer falsity from an unstated convention.
+- **Source-later results:** if A/B rely on a relation from a later section or a scaling assumption (`WL/(UH) ~ Ro`, `P ~ ρ0ΩLU`), the public stem must state `Ro=U/(ΩL)`, the pressure scale and the applicable regime; otherwise flag as missing assumption/ambiguous.
+- **Terminology:** `ε_u = ũ - u` is global discretization error (the textbook sometimes calls it “truncation error of the solution”). Check whether the item defines it; do not treat a terminology quibble as a model knowledge error.
+
 ## Output — return ONLY a JSON object, no markdown fence
 
 ```json

@@ -239,7 +239,6 @@
       items: [
         { href: "#/artifacts/chunks", label: "Chunks" },
         { href: "#/artifacts/knowledge", label: "Knowledge Points" },
-        { href: "#/artifacts/questions", label: "Questions" },
         { href: "#/artifacts/answers", label: "Answers" },
         { href: "#/artifacts/thinking", label: "Thinking" },
         { href: "#/artifacts/overview", label: "Overview" },
@@ -247,7 +246,7 @@
     },
     {
       label: "Analytics",
-      items: [{ href: "#/statistics", label: "Statistics" }, { href: "#/workflow/eval", label: "Model Eval" }],
+      items: [{ href: "#/statistics", label: "Statistics" }, { href: "#/workflow/eval", label: "Model Eval" }, { href: "#/workflow/eval/benchmark", label: "Benchmark" }],
     },
     {
       label: "System",
@@ -3127,7 +3126,7 @@
   const EVAL_FOCUS_LABELS = { all: "All", missed: "Missed" };
   const EVAL_MODEL_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#6366f1", "#ef4444"];
   const EVAL_VIEW_STORAGE = "eclModelEvalConsoleV2";
-  const EVAL_VIEW_VERSION = 5;
+  const EVAL_VIEW_VERSION = 6;
 
   function evalSavedView() {
     try {
@@ -3160,7 +3159,7 @@
     } catch { /* storage unavailable */ }
   }
   function evalDefaultView(root) {
-    return { root, books: null, kinds: [...EVAL_DEFAULT_KINDS], models: null, display: "combined", groupBy: "book", focus: "all", search: "", cell: null };
+    return { root, books: null, kinds: [...EVAL_DEFAULT_KINDS], models: null, display: "combined", groupBy: "book", focus: "all", search: "", cell: null, mode: "wrong", verdicts: ["correct", "wrong"], chapters: null, page: 1 };
   }
   function evalNormalizeView(raw, root) {
     const base = evalDefaultView(root);
@@ -3176,6 +3175,10 @@
       focus: Object.prototype.hasOwnProperty.call(EVAL_FOCUS_LABELS, raw.focus) ? raw.focus : "all",
       search: typeof raw.search === "string" ? raw.search : "",
       cell: raw.cell && raw.cell.questionId && raw.cell.modelKey ? { questionId: raw.cell.questionId, modelKey: raw.cell.modelKey } : null,
+      mode: raw.mode === "benchmark" ? "benchmark" : "wrong",
+      verdicts: Array.isArray(raw.verdicts) && raw.verdicts.length ? [...new Set(raw.verdicts.filter((v) => v === "correct" || v === "wrong"))] : ["correct", "wrong"],
+      chapters: Array.isArray(raw.chapters) && raw.chapters.length ? [...new Set(raw.chapters.map(String))] : null,
+      page: Math.max(1, Number(raw.page) || 1),
     };
   }
   function evalModelOptions(dash) {
@@ -3343,14 +3346,31 @@
       return models.every((m) => Boolean(cells[m]));
     });
   }
-  function evalVisibleQuestions(view, dash) {
+  function evalQuestionChapter(question) {
+    return String((question && (question.sectionKey || question.chapter)) || "").split(".")[0];
+  }
+  function evalMatchesVerdicts(question, view, models, latest) {
+    const wanted = Array.isArray(view.verdicts) && view.verdicts.length ? view.verdicts : ["correct", "wrong"];
+    if (wanted.includes("correct") && wanted.includes("wrong")) return true;
+    const cells = latest[question.questionId] || {};
+    return models.some((m) => {
+      const v = cells[m] && cells[m].verdict;
+      if (wanted.includes("correct") && v === "correct") return true;
+      if (wanted.includes("wrong") && (v === "wrong" || v === "partial")) return true;
+      return false;
+    });
+  }
+  function evalVisibleQuestions(view, dash, { ignoreFocus = false } = {}) {
     const latest = dash.latest || {};
     const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
     const query = String(view.search || "").trim().toLowerCase();
     return evalCommonQuestions(view, dash).filter((question) => {
       if (!view.books.includes(question.bookId) || !view.kinds.includes(question.kind)) return false;
+      const chapter = evalQuestionChapter(question);
+      if (Array.isArray(view.chapters) && view.chapters.length && !view.chapters.includes(chapter)) return false;
       const cells = latest[question.questionId] || {};
-      if (view.focus === "missed" && !models.some((m) => cells[m] && cells[m].verdict !== "correct")) return false;
+      if (!ignoreFocus && view.focus === "missed" && !models.some((m) => cells[m] && cells[m].verdict !== "correct")) return false;
+      if (view.mode === "benchmark" && !evalMatchesVerdicts(question, view, models, latest)) return false;
       if (query) {
         const hay = [question.question, question.notation || "", question.questionId, question.bookId, question.chunkTitle, question.segmentId, EVAL_KIND_LABELS[question.kind] || question.kind].join(" ").toLowerCase();
         if (!hay.includes(query)) return false;
@@ -3425,6 +3445,66 @@
       <div class="eval-wrong-field eval-wrong-correct-field"><div class="eval-wrong-label good">Correct answer</div><div class="eval-math-text eval-wrong-correct">${referenceHtml}</div></div>
       <div class="eval-wrong-answers">${answers}</div>
     </article>`;
+  }
+
+  const EVAL_BENCHMARK_PAGE_SIZE = 20;
+  function evalParsedAnswerLabel(row) {
+    if (!row) return "—";
+    const kind = row.kind;
+    const v = row.answerParsed !== undefined && row.answerParsed !== null ? row.answerParsed : row.modelAnswer;
+    if (kind === "trueFalse") return v === true || String(v).toLowerCase() === "true" ? "True" : v === false || String(v).toLowerCase() === "false" ? "False" : String(v || "—");
+    if (Array.isArray(v)) return v.join(", ") || "—";
+    return String(v == null ? "—" : v);
+  }
+  function evalBenchmarkCardHtml(question, models, dash) {
+    const cells = (dash.latest || {})[question.questionId] || {};
+    const first = cells[models[0]] || {};
+    const questionHtml = first.stemHtml || first.questionHtml || `<p>${esc(question.question || "")}</p>`;
+    const notationHtml = first.notationHtml || question.notationHtml || "";
+    const optionHtml = Array.isArray(first.optionHtml) ? first.optionHtml : [];
+    const expected = first.expectedKey !== undefined ? first.expectedKey : question.expectedKey;
+    const expectedLabel = typeof expected === "boolean" ? (expected ? "True" : "False") : Array.isArray(expected) ? expected.join(", ") : String(expected == null ? "—" : expected);
+    const modelRows = models.map((modelKey) => {
+      const row = cells[modelKey];
+      if (!row) return `<div class="eval-bench-model blank"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelShort(modelKey))}</strong><span class="eval-bench-verdict">Not evaluated</span></div>`;
+      const verdict = row.verdict === "correct" ? "correct" : row.verdict === "partial" ? "partial" : "wrong";
+      const verdictText = verdict === "correct" ? "Right" : verdict === "partial" ? "Partial" : "Wrong";
+      return `<div class="eval-bench-model"><span class="eval-model-dot" style="background:${evalModelColor(modelKey)}"></span><strong>${esc(evalModelShort(modelKey))}</strong><span class="eval-bench-verdict ${verdict}">${verdictText}</span><span class="eval-bench-answer">${esc(evalParsedAnswerLabel(row))}</span>${row.wrongReason ? `<span class="eval-bench-reason" title="${esc(row.wrongReason)}">reason ▾</span>` : ""}</div>`;
+    }).join("");
+    const optionsBlock = optionHtml.length
+      ? `<div class="eval-bench-options">${optionHtml.map((o) => `<div class="eval-bench-opt ${o.correct ? "correct" : ""}"><span class="eval-opt-label">${esc(o.label)}.</span><div class="eval-bench-opt-text">${o.html}</div>${o.correct ? `<span class="eval-opt-correct">correct</span>` : ""}</div>`).join("")}</div>`
+      : "";
+    const chapter = evalQuestionChapter(question);
+    const loc = `Ch ${esc(chapter || "—")} · ${esc(question.sectionKey || "")} · ${esc(question.chunkTitle || question.segmentId || "")}`;
+    return `<article class="eval-bench-card" data-eval-bench-question="${esc(question.questionId)}">
+      <div class="eval-bench-head">
+        <div class="eval-bench-head-left"><span class="eval-kind-pill kind-${esc(question.kind)}">${esc(EVAL_KIND_LABELS[question.kind] || question.kind)}</span><span class="eval-bench-loc">${loc}</span></div>
+        <span class="eval-bench-correct">Correct: <strong>${esc(expectedLabel)}</strong></span>
+      </div>
+      <div class="eval-bench-question eval-math-text">${questionHtml}</div>
+      ${notationHtml ? `<details class="eval-bench-notation" open><summary>Variables &amp; assumptions / 变量与假设说明</summary><div class="eval-rich-text">${notationHtml}</div></details>` : ""}
+      ${optionsBlock}
+      <div class="eval-bench-models"><div class="eval-bench-models-title">Model answers</div>${modelRows}</div>
+      ${first.referenceAnswerHtml ? `<details class="eval-bench-ref"><summary>Reference answer &amp; rationale</summary><div class="eval-rich-text">${first.referenceAnswerHtml}</div></details>` : ""}
+    </article>`;
+  }
+  function evalBenchmarkBoardHtml(view, dash) {
+    const models = (view.models || []).filter((m) => evalModelOptions(dash).includes(m));
+    const all = evalVisibleQuestions(view, dash, { ignoreFocus: true });
+    const total = all.length;
+    const pages = Math.max(1, Math.ceil(total / EVAL_BENCHMARK_PAGE_SIZE));
+    const page = Math.min(pages, Math.max(1, Number(view.page) || 1));
+    view.page = page;
+    const slice = all.slice((page - 1) * EVAL_BENCHMARK_PAGE_SIZE, page * EVAL_BENCHMARK_PAGE_SIZE);
+    const cards = slice.map((q) => evalBenchmarkCardHtml(q, models, dash)).join("");
+    const pager = total > EVAL_BENCHMARK_PAGE_SIZE
+      ? `<div class="eval-pager"><button type="button" class="btn sm" data-eval-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>← Prev</button><span>Page ${page} / ${pages} · ${fmtNum(total)} questions</span><button type="button" class="btn sm" data-eval-page="${page + 1}" ${page >= pages ? "disabled" : ""}>Next →</button></div>`
+      : "";
+    return `<section class="eval-benchmark" aria-label="Question benchmark">
+      <div class="eval-bench-head-row"><div><div class="eval-section-kicker">Benchmark · all judgement &amp; choice questions</div><h2 class="eval-section-h">Question benchmark</h2><p class="eval-section-p">${fmtNum(total)} questions tested by every selected model under the current filters. Right + Wrong = all tested questions.</p></div>${pager}</div>
+      ${cards ? `<div class="eval-bench-list">${cards}</div>` : `<div class="empty eval-board-empty">No questions match this view. Adjust the console filters.</div>`}
+      ${total > EVAL_BENCHMARK_PAGE_SIZE ? pager : ""}
+    </section>`;
   }
 
   function evalStats(questions, models, latest) {
@@ -3579,7 +3659,7 @@
       subtitle: `${view.books.length} book${view.books.length === 1 ? "" : "s"} · ${view.kinds.length} question type${view.kinds.length === 1 ? "" : "s"} · common to every selected model`,
       questions: all,
     };
-    return `<div class="eval-analytics-top"><div class="eval-section-title-row"><div><h2 class="eval-section-h">Analytics</h2><div class="eval-section-p">Scores use the latest result for each question × model pair. Switch the console to <strong>Separated</strong> to split the result board by book or question type while keeping this overview aggregate.</div></div><div class="eval-top-actions"><button class="btn sm" id="evalReloadButton">Refresh</button></div></div>${evalAnalyticsBlock(group, view, dash, { compact: false })}</div>`;
+    return `<div class="eval-analytics-top"><div class="eval-section-title-row"><div><h2 class="eval-section-h">Analytics</h2><div class="eval-section-p">Latest result per question × model.</div></div><div class="eval-top-actions"><button class="btn sm" id="evalReloadButton">Refresh</button></div></div>${evalAnalyticsBlock(group, view, dash, { compact: false })}</div>`;
   }
 
   function evalConsoleHtml(view, dash) {
@@ -3602,16 +3682,31 @@
       return `<button type="button" class="eval-chip ${active ? "active" : ""}" data-eval-model-col="${esc(key)}" aria-pressed="${active}"><span class="eval-chip-dot" style="background:${color}"></span><span>${esc(evalModelShort(key))}</span><span class="eval-chip-count">${fmtNum(count)}</span></button>`;
     }).join("") : `<span class="eval-console-empty">No models configured.</span>`;
     const seg = (value, current, attr, label) => `<button type="button" class="eval-seg ${value === current ? "active" : ""}" data-${attr}="${esc(value)}">${esc(label)}</button>`;
+    const chapterList = [...new Set((dash.questions || []).map((q) => evalQuestionChapter(q)).filter(Boolean))].sort((a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b));
+    const selectedChapters = Array.isArray(view.chapters) && view.chapters.length ? view.chapters : chapterList;
+    const chapterChips = chapterList.map((ch) => {
+      const active = selectedChapters.includes(ch);
+      const count = (dash.questions || []).filter((q) => evalQuestionChapter(q) === ch && (view.kinds || []).includes(q.kind)).length;
+      return `<button type="button" class="eval-chip ${active ? "active" : ""}" data-eval-chapter="${esc(ch)}" aria-pressed="${active}"><span class="eval-chip-mark">${active ? "✓" : ""}</span><span>Ch ${esc(ch)}</span><span class="eval-chip-count">${fmtNum(count)}</span></button>`;
+    }).join("");
+    const verdictList = [["correct", "Right"], ["wrong", "Wrong"]];
+    const selectedVerdicts = Array.isArray(view.verdicts) && view.verdicts.length ? view.verdicts : ["correct", "wrong"];
+    const verdictChips = verdictList.map(([key, label]) => {
+      const active = selectedVerdicts.includes(key);
+      return `<button type="button" class="eval-chip ${active ? "active" : ""}" data-eval-verdict="${key}" aria-pressed="${active}"><span class="eval-chip-mark">${active ? "✓" : ""}</span><span>${label}</span></button>`;
+    }).join("");
     const commonCount = evalVisibleQuestions(view, dash).length;
     return `<section class="eval-console" aria-label="Evaluation console">
       <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div><div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · current question set · <strong id="evalCommonCount">${fmtNum(commonCount)}</strong> questions tested by all selected models</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Books <span>Select one or more</span></div><div class="eval-console-options">${bookChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Question types <span>Multi-select · judgement &amp; choice by default</span></div><div class="eval-console-options">${kindChips}</div></div>
-      <div class="eval-console-row"><div class="eval-console-label">Models <span>Display columns</span></div><div class="eval-console-options">${modelChips}</div></div>
+      <div class="eval-console-row"><div class="eval-console-label">Chapters <span>Select one or more</span></div><div class="eval-console-options">${chapterChips}</div></div>
+      <div class="eval-console-row"><div class="eval-console-label">Models <span>Tested &amp; shown</span></div><div class="eval-console-options">${modelChips}</div></div>
+      ${view.mode === "benchmark" ? `<div class="eval-console-row"><div class="eval-console-label">Answers <span>Right / Wrong · both = all tested</span></div><div class="eval-console-options">${verdictChips}</div></div>` : ""}
       <div class="eval-console-controls">
-        <div class="eval-console-group"><span class="eval-console-label small-label">Display</span><div class="eval-segmented">${seg("combined", view.display, "eval-display", "Merged")}${seg("separated", view.display, "eval-display", "Separated")}</div></div>
+        ${view.mode === "benchmark" ? "" : `<div class="eval-console-group"><span class="eval-console-label small-label">Display</span><div class="eval-segmented">${seg("combined", view.display, "eval-display", "Merged")}${seg("separated", view.display, "eval-display", "Separated")}</div></div>
         ${view.display === "separated" ? `<div class="eval-console-group"><span class="eval-console-label small-label">Group by</span><div class="eval-segmented">${seg("book", view.groupBy, "eval-groupby", "Book")}${seg("kind", view.groupBy, "eval-groupby", "Question type")}</div></div>` : ""}
-        <div class="eval-console-group"><span class="eval-console-label small-label">Focus</span><div class="eval-segmented">${Object.entries(EVAL_FOCUS_LABELS).map(([key, label]) => seg(key, view.focus, "eval-focus", label)).join("")}</div></div>
+        <div class="eval-console-group"><span class="eval-console-label small-label">Focus</span><div class="eval-segmented">${Object.entries(EVAL_FOCUS_LABELS).map(([key, label]) => seg(key, view.focus, "eval-focus", label)).join("")}</div></div>`}
         <div class="eval-console-search"><span class="eval-console-label small-label">Search</span><input id="evalSearch" type="search" value="${esc(view.search)}" placeholder="Question, chunk, segment…" aria-label="Search questions" /></div>
       </div>
     </section>`;
@@ -3705,7 +3800,7 @@
       </section>`;
     }).join("");
     return `<section class="eval-board" aria-label="Latest evaluation results">
-      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Only questions tested by every selected model with a non-correct model answer (wrong or partial) under the current console filters are shown, ordered by the number of wrong models: questions where all evaluated models are wrong come first, then fewer wrong models; ties keep the default order. Each card contains the question, red/green options, the correct answer, the model's wrong answer and the judgment; formulas are rendered as MathML. Click Refresh to reload the latest results.</p></div>
+      <div class="eval-board-head"><div><div class="eval-section-kicker">Results board · wrong answers only</div><h2 class="eval-section-h">Latest evaluation results</h2><p class="eval-section-p">Non-correct answers under the current filters; all-wrong questions first.</p></div>
         <div class="eval-board-actions"><div class="eval-legend-inline"><span><i class="eval-mini-dot wrong"></i>Wrong</span><span><i class="eval-mini-dot partial"></i>Partial</span></div><div class="row"><span class="eval-selected-count"><strong id="evalSelectedCount">${fmtNum(totalSelected)}</strong> selected</span><button class="btn sm primary" id="evalBoardRefresh" type="button">Refresh</button><button class="btn sm" id="evalSelectAll" type="button">Select all</button><button class="btn sm" id="evalSelectNone" type="button">Clear</button></div><div class="eval-board-counts">${fmtNum(visible.length)} wrong questions · ${fmtNum(wrongCellCount)} wrong answers · sorted by wrong-model count</div></div></div>
       <div class="eval-results-main" id="evalResultsMain">${sections || `<div class="empty eval-board-empty">No wrong answers match this view. Adjust the console filters or click Refresh.</div>`}</div>
     </section>`;
@@ -3721,7 +3816,7 @@
     const modelBoxes = regModels.map((model) => `<label class="eval-run-model"><input type="checkbox" data-eval-run-model="${esc(model.key)}" ${runModels.has(model.key) ? "checked" : ""} /><span class="eval-run-model-copy"><strong>${esc(evalModelShort(model.key))}</strong><span>${esc(model.modelId || model.key)}</span></span></label>`).join("");
     const judgeOptions = modelOptions.map((key) => `<option value="${esc(key)}" ${((settings.judgeModel || state.evalDefaultModel) === key) ? "selected" : ""}>${esc(evalModelLabel(key))}</option>`).join("");
     return `<section class="card eval-run-card" aria-label="Run evaluation settings">
-      <div class="eval-run-head"><div><div class="eval-section-kicker">Run settings</div><h2 class="eval-section-h">Run a new evaluation</h2><p class="eval-section-p">Runs the selected answer models on each selected question below. New results replace the latest cell for that question × model; older results remain audit-only and are never shown as separate batches.</p></div><div class="eval-run-scope"><div class="eval-run-scope-value" id="evalRunTargetCount">${fmtNum(selectedCount)}</div><div class="eval-run-scope-label">questions selected</div></div></div>
+      <div class="eval-run-head"><div><div class="eval-section-kicker">Run settings</div><h2 class="eval-section-h">Run a new evaluation</h2><p class="eval-section-p">Evaluate selected questions with the chosen models.</p></div><div class="eval-run-scope"><div class="eval-run-scope-value" id="evalRunTargetCount">${fmtNum(selectedCount)}</div><div class="eval-run-scope-label">questions selected</div></div></div>
       ${running ? `<div class="eval-running-banner"><span class="eval-spinner"></span><span>Evaluation in progress. Completed cells appear automatically.</span></div>` : ""}
       <div class="eval-run-grid">
         <div class="eval-run-field eval-run-models-field"><label class="eval-run-label">Answer models</label><div class="eval-run-model-grid">${modelBoxes || `<span class="muted small">No configured models.</span>`}</div></div>
@@ -3772,6 +3867,7 @@
         if (view.books.length === 1) { toast("Keep at least one book selected.", "error"); return; }
         view.books = view.books.filter((id) => id !== key);
       } else view.books = [...view.books, key];
+      view.page = 1;
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     }));
     $$("[data-eval-kind]").forEach((button) => button.addEventListener("click", async () => {
@@ -3781,6 +3877,32 @@
         if (view.kinds.length === 1) { toast("Keep at least one question type selected.", "error"); return; }
         view.kinds = view.kinds.filter((id) => id !== key);
       } else view.kinds = [...view.kinds, key];
+      view.page = 1;
+      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+    }));
+    $$("[data-eval-chapter]").forEach((button) => button.addEventListener("click", async () => {
+      const view = state.evalView;
+      const key = button.dataset.evalChapter;
+      const all = [...new Set((state.evalDashboard?.questions || []).map((q) => evalQuestionChapter(q)).filter(Boolean))];
+      let sel = Array.isArray(view.chapters) && view.chapters.length ? [...view.chapters] : [...all];
+      if (sel.includes(key)) {
+        if (sel.length === 1) { toast("Keep at least one chapter selected.", "error"); return; }
+        sel = sel.filter((id) => id !== key);
+      } else sel.push(key);
+      view.chapters = sel.length === all.length ? null : sel;
+      view.page = 1;
+      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+    }));
+    $$("[data-eval-verdict]").forEach((button) => button.addEventListener("click", async () => {
+      const view = state.evalView;
+      const key = button.dataset.evalVerdict;
+      let sel = Array.isArray(view.verdicts) && view.verdicts.length ? [...view.verdicts] : ["correct", "wrong"];
+      if (sel.includes(key)) {
+        if (sel.length === 1) { toast("Keep Right or Wrong selected.", "error"); return; }
+        sel = sel.filter((id) => id !== key);
+      } else sel.push(key);
+      view.verdicts = sel;
+      view.page = 1;
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     }));
     $$("[data-eval-model-col]").forEach((button) => button.addEventListener("click", async () => {
@@ -3790,6 +3912,7 @@
         if (view.models.length === 1) { toast("Keep at least one model column visible.", "error"); return; }
         view.models = view.models.filter((id) => id !== key);
       } else view.models = [...view.models, key];
+      view.page = 1;
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     }));
     $$("[data-eval-display]").forEach((button) => button.addEventListener("click", async () => {
@@ -3800,12 +3923,20 @@
       state.evalView.groupBy = button.dataset.evalGroupby === "kind" ? "kind" : "book";
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     }));
+    $$("[data-eval-page]").forEach((button) => button.addEventListener("click", () => {
+      const page = Number(button.dataset.evalPage);
+      if (!Number.isFinite(page) || page < 1) return;
+      state.evalView.page = page;
+      evalStoreView(state.evalView.root, state.evalView);
+      evalRenderShell(content);
+    }));
     $$("[data-eval-focus]").forEach((button) => button.addEventListener("click", async () => {
       state.evalView.focus = button.dataset.evalFocus;
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     }));
     $("#evalSearch")?.addEventListener("change", async (event) => {
       state.evalView.search = String(event.target.value || "").trim();
+      state.evalView.page = 1;
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     });
     $("#evalSearch")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); event.target.blur(); } });
@@ -3966,13 +4097,15 @@
     const actions = `<div class="eval-head-actions"><span class="eval-head-pill">${fmtNum(dash.evaluationRunCount)} run${dash.evaluationRunCount === 1 ? "" : "s"} merged</span>${runningCount ? `<span class="eval-head-pill running"><span class="eval-spinner"></span>${fmtNum(runningCount)} running</span>` : `<span class="eval-head-pill live"><span class="eval-live-dot"></span>Latest results</span>`}</div>`;
     const matrixScroll = $(".eval-matrix-wrap")?.scrollTop || 0;
     const scrollY = window.scrollY;
-    content.innerHTML = `${pageHead("Model Eval · Results Console", "Latest results are merged per question × model for the current generation round only. When several models are selected, only questions tested by all of them are counted and shown. By default the console selects judgement and choice questions only (True / False, Single choice, Multi choice); enable QA or Counterexample in the console to include them. The Results board shows only wrong / partial answers under the current console filters, with the question, correct answer and model's wrong answer (MathML formulas); use Refresh to reload the latest results.", actions)}
+    const isBenchmark = view.mode === "benchmark";
+    const tabs = `<div class="eval-mode-tabs"><a class="eval-mode-tab ${isBenchmark ? "" : "active"}" href="#/workflow/eval">Wrong-answer review</a><a class="eval-mode-tab ${isBenchmark ? "active" : ""}" href="#/workflow/eval/benchmark">Benchmark · all questions</a></div>`;
+    content.innerHTML = `${pageHead(isBenchmark ? "Model Eval · Benchmark" : "Model Eval · Results Console", isBenchmark ? "All judgement & choice questions. Filter by chapter, question type, model and Right/Wrong; Right + Wrong shows every question tested by all selected models." : "Latest result per question × model for the current round. Filters drive analytics and the wrong-answer board.", actions)}
       <div class="eval-page-stack">
-        <div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>
-        <div id="evalDsPost">${evalDsPostHtml(state.evalDsPost, state.evalQwenReview)}</div>
+        ${tabs}
+        ${isBenchmark ? "" : `<div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>`}
         <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>
-        <div id="evalBoard">${evalBoardHtml(view, dash)}</div>
-        <div id="evalRunSettings">${evalRunCardHtml(view, dash)}</div>
+        <div id="evalBoard">${isBenchmark ? evalBenchmarkBoardHtml(view, dash) : evalBoardHtml(view, dash)}</div>
+        ${isBenchmark ? "" : `<div id="evalRunSettings">${evalRunCardHtml(view, dash)}</div>`}
       </div>`;
     evalBindModelEval(content);
     const matrix = $(".eval-matrix-wrap");
@@ -3999,17 +4132,6 @@
     if (!isActiveView(content)) return;
     state.evalDashboard = dash;
     const view = state.evalView;
-    state.evalDsPost = null;
-    state.evalQwenReview = null;
-    try {
-      const bk = (dash.books || []).find((b) => (view.books || []).includes(b.bookId)) || (dash.books || [])[0];
-      const run = bk?.evalRuns?.[0];
-      if (bk && run?.evalId) {
-        const r = await api(`/api/eval/ds-analysis?${qs({ outputRoot: view.root, bookId: bk.bookId, evalId: run.evalId })}`);
-        state.evalDsPost = r.analysis || null;
-        state.evalQwenReview = r.qwenReview || null;
-      }
-    } catch { /* analysis is optional */ }
     evalAdoptDashboard(view, dash);
     const visible = evalWrongQuestions(view, dash);
     const visibleIds = visible.map((q) => q.questionId);
@@ -4036,8 +4158,8 @@
     evalSchedulePoll(content);
   }
 
-  async function pageModelEval(content) {
-    setTitle("Model Eval");
+  async function pageModelEval(content, mode = "wrong") {
+    setTitle(mode === "benchmark" ? "Benchmark" : "Model Eval");
     if (state.evalPoll) { clearInterval(state.evalPoll); state.evalPoll = null; }
     const saved = evalSavedView();
     state.evalSavedScopeKey = (saved && saved.scopeKey) || null;
@@ -4062,6 +4184,8 @@
       const rawView = saved ? { ...saved.view, root } : null;
       state.evalView = evalNormalizeView(rawView, root);
     }
+    state.evalView.mode = mode === "benchmark" ? "benchmark" : "wrong";
+    if (mode === "benchmark") state.evalView.focus = "all";
     if (!state.evalRunModels) state.evalRunModels = new Set([state.evalDefaultModel].filter(Boolean));
     const validRunModels = new Set(evalModelOptions(state.evalDashboard || {}));
     state.evalRunModels = new Set([...state.evalRunModels].filter((k) => validRunModels.size ? validRunModels.has(k) : true));
@@ -4186,7 +4310,7 @@
       if (parts[0] === "workflow" && parts[1] === "chunk-review") return await pageChunkReview(content);
       if (parts[0] === "workflow" && parts[1] === "artifact-preview") return await pageArtifactPreview(content);
       if (parts[0] === "workflow" && parts[1] === "textbook-errors") return await pageTextbookErrors(content);
-      if (parts[0] === "workflow" && parts[1] === "eval") return await pageModelEval(content);
+      if (parts[0] === "workflow" && parts[1] === "eval") return await pageModelEval(content, parts[2] === "benchmark" ? "benchmark" : "wrong");
       if (parts[0] === "config") {
         const map = { input: pageInput, chunk: pageChunk, knowledge: pageKnowledge, question: pageQuestion, cross: pageCross, models: pageModels, assignments: pageAssignments, prompts: pagePrompts, taxonomy: pageTaxonomy };
         if (map[parts[1]]) return await map[parts[1]](content);
@@ -4194,6 +4318,7 @@
       if (parts[0] === "runs" && parts[1] === "active") return await pageRuns(content, true);
       if (parts[0] === "runs" && parts[1] === "history") return await pageRuns(content, false);
       if (parts[0] === "runs" && parts[1]) return await pageRunMonitor(content, decodeURIComponent(parts[1]));
+      if (parts[0] === "artifacts" && parts[1] === "questions") { location.hash = "#/workflow/eval/benchmark"; return; }
       if (parts[0] === "artifacts" && parts[1]) return await pageArtifacts(content, parts[1]);
       if (parts[0] === "statistics") return await pageStatistics(content);
       if (parts[0] === "lean") { location.hash = "#/workflow/local-preview"; return; } // Lean review now lives in Local Stage Preview

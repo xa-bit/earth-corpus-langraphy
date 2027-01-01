@@ -38,10 +38,14 @@ const uniq = (a) => [...new Set(a)];
 
 function evalPaths(outputRoot, bookId, evalId) {
   const bookRoot = path.join(outputRoot, bookId);
+  const evalDir = path.join(bookRoot, "earth corpus graphy", "evaluations", evalId);
+  const cfg = readJson(path.join(evalDir, "config.json"), {});
+  const runId = str(cfg.runId) || DEFAULT_RUN_ID;
   return {
     bookRoot,
-    evalDir: path.join(bookRoot, "earth corpus graphy", "evaluations", evalId),
-    step4: path.join(bookRoot, "earth corpus graphy-section-review", "step 04-knowledge-questions", DEFAULT_RUN_ID),
+    evalDir,
+    runId,
+    step4: path.join(bookRoot, "earth corpus graphy-section-review", "step 04-knowledge-questions", runId),
     docsDir: path.join(process.cwd(), "docs"),
   };
 }
@@ -383,8 +387,8 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     parsed_model_answer: row.answerParsed,
     universal_claims: universal,
   };
-  let qaRaw = null, aaRaw = null, criticRaw = null, arbRaw = null;
-  let qa = null, aa = null, critic = null, arbitration = null;
+  let qaRaw = null, aaRaw = null, criticRaw = null, arbRaw = null, reappraisalRaw = null;
+  let qa = null, aa = null, critic = null, arbitration = null, reappraisal = null;
   let criticAttempted = false, arbitrationAttempted = false;
   const errors = [];
   const [qRes, aRes] = await Promise.allSettled([
@@ -451,6 +455,33 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
       }
     } catch (e) { errors.push(`arbitration failed: ${String(e.message || e)}`); }
   }
+  // Second key reappraisal: if the arbitration overrules a clean first-pass audit
+  // AND a clean adversarial critic, the key-defect call must be independently
+  // re-checked before it can invalidate an item (prevents a single erroneous
+  // derivation—e.g. rate subtraction or a composed-scheme order claim—from
+  // being recorded as a question defect).
+  if (arbitration && qa && critic && qa.question_valid === true && qa.answer_key_correct === true && !(qa.defects || []).some((d) => d.severity === "material") && !critic.material_defect_found && !(critic.defects || []).some((d) => d.severity === "material")) {
+    const arbKeyDefect = arbitration.question_valid === false || Boolean(arbitration.question_defect) || (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.expectedKey, row.kind));
+    if (arbKeyDefect) {
+      try {
+        const rpPayload = {
+          ...sourcePayload, item: snapshot, parsed_model_answer: row.answerParsed,
+          first_pass_question_audit: qa, first_pass_answer_audit: aa, question_critic: critic,
+          first_arbitration: arbitration, audit_conflicts: auditConflicts,
+          disagreement: "First-pass question audit and adversarial critic both validate the item/key; the first arbitration rejects the key or declares a material defect. Independently re-check that decisive call.",
+        };
+        const rpRes = await callAuditJson("ds-key-reappraisal", rpPayload, cfg, { maxTokens: 3000 });
+        reappraisalRaw = rpRes.raw; reappraisal = normalizeArbitration(rpRes.parsed);
+        if (!reappraisal) errors.push("key reappraisal schema invalid");
+        else {
+          arbitration = { ...reappraisal, reappraisal: true };
+          // drop conflicts that only reflected the first arbitration's rejected key
+          for (let i = auditConflicts.length - 1; i >= 0; i--) if (/^arbitration /.test(auditConflicts[i])) auditConflicts.splice(i, 1);
+          if (arbitration.correct_answer != null && !answersEqual(arbitration.correct_answer, row.expectedKey, row.kind)) auditConflicts.push(`reappraisal corrected key ${JSON.stringify(arbitration.correct_answer)} differs from the evaluated key ${JSON.stringify(row.expectedKey)}`);
+        }
+      } catch (e) { errors.push(`key reappraisal failed: ${String(e.message || e)}`); }
+    }
+  }
   const verdict = combineVerdict(qa, aa, stale, critic, arbitration, { criticAttempted, arbitrationAttempted, needArb, auditConflicts, modelAnswer: row.answerParsed, expectedKey: row.expectedKey, kind: row.kind });
   const out = {
     schemaVersion: SCHEMA_VERSION,
@@ -458,10 +489,16 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     kind: row.kind, variant: row.variant, question: row.question, options: row.options || [], evaluatedKey: row.expectedKey,
     referenceAnswer: row.referenceAnswer, modelAnswer: row.modelAnswer, modelReason: (row.wrongReason || row.modelReason || ""),
     answerParsed: row.answerParsed !== undefined ? row.answerParsed : null,
+    consistencyError: row.consistencyError || null,
+    reasoningConclusion: row.reasoningConclusion !== undefined ? row.reasoningConclusion : null,
+    reasonAnswerInconsistency: row.reasonAnswerInconsistency === true,
+    reasonAnswerCheck: row.reasonAnswerCheck || "",
+    reasonMissing: !row.wrongReason,
+    optionTruth: row.optionTruth || null,
     grading: { verdict: row.verdict, score: row.score, reason: row.reason },
     evaluated_snapshot: snapshot, stale_fields: stale, stale: stale.length > 0,
     current_item: q ? { question: q.question, options: q.assessmentMeta?.options || q.options || [], key: q.kind === "trueFalse" ? q.expectedAnswer : (q.correctOptions || q.correctOption || null), rationale: q.rationale || "" } : null,
-    question_audit: qa, question_critic: critic, answer_audit: aa, arbitration,
+    question_audit: qa, question_critic: critic, answer_audit: aa, arbitration, key_reappraisal: reappraisal,
     arbitration_triggered: needArb, audit_consistency_issues: consistencyIssues,
     critic_attempted: criticAttempted, arbitration_attempted: arbitrationAttempted,
     audit_conflicts: verdict.audit_conflicts || [],
@@ -469,7 +506,7 @@ async function analyzeOne({ row, q, src, cfg, force, cacheDir, promptVersion }) 
     ...verdict, errors, cacheKey, analyzedAt: new Date().toISOString(),
   };
   fs.mkdirSync(cacheDir, { recursive: true });
-  writeJson(cacheFile, { ...out, raw: { question_audit: qaRaw, answer_audit: aaRaw, question_critic: criticRaw, arbitration: arbRaw } });
+  writeJson(cacheFile, { ...out, raw: { question_audit: qaRaw, answer_audit: aaRaw, question_critic: criticRaw, arbitration: arbRaw, key_reappraisal: reappraisalRaw } });
   return out;
 }
 
@@ -555,6 +592,17 @@ function markdownReport({ evalId, modelKey, summary, items, generatedAt }) {
   return L.join("\n");
 }
 
+function faultCategoryOf(x) {
+  if (x.reasonAnswerInconsistency) return "reason_answer_inconsistency";
+  const errs = (x.answer_audit && Array.isArray(x.answer_audit.model_errors)) ? x.answer_audit.model_errors : [];
+  if (x.answer_audit && x.answer_audit.model_answer_status === "correct" && x.arbitration && x.arbitration.ds_answer_status === "incorrect") return "derivation_correct_option_mapping_wrong";
+  if (errs.some((e) => /(?:option|answer)_mapping_error|wrong_final_answer|derivation_correct_option_mapping_wrong/.test(e))) return "derivation_correct_option_mapping_wrong";
+  if (errs.some((e) => /^(missing_true_option|extra_option)/.test(e))) return "option_set_incomplete_or_overcomplete";
+  if (x.reasonMissing && x.fault === "model") return "posthoc_reason_missing";
+  if (errs.length) return "derivation_or_knowledge_error";
+  return "other";
+}
+
 async function runDsErrorAnalysis(options = {}) {
   const outputRoot = options.outputRoot || "/Users/xsc/d/try/book";
   const bookId = options.bookId || "Introduction to Geophysical Fluid Dynamics";
@@ -579,6 +627,7 @@ async function runDsErrorAnalysis(options = {}) {
     getPrompt("ds-question-critic")?.currentText || "",
     getPrompt("ds-answer-audit")?.currentText || "",
     getPrompt("ds-arbitration")?.currentText || "",
+    getPrompt("ds-key-reappraisal")?.currentText || "",
     SCHEMA_VERSION,
   ].join("\n---\n")).slice(0, 16);
   const cacheDir = path.join(P.evalDir, "ds-post-analysis-cache");
@@ -608,6 +657,9 @@ async function runDsErrorAnalysis(options = {}) {
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, dsRows.length || 1) }, () => worker()));
 
+  for (const x of items) x.faultCategory = faultCategoryOf(x);
+  const byCategory = {};
+  for (const x of items) byCategory[x.faultCategory] = (byCategory[x.faultCategory] || 0) + 1;
   const byFault = Object.fromEntries(FAULTS.map((f) => [f, items.filter((x) => x.fault === f).length]));
   const byKind = {};
   for (const x of items) {
@@ -622,7 +674,12 @@ async function runDsErrorAnalysis(options = {}) {
     schemaVersion: SCHEMA_VERSION, evalId, modelKey, generatedAt,
     method: "snapshot staleness check + blind question/key audit + adversarial critic + independent DS answer audit + arbitration + deterministic reconciliation",
     totalNonCorrect: dsRows.length, analyzed: items.length,
-    byFault, byKind, staleCount: staleQuestionIds.length, staleQuestionIds,
+    byFault, byKind, byCategory,
+    reasonAnswerInconsistencyCount: items.filter((x) => x.reasonAnswerInconsistency).length,
+    reasonAnswerInconsistencyIds: items.filter((x) => x.reasonAnswerInconsistency).map((x) => x.questionId),
+    reasonMissingCount: items.filter((x) => x.reasonMissing && x.fault === "model").length,
+    derivationMappingErrorCount: items.filter((x) => x.faultCategory === "derivation_correct_option_mapping_wrong").length,
+    staleCount: staleQuestionIds.length, staleQuestionIds,
     questionIds, requiresReevaluation: staleQuestionIds,
     needsManualReview: items.filter((x) => x.needs_manual_review).map((x) => x.questionId),
     conflictCount: items.filter((x) => (x.audit_conflicts || []).length).length,

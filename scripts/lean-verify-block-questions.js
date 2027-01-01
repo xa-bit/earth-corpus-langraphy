@@ -37,7 +37,7 @@ const now = () => new Date().toISOString();
 
 const ROOT = path.resolve(arg("output-root", "/Users/xsc/d/try/book"));
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
-const RUN = "section-chunks-review-v1";
+const RUN = arg("run-id", "section-chunks-review-v1");
 const PREFIXES = str(arg("target-prefixes", "15.")).split(",").map((x) => x.trim()).filter(Boolean);
 const GATE_ID = arg("gate-id", "ch15-lean-gate-v1");
 const MODEL = arg("model", "deepseek-v4.1-flash");

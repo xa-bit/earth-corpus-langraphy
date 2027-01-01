@@ -37,12 +37,12 @@ const MODELS = {
 };
 
 const QUESTIONS = [
-  { questionId: "q-tf-all", bookId: "book-a", kind: "trueFalse", chunkOrder: 1, chunkTitle: "Chunk One", segmentId: "s1", question: "All wrong true/false question" },
-  { questionId: "q-tf-two", bookId: "book-a", kind: "trueFalse", chunkOrder: 2, chunkTitle: "Chunk Two", segmentId: "s2", question: "Two wrong true/false question" },
-  { questionId: "q-sc-one", bookId: "book-a", kind: "singleChoice", chunkOrder: 3, chunkTitle: "Chunk Three", segmentId: "s3", question: "Which option is correct?", referenceAnswer: "B" },
-  { questionId: "q-mc-correct", bookId: "book-a", kind: "multiChoice", chunkOrder: 4, chunkTitle: "Chunk Four", segmentId: "s4", question: "Correct-only multi choice question" },
-  { questionId: "q-qa-one", bookId: "book-a", kind: "qa", chunkOrder: 5, chunkTitle: "Chunk Five", segmentId: "s5", question: "Open QA question", referenceAnswer: "Reference QA answer" },
-  { questionId: "q-ce-one", bookId: "book-a", kind: "counterexample", chunkOrder: 6, chunkTitle: "Chunk Six", segmentId: "s6", question: "Counterexample question", referenceAnswer: "Reference trap answer" },
+  { questionId: "q-tf-all", sectionKey: "1.1", bookId: "book-a", kind: "trueFalse", chunkOrder: 1, chunkTitle: "Chunk One", segmentId: "s1", question: "All wrong true/false question" },
+  { questionId: "q-tf-two", sectionKey: "1.1", bookId: "book-a", kind: "trueFalse", chunkOrder: 2, chunkTitle: "Chunk Two", segmentId: "s2", question: "Two wrong true/false question" },
+  { questionId: "q-sc-one", sectionKey: "1.1", bookId: "book-a", kind: "singleChoice", chunkOrder: 3, chunkTitle: "Chunk Three", segmentId: "s3", question: "Which option is correct?", referenceAnswer: "B" },
+  { questionId: "q-mc-correct", sectionKey: "1.1", bookId: "book-a", kind: "multiChoice", chunkOrder: 4, chunkTitle: "Chunk Four", segmentId: "s4", question: "Correct-only multi choice question" },
+  { questionId: "q-qa-one", sectionKey: "1.1", bookId: "book-a", kind: "qa", chunkOrder: 5, chunkTitle: "Chunk Five", segmentId: "s5", question: "Open QA question", referenceAnswer: "Reference QA answer" },
+  { questionId: "q-ce-one", sectionKey: "1.1", bookId: "book-a", kind: "counterexample", chunkOrder: 6, chunkTitle: "Chunk Six", segmentId: "s6", question: "Counterexample question", referenceAnswer: "Reference trap answer" },
 ];
 
 function row(questionId, extra) {
@@ -217,7 +217,7 @@ async function waitForStoredKinds(page, expectedKinds) {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         return Boolean(
           saved &&
-            saved.version === 5 &&
+            saved.version === 6 &&
             Array.isArray(saved.view?.kinds) &&
             JSON.stringify([...saved.view.kinds].sort()) === JSON.stringify([...expected].sort())
         );
@@ -300,8 +300,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
     "Evaluation Console",
     "Latest evaluation results",
     "wrong answers only",
-    "ordered by the number of wrong models",
-    "judgement and choice questions only",
+    "Non-correct answers under the current filters",
     "Multi-select · judgement & choice by default",
     "tested by all selected models",
     "All evaluated models wrong",
@@ -366,7 +365,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   // columns must migrate: objective kinds only + default data models
   // (alpha+beta+gamma), so the intersection is again the one common question.
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
-  assert.equal(saved.version, 5);
+  assert.equal(saved.version, 6);
   const legacy = {
     root: saved.root,
     savedAt: "2026-12-01T00:00:00.000Z",
@@ -433,7 +432,21 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.deepEqual((await activeKinds(page)).sort(), [...ALL_KINDS].sort(), "explicitly enabled QA/counterexample selection persists across reloads");
   assert.deepEqual(await activeModels(page), ["alpha"], "explicit single-model display choice persists");
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "persisted opt-in board stays on the single-model common set");
-  assert.deepEqual(await pageEvaluate(page), { version: 5 });
+  assert.deepEqual(await pageEvaluate(page), { version: 6 });
+
+  // 5. Benchmark view is inside Model Eval: it shows correct-only questions
+  // too (not only wrong answers), has chapter filters and Right/Wrong chips,
+  // and is reachable directly from #/workflow/eval/benchmark.
+  await page.goto(`${base}/#/workflow/eval/benchmark`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".eval-bench-card", { timeout: 30000 });
+  assert.equal(await page.locator(".eval-mode-tab.active").innerText(), "Benchmark · all questions");
+  assert.equal(await page.locator("[data-eval-verdict]").count(), 2, "Benchmark console has Right and Wrong chips");
+  assert.ok((await page.locator("[data-eval-chapter]").count()) >= 1, "Benchmark console has chapter chips");
+  assert.equal(await page.locator('[data-eval-bench-question="q-mc-correct"]').count(), 1, "Benchmark shows correct-only questions when Right + Wrong are both selected");
+  assert.ok((await page.locator("#content").innerText()).includes("Correct:"), "Benchmark card shows the correct key");
+  await page.goto(`${base}/#/artifacts/questions`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => location.hash === "#/workflow/eval/benchmark", null, { timeout: 15000 });
+  assert.equal(await page.locator(".eval-mode-tab.active").innerText(), "Benchmark · all questions", "legacy Artifacts → Questions route redirects to Benchmark");
 
   assert.deepEqual(pageErrors, [], "no browser page errors");
 });

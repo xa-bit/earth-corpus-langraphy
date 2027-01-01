@@ -35,7 +35,7 @@ const { extractJson, validateChain, evidenceMatches } = require("./generate-sect
 const leanKnowledge = require("../src/workflow/services/lean-knowledge");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
-const RUN = "section-chunks-review-v1";
+const RUN = arg("run-id", "section-chunks-review-v1");
 const ROUND = "chapter14-15-block-qa-round";
 const VERSION = "block-qa-v2";
 const BLOCK_LOGIC_VERSION = "block-qa-v1";
@@ -60,6 +60,20 @@ const unique = (v) => [...new Set(v.filter((x) => x !== null && x !== undefined 
 const normSpace = (s) => str(s).replace(/\s+/g, " ");
 const log = (...a) => console.log(...a);
 const lower = (s) => normSpace(s).toLowerCase();
+function normalizeTruthTable(raw, labels, kind) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${kind}.option_truth is required: object keyed A-D with {truth:boolean, reason:string}`);
+  const out = {};
+  for (const label of labels) {
+    const v = raw[label] !== undefined ? raw[label] : raw[label.toLowerCase()];
+    if (!v || typeof v !== "object") throw new Error(`${kind}.option_truth.${label} must be {truth:boolean, reason:string}`);
+    const truth = typeof v.truth === "boolean" ? v.truth : (String(v.truth).toLowerCase() === "true" ? true : String(v.truth).toLowerCase() === "false" ? false : null);
+    if (truth === null) throw new Error(`${kind}.option_truth.${label}.truth must be boolean`);
+    const reason = str(v.reason);
+    if (!reason) throw new Error(`${kind}.option_truth.${label}.reason is required`);
+    out[label] = { truth, reason };
+  }
+  return out;
+}
 function seedFrom(s) { const h = require("crypto").createHash("sha1").update(String(s)).digest(); return h.readUInt32BE(0); }
 function seededShuffle(arr, seedStr) { const a = arr.slice(); let s = seedFrom(seedStr); for (let i = a.length - 1; i > 0; i--) { s = (s * 1664525 + 1013904223) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -292,6 +306,9 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (scOpts.length !== 4 || unique(scOpts.map((x) => x.label)).sort().join("") !== "ABCD" || scOpts.some((x) => !x.text)) throw new Error("single_choice needs exactly 4 options A-D with text");
   const scCorrect = str(scv.correct_option || scv.correctOption).toUpperCase();
   if (!scOpts.some((x) => x.label === scCorrect)) throw new Error("single_choice.correct_option invalid");
+  const scTruth = normalizeTruthTable(scv.option_truth || scv.optionTruth, scOpts.map((x) => x.label), "single_choice");
+  const scDerived = scOpts.map((x) => x.label).filter((l) => scTruth[l].truth).sort().join("");
+  if (scDerived !== scCorrect) throw new Error(`single_choice.option_truth true set (${scDerived}) must equal correct_option (${scCorrect}); fix the sign/label mapping`);
   const scRat = str(scv.rationale);
   if (!scRat) throw new Error("single_choice.rationale is required");
   assertOpenMath(scRat, "single_choice.rationale");
@@ -306,18 +323,50 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (mcOpts.length !== 4 || unique(mcOpts.map((x) => x.label)).sort().join("") !== "ABCD" || mcOpts.some((x) => !x.text)) throw new Error("multi_choice needs exactly 4 options A-D with text");
   const mcCorrect = unique(list(mcv.correct_options || mcv.correctOptions).map((x) => str(x).toUpperCase()));
   if (mcCorrect.length < 2 || mcCorrect.length > 3 || mcCorrect.some((x) => !mcOpts.some((o) => o.label === x))) throw new Error(`multi_choice must have 2 or 3 correct options among A-D (got ${mcCorrect.length}: ${JSON.stringify(mcCorrect)}); key must be all and only the true options. Rewrite at least one option into a clearly false statement or add a needed precondition; do NOT key all four or fewer than two, and keep options grounded in the block.`);
+  const mcTruth = normalizeTruthTable(mcv.option_truth || mcv.optionTruth, mcOpts.map((x) => x.label), "multi_choice");
+  const mcDerived = mcOpts.map((x) => x.label).filter((l) => mcTruth[l].truth).sort();
+  if (JSON.stringify(mcDerived) !== JSON.stringify(mcCorrect)) throw new Error(`multi_choice.option_truth true set (${mcDerived.join(",")}) must equal correct_options (${mcCorrect.join(",")})`);
   const mcRat = str(mcv.rationale);
   if (!mcRat) throw new Error("multi_choice.rationale is required");
   assertOpenMath(mcRat, "multi_choice.rationale");
   const mcCommon = common(mcv, "multi_choice", [mcQ, ...mcOpts.map((x) => x.text)].join("\n"));
 
+  assertPrecisionContract("true_false", tfStmt, list(tfv.assumptions).map(str).filter(Boolean));
+  assertPrecisionContract("single_choice", [scQ, ...scOpts.map((x) => x.text)].join("\n"), list(scv.assumptions).map(str).filter(Boolean));
+  assertPrecisionContract("multi_choice", [mcQ, ...mcOpts.map((x) => x.text)].join("\n"), list(mcv.assumptions).map(str).filter(Boolean));
   return {
     baseQa: { question: baseQuestion, referenceAnswer: baseRef, assumptions: baseAssumptions, chainStepIds: baseSteps, focusPoint: baseFocus, evidenceQuotes: baseEvidence },
     trapQa: { question: tq, trapForm: effectiveTrapForm, falsePremise, whyFalse, expectedCorrection, referenceAnswer: tRef, thinking: tThink, ...tCommon },
     trueFalse: { statement: tfStmt, expectedAnswer: tfExp, rationale: tfRat, ...tfCommon },
-    singleChoice: { question: scQ, options: scOpts, correctOption: scCorrect, rationale: scRat, ...scCommon },
-    multiChoice: { question: mcQ, options: mcOpts, correctOptions: mcCorrect, rationale: mcRat, ...mcCommon },
+    singleChoice: { question: scQ, options: scOpts, optionTruth: scTruth, correctOption: scCorrect, rationale: scRat, ...scCommon },
+    multiChoice: { question: mcQ, options: mcOpts, optionTruth: mcTruth, correctOptions: mcCorrect, rationale: mcRat, ...mcCommon },
   };
+}
+
+function assertPrecisionContract(label, text, assumptions) {
+  const t = String(text || "");
+  const publicText = `${t}\n${(assumptions || []).join("\n")}`;
+  const where = `${label}: `;
+  if (/uniform level of approximation/i.test(t) && !/formal order|same order of accuracy|uniform error magnitude/i.test(publicText)) {
+    throw new Error(`${where}"uniform level of approximation" is ambiguous; say "same formal order of accuracy" or specify the comparison baseline.`);
+  }
+  if (/\b(?:greater|higher|better) accuracy\b|\bmore accurate\b/i.test(t) && !/\b(?:than|compared (?:with|to)|relative to|rather than|baseline)\b/i.test(t)) {
+    throw new Error(`${where}comparative accuracy claim needs an explicit comparison baseline (e.g. "compared with the two-point one-sided scheme in A").`);
+  }
+  const boundaryFraction = /(?:boundary[- ]point(?:s)?|boundary points|fraction of (?:the )?(?:grid|domain) points (?:that (?:are|lie) on|near) the boundary)/i.test(t) && /(?:tends? to zero|goes? to zero|vanishes?|disappears?|negligible)/i.test(t);
+  if (boundaryFraction && /(?:tolerat|lower[- ]order|disappear|ignore|no effect|irrelevant|unimportant)/i.test(t)) {
+    const hedged = /(?:may|might|can sometimes|not guaranteed|must still|heuristic|textbook (?:argues|claims|suggests)|source (?:argues|claims|suggests)|rather than a general theorem)/i.test(t);
+    const flatDisappear = /\bdisappears?\b/i.test(t) && !/\b(?:not|never|cannot|does not|doesn't)\s+disappear/i.test(t);
+    if (!hedged || flatDisappear) throw new Error(`${where}boundary-point-fraction heuristic must be hedged (may sometimes be tolerated; global effect must still be assessed) or attributed to the textbook — do not state it as a general theorem and do not say the effect disappears.`);
+  }
+  if (/truncation error of the solution/i.test(t) && !/global discretization error/i.test(t)) {
+    throw new Error(`${where}define ε_u=ũ−u as the global discretization error; "truncation error of the solution" is ambiguous terminology.`);
+  }
+  const usesAnomalyRho = /g\s*(?:\\rho|ρ)\s*\/\s*(?:\\rho_?0|ρ_?0)|(?:\\rho|ρ)\s*(?:\\to|→)\s*0/.test(t);
+  if (usesAnomalyRho && !/(?:density anomaly|perturbation density|density perturbation|ρ'|\rho')/i.test(publicText)) {
+    throw new Error(`${where}ρ is used in a perturbation-density expression but never defined as density anomaly/perturbation density in the public stem or assumptions.`);
+  }
+  return publicText;
 }
 
 function validateQuestionSet(raw, { blockText, sectionKey, smallChainStepCount, trapForm, blockIndex }) {
@@ -630,17 +679,17 @@ async function main() {
         // ---------- single choice ----------
         questionRows.push(mkDerived("sc", "single_choice", "singleChoice", {
           sequence: 4, fields: {
-            question: base.singleChoice.question, stem: base.singleChoice.question, options: base.singleChoice.options, correctOption: base.singleChoice.correctOption, rationale: base.singleChoice.rationale,
+            question: base.singleChoice.question, stem: base.singleChoice.question, options: base.singleChoice.options, optionTruth: base.singleChoice.optionTruth, correctOption: base.singleChoice.correctOption, rationale: base.singleChoice.rationale,
             assumptions: base.singleChoice.assumptions, chainStepIds: base.singleChoice.chainStepIds, focusPoint: base.singleChoice.focusPoint, evidenceQuotes: base.singleChoice.evidenceQuotes,
-            assessmentMeta: { stem: base.singleChoice.question, options: base.singleChoice.options, correctOption: base.singleChoice.correctOption },
+            assessmentMeta: { stem: base.singleChoice.question, options: base.singleChoice.options, optionTruth: base.singleChoice.optionTruth, correctOption: base.singleChoice.correctOption },
           },
         }));
         // ---------- multiple choice ----------
         questionRows.push(mkDerived("mc", "multi_choice", "multiChoice", {
           sequence: 5, fields: {
-            question: base.multiChoice.question, stem: base.multiChoice.question, options: base.multiChoice.options, correctOptions: base.multiChoice.correctOptions, rationale: base.multiChoice.rationale,
+            question: base.multiChoice.question, stem: base.multiChoice.question, options: base.multiChoice.options, optionTruth: base.multiChoice.optionTruth, correctOptions: base.multiChoice.correctOptions, rationale: base.multiChoice.rationale,
             assumptions: base.multiChoice.assumptions, chainStepIds: base.multiChoice.chainStepIds, focusPoint: base.multiChoice.focusPoint, evidenceQuotes: base.multiChoice.evidenceQuotes,
-            assessmentMeta: { stem: base.multiChoice.question, options: base.multiChoice.options, correctOptions: base.multiChoice.correctOptions },
+            assessmentMeta: { stem: base.multiChoice.question, options: base.multiChoice.options, optionTruth: base.multiChoice.optionTruth, correctOptions: base.multiChoice.correctOptions },
           },
         }));
         answersRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });

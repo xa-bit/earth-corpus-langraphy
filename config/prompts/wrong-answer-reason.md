@@ -21,3 +21,7 @@ You are the model that just answered the item below. Before your answer is proce
 ```json
 {"reason": "1–2 sentence reconstruction of the decision process that produced the answer."}
 ```
+
+## Final mapping (mandatory)
+
+End the reason with the exact phrase `Final answer: option X` (single/multi choice; use the parsed letter(s)) or `Final answer: true/false` (true/false), matching the recorded `model_answer` exactly. If your own stated derivation/option comparison points to a different option or truth value than the recorded answer, do not silently copy the recorded letter: say so explicitly (e.g. “derivation matches option B, but recorded answer is A”). Keep the mapping wording literal (plus vs minus, letter label) so the audit pipeline can verify it deterministically.

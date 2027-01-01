@@ -251,7 +251,8 @@ async function runQwenWrongAnswerReview(options = {}) {
   fs.mkdirSync(P.docsDir, { recursive: true });
   fs.writeFileSync(path.join(P.docsDir, "qwen-wrong-answer-review.md"), md, "utf8");
   // Manifest / run-state pointer (non-destructive).
-  const runDir = path.join(outputRoot, "earth corpus graphy", "runs", DEFAULT_RUN_ID);
+  const cfgRunId = str(readJson(path.join(P.evalDir, "config.json"), {}).runId) || DEFAULT_RUN_ID;
+  const runDir = path.join(outputRoot, "earth corpus graphy", "runs", cfgRunId);
   for (const fname of ["manifest.json", "run-state.json"]) {
     try {
       const fp = path.join(runDir, fname); const j = readJson(fp, null); if (!j) continue;

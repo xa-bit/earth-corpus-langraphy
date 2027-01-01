@@ -87,8 +87,11 @@ for (const c of byChapter) {
     P("");
     P(`- **DS 选择**：\`${ans(r.answerParsed ?? r.modelAnswer)}\``);
     P(`- **正确 key**：\`${ans(r.expectedKey)}\``);
-    const why = r.wrongReason || a.answer_audit?.reason || a.why || r.reason || "（未记录）";
+    const posthoc = String(r.wrongReason || "").trim();
+    const why = posthoc || (r.wrongReasonError ? `（post-hoc reason 缺失：${r.wrongReasonError}）` : "（post-hoc reason 未记录；不以 audit reason 冒充）");
     P(`- **DS reason（post-hoc 决策摘要）**：${String(why).replace(/\n+/g, " ").trim()}`);
+    if (!posthoc && a.answer_audit?.reason) P(`- **Audit reason（独立审计说明，不是 DS 的决策理由）**：${String(a.answer_audit.reason).replace(/\n+/g, " ").trim()}`);
+    if (r.reasonAnswerInconsistency) P(`- **一致性标记**：post-hoc reason 与最终答案不一致 — ${r.reasonAnswerCheck || ""}`);
     if (a && (a.fault || a.question_audit)) {
       const errs = (a.answer_audit && Array.isArray(a.answer_audit.model_errors)) ? a.answer_audit.model_errors.join("; ") : "";
       P(`- **审计归因**：\`${a.fault || "?"}\`${a.subtype ? ` / ${a.subtype}` : ""}${errs ? ` — ${String(errs).replace(/\n+/g, " ").trim()}` : ""}`);

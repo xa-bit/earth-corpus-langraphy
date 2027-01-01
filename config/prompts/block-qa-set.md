@@ -54,6 +54,7 @@ The number of base QAs is **not fixed to one**. Choose `N ≥ 1` base QAs for th
         "single_choice": {
           "question": "self-contained stem (no options inside)",
           "options": [{"label":"A","text":"..."},{"label":"B","text":"..."},{"label":"C","text":"..."},{"label":"D","text":"..."}],
+          "option_truth": {"A": {"truth": false, "reason": "..."}, "B": {"truth": true, "reason": "..."}, "C": {"truth": false, "reason": "..."}, "D": {"truth": false, "reason": "..."}},
           "correct_option": "B",
           "rationale": "why correct and each distractor wrong",
           "assumptions": ["..."], "chain_step_ids": [0, 1], "focus_point": "...", "evidence_quotes": ["..."]
@@ -61,6 +62,7 @@ The number of base QAs is **not fixed to one**. Choose `N ≥ 1` base QAs for th
         "multi_choice": {
           "question": "self-contained stem",
           "options": [{"label":"A","text":"..."},{"label":"B","text":"..."},{"label":"C","text":"..."},{"label":"D","text":"..."}],
+          "option_truth": {"A": {"truth": true, "reason": "..."}, "B": {"truth": false, "reason": "..."}, "C": {"truth": true, "reason": "..."}, "D": {"truth": false, "reason": "..."}},
           "correct_options": ["A", "C"],
           "rationale": "why each option is correct/incorrect",
           "assumptions": ["..."], "chain_step_ids": [0, 1], "focus_point": "...", "evidence_quotes": ["..."]
@@ -128,6 +130,18 @@ The objective rounds exposed recurring defect classes; do NOT treat them as opti
 - **Pre-output truth / derivation audits are mandatory for every kind (not only MC):** (i) **base QA** — re-solve the public question from scratch, recompute every equation/sign/factor/dimension/endpoint in `reference_answer`, run the universal/necessity counterexample tests, and confirm the reference answer states a valid derivation, not just a plausible final result; (ii) **trap QA** — produce a concrete counterexample or derivation proving the public statement false under exactly the stated assumptions, verify exactly one false premise, and verify `reference_answer` + `thinking` identify it and derive the correction with valid steps; (iii) **T/F** — prove a unique truth value from the public statement; (iv) **SC** — verify exactly one option is true and no two options are algebraically identical/reducible to the same expression under the source identities; (v) **MC** — per-option audit as above. If any audit fails, rewrite internally before output; do not report the audit.
 - **Answer / thinking / metadata consistency:** `reference_answer`, `thinking`, `rationale`, `counterexample` and public text must use the same result, signs, formulas and assumptions. A correct final answer does not excuse an invalid intermediate derivation, a missing factor, or a proof gap.
 - Output exactly the schema above; no extra text around the JSON.
+
+## 2027-01-02 root-cause contract — standalone wording, symbols, and option-label mapping (mandatory)
+
+These rules come from the Ch3–4 production audit; they are **not optional stylistic advice**.
+
+1. **Option truth table is mandatory (SC/MC).** Before writing `correct_option` / `correct_options`, produce `option_truth` with one entry per option A–D (`truth` boolean + short literal reason). `correct_option` (SC) must be the unique true label; `correct_options` (MC) must equal exactly `{labels with truth=true}`. Re-read each option's **signs, factors, inequality direction, and labels** against your own derivation before emitting the key. A derivation that says "plus" but maps to a `−` option is a hard defect.
+2. **No unqualified comparisons or universal claims.** An option that says "greater accuracy", "more accurate", "higher order", "uniform level of approximation", "only", "always", "effect disappears", "must be", or "cannot" must name its comparison object/metric and the exact regime. For example: "Compared with the two-point one-sided difference in A, the symmetric two-point centered difference is second order" (not merely "half-step placement gives greater accuracy"); "same formal order of accuracy" (not "uniform error magnitude"). If the source only gives a heuristic/empirical claim (e.g. boundary-point fraction → global error, finite-volume boundary-interface → second order), either narrow it to "in the textbook's argument/specific discretization …" or state the caveat explicitly; never turn it into an unconditional theorem.
+3. **Define every symbol and do not silently reuse overloaded symbols.** Put definitions in the public stem/statement (and in `assumptions`): e.g. $\rho$ as density vs density anomaly/perturbation, $\rho_0$ reference density, $p$ as total pressure vs perturbation pressure, and all characteristic scales/dimensionless numbers ($Ro=U/(\Omega L)$, $P\sim\rho_0\Omega LU$, etc.). If the textbook changes convention mid-chapter (Boussinesq primes dropped), say so in the public text; never let the notation field contradict the stem. Any scalar symbol that appears in an option must be defined in that item.
+4. **Source-report vs standalone mathematics.** If a relation is introduced later in the book or is a textbook scaling result (e.g. $WL/(UH)\sim Ro$), state the relation/definition in the stem as an assumption or quote it as the textbook's result. Do not ask a standalone solver to infer an unstated later-section theorem. For an empirical/heuristic textbook statement that is not a general theorem, phrase the statement as what the text argues/under which regime, or add its missing condition; key must be decidable from the public text alone.
+5. **Pressure/definition traps.** If option D claims a pressure variable is "full" vs "perturbation" pressure, the option must test the **definition of the variable in the reduced equations**, not merely equality of horizontal derivatives when $p_0=p_0(z)$ (those derivatives coincide). Do not mark such an option false on the basis of a convention the stem never states.
+6. **Terminology.** Distinguish global discretization error $\epsilon_u=\tilde u-u$ from local truncation error; distinguish formal order from actual error magnitude; distinguish stability at a fixed step from asymptotic $\Delta t\to0$ statements. If quoting the text's loose term ("truncation error of the solution"), define it in the stem as the global discretization error.
+7. **Final label audit.** For each derived item, check that the rationale's final expression/inequality matches the text of the emitted option label (not only the key letter). For a true/false item, check the rationale's final truth word against `expected_answer`. For MC, check that no true option is omitted and no false option is selected.
 
 ## Known source errors (`known_source_errors`) — overrides the textbook
 

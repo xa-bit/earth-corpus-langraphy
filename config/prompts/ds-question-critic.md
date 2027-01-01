@@ -23,6 +23,12 @@ You are a **strict devil’s-advocate reviewer**. A first-pass audit already exa
 6. **Key-count policy:** if your counterexample probe leaves fewer than two literally-true options in a multi-choice item, the item breaks the project's 2–3-correct policy → `material_defect_found: true`, and `suggested_fix` must **add the missing precondition to the stem** rather than delete options.
 7. **Materiality:** only flag a defect if a careful solver could reach a different answer, the key is wrong/incomplete, or the item is ambiguous/overstrong beyond the stated source. Do not invent a defect when the item is genuinely sound.
 
+## 2027-01-02 adversarial probes (apply after the usual checks)
+
+- Try reading each option literally without the textbook context: does a comparator have a named baseline? Does “uniform level” mean formal order or actual error magnitude? Does a later-section scaling result have its `Ro=U/(ΩL)`/pressure-scale premise stated? Does `ρ` mean density or density anomaly, and `p` total or perturbation pressure? Does “full pressure” vs “perturbation pressure” produce identical horizontal gradients when `p0=p0(z)`? If yes, C/D wording may be ambiguous or a defensible true reading may exist → flag a material ambiguity or adjust the key only after stating the convention.
+- For boundary-point-count → global error disappearance, fixed-step stability vs asymptotic “only”, and finite-volume interface → second-order claims: test whether the public statement is a general theorem or only a source heuristic; flag overstrong/ambiguous wording unless scope is stated.
+- For SC/MC mapping errors: verify the literal option text against the derived expression; a plus/minus or label mismatch is material even if the selected option letter matches the model’s prose.
+
 Return ONLY JSON:
 ```json
 {

@@ -129,7 +129,8 @@ test("model evaluation scores five forms, keeps counterexample annotations out o
   const richRows = Object.values(richDash.latest).flatMap((cells) => Object.values(cells));
   const richWrong = richRows.find((row) => row.verdict !== "correct");
   assert.ok(richWrong && richWrong.questionHtml && richWrong.referenceAnswerHtml && richWrong.modelAnswerHtml, "wrong rows get rendered MathML HTML for the wrong-answer board");
-  assert.ok(!richRows.find((row) => row.verdict === "correct").questionHtml, "correct rows stay lightweight (no rendered HTML)");
+  const richCorrect = richRows.find((row) => row.verdict === "correct" && ["trueFalse", "singleChoice", "multiChoice"].includes(row.kind));
+  assert.ok(richCorrect && richCorrect.questionHtml && richCorrect.stemHtml, "all objective rows carry rendered question HTML for the Benchmark viewer");
   const mistakes = getEvaluationRun({ outputRoot: ws.outputRoot, bookId: "Book A", evalId: result.config.evalId, wrongOnly: true });
   assert.equal(mistakes.results.length, 2);
   assert.ok(mistakes.results.some((row) => row.kind === "counterexample"));

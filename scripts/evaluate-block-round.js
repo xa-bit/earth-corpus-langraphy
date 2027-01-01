@@ -30,7 +30,7 @@ const { runDsErrorAnalysis } = require("../src/workflow/services/ds-error-analys
 const { runQwenWrongAnswerReview } = require("../src/workflow/services/qwen-wrong-answer-review");
 
 const BOOK = "Introduction to Geophysical Fluid Dynamics";
-const RUN = "section-chunks-review-v1";
+const RUN = arg("run-id", "section-chunks-review-v1");
 const ROUND = "chapter14-15-block-qa-round";
 const DEFAULT_EVAL_ID = "section-ch14-15-block-qa-eval-v1";
 const SCHEMA = "block-qa-objective-eval-v1";
@@ -56,11 +56,11 @@ function answerPrompt(q, { batchId = "" } = {}) {
   const options = list(q.options).map((o) => `${o.label}. ${o.text}`).join("\n");
   let instruction, outputSpec;
   if (q.kind === "trueFalse") {
-    instruction = `Choose only TRUE or FALSE. Do not explain or justify your answer.`;
-    outputSpec = `Return ONLY a JSON object: {"answer": <true|false>}. No explanation, no "reason" field, no markdown fence.`;
+    instruction = `Choose only TRUE or FALSE. First state the decisive reasoning in one short sentence, then commit to the boolean.`;
+    outputSpec = `Return ONLY a JSON object: {"reasoning": "1 short sentence", "conclusion": <true|false>, "answer": <true|false>}. "conclusion" and "answer" MUST be identical. No markdown fence.`;
   } else if (q.kind === "singleChoice") {
-    instruction = `Select exactly one option letter A-D for "answer". Do not explain or justify.`;
-    outputSpec = `Return ONLY a JSON object: {"answer": "A"}. No explanation, no "reason" field, no markdown fence.`;
+    instruction = `For EVERY option A-D decide its truth with a short reason (<= 20 words each); "answer" must be the unique option whose truth is true.`;
+    outputSpec = `Return ONLY a JSON object: {"option_truth": {"A":{"truth":false,"reason":"..."},"B":{"truth":true,"reason":"..."},"C":{"truth":false,"reason":"..."},"D":{"truth":false,"reason":"..."}}, "answer": "B"}. Include every option A-D. "answer" must equal exactly the unique option with truth=true. No markdown fence.`;
   } else {
     instruction = `For every option A-D, judge its truth and give a brief reason (one short clause, <= 20 words). Then set "answer" to EXACTLY the list of option letters whose option_truth.truth is true (2 or 3 options may be correct). The final answer must be the deterministic set of true options, not a subset of "obviously correct" options.`;
     outputSpec = `Return ONLY a JSON object with this exact shape: {"option_truth":{"A":{"truth":true,"reason":"..."},"B":{"truth":false,"reason":"..."},"C":{"truth":true,"reason":"..."},"D":{"truth":true,"reason":"..."}},"answer":["A","C","D"]}. Include every option A-D with a boolean truth and short reason. "answer" must equal exactly {letters with truth=true}. No markdown fence.`;
@@ -273,12 +273,45 @@ function callCfg(m) {
   return out;
 }
 
+function detectPosthocReasonInconsistency(row) {
+  const text = String(row.wrongReason || "").replace(/\s+/g, " ").trim();
+  if (!text) return { flag: false, missing: true, detail: "" };
+  if (row.kind === "trueFalse") {
+    const ms = [...text.matchAll(/\b(?:statement|claim|assertion|it|this)\b[^.]{0,90}?\b(?:is|should be|must be|holds as|is concluded to be)\s+(true|false)\b/gi)];
+    let conclusion = null;
+    for (const m of ms) conclusion = m[1].toLowerCase() === "true";
+    if (conclusion === null) {
+      const m2 = text.match(/\b(?:so|thus|therefore|hence)\b[^.]{0,90}\b(true|false)\b/i);
+      if (m2) conclusion = m2[1].toLowerCase() === "true";
+    }
+    if (conclusion !== null && typeof row.answerParsed === "boolean" && conclusion !== row.answerParsed) {
+      return { flag: true, conclusion, detail: `post-hoc reason concludes ${conclusion}, parsed answer is ${row.answerParsed}` };
+    }
+    return { flag: false, conclusion, detail: "" };
+  }
+  let letters = [];
+  const pats = [
+    /\b(?:only\s+)?option\s+([A-D])\s+(?:is\s+)?(?:true|correct)\b/gi,
+    /\b(?:correct|best)\s+(?:option|answer|choice)\s*(?:is|:)?\s*([A-D])\b/gi,
+    /\bmatching\s+option\s+([A-D])\b/gi,
+    /\b(?:selects?|chose|chooses|pick(?:s|ed)?)\s+(?:only\s+)?(?:option\s+)?([A-D])\b/gi,
+  ];
+  for (const re of pats) for (const m of text.matchAll(re)) letters.push(m[1].toUpperCase());
+  letters = [...new Set(letters)];
+  if (letters.length) {
+    const parsed = Array.isArray(row.answerParsed) ? row.answerParsed.map((x) => String(x).toUpperCase()) : [String(row.answerParsed || "").toUpperCase()];
+    const missing = letters.filter((l) => !parsed.includes(l));
+    if (missing.length) return { flag: true, conclusion: letters, detail: `post-hoc reason names option(s) ${letters.join(",")}, parsed answer is ${parsed.join(",")}` };
+  }
+  return { flag: false, conclusion: null, detail: "" };
+}
+
 async function evalSingle(model, q) {
   const cfg = callCfg(model);
   const t0 = Date.now();
   let raw = "";
   try {
-    raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: q.kind === "multiChoice" ? 4000 : 1200, reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
+    raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: q.kind === "multiChoice" ? 4000 : (q.kind === "singleChoice" ? 2200 : 1400), reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
   } catch (e) {
     return { raw: "", answerParsed: null, verdict: "error", score: 0, note: String(e.message || e), latencyMs: Date.now() - t0 };
   }
@@ -286,17 +319,22 @@ async function evalSingle(model, q) {
   const ansRaw = obj.answer !== undefined ? obj.answer : (obj.Answer !== undefined ? obj.Answer : raw);
   const parsed = normalizeAnswer(q.kind, ansRaw);
   const sc = scoreAnswer(q, parsed);
-  let optionTruth = null, optionTruthConsistency = null, consistencyError = null;
-  if (q.kind === "multiChoice") {
+  let optionTruth = null, optionTruthConsistency = null, consistencyError = null, reasoningConclusion = null;
+  if (q.kind === "multiChoice" || q.kind === "singleChoice") {
     optionTruth = normalizeOptionTruth(q, obj);
     if (!optionTruth) consistencyError = "missing_option_truth";
     else {
       const derived = optionTruthAnswer(optionTruth);
-      optionTruthConsistency = JSON.stringify(derived) === JSON.stringify(parsed || []);
+      const parsedSet = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+      optionTruthConsistency = JSON.stringify(derived) === JSON.stringify([...parsedSet].sort());
       if (!optionTruthConsistency) consistencyError = "reason_key_inconsistency";
     }
+  } else if (q.kind === "trueFalse") {
+    reasoningConclusion = normBool(obj.conclusion !== undefined ? obj.conclusion : obj.Conclusion);
+    if (reasoningConclusion === null) consistencyError = "missing_conclusion";
+    else if (parsed !== null && reasoningConclusion !== parsed) consistencyError = "reason_answer_inconsistency";
   }
-  return { raw, answerParsed: parsed, optionTruth, optionTruthConsistency, consistencyError, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
+  return { raw, answerParsed: parsed, optionTruth, optionTruthConsistency, consistencyError, reasoningConclusion, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
 }
 
 async function evalBatch(model, batch) {
@@ -455,7 +493,7 @@ async function main() {
     answerFormat: "answer-only: T/F boolean or option letters; the answering stage never asks for or stores a reason",
     wrongReasonStage: { stage: "eval", when: "verdict === wrong only", prompt: "wrong-answer-reason", model: "same answering model", summary: "1-2 sentences / <=70 words", contract: "neutral decision-process extraction; the model is never told its verdict and never sees the key", answerFormat: "answer-only" },
     judgmentDisplay: "backend-only; objective-key comparison is stored in row.reason and not rendered in Model Eval",
-    temperature: 0, answerMaxTokens: 1200, cliBatchSize: 8, cliBatchConcurrency: 3,
+    temperature: 0, answerMaxTokens: 4000, answerMaxTokensByKind: { trueFalse: 1400, singleChoice: 2200, multiChoice: 4000 }, cliBatchSize: 8, cliBatchConcurrency: 3,
     cliModelSample: { enabled: !fullCli, size: cliSample.length, strategy: "one objective item per section; kinds rotate TF/SC/MC; 4 TF / 4 SC / 4 MC across 12 sections", questionIds: cliSample.map((q) => q.questionId) },
     chapters: uniq(targetPrefixes.map((p) => Number(String(p).replace(/\..*$/, "")))).filter((x) => Number.isFinite(x)), sectionKeys: uniq(questions.map((q) => q.sectionKey)), questionCount: questions.length,
     blockCount: uniq(questions.map((q) => `${q.chunkId}#${q.blockIndex}`)).length,
@@ -497,6 +535,7 @@ async function main() {
           modelAnswer: r.raw, modelReason: "", answerParsed: r.answerParsed,
           ...(q.notation ? { notation: q.notation, notationSymbols: q.notationSymbols || [], notationAssumptions: q.notationAssumptions || [] } : {}),
           ...(r.optionTruth ? { optionTruth: r.optionTruth } : {}),
+          ...(r.reasoningConclusion !== null && r.reasoningConclusion !== undefined ? { reasoningConclusion: r.reasoningConclusion } : {}),
           ...(r.optionTruthConsistency !== undefined ? { optionTruthConsistency: r.optionTruthConsistency } : {}),
           ...(r.consistencyError ? { consistencyError: r.consistencyError } : {}),
           wrongReason: "",
@@ -514,6 +553,12 @@ async function main() {
   // Eval stage, separate from answering: only wrong answers get a short
   // post-hoc reason summary from the same model. Correct answers have no reason.
   await generateWrongReasons(rows, models);
+  for (const row of rows) {
+    const chk = detectPosthocReasonInconsistency(row);
+    row.reasonAnswerInconsistency = chk.flag;
+    row.reasonAnswerCheck = chk.detail || "";
+    row.reasonMissing = Boolean(chk.missing);
+  }
 
   // summaries
   const byModel = models.map((m) => {
@@ -539,6 +584,9 @@ async function main() {
     deepseek: dsModel, skippedModels, failures: failures.slice(0, 100), failureCount: failures.length,
     wrongReasonCount: rows.filter((r) => r.wrongReason).length,
     wrongReasonMissing: rows.filter((r) => r.verdict === "wrong" && !r.wrongReason).length,
+    reasonAnswerInconsistencyCount: rows.filter((r) => r.reasonAnswerInconsistency).length,
+    reasonAnswerInconsistencyIds: rows.filter((r) => r.reasonAnswerInconsistency).map((r) => r.questionId),
+    consistencyErrorCount: rows.filter((r) => r.consistencyError).length,
     completedAt: now(), createdAt: startedAt,
   };
   config.completedAt = summary.completedAt; config.status = summary.status;

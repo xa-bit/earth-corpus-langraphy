@@ -1,24 +1,24 @@
 # Stage 2 — Qwen4 wrong-answer confirmation (after DS clean gate)
 
-Eval: `section-ch1-4-13-16-block-qa-final-v1` · model under review: `qwen4` · independent auditor: `deepseek-v4.1-flash` · generated: 2027-01-01T19:53:30.609Z
+Eval: `section-ch1-6-benchmark-eval-v1` · model under review: `qwen4` · independent auditor: `deepseek-v4.1-flash` · generated: 2027-01-01T22:12:28.502Z
 
-**Gate:** DS clean = **yes** (question=0, both=0, unclassified=0, stale=0; DS conflicts arbitrated to model: 15).
+**Gate:** DS clean = **yes** (question=0, both=0, unclassified=0, stale=0; DS conflicts arbitrated to model: 14).
 
 ## Result
 
-- Qwen wrong answers: **382** (error rows: 0)
-- Confirmed LLM errors: **382** (reused from DS clean audit: 160; independently reviewed: 222)
+- Qwen wrong answers: **154** (error rows: 0)
+- Confirmed LLM errors: **154** (reused from DS clean audit: 51; independently reviewed: 103)
 - Not confirmed / returned to DS loop: **0**
 - All Qwen wrong answers are LLM errors: **yes**
 
 ## Confirmed LLM errors (first 8)
 
-- `Introduction to Geophysical Fluid Dynamics::c1::qb1::base1::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","C","D"]` — The source explicitly states that GFD encompasses both liquid and gaseous phases (A), restricts scope to larger-scale motions (C), and that river flow, upper-ocean microturbulence, and cloud convection are traditionally viewed as topics specific to hydrology,
-- `Introduction to Geophysical Fluid Dynamics::c2::qb1::base1::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","B","C"]` — The stem asks which options are given as reasons that the fluid motions are of vital importance and that their understanding is a necessity. The source block explicitly offers three such reasons: life would not be sustained without atmosphere and oceans (A), w
-- `Introduction to Geophysical Fluid Dynamics::c2::qb1::base2::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","B","C"]` — The source states verbatim that warning systems are useful only if sufficiently dense observing systems are implemented, fast prediction capabilities are available, and efficient flow of information is ensured, so the complete true set is A, B, C and D is fals
 - `Introduction to Geophysical Fluid Dynamics::c2::qb1::base3::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","B"]` vs key `["A","B","C"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
-- `Introduction to Geophysical Fluid Dynamics::c3::qb1::base2::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","B"]` — The source states the two rotation-induced terms are the Coriolis and centrifugal forces (A true), that the centrifugal force is the more palpable (B true), that the centrifugal force plays no role while the Coriolis force is the crucial factor (C false, D fal
-- `Introduction to Geophysical Fluid Dynamics::c3::qb1::base3::mc` — llm_wrong_answer · independent_review · parsed `["A","B"]` vs key `["A","B","D"]` — Solving from the block: A is directly stated (Coriolis imparts vertical rigidity), B is directly stated (rapidly rotating homogeneous fluids show strict columnar motions), C is false (columnar motion means particles on the same vertical evolve in concert and r
-- `Introduction to Geophysical Fluid Dynamics::c3::qb2::base2::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","B","C"]` — Solving from the source block: A is verbatim true (stratification arises from fluids of different densities), B is verbatim true (gravity tends to lower the heaviest fluid and raise the lightest), C is verbatim true (equilibrium is stably stratified, verticall
-- `Introduction to Geophysical Fluid Dynamics::c3::qb2::base4::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","C"]` vs key `["A","B","C"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
+- `Introduction to Geophysical Fluid Dynamics::c3::qb1::base2::mc` — llm_wrong_answer · independent_review · parsed `["A"]` vs key `["A","B"]` — The source explicitly states that the two rotation-induced terms are the Coriolis and centrifugal forces (A) and that the centrifugal force is the more palpable of the two (B), while the Coriolis force is the crucial factor and the centrifugal force plays no r
+- `Introduction to Geophysical Fluid Dynamics::c3::qb2::base1::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","B","C","D"]` vs key `["A","B","C"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
+- `Introduction to Geophysical Fluid Dynamics::c3::qb2::base4::mc` — llm_wrong_answer · independent_review · parsed `["A","C"]` vs key `["A","B","C"]` — The source block states explicitly that Ekman, after laboratory simulations (Ekman, 1904), affirmed that internal waves were to blame, so B is true; A and C are also directly supported, while D contradicts the text (the internal waves were unseen at the surfac
+- `Introduction to Geophysical Fluid Dynamics::c4::qb1::base1::tf` — llm_wrong_answer · independent_review · parsed `false` vs key `true` — The source block explicitly states that in the dead-water example the dominant wavelength is about the submerged hull length, the ship speed is the velocity scale U, and the time for the ship to travel L at speed U is the natural time scale T = L/U. The statem
+- `Introduction to Geophysical Fluid Dynamics::c4::qb2::base1::mc` — llm_wrong_answer · independent_review · parsed `["A","C","D"]` vs key `["A","B","C"]` — Solving from the block: A is correct (ρ0 is the average density), B is correct (Δρ is the density-variation range and in the ocean is always much less than ρ0), C is correct (air's compressibility makes Δρ selection delicate), and D is false because the text s
+- `Introduction to Geophysical Fluid Dynamics::c5::qb1::base1::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","D"]` vs key `["A","B","D"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
+- `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::tf` — llm_wrong_answer · independent_review · parsed `false` vs key `true` — The source defines ω = 2π/(ΩT) and states the criterion ω ≲ 1, which on Earth (Ω = 7.2921e-5 s^-1) gives T ≳ 2π/Ω ≈ 8.6e4 s ≈ 24 h; the statement is therefore true. Qwen's parsed answer is false, and its reasoning wrongly substitutes the Rossby number Ro = 1/(
 

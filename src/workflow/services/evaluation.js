@@ -151,6 +151,8 @@ function collectEvaluationQuestions({
       question: question.question,
       options: question.assessmentMeta?.options || [],
       referenceAnswer: reference.answer,
+      sectionKey: question.sectionKey || "",
+      sectionTitle: question.sectionTitle || "",
       notation: question.notation || "",
     })),
     _complete: questions,
@@ -483,6 +485,9 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
             chunkTitle: row.chunkTitle || "",
             segmentId: row.segmentId || (row.blockIndex != null ? `block ${row.blockIndex}` : ""),
             kind: row.kind,
+            sectionKey: row.sectionKey || "",
+            sectionTitle: row.sectionTitle || "",
+            chapter: String(row.sectionKey || "").split(".")[0],
             question: row.question,
             options: Array.isArray(row.options) ? row.options : [],
             referenceAnswer: row.referenceAnswer || "",
@@ -597,6 +602,9 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
             chunkTitle: row.chunkTitle || "",
             segmentId: row.segmentId || "",
             kind: row.kind,
+            sectionKey: row.sectionKey || "",
+            sectionTitle: row.sectionTitle || "",
+            chapter: String(row.sectionKey || "").split(".")[0],
             question: row.question,
             options: [],
             referenceAnswer: row.referenceAnswer || "",
@@ -609,7 +617,7 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
         const sourceQuestion = questionMap.get(row.questionId) || {};
         const richOptions = (Array.isArray(row.options) && row.options.length ? row.options : (sourceQuestion.options || []));
         let richFields = {};
-        if (row.verdict && row.verdict !== "correct") {
+        if (row.verdict) {
           const fullQuestion = row.question || sourceQuestion.question || "";
           const stem = evalQuestionStem(fullQuestion, richOptions);
           const correctLabels = evalCorrectOptionLabels(row.kind, row.referenceAnswer || "");
@@ -629,6 +637,9 @@ function getEvaluationDashboard({ outputRoot, bookIds = [], kinds = [] } = {}) {
         latest[row.questionId][row.modelKey] = {
           ...row,
           ...richFields,
+          sectionKey: row.sectionKey || sourceQuestion.sectionKey || "",
+          sectionTitle: row.sectionTitle || sourceQuestion.sectionTitle || "",
+          chapter: String(row.sectionKey || sourceQuestion.sectionKey || "").split(".")[0],
           notation: row.notation || sourceQuestion.notation || "",
           notationHtml: rich(row.notation || sourceQuestion.notation || ""),
           bookId,
