@@ -6,6 +6,8 @@
 > 对象：`Introduction to Geophysical Fluid Dynamics`，run `section-chunks-review-v1`，section **4.1 Reynolds-averaged equations**，chunk `c30`。  
 > 模板／数据：`docs/ch4-block02-pipeline-data.json`（本报告引用的原始 block 生成物、问题、gate 记录与提示词 hash）。  
 > 模型：`deepseek-v4.1-flash`；Lean 快照：`data/lean/gfd-textbook-lean-snapshot.json`，sha256 `296de181da3f…`（textbook-lean commit `1aa06e1`）。  
+> **2027-01-01 review 后修订**：评审指出 Base1/Base2 公开条件、block-logic 不可压缩、`supported_by_lean` 证据等级、required-hypothesis 对账等缺陷；已执行修复，见 [ch4-block02-contract-repair-20270101.md](ch4-block02-contract-repair-20270101.md)。本报告 §II.4.4/§II.5 的旧 gate 记录（0 material missing、10/10 pass）是**修复前旧口径**，不再作为最终证明；当前修复后的状态与剩余限制见该修复报告。
+>
 > **2027-01-01 追加优化**：已按用户“允许相邻块共享少量文字”的思路实现 **boundary context overlap**；4.1 块04 preview 现在是 p16–18 / 1786 字符（开头为“Similar averages…yield”，同一句仍保留在块03），见 §I.3.4。本次优化不重跑 LLM；现有 4.1 题目/逻辑仍是优化前 1681 文本的生成结果；4.1 block02 文本未变（2149），第二部分仍完全适用。
 >
 > 说明：这是对已经发生的生成（2026-12-31 晚）与本次可复核数据的说明。LLM 的逐次 **raw completion** 没有持久化日志；持久化的是输入数据（block、section chain、Lean 快照）、prompt 模板（hash 与 cache 一致）、cache 中的结构化输出和后置 gate 结果。本报告中的 prompt 为 cache 对应版本的模板原文（全文见附录 D）；实际渲染时的 `{{payload}}` 由文中列出的数据构成。

@@ -1,0 +1,1109 @@
+{
+  "generatedAt": "2027-01-01T14:40:19.046Z",
+  "note": "Post-review deterministic repair of block 02 public contract, block logic conditions, and assumptions. No LLM regeneration; old gate records are stale.",
+  "blockLogic": {
+    "runId": "section-chunks-review-v1",
+    "bookId": "Introduction to Geophysical Fluid Dynamics",
+    "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+    "sectionKey": "4.1",
+    "sectionTitle": "4.1 Reynolds-averaged equations",
+    "order": 30,
+    "blockIndex": 2,
+    "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+    "heading": "",
+    "stepIndices": [
+      1,
+      2,
+      3
+    ],
+    "stepIndicesFallback": [
+      3
+    ],
+    "role": "This block derives the Reynolds product-average identity and applies it to the averaged x-momentum equation, producing the mean-flow equation with explicit fluctuation-correlation terms. It supplies the algebraic mechanism that turns the averaged momentum balance into the Reynolds-stress form.",
+    "smallChain": {
+      "chainTitle": "乘积平均恒等式与平均 x 动量方程",
+      "problem": "如何对两个速度分量的乘积取平均，并把该恒等式用于平均 x 动量方程，从而得到含脉动相关项的平均流方程？",
+      "steps": [
+        "将 $u=\\langle u\\rangle+u'$、$v=\\langle v\\rangle+v'$ 代入 $uv$ 并展开，利用平均算子的线性性、平均场在平均下不变（$\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$）以及 $\\langle u'\\rangle=\\langle v'\\rangle=0$，得到 $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$（式 4.2）；同理适用于 $\\langle uu\\rangle$、$\\langle wu\\rangle$、$\\langle u\\rho\\rangle$ 等。 其中均值的平均不变性还用于把平均场从与脉动量的乘积中提出：$\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$（以及 $v$ 的对应项）。",
+        "在流场不可压缩、相关场足够光滑且平均与时间/空间导数可交换的前提下，对 $x$ 动量方程逐项取平均，利用平均与时间、空间导数可交换以及 $f$、$f_*$、$\\rho_0$、$\\nu$ 与平均变量无关，得到 $\\partial\\langle u\\rangle/\\partial t+\\partial\\langle uu\\rangle/\\partial x+\\partial\\langle vu\\rangle/\\partial y+\\partial\\langle wu\\rangle/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-\\frac{1}{\\rho_0}\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$（式 4.3）。",
+        "用式 4.2 展开式 4.3 中的三个对流乘积项，并把脉动相关项移到右端，得到式 4.4：平均方程左端只含平均量，右端在压力梯度与黏性项之外多出 $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$。"
+      ],
+      "result": "平均 x 动量方程（式 4.4）与原始方程形式相同，但右端附加三个脉动相关项的散度；这些项来自 $\\langle uv\\rangle\\neq\\langle u\\rangle\\langle v\\rangle$，代表湍流脉动对平均流的贡献。",
+      "conditions": [
+        "雷诺分解 $u=\\langle u\\rangle+u'$、$v=\\langle v\\rangle+v'$，且 $\\langle u'\\rangle=\\langle v'\\rangle=0$。",
+        "平均算子线性：$\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$（$a,b$ 为确定性因子）。",
+        "平均场在平均下不变：$\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$，且 $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$。",
+        "流场不可压缩：$\\partial\\langle u\\rangle/\\partial x+\\partial\\langle v\\rangle/\\partial y+\\partial\\langle w\\rangle/\\partial z=0$（等价于 $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$，且平均与空间导数可交换），使 $x$ 动量方程的对流项可写成通量散度形式。",
+        "平均与时间、空间导数可交换，且 $f$、$f_*$、$\\rho_0$、$\\nu$ 与平均变量无关。",
+        "平均速度场与脉动场足够光滑，使式 4.3、4.4 中的偏导数存在。"
+      ],
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "We recognize here that the average of a product is not equal to the product of the averages.",
+        "Our objective is to establish equations governing the mean quantities",
+        "\\frac {\\partial \\langle u \\rangle}{\\partial t} + \\frac {\\partial \\langle u u \\rangle}{\\partial x} + \\frac {\\partial \\langle v u \\rangle}{\\partial y} + \\frac {\\partial \\langle w u \\rangle}{\\partial z} + f _ {*} \\langle w \\rangle - f \\langle v \\rangle = - \\frac {1}{\\rho_ {0}} \\frac {\\partial \\langle p \\rangle}{\\partial x} + \\nu \\nabla^ {2} \\langle u \\rangle",
+        "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+      ]
+    },
+    "evidenceQuotes": [
+      "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+      "We recognize here that the average of a product is not equal to the product of the averages.",
+      "Starting with the average of the **x−**momentum equation (3.21), we have:",
+      "\\frac {\\partial \\langle u \\rangle}{\\partial t} + \\frac {\\partial \\langle u u \\rangle}{\\partial x} + \\frac {\\partial \\langle v u \\rangle}{\\partial y} + \\frac {\\partial \\langle w u \\rangle}{\\partial z} + f _ {*} \\langle w \\rangle - f \\langle v \\rangle = - \\frac {1}{\\rho_ {0}} \\frac {\\partial \\langle p \\rangle}{\\partial x} + \\nu \\nabla^ {2} \\langle u \\rangle",
+      "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+    ],
+    "leanRequirements": {
+      "snapshotHash": "296de181da",
+      "equations": [
+        "4.2",
+        "4.3",
+        "4.4"
+      ],
+      "required_hypotheses": [
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "For deterministic factors a, b and fields f, g, the averaging operator satisfies \\langle a f + b g \\rangle = a\\langle f \\rangle + b\\langle g \\rangle.",
+          "kind": "mathematical",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "\\langle u ^ {\\prime} \\rangle = 0 and \\langle v ^ {\\prime} \\rangle = 0.",
+          "kind": "definitional",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "\\langle \\langle u \\rangle \\langle v \\rangle \\rangle = \\langle u \\rangle \\langle v \\rangle and \\langle \\langle u \\rangle v ^ {\\prime} \\rangle = \\langle u \\rangle \\langle v ^ {\\prime} \\rangle, with the analogous identity for \\langle v \\rangle u ^ {\\prime}.",
+          "kind": "mathematical",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:semantic-review-0",
+          "equation": "4.2",
+          "source": "semantic-review",
+          "statement": "book_gfd_ce60786f-assumption-averaging_operator_linearity_4_2",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.3:h44",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\frac{du}{dt} = \\frac{\\partial u}{\\partial t} + u\\frac{\\partial u}{\\partial x} + v\\frac{\\partial u}{\\partial y} + w\\frac{\\partial u}{\\partial z}",
+          "kind": "definitional",
+          "lean_representation": "h44",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:h44",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\frac{\\partial u}{\\partial x} + \\frac{\\partial v}{\\partial y} + \\frac{\\partial w}{\\partial z} = 0",
+          "kind": "physical",
+          "lean_representation": "h44",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:hU",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\langle a+b\\rangle=\\langle a\\rangle+\\langle b\\rangle,\\quad \\left\\langle \\frac{\\partial f}{\\partial x_i}\\right\\rangle=\\frac{\\partial \\langle f\\rangle}{\\partial x_i},\\quad \\langle \\nabla^2 f\\rangle=\\nabla^2\\langle f\\rangle",
+          "kind": "mathematical",
+          "lean_representation": "hU",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:hV",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "f,\\ f_*,\\ \\rho_0,\\ \\nu\\ \\text{are independent of the averaging variable and may be pulled outside averages.}",
+          "kind": "physical",
+          "lean_representation": "hV",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:semantic-review-0",
+          "equation": "4.3",
+          "source": "semantic-review",
+          "statement": "`h44`: the already Reynolds-decomposed equation (4.4) is assumed as an equality involving mean-product flux terms and fluctuation-flux terms.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.3:semantic-review-1",
+          "equation": "4.3",
+          "source": "semantic-review",
+          "statement": "`hU`: `uux = uubarx + upupx`, asserting the scalar decomposition of the x-direction `u u` flux term.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.4:hU",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "v = ⟨v⟩ + v′ and w = ⟨w⟩ + w′, in addition to u = ⟨u⟩ + u′.",
+          "kind": "definitional",
+          "lean_representation": "hU",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:hV",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "⟨u′⟩ = ⟨v′⟩ = ⟨w′⟩ = 0.",
+          "kind": "definitional",
+          "lean_representation": "hV",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:hW",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "The averaging operator is linear and satisfies ⟨⟨a⟩⟩ = ⟨a⟩ for every averaged field a.",
+          "kind": "mathematical",
+          "lean_representation": "hW",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:h3",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "The averaged and fluctuating velocity fields are sufficiently differentiable for the displayed partial derivatives to exist.",
+          "kind": "mathematical",
+          "lean_representation": "h3",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:semantic-review-0",
+          "equation": "4.4",
+          "source": "semantic-review",
+          "statement": "h3: an already scalarized version of the preceding momentum balance is assumed.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.4:semantic-review-1",
+          "equation": "4.4",
+          "source": "semantic-review",
+          "statement": "hU: uux is assumed to equal uubarx + upupx directly, instead of deriving this from Reynolds decomposition and averaging properties.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        }
+      ],
+      "source_unclear_hypotheses": [
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "For deterministic factors a, b and fields f, g, the averaging operator satisfies \\langle a f + b g \\rangle = a\\langle f \\rangle + b\\langle g \\rangle.",
+          "kind": "mathematical",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "\\langle u ^ {\\prime} \\rangle = 0 and \\langle v ^ {\\prime} \\rangle = 0.",
+          "kind": "definitional",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:L",
+          "equation": "4.2",
+          "source": "assumption",
+          "statement": "\\langle \\langle u \\rangle \\langle v \\rangle \\rangle = \\langle u \\rangle \\langle v \\rangle and \\langle \\langle u \\rangle v ^ {\\prime} \\rangle = \\langle u \\rangle \\langle v ^ {\\prime} \\rangle, with the analogous identity for \\langle v \\rangle u ^ {\\prime}.",
+          "kind": "mathematical",
+          "lean_representation": "L",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.2:semantic-review-0",
+          "equation": "4.2",
+          "source": "semantic-review",
+          "statement": "book_gfd_ce60786f-assumption-averaging_operator_linearity_4_2",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.3:h44",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\frac{du}{dt} = \\frac{\\partial u}{\\partial t} + u\\frac{\\partial u}{\\partial x} + v\\frac{\\partial u}{\\partial y} + w\\frac{\\partial u}{\\partial z}",
+          "kind": "definitional",
+          "lean_representation": "h44",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:h44",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\frac{\\partial u}{\\partial x} + \\frac{\\partial v}{\\partial y} + \\frac{\\partial w}{\\partial z} = 0",
+          "kind": "physical",
+          "lean_representation": "h44",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:hU",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "\\langle a+b\\rangle=\\langle a\\rangle+\\langle b\\rangle,\\quad \\left\\langle \\frac{\\partial f}{\\partial x_i}\\right\\rangle=\\frac{\\partial \\langle f\\rangle}{\\partial x_i},\\quad \\langle \\nabla^2 f\\rangle=\\nabla^2\\langle f\\rangle",
+          "kind": "mathematical",
+          "lean_representation": "hU",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:hV",
+          "equation": "4.3",
+          "source": "assumption",
+          "statement": "f,\\ f_*,\\ \\rho_0,\\ \\nu\\ \\text{are independent of the averaging variable and may be pulled outside averages.}",
+          "kind": "physical",
+          "lean_representation": "hV",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.3:semantic-review-0",
+          "equation": "4.3",
+          "source": "semantic-review",
+          "statement": "`h44`: the already Reynolds-decomposed equation (4.4) is assumed as an equality involving mean-product flux terms and fluctuation-flux terms.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.3:semantic-review-1",
+          "equation": "4.3",
+          "source": "semantic-review",
+          "statement": "`hU`: `uux = uubarx + upupx`, asserting the scalar decomposition of the x-direction `u u` flux term.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.4:hU",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "v = ⟨v⟩ + v′ and w = ⟨w⟩ + w′, in addition to u = ⟨u⟩ + u′.",
+          "kind": "definitional",
+          "lean_representation": "hU",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:hV",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "⟨u′⟩ = ⟨v′⟩ = ⟨w′⟩ = 0.",
+          "kind": "definitional",
+          "lean_representation": "hV",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:hW",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "The averaging operator is linear and satisfies ⟨⟨a⟩⟩ = ⟨a⟩ for every averaged field a.",
+          "kind": "mathematical",
+          "lean_representation": "hW",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:h3",
+          "equation": "4.4",
+          "source": "assumption",
+          "statement": "The averaged and fluctuating velocity fields are sufficiently differentiable for the displayed partial derivatives to exist.",
+          "kind": "mathematical",
+          "lean_representation": "h3",
+          "source_clarity": "not-explicit-in-source",
+          "explicit_in_source": false,
+          "introduced_during_formalization": true
+        },
+        {
+          "id": "4.4:semantic-review-0",
+          "equation": "4.4",
+          "source": "semantic-review",
+          "statement": "h3: an already scalarized version of the preceding momentum balance is assumed.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        },
+        {
+          "id": "4.4:semantic-review-1",
+          "equation": "4.4",
+          "source": "semantic-review",
+          "statement": "hU: uux is assumed to equal uubarx + upupx directly, instead of deriving this from Reynolds decomposition and averaging properties.",
+          "kind": "semantic-review-additional",
+          "lean_representation": null,
+          "source_clarity": "semantic-review-additional",
+          "explicit_in_source": false,
+          "introduced_during_formalization": false
+        }
+      ]
+    },
+    "leanCoverageWarnings": []
+  },
+  "questions": [
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "baseIndex": 1,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "sequence": 1,
+      "variant": "base_qa",
+      "kind": "qa",
+      "assessmentKind": "qa",
+      "questionType": "single",
+      "question": "For a turbulent velocity field decomposed as $u=\\langle u\\rangle+u'$ and $v=\\langle v\\rangle+v'$, with the averaging operator linear, idempotent on mean fields ($\\langle\\langle u\\rangle\\rangle=\\langle u\\rangle$), leaving mean fields fixed and able to pull them out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$, and $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$), and satisfying $\\langle u'\\rangle=\\langle v'\\rangle=0$, derive the identity for $\\langle uv\\rangle$ and explain why the average of a product is not generally the product of the averages.",
+      "referenceAnswer": "Expand $uv=(\\langle u\\rangle+u')(\\langle v\\rangle+v')=\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle v'+\\langle v\\rangle u'+u'v'$. Applying linearity of the averaging operator term by term, using that mean fields are fixed under averaging ($\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$) and that $\\langle u'\\rangle=\\langle v'\\rangle=0$, the two cross terms $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$ vanish. What remains is $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$. The extra term $\\langle u'v'\\rangle$ is the covariance of the fluctuations; it vanishes only when the fluctuations are uncorrelated, so in general $\\langle uv\\rangle\\neq\\langle u\\rangle\\langle v\\rangle$.",
+      "answer": "Expand $uv=(\\langle u\\rangle+u')(\\langle v\\rangle+v')=\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle v'+\\langle v\\rangle u'+u'v'$. Applying linearity of the averaging operator term by term, using that mean fields are fixed under averaging ($\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$) and that $\\langle u'\\rangle=\\langle v'\\rangle=0$, the two cross terms $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$ vanish. What remains is $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$. The extra term $\\langle u'v'\\rangle$ is the covariance of the fluctuations; it vanishes only when the fluctuations are uncorrelated, so in general $\\langle uv\\rangle\\neq\\langle u\\rangle\\langle v\\rangle$.",
+      "assumptions": [
+        "Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with $\\langle u'\\rangle=\\langle v'\\rangle=0$.",
+        "The averaging operator is linear: $\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$ for deterministic factors $a,b$.",
+        "Mean fields are fixed under averaging and may be pulled out of averages: $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$, $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$.",
+        "The average is taken over rapid turbulent fluctuations with an averaging interval long enough for statistical significance and short enough to retain the slow evolution of the mean flow."
+      ],
+      "chainStepIds": [
+        0
+      ],
+      "focusPoint": "Derivation of the Reynolds product-average identity $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$ and the vanishing of the mean–fluctuation cross terms.",
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "We recognize here that the average of a product is not equal to the product of the averages."
+      ],
+      "assessmentMeta": {
+        "stem": "For a turbulent velocity field decomposed as $u=\\langle u\\rangle+u'$ and $v=\\langle v\\rangle+v'$, with the averaging operator linear, idempotent on mean fields ($\\langle\\langle u\\rangle\\rangle=\\langle u\\rangle$), leaving mean fields fixed and able to pull them out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$, and $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$), and satisfying $\\langle u'\\rangle=\\langle v'\\rangle=0$, derive the identity for $\\langle uv\\rangle$ and explain why the average of a product is not generally the product of the averages."
+      },
+      "answerStatus": "reference-answer",
+      "thinkingStatus": "not-generated"
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "baseIndex": 1,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::trap",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::trap",
+      "sequence": 2,
+      "variant": "trap_qa",
+      "kind": "counterexample",
+      "assessmentKind": "counterexample",
+      "question": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, the average of the product satisfies $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$.",
+      "trapForm": "statement",
+      "counterexample": {
+        "flawType": "false_premise",
+        "falsePremise": "$\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$, i.e. the fluctuation covariance $\\langle u'v'\\rangle$ is dropped.",
+        "whyFalse": "Expanding $uv$ and averaging gives $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$; the cross terms vanish but the covariance $\\langle u'v'\\rangle$ survives whenever the fluctuations are correlated, so the equality fails in general.",
+        "expectedCorrection": "$\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$; the product of the averages is recovered only when $\\langle u'v'\\rangle=0$."
+      },
+      "referenceAnswer": "The claim is incorrect. Writing $uv=\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle v'+\\langle v\\rangle u'+u'v'$ and averaging term by term, the two cross terms vanish because $\\langle u'\\rangle=\\langle v'\\rangle=0$, but the last term gives $\\langle u'v'\\rangle$, which is not forced to vanish. Hence $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, and $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$ holds only for uncorrelated fluctuations.",
+      "answer": "The claim is incorrect. Writing $uv=\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle v'+\\langle v\\rangle u'+u'v'$ and averaging term by term, the two cross terms vanish because $\\langle u'\\rangle=\\langle v'\\rangle=0$, but the last term gives $\\langle u'v'\\rangle$, which is not forced to vanish. Hence $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, and $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$ holds only for uncorrelated fluctuations.",
+      "thinking": "Step 1: Substitute the Reynolds decompositions into the product: $uv=(\\langle u\\rangle+u')(\\langle v\\rangle+v')$. Step 2: Expand into four terms: $\\langle u\\rangle\\langle v\\rangle$, $\\langle u\\rangle v'$, $\\langle v\\rangle u'$, and $u'v'$. Step 3: Apply linearity of the average and pull the mean factors out: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle=0$ and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle=0$. Step 4: The mean-product term is unchanged under averaging, leaving $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$. Step 5: Since $\\langle u'v'\\rangle$ need not vanish, the stated equality $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$ is false in general.",
+      "assumptions": [
+        "Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with $\\langle u'\\rangle=\\langle v'\\rangle=0$.",
+        "The averaging operator is linear: $\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$ for deterministic factors $a,b$.",
+        "Mean fields are fixed under averaging and may be pulled out of averages: $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$, $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$.",
+        "The average is taken over rapid turbulent fluctuations with an averaging interval long enough for statistical significance and short enough to retain the slow evolution of the mean flow."
+      ],
+      "chainStepIds": [
+        0
+      ],
+      "focusPoint": "The surviving fluctuation covariance $\\langle u'v'\\rangle$ in the product-average identity.",
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "We recognize here that the average of a product is not equal to the product of the averages."
+      ],
+      "assessmentMeta": {
+        "stem": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, the average of the product satisfies $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle$.",
+        "options": [],
+        "form": "statement"
+      },
+      "answerStatus": "generated",
+      "thinkingStatus": "generated"
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "baseIndex": 1,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::tf",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::tf",
+      "sequence": 3,
+      "variant": "true_false",
+      "kind": "trueFalse",
+      "assessmentKind": "trueFalse",
+      "question": "Determine whether the following statement is true or false: Under Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, the cross terms $\\langle\\langle u\\rangle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle$ vanish, so that $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$.",
+      "statement": "Under Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, the cross terms $\\langle\\langle u\\rangle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle$ vanish, so that $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$.",
+      "expectedAnswer": true,
+      "rationale": "Linearity lets the average act term by term on the expansion of $uv$; the mean factors pull out of the averages of the fluctuations, and $\\langle u'\\rangle=\\langle v'\\rangle=0$ kills both cross terms, leaving the mean-product term plus the fluctuation covariance $\\langle u'v'\\rangle$.",
+      "assumptions": [
+        "Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with $\\langle u'\\rangle=\\langle v'\\rangle=0$.",
+        "The averaging operator is linear: $\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$ for deterministic factors $a,b$.",
+        "Mean fields are fixed under averaging and may be pulled out of averages: $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$, $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$.",
+        "The average is taken over rapid turbulent fluctuations with an averaging interval long enough for statistical significance and short enough to retain the slow evolution of the mean flow."
+      ],
+      "chainStepIds": [
+        0
+      ],
+      "focusPoint": "Vanishing of the mean–fluctuation cross terms and survival of $\\langle u'v'\\rangle$.",
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle \\langle u \\rangle \\langle v \\rangle \\rangle + \\langle \\langle u \\rangle v ^ {\\prime} \\rangle^ {= 0} + \\langle \\langle v \\rangle u ^ {\\prime} \\rangle^ {= 0} + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle"
+      ],
+      "assessmentMeta": {
+        "statement": "Under Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, the cross terms $\\langle\\langle u\\rangle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle$ vanish, so that $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$.",
+        "expectedAnswer": true
+      }
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "baseIndex": 1,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::sc",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::sc",
+      "sequence": 4,
+      "variant": "single_choice",
+      "kind": "singleChoice",
+      "assessmentKind": "singleChoice",
+      "question": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which expression equals $\\langle uv\\rangle$?",
+      "stem": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which expression equals $\\langle uv\\rangle$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\langle u\\rangle\\langle v\\rangle$"
+        },
+        {
+          "label": "B",
+          "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$"
+        },
+        {
+          "label": "C",
+          "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u'\\rangle\\langle v'\\rangle$"
+        },
+        {
+          "label": "D",
+          "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle\\langle v'\\rangle+\\langle v\\rangle\\langle u'\\rangle$"
+        }
+      ],
+      "correctOption": "B",
+      "rationale": "Expanding the product and averaging term by term gives $\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$: the cross terms vanish because $\\langle u'\\rangle=\\langle v'\\rangle=0$. Option A omits the covariance; option C writes the covariance as a product of means, which is zero and not the same quantity; option D keeps cross terms that vanish.",
+      "assumptions": [
+        "Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with $\\langle u'\\rangle=\\langle v'\\rangle=0$.",
+        "The averaging operator is linear: $\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$ for deterministic factors $a,b$.",
+        "Mean fields are fixed under averaging and may be pulled out of averages: $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$, $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$.",
+        "The average is taken over rapid turbulent fluctuations with an averaging interval long enough for statistical significance and short enough to retain the slow evolution of the mean flow."
+      ],
+      "chainStepIds": [
+        0
+      ],
+      "focusPoint": "Correct form of the product-average identity.",
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "We recognize here that the average of a product is not equal to the product of the averages."
+      ],
+      "assessmentMeta": {
+        "stem": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which expression equals $\\langle uv\\rangle$?",
+        "options": [
+          {
+            "label": "A",
+            "text": "$\\langle u\\rangle\\langle v\\rangle$"
+          },
+          {
+            "label": "B",
+            "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$"
+          },
+          {
+            "label": "C",
+            "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u'\\rangle\\langle v'\\rangle$"
+          },
+          {
+            "label": "D",
+            "text": "$\\langle u\\rangle\\langle v\\rangle+\\langle u\\rangle\\langle v'\\rangle+\\langle v\\rangle\\langle u'\\rangle$"
+          }
+        ],
+        "correctOption": "B"
+      }
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1",
+      "baseIndex": 1,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::mc",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::mc",
+      "sequence": 5,
+      "variant": "multi_choice",
+      "kind": "multiChoice",
+      "assessmentKind": "multiChoice",
+      "question": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which of the following statements are correct?",
+      "stem": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which of the following statements are correct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$."
+        },
+        {
+          "label": "B",
+          "text": "The cross terms $\\langle\\langle u\\rangle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle$ vanish because $\\langle u'\\rangle=\\langle v'\\rangle=0$."
+        },
+        {
+          "label": "C",
+          "text": "In general $\\langle uv\\rangle\\neq\\langle u\\rangle\\langle v\\rangle$."
+        },
+        {
+          "label": "D",
+          "text": "The identity $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$ requires the fluctuations to be uncorrelated."
+        }
+      ],
+      "correctOptions": [
+        "A",
+        "B",
+        "C"
+      ],
+      "rationale": "A is the product-average identity. B is the reason the cross terms drop out. C follows because the covariance $\\langle u'v'\\rangle$ is generally nonzero. D is false: the identity holds for any fluctuations with zero mean; only the reduction to $\\langle u\\rangle\\langle v\\rangle$ requires $\\langle u'v'\\rangle=0$.",
+      "assumptions": [
+        "Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$ with $\\langle u'\\rangle=\\langle v'\\rangle=0$.",
+        "The averaging operator is linear: $\\langle af+bg\\rangle=a\\langle f\\rangle+b\\langle g\\rangle$ for deterministic factors $a,b$.",
+        "Mean fields are fixed under averaging and may be pulled out of averages: $\\langle\\langle u\\rangle\\langle v\\rangle\\rangle=\\langle u\\rangle\\langle v\\rangle$, $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, and $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$.",
+        "The average is taken over rapid turbulent fluctuations with an averaging interval long enough for statistical significance and short enough to retain the slow evolution of the mean flow."
+      ],
+      "chainStepIds": [
+        0
+      ],
+      "focusPoint": "Structure and generality of the product-average identity.",
+      "evidenceQuotes": [
+        "\\langle u v \\rangle = \\langle u \\rangle \\langle v \\rangle + \\langle u ^ {\\prime} v ^ {\\prime} \\rangle",
+        "We recognize here that the average of a product is not equal to the product of the averages."
+      ],
+      "assessmentMeta": {
+        "stem": "For a turbulent velocity field with Reynolds decomposition $u=\\langle u\\rangle+u'$, $v=\\langle v\\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$, $\\langle\\langle v\\rangle u'\\rangle=\\langle v\\rangle\\langle u'\\rangle$), and $\\langle u'\\rangle=\\langle v'\\rangle=0$, which of the following statements are correct?",
+        "options": [
+          {
+            "label": "A",
+            "text": "$\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$."
+          },
+          {
+            "label": "B",
+            "text": "The cross terms $\\langle\\langle u\\rangle v'\\rangle$ and $\\langle\\langle v\\rangle u'\\rangle$ vanish because $\\langle u'\\rangle=\\langle v'\\rangle=0$."
+          },
+          {
+            "label": "C",
+            "text": "In general $\\langle uv\\rangle\\neq\\langle u\\rangle\\langle v\\rangle$."
+          },
+          {
+            "label": "D",
+            "text": "The identity $\\langle uv\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$ requires the fluctuations to be uncorrelated."
+          }
+        ],
+        "correctOptions": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "baseIndex": 2,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "sequence": 6,
+      "variant": "base_qa",
+      "kind": "qa",
+      "assessmentKind": "qa",
+      "questionType": "single",
+      "question": "Starting from the $x$-momentum equation in flux form for velocity components $u,v,w$ and pressure $p$, $\\partial u/\\partial t+\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z+f_*w-fv=-(1/\\rho_0)\\partial p/\\partial x+\\nu\\nabla^2 u$, where $f$ is the Coriolis parameter, $f_*$ the reciprocal Coriolis parameter, $\\rho_0\\neq0$ the constant reference density, and $\\nu$ the kinematic viscosity, assume the flow is incompressible, the velocity and pressure fields are sufficiently differentiable, and Reynolds averaging is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages (e.g. $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$); assume also that the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ holds for every pair of velocity components and that $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$. The constants $f$, $f_*$, $\\rho_0\\neq0$, and $\\nu$ are independent of the averaging variable. Derive the averaged equation (4.3) and then, using the product-average rule, obtain the expanded mean equation (4.4) with the three fluctuation-correlation terms on the right-hand side.",
+      "referenceAnswer": "Averaging the flux-form equation term by term and commuting the average with the derivatives gives $\\partial\\langle u\\rangle/\\partial t+\\partial\\langle uu\\rangle/\\partial x+\\partial\\langle vu\\rangle/\\partial y+\\partial\\langle wu\\rangle/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$, which is equation (4.3). Applying the product-average identity to each double velocity average, $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$, $\\langle vu\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, and $\\langle wu\\rangle=\\langle u\\rangle\\langle w\\rangle+\\langle u'w'\\rangle$, and moving the fluctuation terms to the right-hand side yields equation (4.4): $\\partial\\langle u\\rangle/\\partial t+\\partial(\\langle u\\rangle\\langle u\\rangle)/\\partial x+\\partial(\\langle u\\rangle\\langle v\\rangle)/\\partial y+\\partial(\\langle u\\rangle\\langle w\\rangle)/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$. The mean equation has the same form as the original, with the three Reynolds-stress divergence terms representing the effect of turbulent fluctuations on the mean flow.",
+      "answer": "Averaging the flux-form equation term by term and commuting the average with the derivatives gives $\\partial\\langle u\\rangle/\\partial t+\\partial\\langle uu\\rangle/\\partial x+\\partial\\langle vu\\rangle/\\partial y+\\partial\\langle wu\\rangle/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$, which is equation (4.3). Applying the product-average identity to each double velocity average, $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$, $\\langle vu\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, and $\\langle wu\\rangle=\\langle u\\rangle\\langle w\\rangle+\\langle u'w'\\rangle$, and moving the fluctuation terms to the right-hand side yields equation (4.4): $\\partial\\langle u\\rangle/\\partial t+\\partial(\\langle u\\rangle\\langle u\\rangle)/\\partial x+\\partial(\\langle u\\rangle\\langle v\\rangle)/\\partial y+\\partial(\\langle u\\rangle\\langle w\\rangle)/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$. The mean equation has the same form as the original, with the three Reynolds-stress divergence terms representing the effect of turbulent fluctuations on the mean flow.",
+      "assumptions": [
+        "Incompressible flow, so $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$ and the advective terms can be written in flux-divergence form $\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z$.",
+        "Reynolds decomposition for all three velocity components with $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$, and the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for every pair of velocity components.",
+        "The averaging operator is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$.",
+        "The coefficients $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density), and $\\nu$ (kinematic viscosity) are constants independent of the averaging variable.",
+        "The mean and fluctuating velocity fields are sufficiently differentiable for the displayed derivatives to exist.",
+        "Averaging is over rapid turbulent fluctuations with an interval long enough for statistical significance and short enough to retain slow mean evolution."
+      ],
+      "chainStepIds": [
+        1,
+        2
+      ],
+      "focusPoint": "Averaging the $x$-momentum equation term by term and expanding the convective products to expose the Reynolds-stress divergence terms.",
+      "evidenceQuotes": [
+        "\\frac {\\partial \\langle u \\rangle}{\\partial t} + \\frac {\\partial \\langle u u \\rangle}{\\partial x} + \\frac {\\partial \\langle v u \\rangle}{\\partial y} + \\frac {\\partial \\langle w u \\rangle}{\\partial z} + f _ {*} \\langle w \\rangle - f \\langle v \\rangle = - \\frac {1}{\\rho_ {0}} \\frac {\\partial \\langle p \\rangle}{\\partial x} + \\nu \\nabla^ {2} \\langle u \\rangle",
+        "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+      ],
+      "assessmentMeta": {
+        "stem": "Starting from the $x$-momentum equation in flux form for velocity components $u,v,w$ and pressure $p$, $\\partial u/\\partial t+\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z+f_*w-fv=-(1/\\rho_0)\\partial p/\\partial x+\\nu\\nabla^2 u$, where $f$ is the Coriolis parameter, $f_*$ the reciprocal Coriolis parameter, $\\rho_0\\neq0$ the constant reference density, and $\\nu$ the kinematic viscosity, assume the flow is incompressible, the velocity and pressure fields are sufficiently differentiable, and Reynolds averaging is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages (e.g. $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$); assume also that the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ holds for every pair of velocity components and that $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$. The constants $f$, $f_*$, $\\rho_0\\neq0$, and $\\nu$ are independent of the averaging variable. Derive the averaged equation (4.3) and then, using the product-average rule, obtain the expanded mean equation (4.4) with the three fluctuation-correlation terms on the right-hand side."
+      },
+      "answerStatus": "reference-answer",
+      "thinkingStatus": "not-generated"
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "baseIndex": 2,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::trap",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::trap",
+      "sequence": 7,
+      "variant": "trap_qa",
+      "kind": "counterexample",
+      "assessmentKind": "counterexample",
+      "question": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, the averaged $x$-momentum equation has the same form as the original equation with every velocity and pressure replaced by its mean, and no additional terms appear on the right-hand side.",
+      "trapForm": "statement",
+      "counterexample": {
+        "flawType": "false_premise",
+        "falsePremise": "No additional terms appear on the right-hand side of the averaged $x$-momentum equation.",
+        "whyFalse": "Averaging the convective products produces $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$ and similarly for $\\langle vu\\rangle$ and $\\langle wu\\rangle$; the fluctuation covariances do not vanish and, after moving them to the right-hand side, give three extra divergence terms.",
+        "expectedCorrection": "The averaged equation carries the extra right-hand terms $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$, the Reynolds-stress divergences."
+      },
+      "referenceAnswer": "The claim is incorrect. Averaging the flux-form $x$-momentum equation gives equation (4.3), but the convective products must then be expanded: $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$, $\\langle vu\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, $\\langle wu\\rangle=\\langle u\\rangle\\langle w\\rangle+\\langle u'w'\\rangle$. Moving the fluctuation terms to the right-hand side yields equation (4.4), which contains $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$ in addition to the mean pressure-gradient and viscous terms.",
+      "answer": "The claim is incorrect. Averaging the flux-form $x$-momentum equation gives equation (4.3), but the convective products must then be expanded: $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$, $\\langle vu\\rangle=\\langle u\\rangle\\langle v\\rangle+\\langle u'v'\\rangle$, $\\langle wu\\rangle=\\langle u\\rangle\\langle w\\rangle+\\langle u'w'\\rangle$. Moving the fluctuation terms to the right-hand side yields equation (4.4), which contains $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$ in addition to the mean pressure-gradient and viscous terms.",
+      "thinking": "Step 1: Average the flux-form equation term by term, commuting the average with the derivatives and pulling the constant coefficients out, to obtain equation (4.3). Step 2: Recognize that the averaged convective terms still contain double velocity averages such as $\\langle uu\\rangle$. Step 3: Apply the product-average identity to each: $\\langle uu\\rangle=\\langle u\\rangle\\langle u\\rangle+\\langle u'u'\\rangle$, and analogously for $\\langle vu\\rangle$ and $\\langle wu\\rangle$. Step 4: The fluctuation covariances are not zero in general, so they cannot be discarded. Step 5: Moving them to the right-hand side produces the three Reynolds-stress divergence terms of equation (4.4), contradicting the claim that no additional terms appear.",
+      "assumptions": [
+        "Incompressible flow, so $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$ and the advective terms can be written in flux-divergence form $\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z$.",
+        "Reynolds decomposition for all three velocity components with $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$, and the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for every pair of velocity components.",
+        "The averaging operator is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$.",
+        "The coefficients $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density), and $\\nu$ (kinematic viscosity) are constants independent of the averaging variable.",
+        "The mean and fluctuating velocity fields are sufficiently differentiable for the displayed derivatives to exist.",
+        "Averaging is over rapid turbulent fluctuations with an interval long enough for statistical significance and short enough to retain slow mean evolution."
+      ],
+      "chainStepIds": [
+        1,
+        2
+      ],
+      "focusPoint": "The appearance of the three Reynolds-stress divergence terms in the averaged $x$-momentum equation.",
+      "evidenceQuotes": [
+        "We note that this last equation for the mean field looks identical to the original equation, except for the presence of three new terms at the end of the right-hand side.",
+        "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+      ],
+      "assessmentMeta": {
+        "stem": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, the averaged $x$-momentum equation has the same form as the original equation with every velocity and pressure replaced by its mean, and no additional terms appear on the right-hand side.",
+        "options": [],
+        "form": "statement"
+      },
+      "answerStatus": "generated",
+      "thinkingStatus": "generated"
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "baseIndex": 2,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::tf",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::tf",
+      "sequence": 8,
+      "variant": "true_false",
+      "kind": "trueFalse",
+      "assessmentKind": "trueFalse",
+      "question": "Determine whether the following statement is true or false: For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, the averaged $x$-momentum equation (4.4) has the same form as the original equation except for three additional right-hand terms $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$.",
+      "statement": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, the averaged $x$-momentum equation (4.4) has the same form as the original equation except for three additional right-hand terms $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$.",
+      "expectedAnswer": true,
+      "rationale": "Averaging the flux-form equation gives (4.3); expanding the three convective products with the product-average identity and moving the fluctuation covariances to the right-hand side produces exactly those three divergence terms, so the mean equation is the original form plus the Reynolds-stress divergences.",
+      "assumptions": [
+        "Incompressible flow, so $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$ and the advective terms can be written in flux-divergence form $\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z$.",
+        "Reynolds decomposition for all three velocity components with $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$, and the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for every pair of velocity components.",
+        "The averaging operator is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$.",
+        "The coefficients $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density), and $\\nu$ (kinematic viscosity) are constants independent of the averaging variable.",
+        "The mean and fluctuating velocity fields are sufficiently differentiable for the displayed derivatives to exist.",
+        "Averaging is over rapid turbulent fluctuations with an interval long enough for statistical significance and short enough to retain slow mean evolution."
+      ],
+      "chainStepIds": [
+        1,
+        2
+      ],
+      "focusPoint": "Form of the expanded mean $x$-momentum equation (4.4).",
+      "evidenceQuotes": [
+        "We note that this last equation for the mean field looks identical to the original equation, except for the presence of three new terms at the end of the right-hand side.",
+        "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+      ],
+      "assessmentMeta": {
+        "statement": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, the averaged $x$-momentum equation (4.4) has the same form as the original equation except for three additional right-hand terms $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$.",
+        "expectedAnswer": true
+      }
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "baseIndex": 2,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::sc",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::sc",
+      "sequence": 9,
+      "variant": "single_choice",
+      "kind": "singleChoice",
+      "assessmentKind": "singleChoice",
+      "question": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which set of terms appears on the right-hand side of the averaged $x$-momentum equation (4.4) in addition to $-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$?",
+      "stem": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which set of terms appears on the right-hand side of the averaged $x$-momentum equation (4.4) in addition to $-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$"
+        },
+        {
+          "label": "B",
+          "text": "$-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle v'v'\\rangle/\\partial y-\\partial\\langle w'w'\\rangle/\\partial z$"
+        },
+        {
+          "label": "C",
+          "text": "$+\\partial\\langle u'u'\\rangle/\\partial x+\\partial\\langle u'v'\\rangle/\\partial y+\\partial\\langle u'w'\\rangle/\\partial z$"
+        },
+        {
+          "label": "D",
+          "text": "$-\\partial\\langle u\\rangle\\langle u\\rangle/\\partial x-\\partial\\langle u\\rangle\\langle v\\rangle/\\partial y-\\partial\\langle u\\rangle\\langle w\\rangle/\\partial z$"
+        }
+      ],
+      "correctOption": "A",
+      "rationale": "The convective products $\\langle uu\\rangle$, $\\langle vu\\rangle$, $\\langle wu\\rangle$ each split into a mean-product part plus a fluctuation covariance; moving the covariances to the right-hand side gives the three terms in A with minus signs. B uses the wrong fluctuation pairs; C has the wrong sign; D repeats the mean-product terms already on the left-hand side.",
+      "assumptions": [
+        "Incompressible flow, so $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$ and the advective terms can be written in flux-divergence form $\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z$.",
+        "Reynolds decomposition for all three velocity components with $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$, and the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for every pair of velocity components.",
+        "The averaging operator is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$.",
+        "The coefficients $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density), and $\\nu$ (kinematic viscosity) are constants independent of the averaging variable.",
+        "The mean and fluctuating velocity fields are sufficiently differentiable for the displayed derivatives to exist.",
+        "Averaging is over rapid turbulent fluctuations with an interval long enough for statistical significance and short enough to retain slow mean evolution."
+      ],
+      "chainStepIds": [
+        1,
+        2
+      ],
+      "focusPoint": "Identification of the three Reynolds-stress divergence terms in equation (4.4).",
+      "evidenceQuotes": [
+        "- \\frac {\\partial \\left\\langle u ^ {\\prime} u ^ {\\prime} \\right\\rangle}{\\partial x} - \\frac {\\partial \\left\\langle u ^ {\\prime} v ^ {\\prime} \\right\\rangle}{\\partial y} - \\frac {\\partial \\left\\langle u ^ {\\prime} w ^ {\\prime} \\right\\rangle}{\\partial z}."
+      ],
+      "assessmentMeta": {
+        "stem": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which set of terms appears on the right-hand side of the averaged $x$-momentum equation (4.4) in addition to $-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$?",
+        "options": [
+          {
+            "label": "A",
+            "text": "$-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$"
+          },
+          {
+            "label": "B",
+            "text": "$-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle v'v'\\rangle/\\partial y-\\partial\\langle w'w'\\rangle/\\partial z$"
+          },
+          {
+            "label": "C",
+            "text": "$+\\partial\\langle u'u'\\rangle/\\partial x+\\partial\\langle u'v'\\rangle/\\partial y+\\partial\\langle u'w'\\rangle/\\partial z$"
+          },
+          {
+            "label": "D",
+            "text": "$-\\partial\\langle u\\rangle\\langle u\\rangle/\\partial x-\\partial\\langle u\\rangle\\langle v\\rangle/\\partial y-\\partial\\langle u\\rangle\\langle w\\rangle/\\partial z$"
+          }
+        ],
+        "correctOption": "A"
+      }
+    },
+    {
+      "runId": "section-chunks-review-v1",
+      "bookId": "Introduction to Geophysical Fluid Dynamics",
+      "chunkId": "Introduction to Geophysical Fluid Dynamics::c30",
+      "chunkTitle": "4. Equations Governing Geophysical Flows — Section 4.1 Reynolds-averaged equations",
+      "sectionKey": "4.1",
+      "sectionTitle": "4.1 Reynolds-averaged equations",
+      "blockId": "Introduction to Geophysical Fluid Dynamics::c30::block:2",
+      "blockIndex": 2,
+      "blockHeading": "",
+      "questionSetVersion": "block-qa-v2",
+      "generationType": "chapter14-15-block-qa-round",
+      "baseQaCount": 2,
+      "baseQaMinPerBlock": 1,
+      "status": "generated",
+      "qualityStatus": "source+assumption-checked",
+      "createdAt": "2026-12-31T23:03:12.383Z",
+      "baseQuestionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2",
+      "baseIndex": 2,
+      "baseCount": 2,
+      "questionId": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::mc",
+      "id": "Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::mc",
+      "sequence": 10,
+      "variant": "multi_choice",
+      "kind": "multiChoice",
+      "assessmentKind": "multiChoice",
+      "question": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which statements about the averaged $x$-momentum equation are correct?",
+      "stem": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which statements about the averaged $x$-momentum equation are correct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Averaging the flux-form equation term by term gives $\\partial\\langle u\\rangle/\\partial t+\\partial\\langle uu\\rangle/\\partial x+\\partial\\langle vu\\rangle/\\partial y+\\partial\\langle wu\\rangle/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$."
+        },
+        {
+          "label": "B",
+          "text": "Expanding the convective products and moving the fluctuation covariances to the right-hand side yields $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$ on the right-hand side."
+        },
+        {
+          "label": "C",
+          "text": "The averaged equation has the same form as the original equation apart from the three additional fluctuation-correlation terms."
+        },
+        {
+          "label": "D",
+          "text": "The fluctuation-correlation terms vanish identically for any turbulent flow because $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$."
+        }
+      ],
+      "correctOptions": [
+        "A",
+        "B",
+        "C"
+      ],
+      "rationale": "A is equation (4.3), obtained by averaging term by term. B is the expanded form (4.4) with the Reynolds-stress divergences on the right. C restates that the mean equation keeps the original structure plus those three terms. D is false: zero mean fluctuations do not imply zero covariance $\\langle u'v'\\rangle$; the covariance terms are generally nonzero.",
+      "assumptions": [
+        "Incompressible flow, so $\\partial u/\\partial x+\\partial v/\\partial y+\\partial w/\\partial z=0$ and the advective terms can be written in flux-divergence form $\\partial(uu)/\\partial x+\\partial(vu)/\\partial y+\\partial(wu)/\\partial z$.",
+        "Reynolds decomposition for all three velocity components with $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$, and the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for every pair of velocity components.",
+        "The averaging operator is linear, idempotent on mean fields, commutes with time and space derivatives, and leaves mean fields fixed so they may be pulled out of averages: $\\langle\\langle u\\rangle v'\\rangle=\\langle u\\rangle\\langle v'\\rangle$.",
+        "The coefficients $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density), and $\\nu$ (kinematic viscosity) are constants independent of the averaging variable.",
+        "The mean and fluctuating velocity fields are sufficiently differentiable for the displayed derivatives to exist.",
+        "Averaging is over rapid turbulent fluctuations with an interval long enough for statistical significance and short enough to retain slow mean evolution."
+      ],
+      "chainStepIds": [
+        1,
+        2
+      ],
+      "focusPoint": "Derivation and structure of the averaged $x$-momentum equation (4.3) and its expanded form (4.4).",
+      "evidenceQuotes": [
+        "\\frac {\\partial \\langle u \\rangle}{\\partial t} + \\frac {\\partial \\langle u u \\rangle}{\\partial x} + \\frac {\\partial \\langle v u \\rangle}{\\partial y} + \\frac {\\partial \\langle w u \\rangle}{\\partial z} + f _ {*} \\langle w \\rangle - f \\langle v \\rangle = - \\frac {1}{\\rho_ {0}} \\frac {\\partial \\langle p \\rangle}{\\partial x} + \\nu \\nabla^ {2} \\langle u \\rangle",
+        "We note that this last equation for the mean field looks identical to the original equation, except for the presence of three new terms at the end of the right-hand side."
+      ],
+      "assessmentMeta": {
+        "stem": "For incompressible flow with linear, idempotent averaging that commutes with time and space derivatives and lets mean fields be pulled out of averages, constants $f$ (Coriolis parameter), $f_*$ (reciprocal Coriolis parameter), $\\rho_0\\neq0$ (constant reference density) and $\\nu$ (kinematic viscosity) independent of the averaging variable, Reynolds decomposition with zero-mean fluctuations ($\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$), the product-average rule $\\langle ab\\rangle=\\langle a\\rangle\\langle b\\rangle+\\langle a'b'\\rangle$ for all velocity-component pairs, and sufficiently differentiable fields, which statements about the averaged $x$-momentum equation are correct?",
+        "options": [
+          {
+            "label": "A",
+            "text": "Averaging the flux-form equation term by term gives $\\partial\\langle u\\rangle/\\partial t+\\partial\\langle uu\\rangle/\\partial x+\\partial\\langle vu\\rangle/\\partial y+\\partial\\langle wu\\rangle/\\partial z+f_*\\langle w\\rangle-f\\langle v\\rangle=-(1/\\rho_0)\\partial\\langle p\\rangle/\\partial x+\\nu\\nabla^2\\langle u\\rangle$."
+          },
+          {
+            "label": "B",
+            "text": "Expanding the convective products and moving the fluctuation covariances to the right-hand side yields $-\\partial\\langle u'u'\\rangle/\\partial x-\\partial\\langle u'v'\\rangle/\\partial y-\\partial\\langle u'w'\\rangle/\\partial z$ on the right-hand side."
+          },
+          {
+            "label": "C",
+            "text": "The averaged equation has the same form as the original equation apart from the three additional fluctuation-correlation terms."
+          },
+          {
+            "label": "D",
+            "text": "The fluctuation-correlation terms vanish identically for any turbulent flow because $\\langle u'\\rangle=\\langle v'\\rangle=\\langle w'\\rangle=0$."
+          }
+        ],
+        "correctOptions": [
+          "A",
+          "B",
+          "C"
+        ]
+      }
+    }
+  ]
+}

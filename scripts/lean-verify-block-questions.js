@@ -27,6 +27,7 @@ const { getPrompt } = require("../src/workflow/services/prompt-registry");
 const { chatCompletion } = require("../src/core/answers/server/llm");
 const { extractJsonFromLLMOutput } = require("../src/core/classification/server/llm-util");
 const L = require("../src/workflow/services/lean-knowledge");
+const G = require("../src/workflow/services/lean-gate");
 
 const arg = (n, d = "") => { const hit = process.argv.find((x) => x.startsWith(`--${n}=`)); return hit ? hit.slice(n.length + 3) : d; };
 const str = (v) => String(v == null ? "" : v).trim();
@@ -77,10 +78,20 @@ function normalizeResult(raw) {
     expression_checks: arr(raw.expression_checks).map((x) => ({ equation: str(x?.equation), item_expression: str(x?.item_expression), matches: x?.matches !== false, note: str(x?.note) })),
     precondition_checks: arr(raw.precondition_checks).map((x) => ({ equation: str(x?.equation), required: arr(x?.required).map(str), stated_in_public: arr(x?.stated_in_public).map(str), missing: arr(x?.missing).map(str), material: x?.material !== false })),
     required_hypothesis_checks: arr(raw.required_hypothesis_checks).map((x) => ({
-      equation: str(x?.equation), hypothesis: str(x?.hypothesis || x?.statement), lean_representation: x?.lean_representation == null ? null : str(x.lean_representation),
-      source_clarity: str(x?.source_clarity || "unknown"), stated_in_public: x?.stated_in_public === true, material: x?.material !== false,
+      equation: str(x?.equation), hypothesis_key: str(x?.hypothesis_key || x?.hypothesisKey || ""),
+      hypothesis: str(x?.hypothesis || x?.statement), lean_representation: x?.lean_representation == null ? null : str(x.lean_representation),
+      source_clarity: str(x?.source_clarity || "unknown"), applicable: x?.applicable !== false,
+      stated_in_public: x?.stated_in_public === true, public_evidence: str(x?.public_evidence || x?.publicEvidence || ""),
+      material: x?.material !== false,
     })).filter((x) => x.equation || x.hypothesis),
-    derivation_checks: arr(raw.derivation_checks).map((x) => ({ claim: str(x?.claim), supported_by_lean: x?.supported_by_lean !== false, note: str(x?.note) })),
+    derivation_checks: arr(raw.derivation_checks).map((x) => ({
+      claim: str(x?.claim), equations: arr(x?.equations).map(str).filter(Boolean),
+      supported_by_source: x?.supported_by_source === true,
+      kernel_verified_expression: x?.kernel_verified_expression === true,
+      kernel_verified_derivation: x?.kernel_verified_derivation === true,
+      semantic_review_status: str(x?.semantic_review_status || ""),
+      note: str(x?.note),
+    })),
     defects, verdict,
     confidence: ["high", "medium", "low"].includes(str(raw.confidence).toLowerCase()) ? str(raw.confidence).toLowerCase() : "medium",
     reason: str(raw.reason), suggested_fix: str(raw.suggested_fix),
@@ -110,21 +121,40 @@ function normalizeUnverifiedList(list, ctx) {
 
 function combineStatus(parsed, ctx, item) {
   const defects = parsed.defects.map((d) => ({ ...d }));
-  // deterministic issues
+  // Deterministic citation issue.
   if (ctx.cited_unknown.length) defects.push({ type: "cited_equation_unknown", severity: "material", description: `Item cites equation(s) not present in the Lean snapshot: ${ctx.cited_unknown.join(", ")}`, fix: "" });
-  // A source-unclear / required Lean hypothesis marked missing and material by the
-  // auditor is a missing-premise defect even if the model forgot to echo it in defects.
-  const usedEqSet = new Set([...(parsed.used_verified_equations || []), ...(ctx.cited_verified || [])]);
-  for (const h of parsed.required_hypothesis_checks || []) {
-    if (h.material && h.stated_in_public === false && usedEqSet.has(h.equation)) {
-      defects.push({ type: "missing_premise", severity: "material", description: `Required Lean hypothesis${h.lean_representation ? ` (${h.lean_representation})` : ""} not stated in public text for (${h.equation || "?"}): ${h.hypothesis || h.source_clarity}`, fix: "State the hypothesis in the public stem/statement (and assumptions metadata), or restrict the claim to where it holds." });
-    }
-  }
-  const usedVerified = new Set(parsed.used_verified_equations);
+
+  const usedVerified = new Set(parsed.used_verified_equations || []);
   for (const n of ctx.cited_verified) usedVerified.add(n);
-  const normalizedUnverified = normalizeUnverifiedList(parsed.used_unverified_equations, ctx);
+  const normalizedUnverified = normalizeUnverifiedList(parsed.used_unverified_equations || [], ctx);
   const usedUnverified = new Set(normalizedUnverified);
   for (const n of ctx.cited_unverified) usedUnverified.add(n);
+
+  // Deterministic expected-set reconciliation: every required hypothesis of every
+  // used verified equation must have an explicit check row. The LLM may mark a
+  // row `applicable:false` with a reason, but it cannot silently omit it.
+  const hypAudit = G.reconcileRequiredHypothesisChecks({
+    checks: parsed.required_hypothesis_checks || [], ctx, usedEquations: [...usedVerified], publicText: G.publicTextOf(item),
+  });
+  parsed.required_hypothesis_checks = [...hypAudit.checks, ...hypAudit.extras];
+  const auditGaps = [];
+  for (const h of hypAudit.missing) auditGaps.push({ type: "required_hypothesis_unchecked", equation: h.equation, hypothesis_key: h.hypothesis_key, hypothesis: h.statement });
+  for (const v of hypAudit.invalidEvidence) auditGaps.push({ type: "public_evidence_invalid", equation: v.equation, hypothesis_key: v.hypothesis_key, hypothesis: v.hypothesis, public_evidence: v.public_evidence });
+
+  // A required hypothesis marked missing & material (or whose provided quote is
+  // not actually in the public stem) is a material missing-premise defect.
+  for (const h of parsed.required_hypothesis_checks) {
+    if (h.applicable !== false && h.material && h.stated_in_public === false && usedVerified.has(h.equation)) {
+      defects.push({ type: "missing_premise", severity: "material", description: `Required Lean hypothesis${h.lean_representation ? ` (${h.lean_representation})` : ""} not stated in public text for (${h.equation || "?"}): ${h.hypothesis || h.source_clarity}`, fix: "State the hypothesis explicitly in the public stem/statement (and assumptions metadata), or restrict the claim to where it holds." });
+    }
+  }
+
+  // Derivation provenance: source support is not Lean proof. Coerce
+  // kernel_verified_derivation to false unless semantic review actually passed.
+  const semanticAudit = G.applySemanticEvidenceRules({ derivationChecks: parsed.derivation_checks || [], ctx, usedEquations: [...usedVerified] });
+  parsed.derivation_checks = semanticAudit.checks;
+  const semanticGaps = semanticAudit.gaps;
+
   // spurious unverified_math annotations (sub-steps of verified equations) are removed
   const cleanedDefects = defects.filter((d) => !(d.type === "unverified_math" && usedUnverified.size === 0));
   defects.length = 0; defects.push(...cleanedDefects);
@@ -153,8 +183,13 @@ function combineStatus(parsed, ctx, item) {
   if (!parsed.math_related) coverage = "not_applicable";
   else if (usedUnverified.size) coverage = "partial";
   let gateStatus = status;
-  if (status === "pass" && coverage === "partial") gateStatus = "pass_with_gaps";
-  return { gateStatus, verdict: parsed.verdict, coverage, defects, usedVerified: [...usedVerified], usedUnverified: [...usedUnverified], materialCount: material.length };
+  const evidenceComplete = auditGaps.length === 0 && semanticGaps.length === 0;
+  if (status === "pass" && (coverage === "partial" || !evidenceComplete)) gateStatus = "pass_with_gaps";
+  return {
+    gateStatus, verdict: parsed.verdict, coverage, defects, usedVerified: [...usedVerified], usedUnverified: [...usedUnverified], materialCount: material.length,
+    auditGaps, semanticGaps, evidenceComplete,
+    requiredHypothesisCoverage: { expected: hypAudit.expected.length, returned: hypAudit.checks.length + hypAudit.extras.length, missing: hypAudit.missing.length, invalidEvidence: hypAudit.invalidEvidence.length },
+  };
 }
 
 // Recompute coverage/status for a cached gate record after annotation-normalization changes.
@@ -164,13 +199,16 @@ function reclassifyCached(r, ctx) {
   const usedVerified = [...new Set(r.usedVerified || [])];
   const defects = (r.defects || []).filter((d) => !(d.type === "unverified_math" && unv.length === 0));
   const material = defects.filter((d) => d.severity === "material" && d.type !== "unverified_math");
+  const auditGaps = r.audit_gaps || [];
+  const semanticGaps = r.semantic_gaps || [];
+  const evidenceComplete = r.evidence_complete !== false && auditGaps.length === 0 && semanticGaps.length === 0;
   let status;
   if (r.verdict === "fail" || (r.cited_unknown || []).length || material.length) status = "fail";
-  else if (usedVerified.length) status = unv.length ? "pass_with_gaps" : "pass";
+  else if (usedVerified.length) status = (unv.length || !evidenceComplete) ? "pass_with_gaps" : "pass";
   else if (unv.length) status = "needs_lean_formalization";
   else status = "pass"; // qualitative / no formula dependence
   const coverage = !r.math_related ? "not_applicable" : usedVerified.length ? (unv.length ? "partial" : "full") : (unv.length ? "none" : "not_applicable");
-  return { ...r, status, coverage, usedUnverified: unv, defects };
+  return { ...r, status, coverage, usedUnverified: unv, defects, evidence_complete: evidenceComplete };
 }
 
 async function main() {
@@ -232,6 +270,8 @@ async function main() {
         cited_verified: ctx.cited_verified, cited_unverified: ctx.cited_unverified, cited_unknown: ctx.cited_unknown,
         defects: c.defects, expression_checks: parsed.expression_checks, precondition_checks: parsed.precondition_checks,
         required_hypothesis_checks: parsed.required_hypothesis_checks || [], derivation_checks: parsed.derivation_checks,
+        audit_gaps: c.auditGaps, semantic_gaps: c.semanticGaps, evidence_complete: c.evidenceComplete,
+        required_hypothesis_coverage: c.requiredHypothesisCoverage,
         confidence: parsed.confidence, reason: parsed.reason, suggested_fix: parsed.suggested_fix,
         promptVersion, snapshotHash: snapshot.sha256.slice(0, 16), analyzedAt: now(),
       };
@@ -252,6 +292,15 @@ async function main() {
     total: results.length, byStatus, byKind, bySection,
     passed: (byStatus.pass || 0), passWithGaps: (byStatus.pass_with_gaps || 0), failed: (byStatus.fail || 0), needsLeanFormalization: (byStatus.needs_lean_formalization || 0), errors: (byStatus.error || 0),
     coverageComplete: !(byStatus.pass_with_gaps || byStatus.needs_lean_formalization),
+    auditGapItems: results.filter((r) => (r.audit_gaps || []).length).length,
+    semanticGapItems: results.filter((r) => (r.semantic_gaps || []).length).length,
+    evidenceComplete: !results.some((r) => (r.audit_gaps || []).length || (r.semantic_gaps || []).length),
+    requiredHypothesisCoverage: {
+      itemsWithChecks: results.filter((r) => (r.required_hypothesis_checks || []).length).length,
+      expectedTotal: results.reduce((n, r) => n + (r.required_hypothesis_coverage?.expected || 0), 0),
+      missingTotal: results.reduce((n, r) => n + (r.required_hypothesis_coverage?.missing || 0), 0),
+      invalidEvidenceTotal: results.reduce((n, r) => n + (r.required_hypothesis_coverage?.invalidEvidence || 0), 0),
+    },
     failedIds: results.filter((r) => r.status === "fail").map((r) => r.questionId),
     passWithGapsIds: results.filter((r) => r.status === "pass_with_gaps").map((r) => r.questionId),
     needsLeanFormalizationIds: results.filter((r) => r.status === "needs_lean_formalization").map((r) => r.questionId),
@@ -290,7 +339,8 @@ async function main() {
   md.push("- Loads textbook-lean kernel-verified equations for each item's section (statement, Lean theorem, assumptions with physical vs formalization side-condition flags, limitations, semantic-review status, derivation pointer).");
   md.push("- One Lean-grounded math audit per item: which verified equations are used; expression match; public-stem preconditions vs Lean assumptions; derivation/claim vs verified statement; key/option consistency.");
   md.push("- Deterministic coverage gates: cited equation numbers unknown → fail; math item with no verified use → `needs_lean_formalization` (unless no math dependence); unverified citations alongside verified use → `pass_with_gaps`.");
-  md.push("- The gate never passes a math item without a kernel-verified Lean component; failures are routed back to artifact repair (`repair-quality-defects.js`) or generation-prompt fixes.", "");
+  md.push("- The gate never passes a math item without a kernel-verified Lean component; failures are routed back to artifact repair (`repair-quality-defects.js`) or generation-prompt fixes.");
+  md.push("- Deterministic reconciliation: the harness computes the expected required-hypothesis set from used verified equations; omitted checks become `audit_gaps`, `stated_in_public:true` requires a verbatim `public_evidence` substring in the public stem, and `kernel_verified_derivation` is coerced to false unless every equation it depends on is semantic-reviewed. Source-supported but semantically blocked derivations yield `pass_with_gaps` (`semantic_gaps`), not a full Lean pass.", "");
   md.push("| section | " + ["pass", "pass_with_gaps", "fail", "needs_lean_formalization", "error"].join(" | ") + " |", "|---|---:|---:|---:|---:|---:|");
   for (const sec of Object.keys(bySection).sort()) md.push(`| ${sec} | ${["pass", "pass_with_gaps", "fail", "needs_lean_formalization", "error"].map((k) => bySection[sec][k] || 0).join(" | ")} |`);
   md.push("", "## Gate findings", "");
@@ -302,6 +352,8 @@ async function main() {
     if (r.usedUnverified?.length) md.push(`- used unverified equations: ${r.usedUnverified.join(", ")}`);
     if (r.error) md.push(`- error: ${r.error}`);
     for (const d of r.defects || []) md.push(`- **${d.severity}/${d.type}**: ${d.description}${d.fix ? ` → fix: ${d.fix}` : ""}`);
+    for (const g of r.audit_gaps || []) md.push(`- audit gap **${g.type}**: ${g.equation || ""} ${g.required_hypothesis_key || g.hypothesis_key || ""} ${g.hypothesis || g.public_evidence || ""}`);
+    for (const g of r.semantic_gaps || []) md.push(`- semantic gap **${g.type}**: ${g.claim || ""} (${(g.equations || []).join(", ")}; ${g.semantic_status || ""})`);
     if (r.suggested_fix) md.push(`- suggested fix: ${r.suggested_fix}`);
     if (r.reason) md.push(`- audit reason: ${r.reason}`);
     md.push("");
@@ -315,4 +367,8 @@ async function main() {
   console.log(JSON.stringify({ gateId: GATE_ID, total: results.length, byStatus, gateOk: summary.gateOk, gateDir, report: docsReport }, null, 1));
 }
 
-main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
+if (require.main === module) {
+  main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
+}
+
+module.exports = { combineStatus, normalizeResult };

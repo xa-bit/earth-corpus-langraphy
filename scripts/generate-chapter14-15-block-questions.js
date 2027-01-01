@@ -490,7 +490,8 @@ async function main() {
             ...(feedback ? { review_feedback: { failures: [feedback], instruction: "Fix every validator failure listed; keep the same small-chain task and source basis." } } : {}),
           }, { maxTokens: 12288, temperature: 0.2 });
           const v = validateBlockLogic(raw, { chain: cd.chain, blockText: seg.text || "", sectionKey: cd.chunk.sectionKey, blockIndex });
-          const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "", ...(leanRequirements ? { leanRequirements } : {}) };
+          const leanCoverageWarnings = leanReference ? leanKnowledge.leanCoverageWarnings(v.smallChain, leanReference) : [];
+          const data = { ...v, heading: seg.heading || "", blockIndex, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, sectionTitle: (cd.chunk.sectionPath || [])[0] || cd.chunk.title || "", ...(leanRequirements ? { leanRequirements } : {}), ...(leanReference ? { leanCoverageWarnings } : {}) };
           writeJson(cacheFile, { version: BLOCK_LOGIC_VERSION, promptRevision: BLOCK_LOGIC_PROMPT_REV, snapshotHash: useLeanRefs ? leanSnapshot.sha256.slice(0, 10) : null, data, at: new Date().toISOString() });
           return data;
         } catch (e) { feedback = e.message; }
@@ -674,6 +675,7 @@ async function main() {
     blockIndex: b.blockIndex, blockId: `${b.chunkId}::block:${b.blockIndex}`, heading: b.heading, stepIndices: b.stepIndices,
     stepIndicesFallback: b.stepIndicesFallback || [], role: b.role, smallChain: b.smallChain, evidenceQuotes: b.evidenceQuotes,
     ...(b.leanRequirements ? { leanRequirements: b.leanRequirements } : {}),
+    ...(b.leanCoverageWarnings ? { leanCoverageWarnings: b.leanCoverageWarnings } : {}),
   }));
   writeJsonlAtomic(blockLogicFile, [...existingBlock, ...newBlockRows].sort((a, b) => Number(a.order) - Number(b.order) || a.blockIndex - b.blockIndex));
   // logic rows: update chain where repaired; write
@@ -733,7 +735,9 @@ async function main() {
       blocksWithLeanReference: blockRows.filter((b) => b.leanRequirements).length,
       requiredHypotheses: blockRows.reduce((n, b) => n + (b.leanRequirements?.required_hypotheses?.length || 0), 0),
       sourceUnclearHypotheses: blockRows.reduce((n, b) => n + (b.leanRequirements?.source_unclear_hypotheses?.length || 0), 0),
-      note: "Lean reference is injected into block-logic and block-QA prompts; block rows carry leanRequirements; public stems must state source-unclear required hypotheses (see block-qa-set.md).",
+      blocksWithCoverageWarnings: blockRows.filter((b) => (b.leanCoverageWarnings || []).length).length,
+      leanCoverageWarnings: blockRows.reduce((n, b) => n + (b.leanCoverageWarnings?.length || 0), 0),
+      note: "Lean reference is injected into block-logic and block-QA prompts; block rows carry leanRequirements and deterministic leanCoverageWarnings; public stems must state source-unclear required hypotheses (see block-qa-set.md / lean-math-audit.md).",
     } : { enabled: false },
   };
   writeJson(path.join(step4, "chapter14-15-block-qa-summary.json"), summary);

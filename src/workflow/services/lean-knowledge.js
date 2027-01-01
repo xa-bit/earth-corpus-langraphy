@@ -210,6 +210,12 @@ function requiredHypothesesForEquation(e) {
   return out;
 }
 
+function hypothesisKey(h) {
+  const statement = str(h?.statement || h?.hypothesis || "").replace(/\s+/g, " ").trim();
+  const id = str(h?.id || h?.hypothesis_id || h?.lean_representation || "");
+  return "hk_" + crypto.createHash("sha1").update(`${h?.equation || ""}|${id}|${statement}`).digest("hex").slice(0, 12);
+}
+
 function collectRequiredHypotheses(equations) {
   const seen = new Set();
   const out = [];
@@ -325,6 +331,93 @@ function generationReference(snapshot, sectionKey, { blockText = "", smallChain 
   };
 }
 
+const CONDITION_COVERAGE_RULES = [
+  {
+    id: "incompressibility",
+    statement: /incompress|div(?:ergence)?[- ]?free|\\partial\s*u\s*\/?\s*\\partial\s*x.*\\partial\s*v/i,
+    conditions: /incompress|不可压|div(?:ergence)?[- ]?free|连续方程|\\partial\s*(?:\\langle\s*u\s*\\rangle|u)\s*\/?\s*\\partial\s*x/i,
+    usage: /incompress|不可压|flux|通量|散度|divergence|\\partial\s*(?:\\langle\s*u\s*\\rangle|u)\s*\/?\s*\\partial\s*x/i,
+  },
+  {
+    id: "mean-field-extraction",
+    statement: /mean[\s-]?fields?.*(?:pull|extract|outside|fixed|invariant)|\\langle\s*\\langle\s*u\s*\\rangle\s*v|mean-field extraction/i,
+    conditions: /pull(?:ed)?\s+out|extract|提出|取出|\\langle\s*\\langle\s*u\s*\\rangle\s*v/i,
+    usage: /pull(?:ed)?\s+out|extract|提出|取出|\\langle\s*\\langle\s*u\s*\\rangle\s*v/i,
+  },
+  {
+    id: "zero-mean-fluctuation",
+    statement: /zero[- ]mean|fluctuations?.*(?:zero|vanish)|\\langle\s*u\s*(?:\^)?\s*(?:\\prime|'|′)?\s*\\rangle\s*=\s*0/i,
+    conditions: /零均值|zero[- ]mean|平均值.*(?:零|0)|\\langle\s*u\s*(?:\^)?\s*(?:\\prime|'|′)?\s*\\rangle\s*=\s*0/i,
+    usage: /零均值|zero[- ]mean|\\langle\s*u\s*(?:\^)?\s*(?:\\prime|'|′)?\s*\\rangle\s*=\s*0/i,
+  },
+  {
+    id: "linearity",
+    statement: /linear(?:ity)? of (?:the )?averag|averaging operator.*linear|\\langle\s*a\s*f\s*\+\s*b\s*g/i,
+    conditions: /线性|linear/i,
+    usage: /线性|linear/i,
+  },
+  {
+    id: "idempotence",
+    statement: /idempot|\\langle\s*\\langle\s*a?\s*\\rangle\s*\\rangle|mean[\s-]?field.*invariant/i,
+    conditions: /幂等|idempot|平均场.*不变|mean[\s-]?field.*(?:invariant|fixed)/i,
+    usage: /幂等|idempot|平均场.*不变|mean[\s-]?field.*(?:invariant|fixed)/i,
+  },
+  {
+    id: "derivative-commutation",
+    statement: /commut(?:e|es|ing|ation).*(?:deriv|differential)|averaging.*commut|\\partial.*\\langle/i,
+    conditions: /可交换|commut/i,
+    usage: /可交换|commut/i,
+  },
+  {
+    id: "constant-coefficients",
+    statement: /independent of the averaging variable|pulled? outside averages|(?:f|nu|ρ0|rho0).*(?:constant|independent)/i,
+    conditions: /常[数系]|constant|independent of the averaging|与平均变量无关/i,
+    usage: /常[数系]|constant|independent of the averaging|与平均变量无关|无关/i,
+  },
+  {
+    id: "differentiability",
+    statement: /differentiab|smooth|sufficiently.*deriv|C\s*[²2]/i,
+    conditions: /可微|光滑|differentiab|smooth/i,
+    usage: /可微|光滑|differentiab|smooth/i,
+  },
+];
+
+/**
+ * Deterministic, deliberately conservative warnings for the block-logic stage:
+ * when a physical/mathematical condition from lean_reference is clearly present
+ * in a hypothesis statement, require a matching condition phrase in
+ * small_chain.conditions AND a mention in steps/result. Unclassified
+ * hypotheses are not warned about (LLM/manual review still needed).
+ */
+function leanCoverageWarnings(smallChain, leanReference) {
+  if (!smallChain || !leanReference) return [];
+  const conditions = str((smallChain.conditions || []).join(" \n "));
+  const steps = str([...(smallChain.steps || []), smallChain.result || ""].join(" \n "));
+  const eqSet = new Set((leanReference.verified_equations || []).map((e) => e.equation));
+  const out = [];
+  const seen = new Set();
+  for (const h of leanReference.required_hypotheses || []) {
+    if (eqSet.size && h.equation && !eqSet.has(h.equation)) continue;
+    for (const rule of CONDITION_COVERAGE_RULES) {
+      if (!rule.statement.test(h.statement || "")) continue;
+      const key = `${rule.id}::${h.equation || ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const inConditions = rule.conditions.test(conditions);
+      const inSteps = rule.usage.test(steps);
+      if (!inConditions || !inSteps) {
+        out.push({
+          equation: h.equation || "", hypothesis_key: h.hypothesis_key || hypothesisKey(h),
+          condition: rule.id, missing: !inConditions ? (inSteps ? "conditions" : "conditions+steps") : "steps",
+          statement: str(h.statement).slice(0, 220),
+        });
+      }
+      break;
+    }
+  }
+  return out;
+}
+
 /** Everything a post-generation math auditor needs for one item. */
 function gateContext(snapshot, question) {
   const sectionKey = str(question.sectionKey || "");
@@ -362,7 +455,7 @@ function gateContext(snapshot, question) {
     if (e) ctxUnverified.push({ equation: e.equationNumber || e.label, raw_latex: e.rawLatex, formalization_status: e.formalizationStatus });
     else { const s = sourceOnlyEquation(num); if (s) ctxUnverified.push(s); }
   }
-  const requiredHypotheses = collectRequiredHypotheses(ctxVerified);
+  const requiredHypotheses = collectRequiredHypotheses(ctxVerified).map((h) => ({ ...h, hypothesis_key: h.hypothesis_key || hypothesisKey(h) }));
   return {
     section_key: sectionKey,
     section_title: question.sectionTitle || "",
@@ -409,7 +502,7 @@ module.exports = {
   REPO_ROOT, DEFAULT_SNAPSHOT,
   extractEquationNumbers, loadLeanSnapshot, chapterOfSection,
   equationsForSection, verifiedForSection, unverifiedForSection,
-  requiredHypothesesForEquation, collectRequiredHypotheses, textSimilarity,
+  requiredHypothesesForEquation, collectRequiredHypotheses, hypothesisKey, textSimilarity,
   resolveCitedNumbers, snapshotEquationMaps, SOURCE_ONLY_EQUATIONS, EQUATION_GROUP_ALIASES,
-  generationReference, gateContext, itemForLeanAudit, promptHash,
+  generationReference, gateContext, itemForLeanAudit, promptHash, leanCoverageWarnings,
 };
