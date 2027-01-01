@@ -1517,3 +1517,11 @@ ho/\partial x$. All 10 then passed the independent referee.
 ### 87.1 补充：Local Stage Preview 服务端题卡显示 Notation
 
 用户反馈在 “本块 / 仅题面 · 不生成回答 / Thinking” 的题卡看不到符号说明。该页面是 `src/workflow/services/chunk-preview.js` 的**服务端渲染** `renderQuestionCard`（不是 Model Eval API）。已在题干与选项之间加入默认展开的 `<details class="sec-q-notation" open>` “Notation / 符号说明”，对全部题型（QA / trap / TF / SC / MC）生效；样式加入 `chunk-preview.js` 内嵌 CSS。重启本地服务后请求 `/api/local-preview/chunk-preview?book=...&run=section-chunks-review-v1&chunk=...c25` 验证：c25 block 1（用户示例 Q4，c25::qb1::sc）题卡已包含 Notation/Assumptions 与 KaTeX 渲染；c23/c25 预览分别含 20/15 个 Notation 面板。请刷新浏览器页面查看。
+
+## 88. Lean 在 Ch3–4 题目生成与检查中的作用报告（以 DS 错题前三道为例）
+
+新增独立报告 [ch3-4-lean-role-report.md](ch3-4-lean-role-report.md)。核心事实：
+- Lean 在流水线中分两层：生成前参考约束（`generate-chapter14-15-block-questions.js --lean-refs=1`，只对 `targetPrefixes=["4."]` 的 Ch4 300 题启用；Ch3 190 题生成时无 Lean 参考），生成后 gate（`lean-verify-block-questions.js`，Ch3–4 全 490 题）。
+- DS 错题前三道（3.1 c23 qb1 base1 sc；3.2 c23 qb1 base2 tf；3.3 c23 qb1 base2 sc）全部属于 Ch3（生成于 2026-12-30，早于 snapshot；c23 block-logic 无 `leanRequirements`），因此它们**生成阶段未使用 Lean，仅生成后过 gate**。
+- 三题 gate 均为 `pass` / full coverage / 0 defects：3.1 用 verified (3.3)，3.2 用 (3.2)(3.3)(3.4)，3.3 用 (3.2)(3.3)(3.4)；DS 错答仍为 model fault（3.1 model_reasoning_answer_mismatch；3.2/3.3 model_only）。
+- 报告还记录 Lean 快照的 kernelVerified 判据与 limitations（(3.2)–(3.4) 是 `def ... ↔ ... := by rfl` 定义性形式化，导数项为 scalar parameters，不等于完整物理推导），以及 Lean 能/不能抓到什么、后续建议与复现命令。
