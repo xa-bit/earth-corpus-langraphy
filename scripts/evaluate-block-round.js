@@ -62,8 +62,8 @@ function answerPrompt(q, { batchId = "" } = {}) {
     instruction = `Select exactly one option letter A-D for "answer". Do not explain or justify.`;
     outputSpec = `Return ONLY a JSON object: {"answer": "A"}. No explanation, no "reason" field, no markdown fence.`;
   } else {
-    instruction = `Select all and only the correct option letters for "answer" (a JSON array of letters; exactly 2 or 3 options may be correct). Do not explain or justify.`;
-    outputSpec = `Return ONLY a JSON object: {"answer": ["A", "C"]}. No explanation, no "reason" field, no markdown fence.`;
+    instruction = `For every option A-D, judge its truth and give a brief reason (one short clause, <= 20 words). Then set "answer" to EXACTLY the list of option letters whose option_truth.truth is true (2 or 3 options may be correct). The final answer must be the deterministic set of true options, not a subset of "obviously correct" options.`;
+    outputSpec = `Return ONLY a JSON object with this exact shape: {"option_truth":{"A":{"truth":true,"reason":"..."},"B":{"truth":false,"reason":"..."},"C":{"truth":true,"reason":"..."},"D":{"truth":true,"reason":"..."}},"answer":["A","C","D"]}. Include every option A-D with a boolean truth and short reason. "answer" must equal exactly {letters with truth=true}. No markdown fence.`;
   }
   return [
     `You are answering a closed-book physics/oceanography evaluation item. Answer it yourself; do not use tools, files, or the web.`,
@@ -194,6 +194,27 @@ function normalizeAnswer(kind, rawAnswer) {
   if (kind === "multiChoice") return normLetters(rawAnswer);
   return rawAnswer;
 }
+function normalizeOptionTruth(q, obj) {
+  const raw = obj && (obj.option_truth || obj.optionTruth || obj.optionTruths);
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  for (const o of list(q.options)) {
+    const label = str(o.label).toUpperCase();
+    const v = raw[label] !== undefined ? raw[label] : raw[label.toLowerCase()];
+    let truth = null, reason = "";
+    if (v && typeof v === "object") {
+      truth = normBool(v.truth !== undefined ? v.truth : (v.is_true !== undefined ? v.is_true : v.value));
+      reason = str(v.reason || v.why || "");
+    } else truth = normBool(v);
+    if (truth === null) return null;
+    out[label] = { truth, reason };
+  }
+  return Object.keys(out).length ? out : null;
+}
+function optionTruthAnswer(optionTruth) {
+  return Object.entries(optionTruth || {}).filter(([, v]) => v && v.truth === true).map(([k]) => k).sort();
+}
+
 function expectedKey(q) {
   if (q.kind === "trueFalse") return q.expectedAnswer === true;
   if (q.kind === "singleChoice") return str(q.correctOption).toUpperCase();
@@ -255,7 +276,7 @@ async function evalSingle(model, q) {
   const t0 = Date.now();
   let raw = "";
   try {
-    raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: 1200, reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
+    raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: q.kind === "multiChoice" ? 4000 : 1200, reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
   } catch (e) {
     return { raw: "", answerParsed: null, verdict: "error", score: 0, note: String(e.message || e), latencyMs: Date.now() - t0 };
   }
@@ -263,7 +284,17 @@ async function evalSingle(model, q) {
   const ansRaw = obj.answer !== undefined ? obj.answer : (obj.Answer !== undefined ? obj.Answer : raw);
   const parsed = normalizeAnswer(q.kind, ansRaw);
   const sc = scoreAnswer(q, parsed);
-  return { raw, answerParsed: parsed, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
+  let optionTruth = null, optionTruthConsistency = null, consistencyError = null;
+  if (q.kind === "multiChoice") {
+    optionTruth = normalizeOptionTruth(q, obj);
+    if (!optionTruth) consistencyError = "missing_option_truth";
+    else {
+      const derived = optionTruthAnswer(optionTruth);
+      optionTruthConsistency = JSON.stringify(derived) === JSON.stringify(parsed || []);
+      if (!optionTruthConsistency) consistencyError = "reason_key_inconsistency";
+    }
+  }
+  return { raw, answerParsed: parsed, optionTruth, optionTruthConsistency, consistencyError, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
 }
 
 async function evalBatch(model, batch) {
@@ -461,9 +492,13 @@ async function main() {
           localId: String(q.questionId).split("::").slice(-1)[0], kind: q.kind,
           question: publicQuestionText(q), options: publicOptions(q), referenceAnswer: referenceAnswerText(q), expectedKey: expectedKey(q),
           assumptions: q.assumptions || [], focusPoint: q.focusPoint || "", chainStepIds: q.chainStepIds || [],
-          modelAnswer: r.raw, modelReason: "", answerParsed: r.answerParsed, wrongReason: "",
+          modelAnswer: r.raw, modelReason: "", answerParsed: r.answerParsed,
+          ...(r.optionTruth ? { optionTruth: r.optionTruth } : {}),
+          ...(r.optionTruthConsistency !== undefined ? { optionTruthConsistency: r.optionTruthConsistency } : {}),
+          ...(r.consistencyError ? { consistencyError: r.consistencyError } : {}),
+          wrongReason: "",
           errorStage: err ? "answer" : null, error: err ? r.note : null,
-          verdict: r.verdict, score: r.score, reason: (r.verdict === "error" ? `Generation failed: ${r.note}` : `Objective key comparison: ${r.note}.`),
+          verdict: r.verdict, score: r.score, reason: (r.verdict === "error" ? `Generation failed: ${r.note}` : `Objective key comparison: ${r.note}.${r.consistencyError ? ` Consistency: ${r.consistencyError}.` : ""}`),
           gradingMethod: "objective-key", latencyMs: r.latencyMs, createdAt: now(),
         });
       }

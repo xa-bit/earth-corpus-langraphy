@@ -1,7 +1,7 @@
 {
   "schemaVersion": "lean-gate-v1",
   "gateId": "ch3-4-lean-gate-v2",
-  "generatedAt": "2027-01-01T17:54:02.353Z",
+  "generatedAt": "2027-01-01T19:06:09.770Z",
   "evalId": null,
   "scope": {
     "root": "/Users/xsc/d/try/book",
@@ -113,14 +113,14 @@
   "needsLeanFormalization": 1,
   "errors": 0,
   "coverageComplete": false,
-  "auditGapItems": 146,
+  "auditGapItems": 144,
   "semanticGapItems": 370,
   "evidenceComplete": false,
   "requiredHypothesisCoverage": {
     "itemsWithChecks": 401,
-    "expectedTotal": 3504,
+    "expectedTotal": 3502,
     "missingTotal": 8,
-    "invalidEvidenceTotal": 361
+    "invalidEvidenceTotal": 358
   },
   "failedIds": [],
   "passWithGapsIds": [

@@ -1,6 +1,6 @@
 # Lean math verification — ch3-4-lean-gate-v2
 
-Generated: 2027-01-01T17:54:02.353Z · model: `deepseek-v4.1-flash` · snapshot: `296de181da3f` · prompt: `1ddbf2d36a701c1d`
+Generated: 2027-01-01T19:06:09.770Z · model: `deepseek-v4.1-flash` · snapshot: `296de181da3f` · prompt: `1ddbf2d36a701c1d`
 
 Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_coverage_gaps** · coverageComplete: **false**
 
@@ -1100,27 +1100,26 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### qb2::base1::trap — pass_with_gaps (counterexample, 4.1) — coverage: full
 
 - used verified equations: 4.2
-- audit gap **public_evidence_invalid**: 4.2 hk_b2f93ecf98c8 \langle \langle u \rangle \langle v \rangle \rangle = \langle u \rangle \langle v \rangle and \langle \langle u \rangle v ^ {\prime} \rangle = \langle u \rangle \langle v ^ {\prime} \rangle, with the analogous identity for \langle v \rangle u ^ {\prime}.
-- semantic gap **semantic_unverified_derivation**: Expanding uv = (⟨u⟩+u′)(⟨v⟩+v′), averaging term by term, and using ⟨u′⟩=⟨v′⟩=0 and mean-field extraction gives ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩, so the stated equality ⟨uv⟩ = ⟨u⟩⟨v⟩ fails whenever ⟨u′v′⟩ ≠ 0. (4.2; changes_requested)
-- audit reason: The trap item's corrected identity ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩ matches verified equation 4.2 exactly, and the reference answer correctly identifies the dropped covariance term as the flaw. All hypotheses required by 4.2 (linearity, zero-mean fluctuations, mean-field invariance/extraction) are stated in the public stem, and 4.2's semantic review passed. No material defect found.
+- semantic gap **semantic_unverified_derivation**: Expanding uv=(⟨u⟩+u′)(⟨v⟩+v′), averaging term by term, and using zero-mean fluctuations and mean-field extraction gives ⟨uv⟩=⟨u⟩⟨v⟩+⟨u′v′⟩, so ⟨uv⟩=⟨u⟩⟨v⟩ fails whenever ⟨u′v′⟩≠0. (4.2; changes_requested)
+- audit reason: The item is an intentional counterexample trap: the displayed claim ⟨uv⟩=⟨u⟩⟨v⟩ is deliberately false, and the reference answer's correction ⟨uv⟩=⟨u⟩⟨v⟩+⟨u′v′⟩ matches the kernel-verified equation 4.2 exactly. All three Lean-required hypotheses for 4.2 (linearity, zero-mean fluctuations, mean-field invariance/extraction) are stated verbatim in the public stem, and the explanation correctly identifies the surviving covariance ⟨u′v′⟩ as the reason the trap fails. No material missing precondition, wrong expression, or overclaim is present; the only gap is that Lean does not kernel-verify the derivation itself, which does not fail the item.
 
 ### qb2::base1::tf — pass_with_gaps (trueFalse, 4.1) — coverage: full
 
 - used verified equations: 4.1, 4.2
-- semantic gap **semantic_unverified_derivation**: Expanding uv under Reynolds decomposition, applying linear averaging and mean-field extraction, and using zero-mean fluctuations makes the cross terms vanish and yields ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩. (4.1, 4.2; changes_requested)
-- audit reason: The item uses the verified Reynolds decomposition (4.1) and product-average identity (4.2). Its final expression matches 4.2 exactly, and the public statement explicitly supplies linearity, mean-field invariance/extraction, and zero-mean fluctuations, which are the conditions needed for the cross terms to vanish. No material missing premise, expression mismatch, or key contradiction was found.
+- semantic gap **semantic_unverified_derivation**: Expanding uv under Reynolds decomposition, applying linearity and mean-field extraction, and using zero-mean fluctuations kills the cross terms, leaving ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩. (4.1, 4.2; changes_requested)
+- audit reason: The item uses verified equations 4.1 and 4.2. Its Reynolds decomposition and final identity ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩ match the verified raw_latex exactly, and the public statement explicitly states all three needed hypotheses (linearity, mean-field invariance/extraction, zero-mean fluctuations) that the Lean theorem requires. No material missing precondition, wrong expression, or overclaim was found; the derivation is source-supported and the expression is kernel-verified.
 
 ### qb2::base1::sc — pass_with_gaps (singleChoice, 4.1) — coverage: full
 
 - used verified equations: 4.2
-- semantic gap **semantic_unverified_derivation**: Expanding uv with the Reynolds decomposition and averaging term by term gives ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩, with cross terms vanishing because ⟨u′⟩ = ⟨v′⟩ = 0. (4.2; changes_requested)
-- audit reason: The item uses only verified equation 4.2, and the keyed option B exactly matches the verified identity ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩. The public stem explicitly states linear averaging, mean-field invariance/pull-out, and zero-mean fluctuations, covering all required hypotheses for 4.2. The rationale correctly classifies the distractors, and equation 4.2 has passed semantic review with a kernel-verified derivation.
+- semantic gap **semantic_unverified_derivation**: Expanding uv and averaging term by term gives ⟨uv⟩ = ⟨u⟩⟨v⟩ + ⟨u′v′⟩, with cross terms vanishing because ⟨u′⟩=⟨v′⟩=0. (4.2; changes_requested)
+- audit reason: The item uses the verified Reynolds product-average identity (4.2). The keyed option B, ⟨u⟩⟨v⟩+⟨u′v′⟩, matches the verified expression exactly, and the public stem states the Reynolds decomposition, zero-mean fluctuations, linearity, and mean-field extraction/idempotence conditions needed for the expansion. The distractors are correctly classified in the rationale, and no material precondition or key ambiguity is present.
 
 ### qb2::base1::mc — pass_with_gaps (multiChoice, 4.1) — coverage: full
 
-- used verified equations: 4.1, 4.2
-- semantic gap **semantic_unverified_derivation**: Expanding uv with the Reynolds decomposition, applying linearity and mean-field extraction, and using zero-mean fluctuations yields <uv>=<u><v>+<u'v'>; the cross terms vanish because <u'>=<v'>=0. (4.1, 4.2; changes_requested)
-- audit reason: The item uses only the verified Reynolds decomposition (4.1) and product-average identity (4.2). Option A matches (4.2) exactly, option B correctly identifies the zero-mean fluctuation reason the cross terms vanish, and option C is the general statement that <uv> need not equal <u><v> because <u'v'> is generally nonzero. Option D is correctly rejected since the identity holds without requiring uncorrelated fluctuations. All relevant averaging hypotheses are stated in the public stem, and no material precondition or key defect is present.
+- used verified equations: 4.2
+- semantic gap **semantic_unverified_derivation**: Expanding uv with the Reynolds decomposition, applying linearity and mean-field extraction, and using zero-mean fluctuations yields <uv> = <u><v> + <u'v'>; the cross terms vanish because <u'>=<v'>=0, and the identity holds for any fluctuations (uncorrelatedness is not required). (4.2; changes_requested)
+- audit reason: The item is a conceptual multiple-choice question about the Reynolds product-average identity, which is exactly verified equation 4.2. The public stem states all hypotheses the identity needs (linearity, mean-field invariance/extraction, zero-mean fluctuations), and option A matches the verified formula. Options B and C are correct consequences, while D is correctly identified as false because the identity holds without uncorrelatedness; the key A, B, C and rationale are consistent.
 
 ### c30::qb2::base2 — pass_with_gaps (qa, 4.1) — coverage: full
 
@@ -1471,8 +1470,9 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### c31::qb4::tf — pass_with_gaps (trueFalse, 4.2) — coverage: full
 
 - used verified equations: 4.10
-- semantic gap **semantic_unverified_derivation**: The Smagorinsky formula (4.10) is not invariant under rotation of the horizontal coordinate system, yet is often used in numerical models. (4.10; changes_requested)
-- audit reason: The item's only mathematical content is the Smagorinsky formula (4.10), which matches the kernel-verified raw_latex exactly (prefactor Δx Δy, the three squared terms, and the 1/2 on the symmetric shear combination), and the public statement supplies the grid-dimension and resolved-velocity definitions the formula needs. The keyed claim of non-rotational-invariance is correct: the expression uses individual Cartesian gradient components rather than rotational invariants of the horizontal velocity-gradient tensor, so it is not invariant under horizontal coordinate rotation, while the 'often used in numerical models' remark is a qualitative statement consistent with the source. The Lean record for 4.10 is definitional only and its semantic review is changes_requested, so the invariance remark is not kernel-proved, but the item does not claim Lean proved it and the statement is true as written. No material missing precondition, wrong expression, or overclaim was found.
+- semantic gap **semantic_unverified_derivation**: The expression inside the square root of the Smagorinsky formula equals the contraction S:S of the resolved strain-rate tensor and is therefore invariant under horizontal rotations. (4.10; changes_requested)
+- suggested fix: No change required for correctness. Optionally, note in the rationale that the S:S identification is an elementary algebraic identity independent of the textbook's prose claim of non-invariance, and that Lean's (4.10) record is definitional only.
+- audit reason: The item's statement and rationale use only the Smagorinsky formula (4.10), whose displayed expression matches the kernel-verified raw_latex exactly. The algebraic claim that the root equals S:S is correct: with S_xy = S_yx = (1/2)(∂u/∂y + ∂v/∂x), S:S = S_xx^2 + S_yy^2 + 2S_xy^2 reproduces the displayed root, and S:S is rotation-invariant. The only gap is that Lean's (4.10) record is definitional with semantic review changes_requested and does not kernel-verify the S:S identity or invariance; this is a pass_with_gaps evidence issue, not a material defect, and the item's key (true) is mathematically sound.
 
 ### c31::qb4::sc — pass_with_gaps (singleChoice, 4.2) — coverage: full
 
@@ -1977,8 +1977,8 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### qb2::base3::sc — pass_with_gaps (singleChoice, 4.5) — coverage: full
 
 - used verified equations: 4.27, 4.24
-- semantic gap **semantic_unverified_derivation**: The ratio gHΔρ/P with P ~ ρ0ΩLU equals Ro·gHΔρ/(ρ0U²), so the Richardson number is gHΔρ/(ρ0U²). (4.27, 4.24; changes_requested)
-- audit reason: Option B is exactly the kernel-verified Richardson number 4.27, and the rationale's intermediate step uses the verified Rossby number 4.24 correctly: gHΔρ/(ρ0ΩLU) = Ro·gHΔρ/(ρ0U²). The public stem explicitly states all nonzero denominators (ρ0, Ω, L, U, H) and the scaling P ~ ρ0ΩLU, so no material precondition is missing. The distractors are correctly classified (A is Ro·Ri, C is the reciprocal, D has the wrong denominator). The only gap is that the derivation is not kernel-verified as a derivation (semantic review changes_requested), which is a harness gap, not an item defect.
+- semantic gap **semantic_unverified_derivation**: With $P\sim\rho_0\Omega LU$, the raw ratio $gH\Delta\rho/P$ equals $Ro\cdot Ri$, where $Ri=gH\Delta\rho/(\rho_0U^2)$. (4.27, 4.24; changes_requested)
+- audit reason: The item uses the kernel-verified Richardson number definition 4.27 and Rossby number definition 4.24. Option B exactly matches 4.27, and the rationale's algebra $gH\Delta\rho/(\rho_0\Omega LU)=(U/(\Omega L))\cdot gH\Delta\rho/(\rho_0U^2)$ is correct, with A, C, and D correctly classified as distractors. The stem explicitly states the nonzero denominators $\rho_0,\Omega,L,U,H\neq0$; the remaining scale-interpretation hypotheses are not needed to determine the keyed expression. The derivation is source-supported but not kernel-verified as a derivation because the relevant Lean records have semantic_status changes_requested, which is a gap rather than a material defect.
 
 ### qb2::base3::mc — pass_with_gaps (multiChoice, 4.5) — coverage: full
 
@@ -2477,11 +2477,8 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 ### qb2::base2::tf — pass_with_gaps (trueFalse, 4.7) — coverage: full
 
 - used verified equations: 4.39, 4.44
-- audit gap **public_evidence_invalid**: 4.39 hk_147a513f821a Terms of order O(\Delta x^4) in the divided difference are neglected after retaining the leading O(\Delta x^2) truncation term.
-- audit gap **public_evidence_invalid**: 4.44 hk_f55abc82de1e The two-point difference approximates the derivative at x_m to first order, so the remaining O(\Delta x) error is suppressed in the \simeq notation.
-- semantic gap **semantic_unverified_derivation**: With the ending node on the boundary the one-sided difference is only first-order accurate, whereas placing the ending node half a grid step beyond the boundary gives a second-order centered difference, so accuracy is greater. (4.39, 4.44; blocked)
-- semantic gap **semantic_unverified_derivation**: In the finite-volume approach the boundary is naturally placed at the interface between grid points where fluxes are evaluated, so the same conclusion holds. (4.39, 4.44; blocked)
-- audit reason: The item is a true/false statement whose math component rests on verified equations 4.39 (second-order centered difference with straddling nodes) and 4.44 (first-order one-sided difference with the node on the boundary); the item's expressions and the accuracy comparison match those verified formulas. The public statement explicitly supplies the uniform spacing Δx>0, the smoothness/Taylor assumption, the symmetric node placement x_b ± Δx/2, the nodal identifications, and the flux-type boundary condition, so no material precondition is missing. The finite-volume remark is qualitative and consistent with the source. The only gap is that the accuracy comparison is not a kernel-verified derivation (semantic reviews are changes_requested), which is a pass_with_gaps evidence note rather than a defect.
+- semantic gap **semantic_unverified_derivation**: The symmetric two-node centered difference (ii) is second-order accurate while the two-point one-sided difference (i) is only first-order, so (ii) gives greater accuracy. (4.39, 4.44; blocked)
+- audit reason: The item's two compared formulas are exactly verified equations 4.39 (symmetric centered difference, second-order) and 4.44 (two-point one-sided difference, first-order), and the public statement explicitly supplies the uniform spacing \Delta x>0, the symmetric node placement, the nodal-value identifications, and the smoothness/Taylor-validity assumption. No material precondition is missing and the key (true) is consistent with the verified expressions. The only gap is that the semantic review status of 4.39/4.44 is changes_requested, so the derivation is not kernel-verified as a derivation; this is a coverage gap, not a defect in the item.
 
 ### qb2::base2::sc — pass_with_gaps (singleChoice, 4.7) — coverage: full
 
@@ -3077,7 +3074,7 @@ Scope: **490 items** of 3., 4. · gateOk: **true** · gateStatus: **pass_with_co
 | qb2::base1::trap | counterexample | 4.1 | pass_with_gaps | full | 4.2 | — |
 | qb2::base1::tf | trueFalse | 4.1 | pass_with_gaps | full | 4.1, 4.2 | — |
 | qb2::base1::sc | singleChoice | 4.1 | pass_with_gaps | full | 4.2 | — |
-| qb2::base1::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.1, 4.2 | — |
+| qb2::base1::mc | multiChoice | 4.1 | pass_with_gaps | full | 4.2 | — |
 | c30::qb2::base2 | qa | 4.1 | pass_with_gaps | full | 4.3, 4.4 | — |
 | qb2::base2::trap | counterexample | 4.1 | pass_with_gaps | full | 4.3, 4.4, 4.2, 4.1 | — |
 | qb2::base2::tf | trueFalse | 4.1 | pass_with_gaps | full | 4.4, 4.3, 4.2, 4.1 | — |

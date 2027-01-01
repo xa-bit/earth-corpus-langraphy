@@ -152,6 +152,23 @@ push(`- 两者都错：**${bothWrong.length}**；仅 DS 错：**${onlyDsWrong.le
 push(`- 两者都对的题：**${new Set(rows.map((r) => r.questionId)).size - dsWrongSet.size - qwenWrongSet.size + bothWrong.length}**`);
 push("");
 
+push("## 4b. MC 逐项 truth 与最终答案的一致性（确定性检查）", "");
+push("确定性规则：`optionTruth` 中 truth=true 的字母集合必须严格等于最终 `answer`；不相等 → `reason_key_inconsistency`；模型没有给出完整 option_truth → `missing_option_truth`。", "");
+push("| 模型 | MC 题数 | 有完整 option_truth | reason_key_inconsistency | missing_option_truth |", "|---|---:|---:|---:|---:|");
+for (const m of [dsKey, qwenKey]) {
+  const mc = rows.filter((r) => r.modelKey === m && r.kind === "multiChoice");
+  push(`| ${m} | ${mc.length} | ${mc.filter((r) => r.optionTruth).length} | ${mc.filter((r) => r.consistencyError === "reason_key_inconsistency").length} | ${mc.filter((r) => r.consistencyError === "missing_option_truth").length} |`);
+}
+const flagged = rows.filter((r) => r.consistencyError);
+if (flagged.length) {
+  push("", "**一致性检查命中的条目**：", "");
+  for (const r of flagged) {
+    const truth = r.optionTruth ? Object.entries(r.optionTruth).map(([k, v]) => `${k}:${v.truth}`).join(", ") : "（无）";
+    push(`- \`${shortId(r.questionId)}\` — ${r.modelKey} · ${r.consistencyError} · answer=\`${esc(ans(r.answerParsed))}\` · option_truth={${esc(truth)}} · verdict=${r.verdict}`);
+  }
+}
+push("");
+
 push("## 5. 分小节准确率（Ch3–4）", "");
 push("| Section | 题数 | DS 正确/错误 | DS 准确率 | Qwen 正确/错误 | Qwen 准确率 |", "|---|---:|---:|---:|---:|---:|");
 const sections = [...new Set(rows.map((r) => r.sectionKey))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -183,6 +200,17 @@ for (const r of ds) {
 }
 const topCats = Object.entries(dsErrorCats).sort((a, b) => b[1] - a[1]);
 push(`- DS 错误类型（\`answer_audit.model_errors\` 前缀计数，可多标签）：${topCats.length ? topCats.map(([k, v]) => `\`${k}\`×${v}`).join("、") : "—"}`);
+function faultCategory(a) {
+  const errs = (a && a.answer_audit && Array.isArray(a.answer_audit.model_errors)) ? a.answer_audit.model_errors : [];
+  if (errs.some((e) => /^wrong_final_answer/.test(e))) return "posthoc_reason_final_contradiction";
+  if (errs.some((e) => /^(missing_true_option|extra_option)/.test(e))) return "option_set_incomplete_or_overcomplete";
+  if (errs.some((e) => /^(wrong_component|wrong_option|selected_false_option)/.test(e))) return "option_label_or_component_mapping_error";
+  if (errs.some((e) => /^(wrong_sign|wrong_formula|wrong_derivation|conceptual_error|wrong_claim)/.test(e))) return "derivation_or_knowledge_error";
+  return "other";
+}
+const catCounts = {};
+for (const r of dsAll.filter(isWrong)) { const a = dsById.get(r.questionId); const c = faultCategory(a); catCounts[c] = (catCounts[c] || 0) + 1; }
+push(`- DS 错题按建议的故障类别（由审计 \`model_errors\` 确定性归类）：${Object.entries(catCounts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `\`${k}\`×${v}`).join("、") || "—"}`);
 push("");
 
 push("## 7. Stage 2 — Qwen4 错题确认（DS independent confirmation）", "");

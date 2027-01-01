@@ -1,6 +1,6 @@
 # DeepSeek Wrong-Answer Post-Analysis — section-ch1-4-13-16-block-qa-final-v1
 
-Generated: 2027-01-01T17:56:11.733Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-01T19:01:13.008Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -14,19 +14,19 @@ Generated: 2027-01-01T17:56:11.733Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 251 |
+| model | 235 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **251/251**. Stale evaluated snapshots: **0** → none. Needs manual review: **15**; rows with recorded cross-stage conflicts: **15**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **235/235**. Stale evaluated snapshots: **0** → none. Needs manual review: **14**; rows with recorded cross-stage conflicts: **14**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
 | trueFalse | 80 | 80 | 0 | 0 | 0 |
-| multiChoice | 138 | 138 | 0 | 0 | 0 |
-| singleChoice | 33 | 33 | 0 | 0 | 0 |
+| multiChoice | 123 | 123 | 0 | 0 | 0 |
+| singleChoice | 32 | 32 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -4837,83 +4837,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 131. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Which of the following statements about the coordinate validity and closure of the momentum equations are correct?
-
-- **A.** The Cartesian momentum equations hold only if the domain dimension is much shorter than the Earth's radius.
-- **B.** On Earth, a length scale not exceeding 1000 km is usually acceptable for the Cartesian equations.
-- **C.** The three momentum equations (3.2)–(3.4) involve only the velocity components u, v and w, so together with mass conservation they form a closed system.
-- **D.** The three momentum equations involve the pressure p and the density ρ in addition to u, v and w; mass conservation provides an equation for ρ, but one additional equation is still required.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: the Cartesian equations hold only if the domain dimension is much shorter than the Earth's radius. B is correct: on Earth a length scale not exceeding 1000 km is usually acceptable. D is correct: the three momentum equations involve p and ρ as well as u, v, w; mass conservation gives an equation for ρ, and one additional equation is still required. C is incorrect because the momentum equations also involve p and ρ, so the system is not closed by mass conservation alone.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the standard scale analysis: Cartesian momentum equations are valid only when the horizontal domain is small compared with Earth's radius, so A holds and B's 1000 km threshold is too generous. For closure, I noted the momentum equations contain p and ρ alongside u, v, w, and mass conservation gives only one equation for ρ, leaving an equation of state still needed, so D holds and C is wrong.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B; wrong_claim: asserted the 1000 km threshold is 'too generous', contradicting the source statement that a length scale not exceeding 1000 km is usually acceptable, reasoning_conclusion "A,D"
-
----
-
-### 132. `Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::mc` — 3.4 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For a fluid parcel with density ρ and specific volume 𝔳 = 1/ρ, internal energy e = C_v T (constant C_v), and heat input only by Fourier conduction Q = (k_T/ρ)∇²T, which of the following statements about the pressure-work term are correct?
-
-- **A.** The pressure work per unit mass and per unit time is W = p d𝔳/dt.
-- **B.** Because 𝔳 = 1/ρ, the pressure work can be written W = +(p/ρ²) dρ/dt.
-- **C.** Substituting W into C_v dT/dt = Q − W gives C_v dT/dt = (k_T/ρ)∇²T + (p/ρ²) dρ/dt.
-- **D.** The pressure-work term has the dimensions of temperature per unit time.
-
-**Evaluated key:** `["A","C"]`
-**Reference rationale:** Answer: A, C. A is correct: pressure × area × displacement per unit mass and time is p d𝔳/dt. B is wrong because d𝔳/dt = −(1/ρ²) dρ/dt, so W = −(p/ρ²) dρ/dt. C is correct: Q − W = (k_T/ρ)∇²T + (p/ρ²) dρ/dt. D is wrong: p d𝔳/dt has dimensions of power per unit mass (m²/s³), not temperature per unit time (K/s).
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "B", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Pressure work per unit mass is p d𝔳/dt, and since 𝔳 = 1/ρ, d𝔳/dt = −(1/ρ²)dρ/dt, so W = −(p/ρ²)dρ/dt; substituting into C_v dT/dt = Q − W yields the plus sign in C. D was rejected because pressure work has dimensions of energy per mass per time, not temperature per time.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model states d𝔳/dt = −(1/ρ²)dρ/dt but then writes W = −(p/ρ²)dρ/dt and selects B, whose text asserts W = +(p/ρ²)dρ/dt; the model's own derivation contradicts B; extra_option: B selected although its plus sign is false, reasoning_conclusion "A,B,C"
-
----
-
-### 133. `Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::sc` — 3.4 / block 2 — singleChoice
+### 131. `Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::sc` — 3.4 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4951,45 +4875,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 134. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::mc` — 3.5 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For air (or any ideal gas), which of the following are among the seven governing variables and their matching equations?
-
-- **A.** Specific humidity $q$, governed by the humidity equation (3.17)
-- **B.** Salinity $S$, governed by the salt equation (3.16)
-- **C.** Temperature $T$, governed by the energy equation (3.12)
-- **D.** Density $\rho$, governed by the equation of state (3.7)
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. For air the seven variables include $q$, $T$, and $\rho$: $q$ is governed by the humidity equation (3.17), $T$ by the energy equation (3.12), and $\rho$ by the equation of state (3.7). Salinity $S$ and the salt equation (3.16) belong to seawater, not air.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["C", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** For an ideal gas like air, the governing set includes temperature via the energy equation and density via the equation of state. I eliminated specific humidity and salinity because those belong to moist-air and seawater formulations, not the dry ideal-gas set.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; conceptual_error: the model treated specific humidity q as belonging only to a moist-air formulation, but the source explicitly includes q among the seven air variables governed by the humidity equation (3.17), reasoning_conclusion "C,D"
-
----
-
-### 135. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::sc` — 3.5 / block 2 — singleChoice
+### 132. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::sc` — 3.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5027,7 +4913,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 136. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base2::sc` — 3.5 / block 2 — singleChoice
+### 133. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base2::sc` — 3.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5065,7 +4951,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 137. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::sc` — 3.5 / block 2 — singleChoice
+### 134. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::sc` — 3.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5101,7 +4987,48 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 138. `Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::sc` — 3.7 / block 3 — singleChoice
+### 135. `Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::mc` — 3.7 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements about the reduction of the horizontal momentum equations under the Boussinesq approximation are correct? Assume $\rho=\rho_0+\rho'$ with constant $\rho_0>0$ and $|\rho'|\ll\rho_0$, a Newtonian fluid with dynamic viscosity $\mu$, kinematic viscosity $\nu=\mu/\rho_0$, and the reduced continuity equation $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$.
+
+- **A.** In the horizontal momentum equations, $\rho$ appears only as a factor in front of the left-hand side, so $\rho'$ may be neglected there and $\rho$ replaced by $\rho_0$.
+- **B.** The Newtonian stress components are proportional to $\mu$ times velocity gradients, and the reduced continuity equation simplifies the diagonal components to $\tau^{xx}=2\mu\,\partial u/\partial x$ and $\tau^{yy}=2\mu\,\partial v/\partial y$.
+- **C.** After dividing the momentum equations by $\rho_0$ and defining $\nu=\mu/\rho_0$, the viscous terms in the $x$- and $y$-momentum equations are $\nu\nabla^2 u$ and $\nu\nabla^2 v$.
+- **D.** The pressure-gradient terms in the reduced horizontal momentum equations are $-(1/\rho_0)\,\partial p/\partial x$ and $-(1/\rho_0)\,\partial p/\partial y$, with $p$ the full pressure.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: $\rho$ multiplies only the left-hand side, and $|\rho'|\ll\rho_0$ allows replacing it by $\rho_0$. B is correct: Newtonian stresses are proportional to $\mu$ times velocity gradients, and the reduced continuity equation gives $\tau^{xx}=2\mu\,\partial u/\partial x$ and $\tau^{yy}=2\mu\,\partial v/\partial y$. C is correct: dividing by $\rho_0$ and using $\nu=\mu/\rho_0$ yields $\nu\nabla^2 u$ and $\nu\nabla^2 v$. D is incorrect because in the horizontal equations the pressure gradient is written with the perturbation pressure $p'$ (the hydrostatic reference part
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Density multiplies only inertia; rho' negligible versus rho0 there."},"B":{"truth":true,"reason":"Continuity makes divergence zero, so normal stresses are 2mu times gradients."},"C":{"truth":true,"reason":"Incompressible Newtonian viscous terms reduce to nu times Laplacian of velocity."},"D":{"truth":true,"reason":"Dividing by rho0 gives pressure gradient scaled by 1/rho0."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the Boussinesq scaling: density variations are negligible except in buoyancy, so ρ→ρ₀ in the inertia and pressure terms, and the incompressible continuity constraint makes the viscous stress reduce to ν∇²u and ν∇²v. All four statements matched these standard reductions, so I selected A, B, C, and D.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, reasoning_conclusion "A,B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** A is directly supported: ρ multiplies only the left-hand side, so |ρ'|≪ρ0 permits replacing ρ by ρ0 there. B follows from the Newtonian stress law with zero divergence: τxx=μ(∂u/∂x+∂u/∂x)=2μ∂u/∂x and τyy=2μ∂v/∂y. C follows from dividing by ρ0 and setting ν=μ/ρ0, giving ν∇²u and ν∇²v. D is false as written: the reduced horizontal equations use the perturbation pressure p' (the hydrostatic reference p0(z) has no x- or y-derivative), so calling p the full pressure is incorrect; the model's inclusion of D is wrong.
+
+---
+
+### 136. `Introduction to Geophysical Fluid Dynamics::c27::qb3::base1::sc` — 3.7 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5137,48 +5064,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 139. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::mc` — 3.7 / block 4 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Under the Boussinesq approximation for water with constant reference density $\rho_0>0$, volume continuity $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, constant specific heat $C_v$, and thermal conductivity $k_T$, which statements are correct?
-
-- **A.** The hydrostatic pressure $p_0(z)=P_0-\rho_0 g z$ has zero derivatives with respect to $x$ and $y$.
-- **B.** Volume continuity eliminates the middle term in the energy equation, leaving $\rho C_v\,dT/dt=k_T\nabla^2T$.
-- **C.** The thermal diffusivity is $\kappa_T=k_T/(\rho_0 C_v)$.
-- **D.** The hydrostatic pressure $p_0(z)$ has a nonzero horizontal gradient that must be retained in the horizontal momentum equations.
-
-**Evaluated key:** `["A","B","C"]`
-**Reference rationale:** Answer: A, B, C. A is correct because $p_0(z)$ depends only on $z$. B is correct because volume continuity eliminates the middle term and $\rho$ may be replaced by $\rho_0$ in the remaining factor, giving $\rho_0 C_v\,dT/dt=k_T\nabla^2T$. C is correct by the definition $\kappa_T=k_T/(\rho_0 C_v)$. D is incorrect because $p_0(z)$ has no horizontal derivatives and is dynamically inactive in the reduced horizontal momentum equations.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Boussinesq reference pressure depends only on z, so its horizontal gradients vanish (A, not D). Volume continuity removes the dilatation term in the energy equation, but the material derivative still contains advection, so B is wrong; thermal diffusivity is k_T/(ρ₀C_v), confirming C.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
-
-**Arbitration rationale:** A is true because p0(z)=P0−ρ0gz depends only on z, so its x- and y-derivatives vanish. B is true: volume continuity eliminates the dilatation term, and under the Boussinesq approximation the remaining density factor is replaced by ρ0, giving ρ0Cv dT/dt=kT∇²T; the option's use of dT/dt is the material derivative and is not a defect. C is true by definition κT=kT/(ρ0Cv), and D is false because p0 has no horizontal gradient. The model's answer {A,C} omits the correct option B, so it is incorrect.
-
----
-
-### 140. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
+### 137. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5199,8 +5085,10 @@ For seawater under the Boussinesq approximation, consider the assumption $\kappa
 **Raw model answer:**
 
 ```
-{"answer": ["A", "B"]}
+{"option_truth":{"A":{"truth":true,"reason":"Molecular diffusivities differ, causing double-diffusive salt fingers."},"B":{"truth":true,"reason":"Turbulent eddies mix heat and salt equally, far above molecular rates."},"C":{"truth":false,"reason":"Typical turbulent eddy diffusivity is about 10^-5 to 10^-4 m^2/s, not 10^-2."},"D":{"truth":false,"reason":"It is a merged buoyancy/density equation, not mass conservation."}},"answer":["A","B"]}
 ```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I distinguished molecular diffusion, where κ_S ≠ κ_T and double-diffusive salt fingers arise, from turbulent mixing, where eddies homogenize both scalars at equal, much larger eddy diffusivities. I rejected C as an implausibly large diffusivity value and D because the merged equation is a density evolution equation, not mass conservation.
 
 **3. Program verdict**
 
@@ -5210,11 +5098,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — model rejected the source-stated value 10^-2 m^2/s as 'implausibly large', contradicting the block text which explicitly adopts it; conceptual_error: model substituted its own estimate (10^-5 to 10^-4 m^2/s) for the, reasoning_conclusion "A,B"
 
 ---
 
-### 141. `Introduction to Geophysical Fluid Dynamics::c27::qb6::base2::mc` — 3.7 / block 6 — multiChoice
+### 138. `Introduction to Geophysical Fluid Dynamics::c27::qb6::base2::mc` — 3.7 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5235,8 +5123,10 @@ Under the Boussinesq approximation with constant reference density $\rho_0>0$ an
 **Raw model answer:**
 
 ```
-{"answer": ["A", "B"]}
+{"option_truth":{"A":{"truth":true,"reason":"Boussinesq replaces variable density by rho0 in inertia and horizontal momentum."},"B":{"truth":true,"reason":"Buoyancy term retains rho' multiplying gravity in vertical momentum."},"C":{"truth":false,"reason":"After dropping primes, p is the dynamic pressure perturbation, not total pressure."},"D":{"truth":false,"reason":"Total pressure enters momentum via its gradient, not only equation of state."}},"answer":["A","B"]}
 ```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Boussinesq approximation keeps ρ₀ in the inertia/horizontal momentum terms and retains ρ′ only where it multiplies gravity, giving the buoyancy term; pressure is redefined as a modified pressure, so C and D misstate its role.
 
 **3. Program verdict**
 
@@ -5246,50 +5136,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D; conceptual_error: model_reason claims total pressure enters momentum via its gradient, contradicting the source statement that total pressure enters only the equation of state; the model's own option_truth reason for, reasoning_conclusion "A,B"
 
 ---
 
-### 142. `Introduction to Geophysical Fluid Dynamics::c29::qb2::mc` — 3.9 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-The conservative temperature equation $\partial T/\partial t + \partial q/\partial x = 0$, with $q = uT - \kappa_T \partial T/\partial x$, is integrated exactly over the cell $x_{i-1/2} < x < x_{i+1/2}$ of width $\Delta x_i$, giving $\frac{d\bar{T}_i}{dt} + \frac{q_{i+1/2} - q_{i-1/2}}{\Delta x_i} = 0$ with $\bar{T}_i = \frac{1}{\Delta x_i}\int_{x_{i-1/2}}^{x_{i+1/2}} T\,dx$. Which of the following statements are correct?
-
-- **A.** The equation is exact, because it was obtained by integrating the continuous conservation law over the cell without approximation.
-- **B.** The equation is closed, because the interface fluxes $q_{i\pm 1/2}$ are fully determined by the cell average $\bar{T}_i$.
-- **C.** The equation is unclosed, because it contains both the cell average $\bar{T}_i$ and interface fluxes that depend on the local continuous temperature field.
-- **D.** Spatial averaging over $\Delta x_i$ retains only information at scales longer than $\Delta x_i$, so an approximate way of assessing the local interface fluxes from average temperature values must be introduced.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct: the cell equation follows from exact integration of $\partial T/\partial t + \partial q/\partial x = 0$ over the cell, so no discretization error has entered. B is incorrect: the fluxes depend on the local continuous temperature field (the advective flux at $x_{i\pm 1/2}$ is $uT(x_{i\pm 1/2},t)$), which is not determined by the cell average $\bar{T}_i$. C is correct: the equation mixes the cell average $\bar{T}_i$ with interface fluxes $q_{i\pm 1/2}$, so it is exact but unclosed. D is correct: averaging over $\Delta x_i$ eliminates information at scales shorter t
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["C", "D"]}
-```
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A, reasoning_conclusion "C, D"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
-
-**Arbitration rationale:** Exact integration of ∂T/∂t + ∂q/∂x = 0 over the cell gives dT̄_i/dt + (q_{i+1/2} − q_{i−1/2})/Δx_i = 0 with no approximation, so A is true. The face fluxes depend on local continuous values such as uT(x_{i±1/2},t) and ∂T/∂x at the faces, which the cell average does not determine, so the equation is unclosed: C is true and B is false. The source explicitly states that averaging over Δx_i retains only scales longer than Δx_i and that local fluxes must be approximated from average temperatures, so D is true. The model's answer [C, D] omits the true option A and is therefore incorrect.
-
----
-
-### 143. `Introduction to Geophysical Fluid Dynamics::c3::qb2::base4::mc` — 1.3 / block 2 — multiChoice
+### 139. `Introduction to Geophysical Fluid Dynamics::c3::qb2::base4::mc` — 1.3 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5327,48 +5178,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 144. `Introduction to Geophysical Fluid Dynamics::c30::qb2::base1::mc` — 4.1 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For a turbulent velocity field with Reynolds decomposition $u=\langle u\rangle+u'$, $v=\langle v\rangle+v'$, linear averaging, mean fields invariant under averaging and pullable out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$, and $\langle\langle u\rangle\langle v\rangle\rangle=\langle u\rangle\langle v\rangle$) and pullable out of averages ($\langle\langle u\rangle v'\rangle=\langle u\rangle\langle v'\rangle$, $\langle\langle v\rangle u'\rangle=\langle v\rangle\langle u'\rangle$), and $\langle u'\rangle=\langle v'\rangle=0$, which of the following statements are correct?
-
-- **A.** $\langle uv\rangle=\langle u\rangle\langle v\rangle+\langle u'v'\rangle$.
-- **B.** The cross terms $\langle\langle u\rangle v'\rangle$ and $\langle\langle v\rangle u'\rangle$ vanish because $\langle u'\rangle=\langle v'\rangle=0$.
-- **C.** In general $\langle uv\rangle\neq\langle u\rangle\langle v\rangle$.
-- **D.** The identity $\langle uv\rangle=\langle u\rangle\langle v\rangle+\langle u'v'\rangle$ requires the fluctuations to be uncorrelated.
-
-**Evaluated key:** `["A","B","C"]`
-**Reference rationale:** Answer: A, B, C. A is the product-average identity. B is the reason the cross terms drop out. C follows because the covariance $\langle u'v'\rangle$ is generally nonzero. D is false: the identity holds for any fluctuations with zero mean; only the reduction to $\langle u\rangle\langle v\rangle$ requires $\langle u'v'\rangle=0$.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Expanding ⟨uv⟩ = ⟨(⟨u⟩+u')(⟨v⟩+v')⟩ and using linearity, mean invariance, and zero-mean fluctuations gives ⟨u⟩⟨v⟩ + ⟨u'v'⟩, so A holds; the cross terms vanish via ⟨u'⟩=⟨v'⟩=0, not by any correlation assumption, so B and D are wrong, and C follows since ⟨u'v'⟩ need not vanish.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model's reason states the cross terms vanish via ⟨u'⟩=⟨v'⟩=0, which is exactly option B's content, yet B was omitted from the selected set., reasoning_conclusion "A,C"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
-
-**Arbitration rationale:** Expanding uv=(⟨u⟩+u')(⟨v⟩+v') and applying linearity, mean invariance, pull-out, and ⟨u'⟩=⟨v'⟩=0 gives ⟨uv⟩=⟨u⟩⟨v⟩+⟨u'v'⟩, so A is true. The cross terms ⟨⟨u⟩v'⟩=⟨u⟩⟨v'⟩=0 and ⟨⟨v⟩u'⟩=⟨v⟩⟨u'⟩=0 vanish precisely because the fluctuations have zero mean, which is exactly option B's content, so B is true. Since ⟨u'v'⟩ is generally nonzero, ⟨uv⟩≠⟨u⟩⟨v⟩ in general, so C is true; D is false because the identity holds for any zero-mean fluctuations, with only the reduction to ⟨u⟩⟨v⟩ requiring zero covariance. The model's answer [A, C] omits the true option B, so it is incorrect; the stem's duplicated pull-out clause is redundant but harmless.
-
----
-
-### 145. `Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::mc` — 4.1 / block 2 — multiChoice
+### 140. `Introduction to Geophysical Fluid Dynamics::c30::qb2::base2::mc` — 4.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5389,10 +5199,10 @@ For incompressible flow with linear, idempotent averaging ($\langle\langle u\ran
 **Raw model answer:**
 
 ```
-{"answer": ["A", "B"]}
+{"option_truth":{"A":{"truth":true,"reason":"Termwise averaging with product rule and linearity gives exactly this flux-form equation."},"B":{"truth":true,"reason":"Moving mean convective terms left leaves minus divergences of Reynolds stresses on right."},"C":{"truth":false,"reason":"Averaged equation also differs by replacing instantaneous fields with means, not only added terms."},"D":{"truth":false,"reason":"Zero mean fluctuations do not imply zero second-order covariances."}},"answer":["A","B"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Averaging the flux-form equation term by term is valid under the stated linearity and derivative-commutation rules, giving A. Expanding the convective products via the product-average rule isolates the Reynolds-stress divergences with a minus sign on the right-hand side, giving B; C and D fail because the mean equation is not otherwise unchanged and zero-mean fluctuations do not make covariances vanish.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the averaging rules term by term to the flux-form momentum equation, confirming A, and used the product-average rule to split the convective terms into mean plus covariance parts, which places the three Reynolds-stress divergences on the right-hand side as in B. I rejected C because the averaged equation gains those extra terms, and D because zero-mean fluctuations do not imply zero covariances.
 
 **3. Program verdict**
 
@@ -5402,49 +5212,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; The model's reason incorrectly says C fails because the mean equation is not otherwise unchanged, contradicting the source statement that the averaged equation has the same form apart from the added fluctuation-corre, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected C on the ground that the averaged equation 'also differs by replacing instantaneous fields with means', but the source's own statement (and the standard reading) is that the averaged equation has , reasoning_conclusion "A,B"
 
 ---
 
-### 146. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::mc` — 4.1 / block 3 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Which statements correctly describe the Reynolds stresses and the averaged momentum equations?
-
-- **A.** The Reynolds stresses act as additional frictional stresses in the mean momentum balance.
-- **B.** The Reynolds stresses have the same form as the Newtonian viscous stresses and are therefore proportional to the mean strain rate with the same constant viscosity $\nu$.
-- **C.** Because the Reynolds stresses differ in form from the viscous stresses, the averaged turbulent flow behaves as a non-Newtonian fluid.
-- **D.** Applying the same averaging procedure to the $y$- and $z$-momentum equations yields corresponding averaged equations containing the appropriate Reynolds-stress terms.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct because Reynolds stresses add to the viscous stresses as turbulent friction. C is correct because their form differs from the Newtonian viscous stress, giving the non-Newtonian interpretation. D is correct because the same averaging is applied to the $y$- and $z$-momentum equations. B is false because Reynolds stresses are fluctuation correlations, not Newtonian stresses proportional to the mean strain rate through the same constant $\nu$.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Reynolds stresses enter the averaged momentum equation as extra stress terms, so A holds, and the same averaging applied to the y- and z-momentum equations gives analogous terms, so D holds. I rejected B because the turbulent stresses are not proportional to mean strain rate with constant ν, and C because non-Newtonian behavior is not implied.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C; conceptual_error: rejected the source's explicit non-Newtonian interpretation, reasoning_conclusion "A,D"
-
----
-
-### 147. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::tf` — 4.1 / block 3 — trueFalse
+### 141. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base2::tf` — 4.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5477,45 +5249,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 148. `Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::mc` — 4.1 / block 4 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Under the Boussinesq approximation with constant reference density $\rho_0\neq 0$, constant kinematic viscosity $\nu$, and Reynolds averaging that commutes with derivatives and satisfies $\langle u'\rangle=\langle v'\rangle=\langle w'\rangle=0$ and $\langle ab\rangle=\langle a\rangle\langle b\rangle+\langle a'b'\rangle$, which statements about the averaged $z$-momentum equation (4.6) are correct?
-
-- **A.** The left-hand side contains $-f_*\langle u\rangle$ and $-\frac{1}{\rho_0}\partial\langle p\rangle/\partial z$, and the right-hand side contains the buoyancy term $-g\langle\rho\rangle$.
-- **B.** The Reynolds-stress terms are $-\partial\langle u'w'\rangle/\partial x$, $-\partial\langle v'w'\rangle/\partial y$, and $-\partial\langle w'w'\rangle/\partial z$.
-- **C.** The buoyancy term appears on the left-hand side as $-g\langle\rho\rangle$.
-- **D.** The viscous and Reynolds-stress contributions are grouped as $\partial/\partial x(\nu\partial\langle w\rangle/\partial x-\langle u'w'\rangle)+\partial/\partial y(\nu\partial\langle w\rangle/\partial y-\langle v'w'\rangle)+\partial/\partial z(\nu\partial\langle w\rangle/\partial z-\langle w'w'\rangle)$.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: (4.6) places $-f_*\langle u\rangle$ and the pressure-gradient term on the left and $-g\langle\rho\rangle$ on the right. B is correct: the three fluctuation correlations enter as the listed negative divergences. D is correct: with constant $\nu$, the viscous and Reynolds-stress fluxes are grouped exactly as shown. C is false because the buoyancy term is on the right-hand side, not the left.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, B, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["B", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Reynolds averaging of the z-momentum equation yields the divergence of the combined viscous-plus-Reynolds stress, matching D, and the fluctuating w'w' and u'w', v'w' correlations give the stress terms in B. I rejected A and C because the buoyancy term is conventionally written with the density perturbation and placed on the right-hand side, not as -g⟨ρ⟩ on the left.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A; conceptual_error: rejected A on the false ground that the buoyancy term is 'conventionally' written with the density perturbation and placed on the right; the source equation (4.6) explicitly has -g⟨ρ⟩ on the right a, reasoning_conclusion "B,D"
-
----
-
-### 149. `Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::tf` — 4.1 / block 4 — trueFalse
+### 142. `Introduction to Geophysical Fluid Dynamics::c30::qb4::base2::tf` — 4.1 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5548,52 +5282,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 150. `Introduction to Geophysical Fluid Dynamics::c31::qb3::mc` — 4.2 / block 3 — multiChoice
+### 143. `Introduction to Geophysical Fluid Dynamics::c31::qb4::tf` — 4.2 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
-Consider the eddy-diffusive closure of the density (energy) equation in which molecular diffusion of heat and salt is replaced by the dispersing effect of unresolved turbulent and sub-grid motions, with horizontal eddy diffusivity $\mathcal{A}$ (equal to the horizontal eddy viscosity used for momentum) and vertical eddy diffusivity $\kappa_E$ (distinct from the vertical eddy viscosity $\nu_E$). Which of the following statements are correct?
-
-- **A.** The horizontal eddy diffusivity for density is taken equal to the horizontal eddy viscosity $\mathcal{A}$ used in the momentum equations.
-- **B.** The vertical eddy diffusivity for density is taken equal to the vertical eddy viscosity $\nu_E$.
-- **C.** The linear continuity equation $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$ is not modified by this eddy-diffusion closure.
-- **D.** The eddy coefficients are kept inside the spatial derivatives, giving terms such as $\partial_x(\mathcal{A}\,\partial\rho/\partial x)$ and $\partial_z(\kappa_E\,\partial\rho/\partial z)$.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct: the same horizontal eddy viscosity $\mathcal{A}$ used for momentum is generally adequate for energy, because the larger turbulent motions and sub-grid processes disperse heat and salt as effectively as momentum. B is incorrect: in the vertical the dispersion of energy is distinguished from that of momentum by a vertical eddy diffusivity $\kappa_E$ that differs from the vertical eddy viscosity $\nu_E$. C is correct: the linear continuity equation is not subjected to any such adaptation and remains unchanged. D is correct: because the eddy coefficients may vary in
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stem explicitly sets horizontal eddy diffusivity equal to the horizontal eddy viscosity A, so A is correct, while vertical diffusivity κ_E is stated to differ from ν_E, eliminating B. Eddy diffusion acts only on the density equation and does not alter the continuity equation, so C holds; D was rejected because the closure treats the eddy coefficients as constants pulled outside the derivatives.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D; conceptual_error: the model incorrectly assumed the eddy coefficients are constants pulled outside the derivatives, contradicting Eq. (4.8) and the stated assumption that they may vary in space., reasoning_conclusion "A,C"
-
----
-
-### 151. `Introduction to Geophysical Fluid Dynamics::c31::qb4::tf` — 4.2 / block 4 — trueFalse
-
-**1. Question (evaluated as written)**
-
-Determine whether the following statement is true or false: The Smagorinsky horizontal eddy-viscosity formula $\mathcal{A} = \Delta x\,\Delta y\sqrt{(\partial u/\partial x)^2 + (\partial v/\partial y)^2 + \tfrac{1}{2}(\partial u/\partial y + \partial v/\partial x)^2}$, with $\Delta x,\Delta y$ the local grid dimensions and $(u,v)$ the resolved horizontal velocity, does not satisfy invariance under rotation of the horizontal coordinate system, yet it is often used in numerical models.
+Determine whether the following statement is true or false: The expression inside the square root of the Smagorinsky horizontal eddy-viscosity formula $\mathcal{A}=\Delta x\,\Delta y\sqrt{(\partial u/\partial x)^2+(\partial v/\partial y)^2+\tfrac12(\partial u/\partial y+\partial v/\partial x)^2}$ equals the contraction $S:S$ of the resolved strain-rate tensor and is therefore invariant under rotations of the horizontal coordinate system.
 
 **Evaluated key:** `true`
-**Reference rationale:** True. The formula is built from individual Cartesian velocity-gradient components rather than rotational invariants of the velocity-derivative tensor, so it is not invariant under horizontal coordinate rotation. Nevertheless, it is a widely used practical scheme for incorporating sub-grid-scale processes into the horizontal eddy viscosity in numerical models.
+**Reference rationale:** True. Let $S$ be the symmetric strain-rate tensor with entries $S_{xx}=\partial u/\partial x$, $S_{yy}=\partial v/\partial y$, $S_{xy}=S_{yx}=\tfrac12(\partial u/\partial y+\partial v/\partial x)$. Then $S:S=S_{xx}^2+S_{yy}^2+2S_{xy}^2=(\partial u/\partial x)^2+(\partial v/\partial y)^2+\tfrac12(\partial u/\partial y+\partial v/\partial x)^2$. Under a horizontal rotation $S\mapsto QSQ^T$, so $S:S$ is invariant; the root and $\mathcal A$ are scalar invariants. (The textbook prose claims the displayed formula is non-invariant; that prose conflicts with the displayed formula.)
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -5602,10 +5298,10 @@ Determine whether the following statement is true or false: The Smagorinsky hori
 **Raw model answer:**
 
 ```
-{"answer": false}
+{"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the formula's tensor structure: the squared terms combine the normal-strain components and the symmetric shear strain, forming a rotationally invariant scalar contraction, so the eddy viscosity is invariant under horizontal coordinate rotation. Therefore the claim of non-invariance is false.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I compared the radicand to the full strain-rate contraction S:S, which includes the normal-strain terms (∂u/∂x)² and (∂v/∂y)² plus 2(∂u/∂y+∂v/∂x)²/4, and noted the given expression omits the factor of 2 on the shear term, so it is not the invariant contraction; hence false.
 
 **3. Program verdict**
 
@@ -5615,11 +5311,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, model_errors: conceptual_error: the model claims the expression is a rotationally invariant scalar contraction, but it is not. Under a horizontal rotation, the normal-strain terms (∂u/∂x)^2 + (∂v/∂y)^2 are not invariant; the invariant combination is (∂u/
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With S_xx=u_x, S_yy=v_y, and S_xy=S_yx=(u_y+v_x)/2, the contraction is S:S=u_x^2+v_y^2+2S_xy^2=u_x^2+v_y^2+(1/2)(u_y+v_x)^2, exactly the radicand in the displayed formula. Since S:S is a full tensor contraction, it is invariant under horizontal rotations S→QSQ^T, so the statement is literally true. The textbook prose claiming non-invariance conflicts with its own displayed formula, but the item is self-contained and unambiguous. The model's parsed answer false is therefore incorrect.
 
 ---
 
-### 152. `Introduction to Geophysical Fluid Dynamics::c32::qb2::mc` — 4.3 / block 2 — multiChoice
+### 144. `Introduction to Geophysical Fluid Dynamics::c32::qb2::mc` — 4.3 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5635,15 +5334,15 @@ For a large-scale geophysical flow with horizontal length scale $L>0$, depth sca
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, B, C (missing A; extra D).
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, C (extra D).
 
 **Raw model answer:**
 
 ```
-{"answer": ["B", "C", "D"]}
+{"option_truth":{"A":{"truth":true,"reason":"Vertical constancy plus bottom boundary forces w=0, contradicting lateral convergence."},"B":{"truth":true,"reason":"Small vertical divergence yields leading horizontal nondivergence, consistent with shallow flow."},"C":{"truth":true,"reason":"All three terms comparable gives a valid three-term continuity balance."},"D":{"truth":true,"reason":"Admissibility requires W/H not much less than U/L, so W ≳ (H/L)U."}},"answer":["A","B","C","D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I compared the three continuity terms by scale: W/H ≪ U/L gives the 2D divergence-free balance, W/H ~ U/L gives a three-way balance, and W/H ≫ U/L is excluded since it would force w constant and conflict with the bottom boundary, implying W ≳ (H/L)U.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I compared the vertical divergence scale W/H to the horizontal divergence scale U/L: W/H ≫ U/L would force ∂w/∂z ≈ 0 and a vertically uniform w incompatible with a bottom boundary, while W/H ≪ U/L gives the 2D divergence-free balance and W/H ~ U/L gives a three-way balance. Both admissible cases require W ≳ (H/L)U, so all four statements hold.
 
 **3. Program verdict**
 
@@ -5653,11 +5352,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; extra_false_option: D; wrong_inequality_direction: the model concludes W ≳ (H/L)U from the admissibility analysis, whereas the source gives W ≲ (H/L)U, reasoning_conclusion "B,C,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: wrong_inequality_direction: option D asserts W ≳ (H/L)U, but the admissible cases yield only the upper bound W ≲ (H/L)U; the model inverted the bound and selected D., reasoning_conclusion "A,B,C,D"
 
 ---
 
-### 153. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::mc` — 4.3 / block 3 — multiChoice
+### 145. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::mc` — 4.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5678,10 +5377,10 @@ In the vertical momentum equation for large-scale geophysical flow, assume $W \l
 **Raw model answer:**
 
 ```
-{"answer": ["A", "C"]}
+{"option_truth":{"A":{"truth":true,"reason":"W/T ≤ ΩW since T ≥ 1/Ω, and ΩW ≪ ΩU since W ≪ U."},"B":{"truth":false,"reason":"Ratio is (P/ρ0H)/(ΩU) = L/H ≫ 1, not H/L."},"C":{"truth":true,"reason":"Given dissipation bound, and ΩW ≪ ΩU from W ≪ U."},"D":{"truth":false,"reason":"Pressure gradient scales as ΩU·L/H, larger than ΩU, not smaller."}},"answer":["A","C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using W≪U and T≳1/Ω, the vertical acceleration W/T is bounded by ΩW, which is far below ΩU, so A holds. The given dissipation bound directly yields C; B and D misstate the pressure-gradient scaling P/(ρ₀H) = ΩLU/H, which exceeds ΩU since L/H≫1.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using W ≪ U and T ≳ 1/Ω, the vertical acceleration W/T is bounded by ΩW, which is far below ΩU, so A holds. The given dissipation bound directly yields the terms ≲ ΩW ≪ ΩU, so C holds; the pressure-gradient term P/(ρ₀H) = ΩLU/H is much larger than ΩU since H ≪ L, eliminating B and D.
 
 **3. Program verdict**
 
@@ -5694,11 +5393,49 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — option B correctly states ΩU is much smaller than P/(ρ0H) with ratio H/L≪1, reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** P/(ρ0H)=ΩU(L/H); hence ΩU is much smaller than P/(ρ0H) with ratio H/L≪1. Option B states exactly this and is true. A and C follow from T≳1/Ω, W≪U and the stated dissipation bounds; D is false. The key A,B,C is correct; DS's A,C is a model error.
+**Arbitration rationale:** P/(ρ0H)=ΩU(L/H); ΩU is smaller than P/(ρ0H) with ratio H/L≪1. B states exactly this and is true; A and C follow from the stated bounds; D is false. Key A,B,C is correct; DS A,C omits B.
 
 ---
 
-### 154. `Introduction to Geophysical Fluid Dynamics::c33::qb2::base2::mc` — 4.4 / block 2 — multiChoice
+### 146. `Introduction to Geophysical Fluid Dynamics::c33::qb2::base1::mc` — 4.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Under the Boussinesq approximation with constant reference density $\rho_0>0$, sufficiently differentiable velocity components, and incompressible continuity $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, which statements about the conservative $x$-momentum equation (4.22a) are correct?
+
+- **A.** Its advective terms are written as $\partial(uu)/\partial x+\partial(vu)/\partial y+\partial(wu)/\partial z$.
+- **B.** Its Coriolis term is $+fv$.
+- **C.** Its pressure-gradient term is $-\frac{1}{\rho_0}\partial p/\partial x$.
+- **D.** Its vertical diffusion term is $\partial_z(\mathcal{A}\partial_z u)$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct: the conservative advective terms are the flux divergences $\partial(uu)/\partial x+\partial(vu)/\partial y+\partial(wu)/\partial z$. C is correct: the pressure-gradient term is $-\frac{1}{\rho_0}\partial p/\partial x$. B is false because the $x$-momentum Coriolis term is $-fv$, not $+fv$. D is false because the vertical diffusion term uses the vertical eddy viscosity $\nu_E$, giving $\partial_z(\nu_E\partial_z u)$, not $\mathcal{A}$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Conservative flux form equals advective form under incompressible continuity."},"B":{"truth":false,"reason":"Coriolis term in x-momentum is -fv, not +fv."},"C":{"truth":true,"reason":"Pressure gradient force per unit mass is -(1/rho0) dp/dx."},"D":{"truth":true,"reason":"Vertical turbulent diffusion appears as divergence of vertical flux."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each term against the conservative Boussinesq x-momentum form: flux-form advection follows from incompressibility, pressure is scaled by constant ρ₀, and vertical diffusion is written as ∂z(A∂z u). The Coriolis term was eliminated because the x-momentum Coriolis contribution is −fv, not +fv.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_coefficient: D selected; vertical diffusion uses ν_E, not horizontal 𝒜, reasoning_conclusion "A,C,D"
+
+---
+
+### 147. `Introduction to Geophysical Fluid Dynamics::c33::qb2::base2::mc` — 4.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5714,15 +5451,15 @@ Under the Boussinesq approximation with constant reference density $\rho_0>0$, s
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C (missing C; extra D).
+**Parsed answer:** `["A","B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, D vs key A, C (missing C; extra B, D).
 
 **Raw model answer:**
 
 ```
-{"answer": ["A", "D"]}
+{"option_truth":{"A":{"truth":true,"reason":"Coriolis term in y-momentum is +fu in standard f-plane form."},"B":{"truth":true,"reason":"Vertical turbulent diffusion of v appears as ∂z(κ_E ∂z v)."},"C":{"truth":false,"reason":"Incompressible continuity reduces advection to u∂xρ+v∂yρ+w∂zρ, not flux form."},"D":{"truth":true,"reason":"Density equation includes vertical diffusion ∂z(A ∂z ρ)."}},"answer":["A","B","D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled the standard Boussinesq conservative momentum form, where the y-equation carries +fu and vertical mixing of momentum, while the density equation is written in advective (non-conservative) form using continuity, with vertical diffusion of density. I eliminated C because the conservative flux form reduces to advective form under incompressibility, and B because the vertical momentum diffusion term is not the stated form.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the Boussinesq momentum balance: Coriolis enters the y-equation as +fu, and vertical turbulent diffusion appears as ∂z(κ_E ∂z v). For density, I used the conservative form with incompressible continuity, which reduces advection to u∂xρ+v∂yρ+w∂zρ, so the divergence-form advective option is wrong, while vertical diffusion ∂z(𝒜∂zρ) is retained.
 
 **3. Program verdict**
 
@@ -5732,11 +5469,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; extra_false_option: D; conceptual_error: claimed the density equation is in non-conservative advective form and eliminated C, although (4.22c) explicitly displays the conservative flux terms ∂(uρ)/∂x+∂(vρ)/∂y+∂(wρ)/∂, reasoning_conclusion "A,D"
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_coefficient: B is false because vertical momentum diffusion uses ν_E, not κ_E; wrong_coefficient: D is false because vertical density diffusion uses κ_E, not 𝒜; false_rejection: C is true because (4.22c) is written in flux-divergence, reasoning_conclusion "A,B,D"
 
 ---
 
-### 155. `Introduction to Geophysical Fluid Dynamics::c34::qb1::mc` — 4.5 / block 1 — multiChoice
+### 148. `Introduction to Geophysical Fluid Dynamics::c34::qb1::mc` — 4.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5757,24 +5494,27 @@ For retained horizontal-momentum terms with characteristic scales $\Omega>0$, $T
 **Raw model answer:**
 
 ```
-{"answer": ["A", "B", "D"]}
+{"option_truth":{"A":{"truth":true,"reason":"(U/T)/(ΩU)=1/(ΩT)."},"B":{"truth":true,"reason":"(U²/L)/(ΩU)=U/(ΩL)."},"C":{"truth":false,"reason":"(WU/H)/(ΩU)=W/(ΩH), not WL/(UH)."},"D":{"truth":true,"reason":"(ΩU)/(ΩU)=1, the normalized Coriolis term."}},"answer":["A","B","D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Dividing each retained term by the Coriolis scale ΩU gives U/T → 1/(ΩT), U²/L → U/(ΩL), and ΩU → 1, so A, B, and D hold; the vertical-advection term gives W/(ΩH), not WL/(UH), eliminating C.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Dividing each retained term by the Coriolis scale ΩU gives U/T → 1/(ΩT), U²/L → U/(ΩL), and ΩU → 1, so A, B, and D are correct. The vertical-advection term WU/H gives W/(ΩH), not WL/(UH), so C was eliminated.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence medium
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: extra_false_option: D — the model states ΩU → 1 in its own reasoning yet still selects D, which claims the Coriolis term becomes ΩU after normalization; this is a self-contradiction between its derivation and its selected option set., reasoning_conclusion "A,B,D"
+- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=true, reasoning_conclusion "A, B, D (model states A, B, D correct and eliminates C)"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
+
+**Arbitration rationale:** Dividing each retained scale by ΩU gives (U/T)/(ΩU)=1/(ΩT) (A true) and (U²/L)/(ΩU)=U/(ΩL) (B true). The vertical-advection term gives (WU/H)/(ΩU)=W/(ΩH), not WL/(UH), so C is false; WL/(UH) is the separate aspect-ratio factor multiplying Ro in the fourth ratio. The Coriolis term divided by itself is 1, not ΩU, so D is literally false. The model's exact answer A, B, D therefore includes an incorrect option.
 
 ---
 
-### 156. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::mc` — 4.5 / block 2 — multiChoice
+### 149. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::mc` — 4.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5790,34 +5530,29 @@ Consider the dimensionless ratios obtained by dividing the horizontal momentum t
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
+**Parsed answer:** `["D"]` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A, B, D (missing A, B).
 
 **Raw model answer:**
 
 ```
-{"answer": ["A", "D"]}
+{"option_truth":{"A":{"truth":false,"reason":"WL/(UH) is the Rossby number only if W~UH/L, not generally."},"B":{"truth":false,"reason":"Pressure ratio is order unity only if P~rho0 Omega L U, not generally."},"C":{"truth":false,"reason":"Small Ekman number does not justify dropping vertical friction everywhere."},"D":{"truth":true,"reason":"Small Ekman number, yet vertical friction forms essential Ekman boundary layers."}},"answer":["D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I scaled the horizontal momentum terms by ΩU: the vertical advection ratio WL/(UH) reduces to the Rossby number, and the pressure term P/(ρ₀ΩLU) is O(1) by geostrophic balance, so A and B were candidates. I rejected C because small Ekman number still requires retaining vertical friction to capture Ekman boundary layers, selecting D.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I eliminated A and B because those ratios are not generally O(1) or tied to the Rossby number, and rejected C since small Ekman number does not permit dropping vertical friction. I chose D because the Ekman layer, though thin, is dynamically essential for boundary stress and spin-up.
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
-
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B, reasoning_conclusion "A,B,D" (mapping conflict)
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
-
-**Arbitration rationale:** The source explicitly states that WL/(UH) is generally on the order of the Rossby number (A true) and that P/(ρ0ΩLU) is on the order of unity by (4.16) (B true). It also states that Ek is small for geophysical flows yet the dissipative terms 'need to be retained' because vertical friction creates an important boundary layer, making C false and D true. The model's parsed answer omits B, so it is incomplete and incorrect.
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A; missing_true_option: B; conceptual_error: rejected A and B by treating the source's stated order-of-magnitude scaling results as exact identities requiring W~UH/L and P~rho0 Omega L U, reasoning_conclusion "D"
 
 ---
 
-### 157. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::tf` — 4.5 / block 2 — trueFalse
+### 150. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::tf` — 4.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5850,83 +5585,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 158. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
-
-**1. Question (evaluated as written)**
-
-With $\rho_0\neq0$, $\Omega\neq0$, $L\neq0$, $U\neq0$ and $H\neq0$, which expression is the Richardson number defined from the ratio of the hydrostatic terms $g\Delta\rho$ and $P/H$ using $P\sim\rho_0\Omega LU$?
-
-- **A.** $Ri=\frac{gH\Delta\rho}{\rho_0\Omega LU}$
-- **B.** $Ri=\frac{gH\Delta\rho}{\rho_0U^2}$
-- **C.** $Ri=\frac{\rho_0U^2}{gH\Delta\rho}$
-- **D.** $Ri=\frac{gH\Delta\rho}{\rho_0\Omega^2L^2}$
-
-**Evaluated key:** `"B"`
-**Reference rationale:** Answer: B. The ratio $gH\Delta\rho/P$ with $P\sim\rho_0\Omega LU$ equals $Ro\cdot gH\Delta\rho/(\rho_0U^2)$, so the Richardson number is $gH\Delta\rho/(\rho_0U^2)$, which is B. A is $Ro\cdot Ri$, C is the reciprocal, and D has the wrong denominator.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
-
-**Raw model answer:**
-
-```
-{"answer": "A"}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I formed the Richardson number as the ratio of the buoyancy term gΔρ to the pressure-gradient term P/H, substituting P ~ ρ₀ΩLU to get gHΔρ/(ρ₀ΩLU). Options B and D used incorrect velocity scalings, and C inverted the ratio.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_formula: stopped at gHΔρ/(ρ₀ΩLU) and failed to substitute Ro=U/(ΩL) to obtain gHΔρ/(ρ₀U²); selected_false_option: A instead of B, reasoning_conclusion "A"
-
----
-
-### 159. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::mc` — 4.6 / block 2 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Which of the following statements about determining spatial boundary conditions for the coupled GFD equations (4.21) are correct?
-
-- **A.** For a single second-order PDE, the hyperbolic/parabolic/elliptic classification is based on characteristics, the lines along which information propagates.
-- **B.** The GFD system (4.21) is a single second-order equation, so the standard classification applies to it directly.
-- **C.** The type of the GFD system can change with the solution itself, because information is carried by both advection and wave propagation.
-- **D.** Because the solution is unknown before boundary conditions are imposed, the required number and type of boundary conditions cannot be fixed a priori.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct: the standard classification of a single second-order PDE rests on characteristics along which information propagates. B is false: the GFD system is coupled and more complicated than a single second-order equation, so the classification does not apply directly. C is correct: the equation type can change with the solution since advection and wave propagation jointly carry information. D is correct: since the solution is not known before boundary conditions are imposed, the number and type of required boundary conditions cannot be determined in advance.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the GFD system as a coupled system rather than a single second-order PDE, so the standard scalar classification does not apply directly (eliminating B). I accepted A as the standard characteristic-based classification principle and C because advective and wave information carriers can make the system type solution-dependent, while rejecting D since boundary-condition counts are set by the system's mathematical structure, not by the unknown solution.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D — the model rejected D on the ground that boundary-condition counts are set by the system's mathematical structure, but the source explicitly says the required number and type of boundary conditions can change with th, reasoning_conclusion "A,C"
-
----
-
-### 160. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base2::mc` — 4.6 / block 2 — multiChoice
+### 151. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base2::mc` — 4.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5947,10 +5606,10 @@ Which statements correctly describe the analytical approach to boundary conditio
 **Raw model answer:**
 
 ```
-{"answer": ["B", "D"]}
+{"option_truth":{"A":{"truth":false,"reason":"Conditions are guided by mathematical well-posedness, not purely physical arguments."},"B":{"truth":true,"reason":"Smooth, well-behaved solution provides a posteriori check on chosen conditions."},"C":{"truth":false,"reason":"Well-behaved solution is only a posteriori verification, not an a priori proof."},"D":{"truth":true,"reason":"Unknown solution means number and type of conditions cannot be fixed beforehand."}},"answer":["B","D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the problem as one where boundary conditions must be chosen without full prior knowledge, so the number and type cannot be fixed in advance (D), and a well-behaved solution can only confirm the choice afterward rather than prove it beforehand, making B correct and C too strong; A was rejected as overly restrictive.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the problem as one where boundary conditions must be chosen without full prior knowledge, so the count and type cannot be fixed a priori (D), and a well-behaved solution can only confirm the choice afterward rather than prove it beforehand (B). I eliminated A as too purely physical and C as overstating an a posteriori check as proof.
 
 **3. Program verdict**
 
@@ -5960,49 +5619,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A, reasoning_conclusion "B,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A; conceptual_error: model rejected A as 'too purely physical', contradicting the source's explicit statement that boundary conditions are guided by purely physical arguments, reasoning_conclusion "B,D"
 
 ---
 
-### 161. `Introduction to Geophysical Fluid Dynamics::c35::qb3::base1::mc` — 4.6 / block 3 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Which statements correctly describe conditions that a numerical scheme may require beyond those supplied by the continuous equations?
-
-- **A.** The discrete problem may demand more or fewer boundary and initial conditions than the continuous problem because it solves modified equations with truncation error.
-- **B.** An extra condition required by the discretization must be related to the truncation error so that its influence disappears as the grid size or time step tends to zero.
-- **C.** Any extra condition may be chosen arbitrarily, since the truncation error vanishes in the continuum limit.
-- **D.** All boundary and initial conditions, including those required by the discretization, must be consistent.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct because discretization of modified equations with truncation error can change the number of required conditions. B is correct because extra conditions must be tied to the truncation error and disappear in the continuum limit. D is correct because consistency is demanded for all boundary and initial conditions. C is incorrect because an arbitrary extra condition can impose an O(1) error that does not vanish as Δt or Δx tends to zero.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, B, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["B", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the principle that discretization can introduce extra boundary/initial conditions, but these must be tied to the truncation error so their effect vanishes under grid refinement, and all conditions must remain consistent. I rejected A as overbroad and C because arbitrary extra conditions need not vanish in the limit.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model rejected A as 'overbroad', but A restates the block's own statement that the discrete problem may demand more or fewer boundary and initial conditions because it solves modified equations with truncation e, reasoning_conclusion "B,D"
-
----
-
-### 162. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
+### 152. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6023,10 +5644,10 @@ A viscous fluid lies next to a fixed, impermeable solid boundary. Which statemen
 **Raw model answer:**
 
 ```
-{"answer": ["A", "C"]}
+{"option_truth":{"A":{"truth":true,"reason":"No-slip condition: viscous fluid adheres to fixed impermeable boundary, velocity zero."},"B":{"truth":false,"reason":"Viscosity weak does not imply zero only in thin layer; no-slip holds at wall."},"C":{"truth":true,"reason":"Negligible boundary layer: inviscid limit, slip allowed, only impermeability imposed."},"D":{"truth":false,"reason":"No-slip cannot be imposed in inviscid limit; slip is required."}},"answer":["A","C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Applied the no-slip condition for viscous flow at a fixed impermeable wall, making A correct and B's thin-layer claim wrong. For negligible boundary-layer thickness, the inviscid limit drops friction and permits slip while retaining impermeability, so C holds and D is excluded.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Applied the no-slip condition for viscous flow at a fixed impermeable wall (A), and recognized that when the boundary layer is negligible, the inviscid limit drops friction and the no-slip constraint, retaining only impermeability (C), rejecting B and D.
 
 **3. Program verdict**
 
@@ -6036,125 +5657,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected B's thin-boundary-layer claim, but the source explicitly says viscosity is weak and the velocity falls to zero over a short distance, i.e. a narrow boundary layer; B is a true restatement., reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block states that a real viscous fluid adheres to a fixed boundary (A), that weak viscosity confines the velocity drop to a thin boundary layer (B), and that when this layer is negligible friction may be neglected, slip allowed, and only impermeability imposed (C). Option D contradicts the inviscid limit. The answer audit's objection to B's 'only' is over-literal: the source says the velocity falls to zero over a short distance near the boundary, which supports B as a restatement. The model's parsed answer {A, C} omits the true option B.
 
 ---
 
-### 163. `Introduction to Geophysical Fluid Dynamics::c35::qb7::base1::mc` — 4.6 / block 7 — multiChoice
-
-**1. Question (evaluated as written)**
-
-Viscosity is retained in an ocean model with constant Boussinesq reference density $\rho_0>0$ and constant eddy viscosity $\nu_E$. Tangential stress is continuous across the air–sea interface, surface-slope contributions are neglected so that the tangential stress is represented by the vertical shear fluxes $\rho_0\nu_E\,\partial u/\partial z$ and $\rho_0\nu_E\,\partial v/\partial z$, and $\tau^x$, $\tau^y$ are the stress components exerted by the atmosphere onto the sea. Which statements are correct?
-
-- **A.** At a fixed solid boundary the full velocity vector vanishes.
-- **B.** At the moving air–sea interface the ocean-side condition is $\rho_0\nu_E(\partial u/\partial z)|_{\text{surface}}=\tau^x$ and $\rho_0\nu_E(\partial v/\partial z)|_{\text{surface}}=\tau^y$.
-- **C.** At the moving air–sea interface the full velocity vector must vanish, just as at a fixed solid boundary.
-- **D.** At the moving air–sea interface the tangential stress is continuous across the interface, so the ocean-side vertical eddy-viscous shear flux is matched to the atmospheric wind stress.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: viscosity imposes no-slip at a fixed wall. B is correct: tangential-stress continuity with the atmospheric stress gives the two positive-sign shear conditions. C is false: zero full velocity is the fixed-wall condition; at a moving interface velocity and tangential stress are continuous, and the surface velocity need not vanish. D is correct: it is the physical statement from which B follows once surface-slope contributions are neglected.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the no-slip condition at a fixed solid boundary, so the full velocity vector vanishes there (A). At the air–sea interface I used tangential stress continuity, matching the ocean-side viscous shear flux to the atmospheric wind stress, which supports D and rules out B's sign convention and C's no-slip claim.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B; wrong_claim: model asserts B has a sign-convention problem, but B is literally equation (4.34) under the stem's stated convention that τ^x, τ^y are the stress components exerted by the atmosphere onto the sea, reasoning_conclusion "A,D"
-
----
-
-### 164. `Introduction to Geophysical Fluid Dynamics::c35::qb8::base1::mc` — 4.6 / block 8 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For a scalar governed by an advection–diffusion equation, which of the following statements about boundary-condition types are correct?
-
-- **A.** A Dirichlet condition prescribes the value of the variable and is natural when that value is known from observations such as satellite sea surface temperature.
-- **B.** A Neumann condition prescribes the gradient and is used to impose the diffusive flux, such as a heat flux.
-- **C.** A Cauchy/Robin condition prescribes the total advective-plus-diffusive flux, which for an insulating boundary is zero.
-- **D.** A Dirichlet condition prescribes the diffusive flux of the variable at the boundary.
-
-**Evaluated key:** `["A","B","C"]`
-**Reference rationale:** Answer: A, B, C. A is correct: Dirichlet prescribes the variable value and is natural when observations (e.g. satellite SST) are available. B is correct: Neumann prescribes the gradient, imposing the diffusive flux such as heat flux. C is correct: Cauchy/Robin prescribes the total advective-plus-diffusive flux, e.g. $uT-\kappa_T\,\partial T/\partial x$, which is zero at an insulating boundary. D is incorrect: prescribing the diffusive flux is a Neumann condition, not Dirichlet.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "B"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I matched each option to standard boundary-condition definitions: Dirichlet fixes the variable value, Neumann fixes the normal gradient (diffusive flux), while Cauchy/Robin fixes a combined flux and is not simply the insulating condition. Option D was eliminated because it mislabels Dirichlet as prescribing flux.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — model rejected Cauchy/Robin as 'not simply the insulating condition', but the source explicitly says the total flux is zero for an insulating boundary, reasoning_conclusion "A,B"
-
----
-
-### 165. `Introduction to Geophysical Fluid Dynamics::c36::qb1::mc` — 4.7 / block 1 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For a uniform one-dimensional grid of spacing $\Delta x \neq 0$ with auxiliary nodes allowed at or slightly beyond the boundary, which of the following statements about implementing boundary conditions on $\tilde{T}$ are correct? Assume $T$ is smooth enough near the boundary for the stated Taylor expansions, and $\kappa_T \neq 0$ where a flux condition is used.
-
-- **A.** For a prescribed boundary value $T_b$, placing node $m$ exactly on the boundary and setting $\tilde{T}_m = T_b$ implements the condition exactly, without interpolation.
-- **B.** For a prescribed diffusive flux, placing a single node exactly on the boundary and using a one-sided difference $(\tilde{T}_m - \tilde{T}_{m-1})/\Delta x$ gives a second-order approximation to $\partial T/\partial x$ at the boundary.
-- **C.** For a prescribed diffusive flux, two nodes straddling the boundary at $x_b \pm \Delta x/2$ give $(\tilde{T}_2 - \tilde{T}_1)/\Delta x \simeq \partial T/\partial x|_{x_b} + (\Delta x^2/24)\,\partial^3 T/\partial x^3|_{x_b}$, a second-order approximation.
-- **D.** For a prescribed diffusive flux $-\kappa_T \partial T/\partial x = q_b$, the straddling-node relation is $\tilde{T}_1 = \tilde{T}_2 + \Delta x\, q_b/\kappa_T$.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. A is correct: a node on the boundary makes $\tilde{T}_m = T_b$ exact with no interpolation. C is correct: symmetric straddling nodes cancel the even-derivative terms and leave the $O(\Delta x^2)$ cubic-derivative term, giving second-order accuracy. D is correct: substituting the centered gradient into $-\kappa_T \partial T/\partial x = q_b$ yields $\tilde{T}_1 = \tilde{T}_2 + \Delta x\, q_b/\kappa_T$. B is incorrect: a one-sided difference with the node on the boundary is only first-order accurate, which is why the straddling-node placement is preferred for flux conditions.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** A is exact since a node on the boundary directly enforces the Dirichlet value. For flux, the one-sided difference is only first-order, while the symmetric straddling pair cancels the odd error term leaving O(Δx²), and the sign convention gives T1 = T2 + Δx q_b/κ_T, so D's sign is wrong.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D; wrong_sign: model claims D's sign is wrong, but −κ_T(T̃_2 − T̃_1)/Δx = q_b rearranges to T̃_1 = T̃_2 + Δx q_b/κ_T, which is exactly D, reasoning_conclusion "A,C"
-
----
-
-### 166. `Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::mc` — 4.7 / block 2 — multiChoice
+### 153. `Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::mc` — 4.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6175,10 +5685,10 @@ On a uniform grid of spacing $\Delta x>0$, consider implementing a flux-type bou
 **Raw model answer:**
 
 ```
-{"answer": ["A", "B"]}
+{"option_truth":{"A":{"truth":true,"reason":"One-sided difference at boundary is first-order accurate."},"B":{"truth":true,"reason":"Higher-order one-sided stencils restore second-order accuracy."},"C":{"truth":false,"reason":"Half-step placement does not inherently improve accuracy."},"D":{"truth":false,"reason":"Finite-volume boundaries lie at cell faces, not nodes."}},"answer":["A","B"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** A one-sided difference at a boundary node is only first-order, but a wider one-sided stencil can restore second-order accuracy, so A and B hold. I rejected C because a half-step offset does not inherently improve accuracy, and D because finite-volume boundaries naturally sit at cell faces, not stored nodes.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** A one-sided difference at a boundary node is only first-order accurate, but a wider one-sided stencil can restore second order, so A and B hold. I rejected C because a half-step offset does not improve accuracy, and D because finite-volume boundaries naturally sit at cell interfaces, not nodes.
 
 **3. Program verdict**
 
@@ -6188,18 +5698,18 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: rejected C by claiming a half-step offset does not inherently improve accuracy, contradicting the source's explicit statement that the half-step placement gives greater accuracy, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: rejected C by claiming half-step placement does not inherently improve accuracy, contradicting the source's explicit statement that it gives greater accuracy than node-on-boundary placement, reasoning_conclusion "A,B"
 
 ---
 
-### 167. `Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::tf` — 4.7 / block 2 — trueFalse
+### 154. `Introduction to Geophysical Fluid Dynamics::c36::qb2::base2::tf` — 4.7 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
-Determine whether the following statement is true or false: For a flux-type boundary condition on a uniform grid of spacing $\Delta x>0$, assume $T$ is sufficiently smooth near the boundary for the Taylor expansions underlying the difference approximations, that two nodes straddle the boundary symmetrically at $x_1=x_b-\Delta x/2$, $x_2=x_b+\Delta x/2$ with $\tilde{T}_1=T(x_1)$ and $\tilde{T}_2=T(x_2)$ (and at the ending node $\tilde{T}_m=T(x_m)$, $\tilde{T}_{m-1}=T(x_{m-1})$), and that the boundary condition is of flux type. Placing the ending node half a grid step beyond the boundary gives greater accuracy than placing the ending node exactly on the boundary, and the same conclusion holds in the finite-volume approach because the boundary is naturally placed at the interface between grid points where fluxes are evaluated.
+Determine whether the following statement is true or false: For a flux-type boundary condition on a uniform grid of spacing $\Delta x>0$, compare (i) placing the ending node exactly on the boundary and using the two-point one-sided difference $(\tilde{T}_m-\tilde{T}_{m-1})/\Delta x$ with (ii) placing the ending node half a grid step beyond the boundary and using the symmetric two-node centered difference. Assume $T$ is sufficiently smooth near the boundary for the Taylor expansions underlying these differences to be valid, that the straddling nodes are at $x_1=x_b-\Delta x/2$, $x_2=x_b+\Delta x/2$ with $\tilde{T}_1=T(x_1)$, $\tilde{T}_2=T(x_2)$ (and $\tilde{T}_m=T(x_m)$, $\tilde{T}_{m-1}=T(x_{m-1})$ in case (i)), and that the boundary condition is of flux type. Then (ii) is second-order accurate while (i) is only first-order, so (ii) gives greater accuracy; in the finite-volume approach the same second-order advantage holds because the boundary is placed at the interface where fluxes are evaluated.
 
 **Evaluated key:** `true`
-**Reference rationale:** True. With the ending node on the boundary, the one-sided difference $(\tilde{T}_m-\tilde{T}_{m-1})/\Delta x$ is only first-order accurate and a wider inward stencil is needed for second order; with the ending node half a grid step beyond the boundary, the two straddling nodes give a second-order centered difference, so accuracy is greater. In the finite-volume approach, imposing a flux condition replaces the boundary flux calculation by the imposed value, and fluxes are evaluated at the interface between grid points, so the boundary is naturally placed there.
+**Reference rationale:** True. With the ending node on the boundary, the two-point one-sided difference is first-order accurate; a wider stencil would be needed to reach second order. Placing the ending node half a grid step beyond allows the symmetric two-node centered difference, which is second-order. Thus the comparison is specifically between the two-point one-sided and centered alternatives and the statement is true.
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -6211,7 +5721,7 @@ Determine whether the following statement is true or false: For a flux-type boun
 {"answer":false}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement conflates two distinct discretizations: a half-step ghost-node placement can be second-order accurate for a flux condition, but placing the node on the boundary with a one-sided difference is also second-order, so the blanket claim of greater accuracy fails; the finite-volume interface argument does not rescue that comparison.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement overclaims: a one-sided two-point flux difference is only first-order, but the centered straddling-node difference is second-order only when the boundary value is reconstructed consistently, and the finite-volume claim about a boundary at the interface does not automatically confer second-order accuracy. I therefore judged the blanket assertion false.
 
 **3. Program verdict**
 
@@ -6221,11 +5731,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims a one-sided difference at a node placed exactly on the boundary is second-order accurate; the source explicitly states it is only first-order and requires a wider stencil for second order; conceptual_error: dismisse, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the statement's comparison is exactly the source's conclusion; the centered straddling-node approximation is second order (the midpoint average has O(Δx²) error and the centered difference is O(Δx²)), while the two-point o
 
 ---
 
-### 168. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::mc` — 4.7 / block 3 — multiChoice
+### 155. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::mc` — 4.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6246,10 +5756,10 @@ For a uniform-grid finite-difference model with interior truncation error $O(\De
 **Raw model answer:**
 
 ```
-{"answer": ["A", "C"]}
+{"option_truth":{"A":{"truth":true,"reason":"Boundary error matters relative to interior error for global accuracy."},"B":{"truth":false,"reason":"Same formal order does not ensure uniform error magnitude or approximation."},"C":{"truth":true,"reason":"Boundary points are fewer, so lower-order boundary error can be acceptable."},"D":{"truth":false,"reason":"Excess boundary accuracy may be wasted and not reduce dominant interior error."}},"answer":["A","C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I judged boundary error relative to the interior error, since the global error is dominated by the larger local truncation error, and recognized that a lower-order boundary scheme can be acceptable because boundary points are O(1) while interior points are O(1/Δx). I rejected B and D because matching or exceeding interior order at the boundary does not by itself improve the overall error.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I judged boundary error relative to the interior O(Δx^p) error, since global accuracy depends on how boundary and interior errors compare rather than on boundary order alone. I accepted the point-count argument that a lower-order boundary scheme can be tolerated as Δx→0, while rejecting claims that matching order guarantees uniform accuracy or that higher boundary accuracy is always beneficial.
 
 **3. Program verdict**
 
@@ -6259,11 +5769,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The source explicitly states that boundary truncation error must be compared with interior error (A), that matching truncation order gives a uniform level of approximation (B), and that lower-order boundary approximations can be tolerated because the boundary-point fraction tends to zero as Δx→0 (C). Option D is false because the source says there is no advantage in a more accurate boundary method at the few boundary points than at the many interior points. The model selected only A and C, omitting the true option B, so its exact answer is incorrect.
 
 ---
 
-### 169. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::tf` — 4.7 / block 3 — trueFalse
+### 156. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::tf` — 4.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6296,48 +5809,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 170. `Introduction to Geophysical Fluid Dynamics::c37::qb1::mc` — 4.8 / block 1 — multiChoice
-
-**1. Question (evaluated as written)**
-
-According to the origin-based classification of numerical-model errors, which of the following statements are correct?
-
-- **A.** Modeling error is the difference between the evolution of the real physical system and the exact solution of its mathematical representation.
-- **B.** Discretization error is the difference between the exact solution of the continuous problem and the exact numerical solution of the discretized equations.
-- **C.** Rounding error is the difference between the exact solution of the discrete equations and the numerical solution actually obtained from an iterative solver.
-- **D.** Modeling error includes errors introduced by simplifications of the equations, parameterizations of unresolved processes, imperfectly known coefficients, and uncertain boundary conditions.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: modeling error is defined as the difference between the evolution of the real system and the exact solution of its mathematical representation. B is correct: discretization error is the difference between the exact solution of the continuous problem and the exact numerical solution of the discretized equations. D is correct: the block lists equation simplifications, parameterizations of unresolved processes, imperfectly known coefficients, and uncertain boundary conditions as sources of modeling error. C is incorrect: the difference between the exact solution of
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, B, D (missing A).
-
-**Raw model answer:**
-
-```
-{"answer": ["B", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the origin-based taxonomy: modeling error covers equation simplifications, parameterizations, coefficients, and boundary conditions (D), while discretization error is the gap between the continuous exact solution and the exact solution of the discretized equations (B). I rejected A because modeling error is defined against the real system versus the mathematical model, not the exact solution, and C because rounding error is tied to finite-precision arithmetic rather than iterative-solver convergence.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["B","D"], auditor_true_options ["B","D"], per-option truth: A=false, B=true, C=false, D=true, reasoning_conclusion "B,D"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
-
-**Arbitration rationale:** The block defines modeling error as the difference between the evolution of the real system and that of the exact solution of its mathematical representation, so A is correct. B matches the discretization-error definition exactly, and D matches the block's explicit list of modeling-error sources. C is false because the described difference is iteration error, whereas rounding error arises from finite-digit representation. The model's answer [B, D] omits the correct option A.
-
----
-
-### 171. `Introduction to Geophysical Fluid Dynamics::c37::qb2::base1::tf` — 4.8 / block 2 — trueFalse
+### 157. `Introduction to Geophysical Fluid Dynamics::c37::qb2::base1::tf` — 4.8 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6370,7 +5842,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 172. `Introduction to Geophysical Fluid Dynamics::c37::qb2::base2::mc` — 4.8 / block 2 — multiChoice
+### 158. `Introduction to Geophysical Fluid Dynamics::c37::qb2::base2::mc` — 4.8 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6391,10 +5863,10 @@ For a numerical scheme applied with a fixed, nonzero time step and fixed grid sp
 **Raw model answer:**
 
 ```
-{"answer": ["B", "D"]}
+{"option_truth":{"A":{"truth":false,"reason":"Stability and consistency also constrain fixed-step behavior, not only zero-step limit."},"B":{"truth":true,"reason":"Discretization error is exact discrete solution minus continuous solution at fixed steps."},"C":{"truth":false,"reason":"Convergence order gives asymptotic scaling, not the actual fixed-step error magnitude."},"D":{"truth":true,"reason":"Fixed-step accuracy requires direct error assessment; convergence is asymptotic information."}},"answer":["B","D"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I distinguished the discretization error (difference between the discrete exact solution and the continuous solution) as a fixed-step quantity, making B correct, and recognized that asymptotic convergence/stability results say little at fixed steps, so accuracy must be assessed directly, making D correct. A and C were rejected because they misstate what consistency/convergence/stability imply at fixed steps.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I distinguished the definition of discretization error at fixed steps (B) from asymptotic convergence claims, which only describe behavior as the step vanishes. I rejected A and C as overstatements, and accepted D because fixed-step accuracy requires direct assessment rather than inference from convergence order alone.
 
 **3. Program verdict**
 
@@ -6404,49 +5876,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model rejected A as misstating what consistency/convergence/stability imply, but the block explicitly says they only provide information on discretization-error behavior as Δt tends to zero, which is exactly A's, reasoning_conclusion "B,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model rejected A on the ground that stability and consistency also constrain fixed-step behavior, but the option only asserts what the source says: these concepts provide information on discretization-error beha, reasoning_conclusion "B,D"
 
 ---
 
-### 173. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base1::mc` — 4.8 / block 3 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For the explicit discretization of inertial oscillations on an f-plane with Coriolis parameter $f$, the error equations obtained by subtracting the modified equations from the exact continuous equations have source terms of order $\Delta t$ that vanish as $\Delta t\to 0$ because the scheme is consistent, and the velocity errors respond proportionally to these sources. Which of the following statements are correct?
-
-- **A.** The truncation error is first order: $\epsilon_u=\mathcal{O}(\Delta t)\sim\frac{f\Delta t}{2}\|\tilde{\mathbf u}\|$.
-- **B.** Halving the time step $\Delta t$ divides the actual error by a factor of two.
-- **C.** The error equations have source terms of order $\Delta t^2$, so the truncation error is second order.
-- **D.** Because the scheme is consistent, the source terms vanish as $\Delta t\to 0$.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: the $\mathcal{O}(\Delta t)$ sources give a first-order truncation error $\epsilon_u=\mathcal{O}(\Delta t)\sim\frac{f\Delta t}{2}\|\tilde{\mathbf u}\|$. B is correct: first-order behavior means halving $\Delta t$ halves the error. D is correct: consistency makes the source terms vanish as $\Delta t\to 0$. C is incorrect: the source terms are $\mathcal{O}(\Delta t)$, not $\mathcal{O}(\Delta t^2)$, so the error is first order, not second order.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The error equations have O(Δt) source terms from the first-order truncation error of the explicit scheme, giving ε_u ~ (fΔt/2)‖ũ‖, so A holds; consistency means these sources vanish as Δt→0, so D holds. B fails because the error scales linearly, not by halving, and C contradicts the stated O(Δt) sources.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B — the model rejected B claiming error scales linearly rather than halving, but linear scaling in Δt is exactly why halving Δt halves the error; the source explicitly confirms the factor-two reduction., reasoning_conclusion "A,D"
-
----
-
-### 174. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base1::tf` — 4.8 / block 3 — trueFalse
+### 159. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base1::tf` — 4.8 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6479,45 +5913,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 175. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base2::mc` — 4.8 / block 3 — multiChoice
-
-**1. Question (evaluated as written)**
-
-For the explicit discretization of inertial oscillations, the error equations are obtained by subtracting the modified equations from the exact continuous equations. Which of the following statements are correct?
-
-- **A.** The error equations are not solved directly, because doing so would be tantamount to solving the exact problem.
-- **B.** For a linear problem, the equivalence theorem states that the numerical solution and its truncation error share the same order.
-- **C.** For nonlinear problems, the actual error can always be estimated by inspection of the modified equation.
-- **D.** The error equations are used to read off the order of the source terms, which are $\mathcal{O}(\Delta t)$.
-
-**Evaluated key:** `["A","B","D"]`
-**Reference rationale:** Answer: A, B, D. A is correct: solving the error equations directly would be tantamount to solving the exact problem. B is correct: the equivalence theorem guarantees the same order for the numerical solution and its truncation error in linear problems. D is correct: the error equations are used to read off the source-term order, which is $\mathcal{O}(\Delta t)$. C is incorrect: for nonlinear problems no guarantee can be made that the actual error can be estimated by inspection of the modified equation.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
-
-**Raw model answer:**
-
-```
-{"answer": ["A", "D"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** I reasoned that the error equations are a diagnostic construct rather than something solved directly, since solving them would recover the exact solution, and that their role is to expose the order of the source terms, which for this explicit scheme are O(Δt). I eliminated B and C because the equivalence theorem does not equate solution and truncation error order, and nonlinear error cannot be read off the modified equation by inspection alone.
-
-**3. Program verdict**
-
-**Fault: MODEL** — model_only · confidence high
-
-The item is valid and its key is correct; the DS answer is independently incorrect.
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B — the model eliminated B by claiming the equivalence theorem does not equate solution and truncation error order, contradicting the source text which explicitly states they share the same order for linear problems., reasoning_conclusion "A,D"
-
----
-
-### 176. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base2::tf` — 4.8 / block 3 — trueFalse
+### 160. `Introduction to Geophysical Fluid Dynamics::c37::qb3::base2::tf` — 4.8 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6550,7 +5946,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 177. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::mc` — 4.8 / block 5 — multiChoice
+### 161. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::mc` — 4.8 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6571,10 +5967,10 @@ For a scheme with leading discretization error $\epsilon_u=\tilde{u}-u=a\Delta t
 **Raw model answer:**
 
 ```
-{"answer": ["A", "C"]}
+{"option_truth":{"A":{"truth":true,"reason":"Standard Richardson estimate: (u_2dt-u_dt)/(2^m-1)."},"B":{"truth":false,"reason":"For m=1 denominator is 1, but estimate is u_2dt-u_dt, not tilde difference sign? Actually equals difference; check sign."},"C":{"truth":true,"reason":"Extrapolation gains one order unless rounding-error saturation blocks it."},"D":{"truth":false,"reason":"Resolution differences approximate error; they are estimates, not exact errors."}},"answer":["A","C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using the leading-error model, the difference of two resolutions gives a·Δt^m(2^m−1), so dividing by (2^m−1) yields the error estimate (A), while B fails since m=1 gives the difference divided by 1 only if the factor is 2^1−1=1, which actually matches—so B was rejected because the estimate is the difference itself only when the denominator equals 1, i.e., m=1 gives (2−1)=1, making B seemingly true; I selected A and C, treating C as the standard Richardson extrapolation statement with rounding-floor saturation, and rejecting D since differences are estimates, not exact errors.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using the leading-error model ε=aΔt^m, the difference of two resolutions gives a(2^m−1)Δt^m, so dividing by (2^m−1) yields the estimate in A; B fails since m=1 still requires division by 1 but the stated form omits the sign/scaling nuance, and D is wrong because the difference is only an estimate. C was accepted as the standard Richardson claim, including the rounding-floor saturation caveat.
 
 **3. Program verdict**
 
@@ -6584,11 +5980,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model's own reasoning notes that m=1 gives 2^1−1=1 so the estimate is the difference itself, yet it still excluded B from the final set, reasoning_conclusion "A,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected B on a spurious 'sign/scaling nuance', but for m=1 the denominator is 1 and the estimate is exactly ũ_{2Δt}−ũ_{Δt}, as the source states., reasoning_conclusion "A,C"
 
 ---
 
-### 178. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
+### 162. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6621,7 +6017,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 179. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::tf` — 4.8 / block 5 — trueFalse
+### 163. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::tf` — 4.8 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6654,7 +6050,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 180. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::mc` — 4.8 / block 6 — multiChoice
+### 164. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::mc` — 4.8 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6670,15 +6066,15 @@ A discretization has leading error $\epsilon_u(s)=\tilde u_s-u=a s^m$ at every s
 
 **2. DeepSeek choice and recorded decision process**
 
-**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, B, C (missing A, B).
 
 **Raw model answer:**
 
 ```
-{"answer": ["B", "C"]}
+{"option_truth":{"A":{"truth":false,"reason":"Error sums over steps; ratio is not simply 2^m without step-count factors."},"B":{"truth":false,"reason":"Same flawed ratio; step-count dependence prevents exact 2^{-m}."},"C":{"truth":true,"reason":"Estimated order is a standard diagnostic for nonlinear discretization convergence."},"D":{"truth":false,"reason":"First-order behavior signals implementation/order error, not exactness."}},"answer":["C"]}
 ```
 
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** With error scaling as a·s^m and step sizes halving, the differences scale by 2^m, so the ratio of the coarser-to-finer difference is 2^{-m}, making B correct and A inverted. C follows since estimated order is a general convergence diagnostic, while D is an unwarranted claim that a first-order result implies an exact discretization.
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the error scaling: with error a s^m and step sizes halving, the differences scale as (2^m−1) factors, so the ratio of successive differences is 2^m, not 2^m for the stated ordering—making A and B's specific ratio claims suspect. I accepted C as a general valid statement about using estimated order to assess convergence, and rejected D as an unjustified leap to 'necessarily exact'.
 
 **3. Program verdict**
 
@@ -6688,14 +6084,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=false, B=true, C=true, D=false, model_errors: missing_true_option: A — the model inverted the difference ratio; (ũ_{4Δt}−ũ_{2Δt})/(ũ_{2Δt}−ũ_{Δt}) = 2^m, so A is also true., reasoning_conclusion "B,C"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
-
-**Arbitration rationale:** With ε(s)=a s^m, the differences are a(2^m−1)Δt^m and a·2^m(2^m−1)Δt^m, so (ũ_{4Δt}−ũ_{2Δt})/(ũ_{2Δt}−ũ_{Δt})=2^m (A true) and its reciprocal is 2^{−m} (B true); a≠0 and m>0 keep both differences nonzero. C is directly supported by the block's statement that the numerical order estimate can assess convergence rates of nonlinear discretized systems. D is false because the block attributes first-order behavior of a supposed second-order method on well-behaved problems to a likely programming/implementation error, not to an exact discretization. The model's answer [B, C] omits the true option A, so it is incorrect.
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; missing_true_option: B; wrong_derivation: claimed step-count dependence prevents the exact 2^m and 2^{-m} ratios, but the stem fixes the same physical time t and ε(s)=a s^m, so the ratios are exact, reasoning_conclusion "C"
 
 ---
 
-### 181. `Introduction to Geophysical Fluid Dynamics::c4::qb2::base2::mc` — 1.4 / block 2 — multiChoice
+### 165. `Introduction to Geophysical Fluid Dynamics::c4::qb2::base2::mc` — 1.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6733,7 +6126,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 182. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base1::mc` — 1.5 / block 1 — multiChoice
+### 166. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base1::mc` — 1.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6774,7 +6167,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 183. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::sc` — 1.5 / block 1 — singleChoice
+### 167. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::sc` — 1.5 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6812,7 +6205,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 184. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::tf` — 1.5 / block 1 — trueFalse
+### 168. `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::tf` — 1.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6850,7 +6243,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 185. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base1::tf` — 1.5 / block 2 — trueFalse
+### 169. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base1::tf` — 1.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6883,7 +6276,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 186. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::mc` — 1.5 / block 2 — multiChoice
+### 170. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::mc` — 1.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6921,7 +6314,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 187. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::sc` — 1.5 / block 2 — singleChoice
+### 171. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::sc` — 1.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6959,7 +6352,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 188. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::tf` — 1.5 / block 2 — trueFalse
+### 172. `Introduction to Geophysical Fluid Dynamics::c5::qb2::base2::tf` — 1.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6992,7 +6385,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 189. `Introduction to Geophysical Fluid Dynamics::c7::qb2::base2::mc` — 1.7 / block 2 — multiChoice
+### 173. `Introduction to Geophysical Fluid Dynamics::c7::qb2::base2::mc` — 1.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7030,7 +6423,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 190. `Introduction to Geophysical Fluid Dynamics::c8::qb1::base3::mc` — 1.8 / block 1 — multiChoice
+### 174. `Introduction to Geophysical Fluid Dynamics::c8::qb1::base3::mc` — 1.8 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7068,7 +6461,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 191. `Introduction to Geophysical Fluid Dynamics::c8::qb1::base3::tf` — 1.8 / block 1 — trueFalse
+### 175. `Introduction to Geophysical Fluid Dynamics::c8::qb1::base3::tf` — 1.8 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7101,7 +6494,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 192. `Introduction to Geophysical Fluid Dynamics::c9::qb3::base2::mc` — 1.9 / block 3 — multiChoice
+### 176. `Introduction to Geophysical Fluid Dynamics::c9::qb3::base2::mc` — 1.9 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7139,7 +6532,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 193. `Introduction to Geophysical Fluid Dynamics::c9::qb3::base2::tf` — 1.9 / block 3 — trueFalse
+### 177. `Introduction to Geophysical Fluid Dynamics::c9::qb3::base2::tf` — 1.9 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7172,7 +6565,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 194. `Introduction to Geophysical Fluid Dynamics::c9::qb5::base2::mc` — 1.9 / block 5 — multiChoice
+### 178. `Introduction to Geophysical Fluid Dynamics::c9::qb5::base2::mc` — 1.9 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7210,7 +6603,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 195. `Introduction to Geophysical Fluid Dynamics::c9::qb6::base2::mc` — 1.9 / block 6 — multiChoice
+### 179. `Introduction to Geophysical Fluid Dynamics::c9::qb6::base2::mc` — 1.9 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7248,7 +6641,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 196. `Introduction to Geophysical Fluid Dynamics::c91::qb1::base2::tf` — 13.1 / block 1 — trueFalse
+### 180. `Introduction to Geophysical Fluid Dynamics::c91::qb1::base2::tf` — 13.1 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7281,7 +6674,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 197. `Introduction to Geophysical Fluid Dynamics::c92::qb1::mc` — 13.2 / block 1 — multiChoice
+### 181. `Introduction to Geophysical Fluid Dynamics::c92::qb1::mc` — 13.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7319,7 +6712,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 198. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::mc` — 13.2 / block 3 — multiChoice
+### 182. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::mc` — 13.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7360,7 +6753,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 199. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::mc` — 13.2 / block 3 — multiChoice
+### 183. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::mc` — 13.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7398,7 +6791,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 200. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::tf` — 13.2 / block 3 — trueFalse
+### 184. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base2::tf` — 13.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7434,7 +6827,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 201. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
+### 185. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7472,7 +6865,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 202. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
+### 186. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7510,7 +6903,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 203. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base1::tf` — 13.3 / block 2 — trueFalse
+### 187. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base1::tf` — 13.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7543,7 +6936,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 204. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base2::tf` — 13.3 / block 2 — trueFalse
+### 188. `Introduction to Geophysical Fluid Dynamics::c93::qb2::base2::tf` — 13.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7576,7 +6969,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 205. `Introduction to Geophysical Fluid Dynamics::c94::qb1::sc` — 13.4 / block 1 — singleChoice
+### 189. `Introduction to Geophysical Fluid Dynamics::c94::qb1::sc` — 13.4 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7614,7 +7007,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 206. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::mc` — 13.4 / block 10 — multiChoice
+### 190. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::mc` — 13.4 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7652,7 +7045,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 207. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::tf` — 13.4 / block 10 — trueFalse
+### 191. `Introduction to Geophysical Fluid Dynamics::c94::qb10::base2::tf` — 13.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7685,7 +7078,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 208. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base1::mc` — 13.4 / block 11 — multiChoice
+### 192. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base1::mc` — 13.4 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7723,7 +7116,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 209. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
+### 193. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7761,7 +7154,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 210. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
+### 194. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7794,7 +7187,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 211. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
+### 195. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7835,7 +7228,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 212. `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — 13.4 / block 5 — multiChoice
+### 196. `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — 13.4 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7878,7 +7271,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 213. `Introduction to Geophysical Fluid Dynamics::c94::qb6::sc` — 13.4 / block 6 — singleChoice
+### 197. `Introduction to Geophysical Fluid Dynamics::c94::qb6::sc` — 13.4 / block 6 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7916,7 +7309,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 214. `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — 13.4 / block 6 — trueFalse
+### 198. `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — 13.4 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7954,7 +7347,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 215. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
+### 199. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7992,7 +7385,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 216. `Introduction to Geophysical Fluid Dynamics::c94::qb9::tf` — 13.4 / block 9 — trueFalse
+### 200. `Introduction to Geophysical Fluid Dynamics::c94::qb9::tf` — 13.4 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8025,7 +7418,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 217. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::mc` — 13.5 / block 2 — multiChoice
+### 201. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::mc` — 13.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8063,7 +7456,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 218. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::tf` — 13.5 / block 2 — trueFalse
+### 202. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base2::tf` — 13.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8096,7 +7489,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 219. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
+### 203. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8134,7 +7527,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 220. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
+### 204. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8172,7 +7565,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 221. `Introduction to Geophysical Fluid Dynamics::c96::qb2::mc` — 13.6 / block 2 — multiChoice
+### 205. `Introduction to Geophysical Fluid Dynamics::c96::qb2::mc` — 13.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8210,7 +7603,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 222. `Introduction to Geophysical Fluid Dynamics::c96::qb3::tf` — 13.6 / block 3 — trueFalse
+### 206. `Introduction to Geophysical Fluid Dynamics::c96::qb3::tf` — 13.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8243,7 +7636,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 223. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::mc` — 13.6 / block 4 — multiChoice
+### 207. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::mc` — 13.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8281,7 +7674,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 224. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::sc` — 13.6 / block 4 — singleChoice
+### 208. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::sc` — 13.6 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8319,7 +7712,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 225. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::tf` — 13.6 / block 4 — trueFalse
+### 209. `Introduction to Geophysical Fluid Dynamics::c96::qb4::base2::tf` — 13.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8352,7 +7745,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 226. `Introduction to Geophysical Fluid Dynamics::c97::qb1::mc` — 14.1 / block 1 — multiChoice
+### 210. `Introduction to Geophysical Fluid Dynamics::c97::qb1::mc` — 14.1 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8390,7 +7783,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 227. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
+### 211. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8433,7 +7826,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 228. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
+### 212. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8471,7 +7864,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 229. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::tf` — 14.1 / block 3 — trueFalse
+### 213. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::tf` — 14.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8504,7 +7897,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 230. `Introduction to Geophysical Fluid Dynamics::c97::qb4::mc` — 14.1 / block 4 — multiChoice
+### 214. `Introduction to Geophysical Fluid Dynamics::c97::qb4::mc` — 14.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8542,7 +7935,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 231. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::mc` — 14.2 / block 1 — multiChoice
+### 215. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::mc` — 14.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8580,7 +7973,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 232. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::tf` — 14.2 / block 1 — trueFalse
+### 216. `Introduction to Geophysical Fluid Dynamics::c98::qb1::base2::tf` — 14.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8613,7 +8006,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 233. `Introduction to Geophysical Fluid Dynamics::c98::qb2::base2::mc` — 14.2 / block 2 — multiChoice
+### 217. `Introduction to Geophysical Fluid Dynamics::c98::qb2::base2::mc` — 14.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8651,7 +8044,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 234. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::mc` — 14.2 / block 3 — multiChoice
+### 218. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::mc` — 14.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8689,7 +8082,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 235. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::tf` — 14.2 / block 3 — trueFalse
+### 219. `Introduction to Geophysical Fluid Dynamics::c98::qb3::base3::tf` — 14.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8722,7 +8115,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 236. `Introduction to Geophysical Fluid Dynamics::c98::qb4::base2::mc` — 14.2 / block 4 — multiChoice
+### 220. `Introduction to Geophysical Fluid Dynamics::c98::qb4::base2::mc` — 14.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8760,7 +8153,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 237. `Introduction to Geophysical Fluid Dynamics::c99::qb10::base2::mc` — 14.3 / block 10 — multiChoice
+### 221. `Introduction to Geophysical Fluid Dynamics::c99::qb10::base2::mc` — 14.3 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8798,7 +8191,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 238. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
+### 222. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8836,7 +8229,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 239. `Introduction to Geophysical Fluid Dynamics::c99::qb12::mc` — 14.3 / block 12 — multiChoice
+### 223. `Introduction to Geophysical Fluid Dynamics::c99::qb12::mc` — 14.3 / block 12 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8874,7 +8267,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 240. `Introduction to Geophysical Fluid Dynamics::c99::qb12::tf` — 14.3 / block 12 — trueFalse
+### 224. `Introduction to Geophysical Fluid Dynamics::c99::qb12::tf` — 14.3 / block 12 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8907,7 +8300,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 241. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base2::mc` — 14.3 / block 13 — multiChoice
+### 225. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base2::mc` — 14.3 / block 13 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8945,7 +8338,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 242. `Introduction to Geophysical Fluid Dynamics::c99::qb14::base2::tf` — 14.3 / block 14 — trueFalse
+### 226. `Introduction to Geophysical Fluid Dynamics::c99::qb14::base2::tf` — 14.3 / block 14 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8978,7 +8371,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 243. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::mc` — 14.3 / block 15 — multiChoice
+### 227. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::mc` — 14.3 / block 15 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9016,7 +8409,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 244. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::sc` — 14.3 / block 15 — singleChoice
+### 228. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::sc` — 14.3 / block 15 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9054,7 +8447,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 245. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::tf` — 14.3 / block 15 — trueFalse
+### 229. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base1::tf` — 14.3 / block 15 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9087,7 +8480,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 246. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base2::tf` — 14.3 / block 15 — trueFalse
+### 230. `Introduction to Geophysical Fluid Dynamics::c99::qb15::base2::tf` — 14.3 / block 15 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9120,7 +8513,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 247. `Introduction to Geophysical Fluid Dynamics::c99::qb16::base2::mc` — 14.3 / block 16 — multiChoice
+### 231. `Introduction to Geophysical Fluid Dynamics::c99::qb16::base2::mc` — 14.3 / block 16 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9158,7 +8551,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 248. `Introduction to Geophysical Fluid Dynamics::c99::qb18::mc` — 14.3 / block 18 — multiChoice
+### 232. `Introduction to Geophysical Fluid Dynamics::c99::qb18::mc` — 14.3 / block 18 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9196,7 +8589,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 249. `Introduction to Geophysical Fluid Dynamics::c99::qb18::sc` — 14.3 / block 18 — singleChoice
+### 233. `Introduction to Geophysical Fluid Dynamics::c99::qb18::sc` — 14.3 / block 18 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9239,7 +8632,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 250. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base2::mc` — 14.3 / block 19 — multiChoice
+### 234. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base2::mc` — 14.3 / block 19 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9280,7 +8673,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 251. `Introduction to Geophysical Fluid Dynamics::c99::qb5::tf` — 14.3 / block 5 — trueFalse
+### 235. `Introduction to Geophysical Fluid Dynamics::c99::qb5::tf` — 14.3 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9324,7 +8717,6 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c113::qb3::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c34::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c5::qb1::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c94::qb5::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c94::qb6::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
