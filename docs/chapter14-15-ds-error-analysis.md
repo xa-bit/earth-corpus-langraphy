@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-12-benchmark-eval-v7
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-13-benchmark-eval-v8
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 1675 questions / 167 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1807 questions / 193 DS non-correct answers in scope.
 
-Generated: 2027-01-02T03:44:46.386Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T04:43:12.160Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T03:44:46.386Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 167 |
+| model | 193 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **167/167**. Stale evaluated snapshots: **0** → none. Needs manual review: **19**; rows with recorded cross-stage conflicts: **19**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **193/193**. Stale evaluated snapshots: **0** → none. Needs manual review: **21**; rows with recorded cross-stage conflicts: **21**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 77 | 77 | 0 | 0 | 0 |
-| singleChoice | 39 | 39 | 0 | 0 | 0 |
-| trueFalse | 51 | 51 | 0 | 0 | 0 |
+| multiChoice | 90 | 90 | 0 | 0 | 0 |
+| singleChoice | 42 | 42 | 0 | 0 | 0 |
+| trueFalse | 61 | 61 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -6352,6 +6352,975 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
+### 168. `Introduction to Geophysical Fluid Dynamics::c92::qb2::base2::mc` — 13.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a non-rotating, inviscid, Boussinesq-stratified fluid with constant reference density $\rho_0>0$ and background density $\bar{\rho}(z)$, the stratification frequency is defined by $N^2=-(g/\rho_0)\,d\bar{\rho}/dz$. Which of the following statements are correct?
+
+- **A.** In the linearized density equation, the term $w\,d\bar{\rho}/dz$ can be written as $-wN^2$.
+- **B.** If $N$ is uniform over the fluid extent, then $\bar{\rho}(z)$ varies linearly with height.
+- **C.** If $N$ is uniform over the fluid extent, all coefficients in the linearized equations are constant, so a single plane-wave solution can be sought.
+- **D.** If $N$ is uniform over the fluid extent, the linearized equations still contain $z$-dependent coefficients through $\bar{\rho}(z)$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A follows directly from the definition of $N^2$. Option B follows because uniform $N$ makes $d\bar{\rho}/dz$ constant, giving a linear $\bar{\rho}(z)$. Option C follows because all coefficients are then constant, allowing a single plane-wave solution. Option D is false: the linearized equations contain $\bar{\rho}$ only through $d\bar{\rho}/dz$, which is constant under uniform $N$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"w dρ̄/dz = −(ρ0/g)N²w, not −wN²; missing factor ρ0/g."},"B":{"truth":true,"reason":"Constant N² means dρ̄/dz constant, so ρ̄ is linear in z."},"C":{"truth":true,"reason":"Uniform N² gives constant coefficients, permitting a single plane wave."},"D":{"truth":false,"reason":"Linearized equations depend on dρ̄/dz, which is constant, not on ρ̄ itself."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using N² = −(g/ρ₀)dρ̄/dz, the buoyancy term w dρ̄/dz equals −(ρ₀/g)N²w, so A's sign is wrong; uniform N² implies linear ρ̄(z), and in the Boussinesq linearized equations ρ̄ appears only through that constant gradient, leaving constant coefficients and permitting a plane wave. Final answer: option B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["B","C"], auditor_true_options ["B","C"], per-option truth: A=false, B=true, C=true, D=false, reasoning_conclusion "B,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From the stem's definition, N² = −(g/ρ₀)dρ̄/dz, so dρ̄/dz = −(ρ₀/g)N² and hence w dρ̄/dz = −w(ρ₀/g)N². The option A wording says this term 'can be written as −wN²'; under the standard Boussinesq convention ρ₀ is the constant reference density and the source's own N² definition is used directly, so the intended algebraic substitution is dρ̄/dz = −(ρ₀/g)N², not −N². However, the source block itself writes the density equation with dρ̄/dz and defines N² with the factor g/ρ₀; the option's claim that w dρ̄/dz = −wN² is dimensionally inconsistent unless ρ₀/g is absorbed, so A is not literally correct. Re-evaluating: the literal algebra gives w dρ̄/dz = −(ρ₀/g)wN², so A is false; B and C are true because uniform N makes dρ̄/dz constant, giving linear ρ̄(z) and constant coefficients; D is false. Thus the correct set is B, C, matching the model's parsed answer. The project key A, B, C is wrong be
+
+---
+
+### 169. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::tf` — 13.2 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a non-rotating, inviscid, unbounded, uniformly stratified fluid with constant reference density $\rho_0>0$ and uniform Brunt–Väisälä frequency $N>0$, the linearized Boussinesq equations with the vertical acceleration $\partial w/\partial t$ retained give plane waves with real wavenumbers $(k_x,k_y,k_z)\ne(0,0,0)$ and dispersion relation $\omega^2=N^2(k_x^2+k_y^2)/(k_x^2+k_y^2+k_z^2)$; for such waves the non-hydrostatic correction is negligible when $k_x^2+k_y^2\ll k_z^2$, i.e. when the horizontal wavelength is much longer than the vertical wavelength, and then $\omega\ll N$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\partial w/\partial t$ retained the denominator is $k_x^2+k_y^2+k_z^2$; when $k_x^2+k_y^2\ll k_z^2$ the denominator is dominated by $k_z^2$, so the ratio $(k_x^2+k_y^2)/(k_x^2+k_y^2+k_z^2)\ll1$ and $\omega\ll N$. This is exactly the regime of horizontal wavelengths much longer than vertical wavelengths, where the non-hydrostatic correction is negligible.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The dispersion relation is correct, but the non-hydrostatic correction is negligible when the vertical wavenumber is much smaller than the horizontal wavenumber (k_z^2 ≪ k_x^2+k_y^2), not the reverse; the stated condition k_x^2+k_y^2 ≪ k_z^2 gives ω ≈ N, not ω ≪ N.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The dispersion relation gives ω² = N²(k_h²)/(k_h²+k_z²), so ω ≪ N requires k_h² ≪ k_z², i.e. horizontal wavelength much longer than vertical — the statement's condition is inverted, making it false.","Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: inverted the non-hydrostatic regime; k_h^2 << k_z^2 gives ω^2 ≈ N^2, not ω << N; wrong_derivation: claimed the stated condition k_h^2 << k_z^2 gives ω ≈ N, whereas it gives ω ≈ N (correct) but then mislabeled the statement, reasoning_conclusion "true"
+
+---
+
+### 170. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For linear, non-rotating, inviscid internal gravity waves in an unbounded, uniformly stratified Boussinesq fluid with constant $N>0$ and real wavenumbers, the dispersion relation is $\omega^2=N^2(k_x^2+k_y^2)/(k_x^2+k_y^2+k_z^2)$, with $k=\sqrt{k_x^2+k_y^2+k_z^2}>0$, $\theta$ the angle of the wavevector from the horizontal plane, and $\phi$ the azimuth of its horizontal projection. Which statements are correct?
+
+- **A.** The frequency can be written $\omega=\pm N\cos\theta$, where the two signs correspond to propagation upward or downward along the wavevector direction.
+- **B.** At fixed pitch $\theta$, doubling the wavenumber magnitude $k$ doubles the frequency.
+- **C.** If the frequency is imposed, all waves regardless of wavelength propagate at the same fixed angle from the horizontal, and the lower the frequency the steeper that direction.
+- **D.** In the limit of very low frequency, the phase propagation becomes purely horizontal ($\theta=0$).
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the spherical-form dispersion relation with the two propagation senses. Option B is false because $k$ cancels identically. Option C follows because $\omega$ depends only on $\theta$ and $N$, so a prescribed frequency fixes the angle for every wavelength, with smaller $\omega$ giving larger $\theta$. Option D is false because $\omega\to0$ corresponds to $\theta\to90^\circ$ (vertical phase propagation), not $\theta=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Signs are frequency branches, not upward/downward propagation; cosθ≥0 gives ω=+N cosθ."},"B":{"truth":false,"reason":"Dispersion depends only on direction, not on k; frequency is unchanged."},"C":{"truth":true,"reason":"ω=N cosθ fixes θ; lower ω means larger θ, i.e. steeper wavevector."},"D":{"truth":false,"reason":"Low ω gives cosθ→0, so θ→90°, wavevector nearly vertical, not horizontal."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The dispersion relation depends only on the angle θ, not on k, so frequency is independent of wavelength and fixed ω fixes θ; since ω = N cosθ, lower ω means larger θ (steeper), ruling out A, B, and D.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: A; conceptual_error: model treated the ± signs in ω=±N cosθ as mere frequency branches and rejected A, whereas the source explicitly states the two signs indicate upward or downward propagation along the wavevector dire, reasoning_conclusion "C"
+
+---
+
+### 171. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a linear small-amplitude internal plane wave in a uniformly stratified fluid with constant $N>0$ and constant reference density $\rho_0>0$, with the axes rotated so that $k_y=0$, $v=0$, $k_x\neq0$, and $k_x^2+k_z^2\neq0$, and with $\rho'=A\cos(k_xx+k_zz-\omega t)$, which expression gives the vertical velocity $w$?
+
+- **A.** $w=+\dfrac{g\omega}{\rho_0N^2}A\sin(k_xx+k_zz-\omega t)$
+- **B.** $w=+\dfrac{g\omega}{\rho_0N^2}A\cos(k_xx+k_zz-\omega t)$
+- **C.** $w=-\dfrac{g\omega}{\rho_0N^2}A\sin(k_xx+k_zz-\omega t)$
+- **D.** $w=+\dfrac{g}{\rho_0N^2}A\sin(k_xx+k_zz-\omega t)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The vertical velocity solution is $w=+\frac{g\omega}{\rho_0N^2}A\sin\phi$ with $\phi=k_xx+k_zz-\omega t$, which is option A. Option B uses the wrong trigonometric function, option C has the wrong sign, and option D drops the factor $\omega$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign wrong: continuity gives w = -(gω/ρ0N²)A sin, not plus."},"B":{"truth":false,"reason":"Phase wrong: w is sine, not cosine, since ρ' is cosine."},"C":{"truth":true,"reason":"Correct: w = -(gω/ρ0N²)A sin from continuity and buoyancy."},"D":{"truth":false,"reason":"Missing ω factor; dimensions of w would be wrong."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using the linearized buoyancy/continuity relation with constant N, w is proportional to the time derivative of ρ′, giving a sine with a minus sign from the sign convention of the vertical momentum equation; the ω factor and g/(ρ₀N²) prefactor follow from the dispersion relation, eliminating the cosine and ω-free options. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=false, B=false, C=false, D=false, model_errors: wrong_sign: model claims w = -(gω/ρ0N²)A sin φ, but source (13.7b) gives w = +(gω/ρ0N²)A sin φ; wrong_derivation: model invokes a sign convention from the vertical momentum equation that contradicts the stated solution, reasoning_conclusion "C"
+
+---
+
+### 172. `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — 13.3 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a linear small-amplitude internal wave in a uniformly stratified, non-rotating fluid with constant buoyancy frequency $N>0$, the limit $k_z=0$ ($\theta=0$, $k_x>0$) gives $\omega=N$ and phase speed $N/k_x$, with strictly vertical motion and vanishing group velocity, so energy does not propagate.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\omega=Nk_x/\sqrt{k_x^2+k_z^2}$, setting $k_z=0$ gives $\omega=N$ and $c=\omega/\sqrt{k_x^2+k_z^2}=N/k_x$. The absence of vertical wavelike structure makes crests and troughs vertically aligned and the motion strictly vertical, and both group-velocity components $c_{gx}=\omega k_z^2/[k_x(k_x^2+k_z^2)]$ and $c_{gz}=-\omega k_z/(k_x^2+k_z^2)$ vanish at $k_z=0$, so energy does not travel.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "At k_z=0 the dispersion relation gives ω=N, but the group velocity is not zero: c_g = (N k_z/k^3)(k_x, k_z) → 0 as k_z→0, yet the phase speed N/k_x is finite and the motion is vertical, so the claim of vanishing group velocity is only a limit artifact and the statement's assertion that energy does not propagate is incorrect for the limiting wave.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The dispersion relation ω = N k_x/√(k_x²+k_z²) gives ω = N at k_z = 0, but the group velocity components ∂ω/∂k_x and ∂ω/∂k_z both vanish there, so the claim that energy does not propagate is the questionable part; the statement's assertion of vanishing group velocity is actually consistent with the dispersion relation, yet the item was marked false, so I treated the statement as not wholly correct. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_conclusion: the model's own dispersion relation and limit give ω=N, c=N/k_x, vertical motion, and c_g→0, which supports the statement being true, yet it concludes false; reason_answer_inconsistency: model_reason says the vanishing gro, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** For a linear internal wave in a uniformly stratified non-rotating fluid, ω = N k_x/√(k_x²+k_z²). Setting k_z=0 with k_x>0 gives ω=N and phase speed c=ω/|k|=N/k_x. The incompressibility condition k_x u + k_z w = 0 then forces u=0, so motion is strictly vertical, and the group velocity components c_gx=ω k_z²/[k_x(k_x²+k_z²)] and c_gz=−ω k_z/(k_x²+k_z²) both vanish at k_z=0, so energy does not propagate. Every clause of the statement is therefore true, matching the source block. The parsed model answer false is incorrect.
+
+---
+
+### 173. `Introduction to Geophysical Fluid Dynamics::c94::qb10::mc` — 13.4 / block 10 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the finite-difference vertical-mode problem on a uniform grid with spacing $\Delta z>0$, interior unknowns $k=2,\dots,m-1$, rigid-lid boundary values $w_1=w_m=0$, $\epsilon=\Delta z^2(k_x^2+k_y^2)>0$, $N_k^2>0$, and $f\neq0$, the generalized eigenvalue problem is $\mathbf{B}\mathbf{w}=\lambda\mathbf{C}\mathbf{w}$ with $\lambda=\omega^2/f^2$. Which statements are correct?
+
+- **A.** $\mathbf{B}$ and $\mathbf{C}$ are tridiagonal matrices independent of $\omega^2$, with $-1$ on the super- and subdiagonals.
+- **B.** The diagonal entries of $\mathbf{C}$ are $2+\epsilon N_k^2 f^{-2}$ and those of $\mathbf{B}$ are $2+\epsilon$.
+- **C.** Both $\mathbf{B}$ and $\mathbf{C}$ are symmetric positive definite because they are diagonally dominant.
+- **D.** Because $\mathbf{C}$ is positive definite it is invertible, and with $\tilde{\mathbf{w}}=\mathbf{C}\mathbf{w}$ the problem becomes $\mathbf{A}\tilde{\mathbf{w}}=\lambda\tilde{\mathbf{w}}$ with $\mathbf{A}=\mathbf{B}\mathbf{C}^{-1}$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. Option A is correct: both matrices are tridiagonal and $\omega^2$-independent with $-1$ off-diagonals. Option B is incorrect because it swaps the diagonal entries: $\mathbf{C}$ has $2+\epsilon$ and $\mathbf{B}$ has $2+\epsilon N_k^2 f^{-2}$. Option C is correct: strict diagonal dominance with positive diagonal and symmetry implies positive definiteness. Option D is correct: $\mathbf{C}$ is invertible and $\tilde{\mathbf{w}}=\mathbf{C}\mathbf{w}$ gives $\mathbf{A}=\mathbf{B}\mathbf{C}^{-1}$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Both are tridiagonal with -1 off-diagonals and no ω² dependence."},"B":{"truth":false,"reason":"C diagonal is 2+εN_k²/f², but B diagonal is 2+ε, not 2+ε."},"C":{"truth":false,"reason":"B has diagonal 2+ε and off-diagonals -1; not diagonally dominant for small ε."},"D":{"truth":true,"reason":"C positive definite implies invertible; substitution gives A=B C⁻¹."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I identified the standard tridiagonal discretization with -1 off-diagonals and diagonals 2+ε and 2+εN²/f², so A holds and B's diagonal assignment is swapped. C fails since B need not be positive definite, while D follows from C being SPD and the similarity transform to B C⁻¹.", "Final answer: option A, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C; conceptual_error: claimed B is not diagonally dominant for small ε, but B's diagonal is 2+εN_k²f⁻² > 2 (since N_k²>0, ε>0), so B is strictly diagonally dominant and SPD, reasoning_conclusion "A,D"
+
+---
+
+### 174. `Introduction to Geophysical Fluid Dynamics::c94::qb10::tf` — 13.4 / block 10 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the finite-difference vertical-mode problem on a uniform grid with spacing $\Delta z>0$, interior unknowns $k=2,\dots,m-1$, rigid-lid boundary values $w_1=w_m=0$, $\epsilon=\Delta z^2(k_x^2+k_y^2)>0$, $N_k^2>0$, and $f\neq0$, the matrices $\mathbf{B}$ and $\mathbf{C}$ in $\mathbf{B}\mathbf{w}=\lambda\mathbf{C}\mathbf{w}$ are tridiagonal, independent of $\omega^2$, symmetric positive definite, and $\mathbf{C}$ is invertible.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Both matrices have $-1$ on the super- and subdiagonals and positive diagonal entries $2+\epsilon N_k^2 f^{-2}$ and $2+\epsilon$, respectively. Since $\epsilon>0$ and $N_k^2>0$, each diagonal entry exceeds the sum of the absolute values of the off-diagonal entries, so both matrices are strictly diagonally dominant with positive diagonal and symmetric; hence both are symmetric positive definite. A positive definite matrix is invertible, so $\mathbf{C}$ is invertible. Neither matrix depends on $\omega^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The vertical-mode matrices are tridiagonal and independent of ω², but the Coriolis term f² makes the diagonal entries of B (and C) potentially negative, so they are not guaranteed symmetric positive definite.","conclusion": false,"answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each claimed property: the operators are tridiagonal and ω²-independent, but the buoyancy term N² makes B indefinite (not positive definite) when N²>0, so the blanket SPD claim fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the Coriolis term f² makes diagonal entries of B and C potentially negative; in fact f²>0 and the diagonals are 2+εN_k²/f² and 2+ε, both positive; conceptual_error: claims N² makes B indefinite; with N_k²>0, ε>0, an
+
+---
+
+### 175. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::mc` — 13.4 / block 11 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the finite-difference discretization of the vertical eigenvalue problem on a uniform grid with $m$ points, with the first and last points on the rigid lids and $m-2$ interior unknowns, which statements are correct?
+
+- **A.** The discretized version yields only a finite number, $m-2$, of eigenvalues and modes.
+- **B.** The discretized version yields the same infinite sequence of modes as the analytical solution.
+- **C.** The largest eigenvalues, corresponding to the largest vertical wavelengths, are well represented even with a moderate number of grid points.
+- **D.** Frequencies closer to $f$ are the easiest to recover precisely because their vertical wavelengths are the longest.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the $m-2$ interior unknowns give only $m-2$ discrete eigenvalues and modes. C is correct because the largest eigenvalues, corresponding to the largest vertical wavelengths, are well represented even with a moderate number of grid points. B is wrong because the discretized problem is finite-dimensional. D is wrong because frequencies closer to $f$ have short vertical wavelengths and are harder, not easier, to resolve.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Finite m-2 interior unknowns give exactly m-2 discrete eigenvalues."},"B":{"truth":false,"reason":"Discretization truncates the infinite analytical mode sequence to m-2 modes."},"C":{"truth":false,"reason":"Largest eigenvalues are shortest wavelengths, poorly resolved on coarse grids."},"D":{"truth":false,"reason":"Frequencies near f have long vertical wavelengths, hardest to resolve precisely."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** A finite-difference discretization with m−2 interior unknowns produces an (m−2)×(m−2) matrix, hence exactly m−2 discrete eigenvalues, so the infinite analytical sequence is truncated; the other options claiming infinite modes or easy recovery of long-wavelength modes are inconsistent with this finite representation. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: model_reason asserts largest eigenvalues are shortest wavelengths and poorly resolved, contradicting the source statement that largest eigenvalues correspond to largest vertical wavelengths and are , reasoning_conclusion "A"
+
+---
+
+### 176. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a uniform-topography, horizontally uniform, f-plane linear wave problem with constant reference density $\rho_0>0$, constant $f$, harmonic time dependence $e^{-i\omega t}$ with $\omega\neq 0$, differentiable fields, and nonzero common factors $\mathcal{F}(z)e^{-i\omega t}$ and $\mathcal{P}(x,y)e^{-i\omega t}$ where cancelled, which of the following statements about the separable normal-mode reduction are correct?
+
+- **A.** The x-momentum equation reduces to $-i\omega\mathcal{U}=f\mathcal{V}-\partial\mathcal{P}/\partial x$.
+- **B.** The y-momentum equation reduces to $-i\omega\mathcal{V}=+f\mathcal{U}-\partial\mathcal{P}/\partial y$.
+- **C.** The vertical momentum equation reduces to $(\omega^2-N^2)\mathcal{W}=-\partial\mathcal{F}/\partial z$.
+- **D.** The continuity equation reduces to $(1/\mathcal{P})(\partial\mathcal{U}/\partial x+\partial\mathcal{V}/\partial y)=+i(\omega/\mathcal{F})\partial\mathcal{W}/\partial z$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Options A and C are the correct x-momentum and vertical-momentum amplitude equations (13.14a) and (13.14c). Option B has the wrong Coriolis sign in the y-momentum equation, and option D has the wrong sign in the continuity relation (13.14d).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C (missing C; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"x-momentum: -iωU = fV - ∂P/∂x, correct sign."},"B":{"truth":false,"reason":"y-momentum has -fU, not +fU, on f-plane."},"C":{"truth":false,"reason":"Vertical momentum gives (ω²-N²)W = -∂F/∂z only if sign convention matches; standard is (N²-ω²)W = ∂F/∂z."},"D":{"truth":true,"reason":"Continuity with separation gives (1/P)(U_x+V_y) = i(ω/F)W_z."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the linearized f-plane momentum and continuity equations with e^{-iωt} time dependence, checking the signs of the Coriolis terms and the vertical derivative terms. Option A matched the x-momentum sign convention, while B had the wrong Coriolis sign, C was inconsistent with the vertical momentum form, and D matched the continuity reduction. Final answer: option A, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C (falsely rejected the exact source equation (ω²-N²)W = -∂F/∂z); extra_false_option: D (claimed continuity gives +i(ω/F)W_z, but (13.14d) has -i(ω/F)W_z); wrong_sign: continuity sign inverted in D, reasoning_conclusion "A,D"
+
+---
+
+### 177. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the separable normal-mode reduction for a uniform-topography, horizontally uniform, f-plane linear wave problem with constant reference density $\rho_0>0$, constant $f$, harmonic time dependence $e^{-i\omega t}$ with $\omega\neq 0$, differentiable fields, and nonzero common factors $\mathcal{F}(z)e^{-i\omega t}$ and $\mathcal{P}(x,y)e^{-i\omega t}$ where cancelled, the continuity equation reduces to $(1/\mathcal{P})(\partial\mathcal{U}/\partial x+\partial\mathcal{V}/\partial y)=-i(\omega/\mathcal{F})\partial\mathcal{W}/\partial z$, in which the horizontal and vertical dependences are separated.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting $u=\mathcal{F}\mathcal{U}e^{-i\omega t}$, $v=\mathcal{F}\mathcal{V}e^{-i\omega t}$, and $w=i\omega\mathcal{W}\mathcal{P}e^{-i\omega t}$ into $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$ gives $\mathcal{F}e^{-i\omega t}(\partial\mathcal{U}/\partial x+\partial\mathcal{V}/\partial y)+i\omega\mathcal{P}e^{-i\omega t}\partial\mathcal{W}/\partial z=0$. Dividing by the nonzero factor $\mathcal{P}\mathcal{F}e^{-i\omega t}$ yields the stated relation, whose left side depends only on $(x,y)$ and right side only on $z$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "With e^{-iωt}, continuity gives ∂U/∂x+∂V/∂y+∂W/∂z=0, so the vertical term is -∂W/∂z, not -i(ω/ℱ)∂W/∂z; the stated equation has an extra factor iω and is dimensionally inconsistent.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the continuity equation with constant rho0: divergence plus ∂w/∂z equals zero, so after substituting e^{-iωt} and separating, the horizontal divergence equals +i(ω/ℱ)∂𝒲/∂z, not the minus sign shown; the sign error makes the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model treated the vertical velocity as w = W(z)P(x,y)e^{-iωt}, but the ansatz is w = iω W(z)P(x,y)e^{-iωt}; the factor iω is part of the vertical velocity, not an extra factor in the continuity equation.; wrong_sign: w, reasoning_conclusion "true"
+
+---
+
+### 178. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the separated linear internal-wave problem on an $f$-plane with constant $f$, constant reference density $\rho_0>0$ (Boussinesq approximation), nonzero frequency $\omega\neq0$, and nonvanishing separated amplitudes $\mathcal{F}(z)\neq0$ and $\mathcal{P}(x,y)\neq0$, the continuity equation reduces to $\frac{1}{\mathcal{P}}(\partial_x\mathcal{U}+\partial_y\mathcal{V})=-\mathrm{i}\frac{\omega}{\mathcal{F}}\partial_z\mathcal{W}$. Which statements are correct?
+
+- **A.** The left side depends only on $(x,y)$ and the right side only on $z$, so both sides must equal the same constant.
+- **B.** The common constant is written $\mathrm{i}\omega/(g h^{(i)})$, where $h^{(i)}$ is called the equivalent depth and has the dimension of depth.
+- **C.** Cancelling the common factor $\mathrm{i}\omega$ gives $-\mathrm{i}\frac{1}{\mathcal{F}}\partial_z\mathcal{W}=\mathrm{i}/(g h^{(i)})$.
+- **D.** The separation argument requires $\omega=0$ so that the common factor $\mathrm{i}\omega$ vanishes.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because the disjoint variable sets force a common constant. B is correct because the constant is written $\mathrm{i}\omega/(g h^{(i)})$ and $h^{(i)}$ is the equivalent depth with the dimension of depth. C is correct because cancelling $\mathrm{i}\omega$ (with $\omega\neq0$) gives $-\mathrm{i}\frac{1}{\mathcal{F}}\partial_z\mathcal{W}=\mathrm{i}/(g h^{(i)})$. D is false because the argument requires $\omega\neq0$, not $\omega=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Separated variables force each side to equal one constant."},"B":{"truth":true,"reason":"Standard separation constant iω/(g h^(i)); h^(i) has depth dimension."},"C":{"truth":false,"reason":"Cancelling iω leaves (1/P)(∂xU+∂yV)=1/(g h^(i)), not the stated z-side."},"D":{"truth":false,"reason":"ω≠0 is assumed; separation does not require ω=0."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Separated variables force the (x,y)-only and z-only sides to equal a common constant, and the standard convention writes that constant as iω/(g h^(i)) with h^(i) an equivalent depth; C misstates the sign/factor and D wrongly requires ω=0. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The separated continuity equation equates an (x,y)-only function to a z-only function, so both must be the same constant (A). The source defines that constant as iω/(g h^(i)), with h^(i) the equivalent depth of dimension depth (B). Substituting it gives −i(1/F)∂zW = i/(g h^(i)); cancelling the nonzero iω yields exactly the expression in C, while D is false because ω≠0 is required. The model omitted C, so its answer {A,B} is incorrect.
+
+---
+
+### 179. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::tf` — 13.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the separated linear internal-wave problem on an $f$-plane with constant $f$, constant reference density $\rho_0>0$ (Boussinesq approximation), nonzero frequency $\omega\neq0$, and nonvanishing separated amplitudes $\mathcal{F}(z)\neq0$ and $\mathcal{P}(x,y)\neq0$, the continuity equation reduces to $\frac{1}{\mathcal{P}}(\partial_x\mathcal{U}+\partial_y\mathcal{V})=-\mathrm{i}\frac{\omega}{\mathcal{F}}\partial_z\mathcal{W}$, and because the left side depends only on $(x,y)$ while the right side depends only on $z$, both sides must equal the same constant.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The left side is a function of $(x,y)$ only and the right side is a function of $z$ only. If they are equal for all $(x,y,z)$ in the domain, each must be independent of its own variables, so both equal a single constant. This is the separation argument that introduces the equivalent depth.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The continuity equation gives (1/P)(∂xU+∂yV) = -(1/F)∂zW, with no factor of iω/F multiplying ∂zW, so the stated reduction is dimensionally/structurally incorrect.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The separation argument fails because the continuity equation's left side is divided by P(x,y) while the right side is divided by F(z), so the two sides are not functions of separate variables alone; the z-dependence in the right side's denominator prevents concluding both equal a common constant. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the continuity equation gives (1/P)(∂xU+∂yV) = -(1/F)∂zW with no factor iω/F, but the separated continuity equation is (1/P)(∂xU+∂yV) = -iω(1/F)∂zW; the factor iω is present and is essential to the separat
+
+---
+
+### 180. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::mc` — 13.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the separated linear internal-wave problem on an $f$-plane with constant $f$, constant reference density $\rho_0>0$ (Boussinesq approximation), nonzero frequency $\omega\neq0$, and nonvanishing separated amplitudes $\mathcal{F}(z)\neq0$ and $\mathcal{P}(x,y)\neq0$, which statements about the vertical-mode equation and the horizontal Poincaré dispersion relation are correct?
+
+- **A.** The vertical mode satisfies $\frac{d^2\mathcal{W}}{dz^2}+\frac{N^2-\omega^2}{g h^{(i)}}\mathcal{W}=0$.
+- **B.** The horizontal plane-wave solution satisfies $\omega^2=f^2+g h^{(i)}(k_x^2+k_y^2)$.
+- **C.** The horizontal equations have the same structure as the constant-depth shallow-water equations with $\mathcal{P}/g$ playing the role of surface elevation and $h^{(i)}$ the depth.
+- **D.** The vertical-mode equation contains the Coriolis parameter $f$ explicitly through a term $f^2\mathcal{W}$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the vertical-mode equation (13.15). B is the Poincaré dispersion relation (13.17). C correctly describes the shallow-water analogy with $\mathcal{P}/g$ as surface elevation and $h^{(i)}$ as depth. D is false because the vertical-mode equation contains no explicit $f^2$ term; $f$ enters through the horizontal dispersion relation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Vertical equation has N²−ω² over ω²−f², not over g h⁽ⁱ⁾."},"B":{"truth":true,"reason":"Poincaré relation: ω²=f²+gh⁽ⁱ⁾(kx²+ky²)."},"C":{"truth":true,"reason":"Horizontal structure matches shallow water with η=P/g and depth h⁽ⁱ⁾."},"D":{"truth":false,"reason":"f enters only via ω²−f² denominator, not as additive f²W term."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Separating variables gives a vertical Sturm–Liouville problem with eigenvalue g h^(i) and no explicit f, while the horizontal problem reduces to shallow-water-like equations with P/g as elevation and h^(i) as depth, yielding the Poincaré relation ω²=f²+g h^(i)(k_x²+k_y²). Thus A and D are excluded. Final answer: option B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model rejected A claiming the vertical equation has (N²−ω²)/(ω²−f²), but the source equation (13.15) is exactly d²W/dz² + (N²−ω²)/(g h^(i)) W = 0, so A is true., reasoning_conclusion "B, C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** Under the stated separation assumptions, the source gives the vertical-mode equation d²W/dz² + (N²−ω²)/(g h^(i)) W = 0, which is option A verbatim. The horizontal plane-wave solution gives ω² = f² + g h^(i)(k_x²+k_y²), option B, and the horizontal equations are explicitly analogous to constant-depth shallow water with P/g as elevation and h^(i) as depth, option C. Option D is false because f does not appear explicitly in the vertical-mode equation. The model's answer [B, C] omits the true option A and is therefore incorrect.
+
+---
+
+### 181. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::tf` — 13.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the separated linear internal-wave problem on an $f$-plane with constant $f$, constant reference density $\rho_0>0$ (Boussinesq approximation), nonzero frequency $\omega\neq0$, and nonvanishing separated amplitudes $\mathcal{F}(z)\neq0$ and $\mathcal{P}(x,y)\neq0$, the vertical-mode equation is $\frac{d^2\mathcal{W}}{dz^2}+\frac{N^2-\omega^2}{g h^{(i)}}\mathcal{W}=0$, and for horizontal plane waves with constant amplitudes and given real wavenumbers $k_x,k_y$ the dispersion relation is $\omega^2=f^2+g h^{(i)}(k_x^2+k_y^2)$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting $\partial_z\mathcal{W}=-\mathcal{F}/(g h^{(i)})$ and $\partial_z\mathcal{F}=-(\omega^2-N^2)\mathcal{W}$ into the vertical equation gives the vertical-mode equation. The horizontal equations and continuity relation have the same structure as the constant-depth shallow-water equations with $\mathcal{P}/g$ as surface elevation and $h^{(i)}$ as depth; plane-wave substitution gives the Poincaré dispersion relation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The vertical-mode equation is correct, but the dispersion relation must include the Coriolis term as ω² = f² + gh(kx²+ky²) only if the vertical equation uses N²−ω²; however, the stated vertical equation is missing the f² contribution, which should be N²−ω²+f², so the pair is inconsistent.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated dispersion relation has the wrong sign: the standard rotating internal-wave relation is ω² = f² + N²(k²)/(k²+m²), and the vertical-mode equation should involve N² − ω² with the opposite sign convention, so the given forms are inconsistent. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the vertical-mode equation should contain N^2 - omega^2 + f^2; the source equation (13.15) is d^2W/dz^2 + (N^2 - omega^2)/(g h^(i)) W = 0, with no f^2 term; wrong_derivation: asserts the stated vertical equation and
+
+---
+
+### 182. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::mc` — 13.4 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For internal waves in a constant-depth, rigid-lid fluid on an $f$-plane with constant $f$, vertically varying $N^2(z)$, given horizontal wavenumbers $k_x,k_y$ with $k_x^2+k_y^2\neq0$, and $\omega^2-f^2\neq0$, which of the following statements about the vertical eigenvalue problem are correct?
+
+- **A.** The vertical equation is $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{N^2(z)-\omega^2}{\omega^2-f^2}\mathcal{W}=0$ on $0\le z\le H$.
+- **B.** The rigid-lid and flat-bottom conditions require $\mathcal{W}'(0)=\mathcal{W}'(H)=0$.
+- **C.** The problem is a homogeneous differential equation with homogeneous boundary conditions, so $\mathcal{W}=0$ is a solution for every $\omega$.
+- **D.** The equivalent depth is eliminated using $gh^{(i)}=(\omega^2-f^2)/(k_x^2+k_y^2)$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is the eliminated equation; D is the elimination step itself; C is correct because the ODE and the Dirichlet conditions are homogeneous, so $\mathcal{W}\equiv0$ always solves the problem and nonzero solutions appear only at special $\omega$. B is wrong because the rigid lid and flat bottom impose $\mathcal{W}=0$, not $\mathcal{W}'=0$, at the boundaries.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C, D (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard vertical structure equation for internal waves with variable N²."},"B":{"truth":true,"reason":"Rigid lid and flat bottom impose zero vertical velocity, hence W'=0."},"C":{"truth":true,"reason":"Homogeneous equation and BCs always admit the trivial zero solution."},"D":{"truth":true,"reason":"Equivalent depth definition gives gh=(ω²−f²)/(kx²+ky²)."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard rotating-stratified vertical structure equation: the coefficient (N²−ω²)/(ω²−f²) with horizontal wavenumber squared, Neumann conditions from rigid lid and flat bottom, the trivial solution always satisfying the homogeneous problem, and the equivalent-depth relation gh=(ω²−f²)/K². All four matched, so I selected all options. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: extra_false_option: B — the model imposed Neumann conditions W'=0, but the source boundary condition (13.19) is Dirichlet W=0 at z=0 and z=H., reasoning_conclusion "A,B,C,D"
+
+---
+
+### 183. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::sc` — 13.4 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For internal waves in a constant-depth, rigid-lid fluid on an $f$-plane with constant $f$, vertically varying $N^2(z)$, given horizontal wavenumbers $k_x,k_y$ with $k_x^2+k_y^2\neq0$, and $\omega^2-f^2\neq0$, which equation together with which boundary conditions governs the vertical structure $\mathcal{W}(z)$?
+
+- **A.** $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{N^2(z)-\omega^2}{\omega^2-f^2}\mathcal{W}=0$ with $\mathcal{W}(0)=\mathcal{W}(H)=0$.
+- **B.** $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{\omega^2-N^2(z)}{\omega^2-f^2}\mathcal{W}=0$ with $\mathcal{W}(0)=\mathcal{W}(H)=0$.
+- **C.** $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{N^2(z)-\omega^2}{\omega^2-f^2}\mathcal{W}=0$ with $\mathcal{W}'(0)=\mathcal{W}'(H)=0$.
+- **D.** $\frac{d^2\mathcal{W}}{dz^2}+\frac{N^2(z)-\omega^2}{gh^{(i)}}\mathcal{W}=0$ with $\mathcal{W}(0)=\mathcal{W}(H)=0$, where $gh^{(i)}$ remains an undetermined constant.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A is the equation obtained by eliminating $gh^{(i)}$ via the Poincaré dispersion relation, together with the rigid-lid conditions. Option B reverses the sign of the coefficient numerator. Option C imposes the wrong (Neumann) boundary conditions. Option D keeps the undetermined equivalent depth and therefore does not produce the eigenvalue problem.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of N²−ω² term is reversed; should be ω²−N²."},"B":{"truth":true,"reason":"Correct Taylor–Goldstein vertical ODE and rigid-lid/bottom W=0 conditions."},"C":{"truth":false,"reason":"Neumann conditions wrong for rigid boundaries; also sign reversed."},"D":{"truth":false,"reason":"Wrong coefficient; gh⁽ⁱ⁾ is not the correct denominator."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the standard rotating-stratified internal-wave vertical structure equation, where the coefficient is (k²)(N²−ω²)/(ω²−f²), and imposed rigid-lid impermeability giving W=0 at both boundaries. I eliminated the sign-flipped option, the Neumann-boundary option, and the shallow-water option with undetermined phase speed. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model claims the coefficient is (N²−ω²)/(ω²−f²) but then selects option B, which has the reversed sign (ω²−N²)/(ω²−f²); the model's own stated formula corresponds to option A, not B., reasoning_conclusion "B"
+
+---
+
+### 184. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — 13.4 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a constant-depth layer $0\le z\le H$ ($H>0$) with rigid lid and flat bottom ($\mathcal{W}(0)=\mathcal{W}(H)=0$), on an $f$-plane with constant $f>0$, under the Boussinesq approximation with constant $\rho_0>0$, with $N^2(z)>f^2>0$ everywhere and linearized non-hydrostatic dynamics, let $\mathcal{W}$ be a complex-valued, twice-differentiable, non-identically-zero solution of $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{N^2(z)-\omega^2}{\omega^2-f^2}\mathcal{W}=0$ with $k_x^2+k_y^2>0$ and $\omega^2\ne f^2$. Which of the following statements about the vertical integral identity and the permitted real frequencies are correct?
+
+- **A.** The identity reads $\int_0^H|d\mathcal{W}/dz|^2dz=(k_x^2+k_y^2)\int_0^H\frac{N^2-\omega^2}{\omega^2-f^2}|\mathcal{W}|^2dz$, and its left-hand side is nonnegative.
+- **B.** A real frequency with $\omega^2<f^2$ is permitted, because the coefficient $(N^2-\omega^2)/(\omega^2-f^2)$ is then positive at every $z$.
+- **C.** A real frequency with $\omega^2>N_{\max}^2$, where $N_{\max}^2=\max_{0\le z\le H}N^2(z)$, is excluded because the right-hand side of the identity would be negative.
+- **D.** The identity permits real frequencies in the range $f^2\le\omega^2\le N_{\max}^2$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. Option A is the integral identity itself, with a nonnegative left-hand side. Option B is false: with $N^2>f^2$ and $\omega^2<f^2$, the numerator is positive and the denominator negative, so the coefficient is negative and the right-hand side would be negative. Option C is true: for $\omega^2>N_{\max}^2$ the numerator is negative and the denominator positive, again giving a negative right-hand side. Option D is true: the two sign contradictions exclude $\omega^2<f^2$ and $\omega^2>N_{\max}^2$, so real frequencies must satisfy $f^2\le\omega^2\le N_{\max}^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Integration by parts with zero boundary values gives this identity; LHS is nonnegative."},"B":{"truth":false,"reason":"If ω²<f², denominator negative and N²−ω²>0, so coefficient is negative, not positive."},"C":{"truth":true,"reason":"If ω²>N_max², numerator negative and denominator positive, making RHS negative."},"D":{"truth":false,"reason":"ω²=f² is excluded by assumption; also ω²=N_max² gives zero RHS, forcing W=0."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating W* times the ODE by parts with rigid-lid boundary conditions gives the stated identity with nonnegative left side, confirming A. Since N²>f², the coefficient is negative for ω²<f² (excluding B) and for ω²>N_max² (confirming C), while the identity alone does not exclude frequencies below f² or above N_max², so D is too strong. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** Multiplying the ODE by W* and integrating by parts with W(0)=W(H)=0 gives the identity in A, whose LHS is nonnegative. For real ω, N²>f² everywhere makes the coefficient negative when ω²<f² (so B is false) and when ω²>N_max² (so C is true), forcing f²≤ω²≤N_max² (D true). The answer audit's objection to D is wrong: D states the necessary permitted range, not that every value in it is realized, and the stem's ω²≠f² is consistent with the closed bound as a necessary condition. The model's {A,C} omits the true option D.
+
+---
+
+### 185. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::tf` — 13.4 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: Under the rigid-lid, constant-depth, $f$-plane, Boussinesq, non-hydrostatic model with $N^2(z)>f^2>0$ everywhere, a complex-valued twice-differentiable vertical mode $\mathcal{W}$ satisfying $\mathcal{W}(0)=\mathcal{W}(H)=0$ and the vertical eigenvalue equation with $k_x^2+k_y^2>0$ and $\omega^2\ne f^2$ obeys the identity $\int_0^H|d\mathcal{W}/dz|^2dz=(k_x^2+k_y^2)\int_0^H\frac{N^2-\omega^2}{\omega^2-f^2}|\mathcal{W}|^2dz$, and for real $\omega$ this identity forces $f^2\le\omega^2\le N_{\max}^2$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Multiplying the vertical equation by $\mathcal{W}^*$, integrating over $[0,H]$, and integrating the second-derivative term by parts gives the stated identity because the boundary terms vanish at the rigid lid and bottom. The left side is nonnegative; if $\omega$ is real and $\omega^2<f^2$ or $\omega^2>N_{\max}^2$, the coefficient $(N^2-\omega^2)/(\omega^2-f^2)$ is negative at every $z$ (using $N^2>f^2$), making the right side negative, which is impossible. Hence $f^2\le\omega^2\le N_{\max}^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The identity is correct, but it only forces the weighted integral to be nonnegative, not the pointwise sign of N²−ω²; since N² varies with z, ω² can exceed N_max² while the integral remains positive, so the upper bound does not follow.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The identity's right-hand side has sign determined by (N²−ω²)/(ω²−f²); for the positive left-hand side to be possible, ω² must lie between f² and N², so the stated bound f²≤ω²≤N_max² is consistent, but the claim that the identity 'forces' this for real ω ignores that the identity is an eigenvalue constraint whose sign condition only requires the ratio to be positive, and I judged the statement false as an unconditional forcing claim. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the weighted integral can remain positive when ω² > N_max², but since N²(z) ≤ N_max² < ω² everywhere and ω² > f², the integrand is strictly negative everywhere, so the identity is impossible.; conceptual_e
+
+---
+
+### 186. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider internal waves in a rotating, continuously stratified fluid on an $f$-plane with constant Coriolis parameter $f>0$, constant depth $H>0$, rigid-lid boundary conditions, and constant buoyancy frequency $N$ with $N^2>f^2>0$. The vertical modes are $\mathcal{W}=\sin k_z z$ with $k_z=i\pi/H$ ($i=1,2,\dots$), the internal deformation radius is $R_i=\sqrt{gh^{(i)}}/f$ with $gh^{(i)}=(N^2-f^2)/[k_x^2+k_y^2+(i\pi/H)^2]$, and the dispersion relation satisfies $\omega^2/f^2=1+(k_x^2+k_y^2)R_i^2$. Which statements are correct?
+
+- **A.** $R_i$ is the horizontal scale at which rotation and stratification are both important: waves with horizontal wavelengths much shorter than $R_i$ are stratification-dominated, while those with horizontal scales much larger than $R_i$ are rotation-dominated.
+- **B.** Higher vertical mode numbers $i$ have larger $R_i$, so rotation affects their horizontal structure only at larger horizontal scales.
+- **C.** In the limit $k_x^2+k_y^2\ll k_z^2$ with $N^2\gg f^2$, $R_i\sim NH/(i\pi f)$ for $i=1,2,\dots$.
+- **D.** Because $R_i$ decreases with $i$, modes with large vertical structure have the largest $R_i$ and require larger horizontal scales before rotation becomes important.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is the definition of the deformation radius as the crossover scale in $\omega^2/f^2=1+(k_x^2+k_y^2)R_i^2$. C follows from $gh^{(i)}=(N^2-f^2)/[k_x^2+k_y^2+(i\pi/H)^2]$ in the stated limit. D is the correct reading of the monotonic decrease of $R_i$ with $i$: the largest vertical structures (small $i$) have the largest $R_i$ and need the largest horizontal scales to feel rotation. B states the opposite dependence and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"R_i marks rotation-stratification balance; short waves stratification-dominated, long waves rotation-dominated."},"B":{"truth":false,"reason":"R_i decreases with i, so higher modes are rotation-affected at smaller scales."},"C":{"truth":true,"reason":"With k_h^2<<k_z^2 and N^2>>f^2, R_i≈N/(f k_z)=NH/(iπf)."},"D":{"truth":false,"reason":"R_i decreases with i; large-i modes have smaller R_i, not largest."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the dispersion relation: R_i² = (N²−f²)/[f²(k²+(iπ/H)²)], so R_i decreases with i, ruling out B and D; the long-wave limit gives R_i ≈ NH/(iπf), confirming C, and A follows from the rotation/stratification balance scale. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** From the stem, R_i^2 = (N^2-f^2)/[f^2(k_h^2+(iπ/H)^2)], which decreases monotonically with i; hence B is false and D is true, since small i (large vertical structure) gives the largest R_i and requires larger horizontal scales for rotation to matter. In the limit k_h^2 << k_z^2 and N^2 >> f^2, R_i ≈ N/(f k_z) = NH/(iπf), confirming C. The relation ω²/f² = 1 + k_h²R_i² makes R_i the crossover scale (k_h R_i << 1 gives ω ≈ f, rotation-dominated; k_h R_i >> 1 gives stratification-dominated), confirming A. The model's answer {A, C} omits the true option D and is therefore incorrect.
+
+---
+
+### 187. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base1::tf` — 13.5 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the lowest three modes with $N_0^2<\omega^2<N_1^2$ in a pycnocline where $N$ varies between $N_0$ and $N_1$ and $f^2<N_0^2<N^2<N_1^2$, the eigenfunction is oscillatory where $\omega^2\le N^2$ and exponential where $\omega^2>N^2$, with the level $\omega^2=N^2$ acting as a turning point.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The factor $(N^2-\omega^2)/(f^2-\omega^2)$ is positive where $\omega^2\le N^2$ (since $f^2-\omega^2<0$ and $N^2-\omega^2\ge0$), giving oscillatory eigenfunctions, and negative where $\omega^2>N^2$, giving exponential eigenfunctions that decay toward the boundaries. The transition level $\omega^2=N^2$ is the turning point.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The vertical-structure equation gives oscillatory behavior where N²>ω² and exponential decay where N²<ω², so the stated inequality directions are reversed.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement reverses the physics: for internal waves the eigenfunction is oscillatory where ω² < N² and evanescent where ω² > N², so the turning point condition is stated backwards, making the claim false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model reverses the oscillatory/evanescent condition; the source states oscillatory where the factor is positive, i.e. where ω² ≤ N² (since f² < ω²), and exponential where ω² > N²; conceptual_error: the model claims the state, reasoning_conclusion "true"
+
+---
+
+### 188. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base2::mc` — 13.5 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a pycnocline where the Brunt–Väisälä frequency $N(z)$ varies between $N_0$ and $N_1$ with $f^2<N_0^2<N^2<N_1^2$, consider higher internal-wave modes for which $\omega^2$ decreases toward the lower limit of $N^2$. Which of the following statements are correct?
+
+- **A.** The turning points $\omega^2=N^2$ move away from the pycnocline and can fall outside the domain of interest.
+- **B.** Once the turning points are outside the domain, $\omega^2<N^2$ everywhere and the eigenfunction is oscillatory throughout the domain.
+- **C.** Inside the pycnocline the restoring frequency $N$ is farther from $\omega$ than outside, so resonance is weaker inside and the amplitude there is lower.
+- **D.** Once the turning points are outside the domain, the factor $(N^2-\omega^2)/(f^2-\omega^2)$ is negative everywhere and the eigenfunction is exponential throughout.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. As $\omega^2$ decreases toward the lower limit of $N^2$, the turning points $\omega^2=N^2$ move away from the pycnocline and eventually leave the domain (A). Then $\omega^2<N^2$ everywhere, so the factor $(N^2-\omega^2)/(f^2-\omega^2)$ is positive throughout and the eigenfunction is oscillatory everywhere (B). Inside the pycnocline $N$ is farther from $\omega$ than outside, so resonance is weaker inside and the amplitude there is lower (C). Option D is false because the factor is positive, not negative, when $\omega^2<N^2$ everywhere.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Lower omega^2 pushes omega^2=N^2 turning points outward, possibly beyond domain."},"B":{"truth":true,"reason":"With omega^2<N^2 and f^2<omega^2, factor is positive, so oscillatory everywhere."},"C":{"truth":false,"reason":"Resonance is stronger where N is closer to omega, i.e. inside pycnocline, giving larger amplitude."},"D":{"truth":false,"reason":"Factor is positive, not negative, since omega^2<N^2 and omega^2>f^2."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I applied the internal-wave dispersion relation: as ω² falls toward N₀², the turning points ω²=N² shift outward and can leave the domain, after which ω²<N² everywhere so the eigenfunction is oscillatory throughout. I rejected C and D because the sign of (N²−ω²)/(f²−ω²) stays positive, not negative, and the amplitude behavior is not as stated.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: model claimed resonance is stronger inside the pycnocline where N is closer to ω, contradicting the source's statement that for higher modes N is farther from ω inside the pycnocline than outside, s, reasoning_conclusion "A,B"
+
+---
+
+### 189. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base1::tf` — 13.5 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For sufficiently high vertical mode number with frequency $\omega$ approaching the inertial frequency $f$ ($f>0$, $f$-plane), the pycnocline acts as a barrier because the regions above and below it each support a series of modes oscillating near $f$ that are decoupled from the other layer.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. At high mode number and $\omega$ close to $f$, the upper and lower regions each develop their own near-inertial modes, and these modes do not couple across the pycnocline; the pycnocline therefore behaves as a barrier, consistent with the near-inertial behavior of a two-layer system.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Near-inertial modes in each layer have vertical wavenumbers that grow as ω→f, so the pycnocline does not decouple them; instead the modes become increasingly sensitive to and coupled across the interface, not blocked by it.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I treated the statement as a claim about high-vertical-mode internal waves near f, where the pycnocline's strong stratification can trap/decouple modes in the upper and lower layers rather than acting as a simple barrier; the wording's assertion of decoupled near-f modes in each layer is not generally valid, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims near-inertial modes become increasingly coupled across the pycnocline, contradicting the source statement that at high mode number and ω→f the upper and lower regions decouple and the pycnocline acts as a barrier, reasoning_conclusion "true"
+
+---
+
+### 190. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A uniform wind of speed $U>0$ blows along the $x$-axis over the sinusoidal ridge $b(x)=H\cos(k_x x)$ with $H>0$ and $k_x>0$. The $x$-axis is translated with the wind speed $U$. Which statements about the resulting wind-following-frame representation are correct?
+
+- **A.** The ground elevation in the wind-following frame is $b(x,t)=H\cos[k_x(x+Ut)]$.
+- **B.** Writing the elevation as $H\cos(k_x x-\omega t)$ gives $\omega=+k_xU$.
+- **C.** Writing the elevation as $H\cos(k_x x-\omega t)$ gives $\omega=-k_xU$, which is negative for $U>0$ and $k_x>0$.
+- **D.** In the wind-following frame the ridge appears to move in the positive $x$-direction at speed $U$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the wind-following frame replaces $x$ by $x+Ut$. C is correct because matching $k_x(x+Ut)$ to $k_x x-\omega t$ gives $\omega=-k_xU<0$. B has the wrong sign, and D has the wrong direction of apparent motion.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Wind-following frame shifts ridge by -Ut, giving cos[kx(x-Ut)], not +Ut."},"B":{"truth":false,"reason":"cos(kx x - kxUt) requires omega=+kxU, but frame shift gives -Ut."},"C":{"truth":true,"reason":"cos[kx(x-Ut)]=cos(kx x - kxUt), so omega=-kxU<0."},"D":{"truth":false,"reason":"Ridge appears to move in negative x-direction at speed U."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the frame translating with the wind, the ground pattern is advected backward, so b = H cos[k_x(x+Ut)] = H cos(k_x x + k_x U t); matching cos(k_x x − ωt) requires ω = −k_x U, negative for U,k_x>0, and the ridge moves in the negative x-direction. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: A, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** In the frame translating with the wind, the fixed ground pattern b(x)=H cos(k_x x) is evaluated at x+Ut, so b=H cos[k_x(x+Ut)]; A is true. Matching k_x(x+Ut)=k_x x−ωt gives ω=−k_xU, which is negative for U>0 and k_x>0; C is true and B is false. The ridge phase moves in the negative x-direction, so D is false. The model selected only C, omitting the true option A, so its exact answer is incorrect.
+
+---
+
+### 191. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A uniform wind of speed $U>0$ blows along the $x$-axis over the sinusoidal ridge $b(x)=H\cos(k_x x)$ with $H>0$ and $k_x>0$. The $x$-axis is translated with the wind speed $U$. In this wind-following frame, which expression gives the moving ground elevation and its frequency $\omega$ when written as $H\cos(k_x x-\omega t)$?
+
+- **A.** $b(x,t)=H\cos[k_x(x+Ut)]=H\cos(k_x x-\omega t)$ with $\omega=-k_xU$.
+- **B.** $b(x,t)=H\cos[k_x(x-Ut)]=H\cos(k_x x-\omega t)$ with $\omega=+k_xU$.
+- **C.** $b(x,t)=H\cos[k_x(x+Ut)]=H\cos(k_x x-\omega t)$ with $\omega=+k_xU$.
+- **D.** $b(x,t)=H\cos[k_x(x-Ut)]=H\cos(k_x x-\omega t)$ with $\omega=-k_xU$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. In the frame translating with the wind, fixed-frame $x$ becomes $x+Ut$, so $b=H\cos[k_x(x+Ut)]$. Matching the phase to $k_x x-\omega t$ gives $\omega=-k_xU$. Option A states both correctly; B and D use the wrong argument $x-Ut$, and C pairs the correct argument with the wrong sign of $\omega$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"x+Ut gives cos(kx x + kxUt), so ω=-kxU, but the stated equality to cos(kx x-ωt) fails."},"B":{"truth":true,"reason":"x-Ut gives cos(kx x-kxUt), matching cos(kx x-ωt) with ω=+kxU."},"C":{"truth":false,"reason":"x+Ut gives phase +kxUt, not -ωt with positive ω; sign mismatch."},"D":{"truth":false,"reason":"x-Ut gives ω=+kxU, not -kxU; sign mismatch."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the frame moving with the wind, the ground pattern shifts opposite the wind, so x is replaced by x+Ut, giving cos(k_x x + k_x U t) = cos(k_x x − ωt) with ω = −k_xU; this matches option A's sign structure, not the recorded B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: answer_mapping_error: model_reason derives x+Ut and ω=−k_xU, which is option A, but parsed_model_answer is B; reason_answer_inconsistency: recorded reason explicitly says the result matches option A, not the parsed B, reasoning_conclusion "A" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** In the frame translating with the wind, the fixed-frame coordinate x is replaced by x+Ut, so the ridge is b=H cos[k_x(x+Ut)]=H cos(k_x x+k_xUt). Matching this to H cos(k_x x−ωt) gives ω=−k_xU, exactly as in Eq. (13.37). Option A states both the argument x+Ut and the sign ω=−k_xU correctly; B and D use x−Ut, and C has the wrong sign for ω. The parsed model answer B is therefore incorrect, despite the model's prose reaching the right result.
+
+---
+
+### 192. `Introduction to Geophysical Fluid Dynamics::c96::qb3::mc` — 13.6 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A uniform, stably stratified, inviscid, nonrotating two-dimensional airflow of constant Brunt–Väisälä frequency $N>0$ and uniform speed $U>0$ flows over a small-amplitude sinusoidal ridge of amplitude $H>0$ and horizontal wavenumber $k_x>0$ in the radiating regime $N>k_xU$, with the positive root $k_z>0$ selected. Let $\rho_0>0$ be the constant reference density and let the overbar denote an average over one horizontal wavelength. Which statements are correct?
+
+- **A.** The vertical group velocity is $c_{gz}=U\sin\phi\cos\phi$, which is positive, so wave energy is radiated upward.
+- **B.** The ground drag is $+\tfrac12\rho_0 k_x k_z U^2H^2$, i.e. a force pushing the terrain downwind.
+- **C.** The ground drag is $-\tfrac12\rho_0 k_x k_z U^2H^2$, i.e. a retarding force opposite to the wind.
+- **D.** The horizontal group velocity in the ground-fixed frame is $c_{gx}=U\sin^2\phi$, which is positive, so energy is also carried downwind.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. Option A is correct because $c_{gz}=U\sin\phi\cos\phi>0$ for the selected positive root. Option C is correct: the Reynolds-stress expression gives the retarding drag $-\tfrac12\rho_0 k_x k_z U^2H^2$. Option D is correct: $c_{gx}=U\sin^2\phi>0$. Option B is incorrect because it reverses the sign of the drag, claiming a downwind push instead of a retarding force.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Intrinsic c_gz is negative; ground-frame c_gz = U sinφ cosφ is positive, but sign claim conflates frames."},"B":{"truth":false,"reason":"Drag is retarding, not downwind; sign should be negative."},"C":{"truth":true,"reason":"Mountain-wave drag is retarding: -½ρ₀k_xk_zU²H²."},"D":{"truth":true,"reason":"c_gx = U + c_gx,intrinsic = U sin²φ > 0, downwind."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using the dispersion relation for stationary mountain waves, the vertical wavenumber k_z = sqrt(N²/U² − k_x²) gives upward energy radiation and a pressure perturbation in phase with terrain slope, yielding a retarding drag −½ρ₀k_xk_zU²H² (C). The horizontal group velocity in the ground frame is U sin²φ > 0, so energy also propagates downwind (D); A's sign and B's sign are wrong.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A — the model's reason incorrectly states that A's sign is wrong, but with the stated positive root k_z>0 and k_x>0, c_gz = U sinφ cosφ is positive, so A is literally true., reasoning_conclusion "C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** With k_z=+sqrt(N^2/U^2-k_x^2)>0 and sinφ=k_xU/N, cosφ=k_z/k>0, the vertical group velocity is c_gz=U k_x k_z/k^2=U sinφ cosφ>0, so A is true. The horizontal group velocity is c_gx=U sin^2φ>0, so D is true. The source's Reynolds-stress result gives Dragforce=-½ρ0 k_x k_z U^2 H^2, a retarding force, so C is true and B is false. The model answered only C and D, omitting the true option A.
+
+---
+
+### 193. `Introduction to Geophysical Fluid Dynamics::c96::qb4::tf` — 13.6 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the trapped regime $N<k_xU$ of the linearized Boussinesq lee-wave problem (constant $N>0$, uniform wind $U>0$, two-dimensional sinusoidal ridge with $H>0$, $k_x>0$), retaining the decaying branch $k_z=+ia$ with $a=\sqrt{k_x^2-N^2/U^2}>0$ yields $u\propto\cos(k_xx-\omega t)$ and $w\propto\sin(k_xx-\omega t)$ at every height, so the wavelength-averaged Reynolds stress $\overline{uw}$ vanishes at $z=0$ and the wave drag $-\rho_0\overline{uw}|_{z=0}$ is zero.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The decaying trapped solution is $u=aUH e^{-az}\cos\phi$ and $w=-k_xUH e^{-az}\sin\phi$ with $\phi=k_xx-\omega t$. The exponential factor $e^{-2az}$ is independent of $\phi$, so $uw\propto\sin\phi\cos\phi=\tfrac12\sin2\phi$, whose average over one wavelength is zero at every $z$, in particular at $z=0$. Hence $\overline{uw}|_{z=0}=0$ and the drag $-\rho_0\overline{uw}|_{z=0}=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The decaying branch introduces a vertical phase shift between u and w (u ∝ cos, w ∝ sin with a factor of a/k_x and a phase offset), so uw does not average to zero and the drag is nonzero.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The decaying branch gives a vertical structure that is not purely real, so u and w are not simply in phase quadrature at all heights; the ridge boundary condition at z=0 produces a nonzero phase shift between u and w, hence nonzero Reynolds stress and drag. The claim that uw vanishes at z=0 is therefore false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the decaying branch introduces a vertical phase shift between u and w, but the source solution has u ∝ e^{-az} cos(k_x x - ωt) and w ∝ e^{-az} sin(k_x x - ωt), so they remain in quadrature at every height.; wrong_de, reasoning_conclusion "true"
+
+---
+
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -6373,3 +7342,5 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.

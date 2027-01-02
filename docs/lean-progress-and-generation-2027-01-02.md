@@ -238,3 +238,28 @@ At 04:30 CET the scheduled tick saw **Ch12 53/53 complete** (`956eb4c`, Ch12 bat
 - Model results (v7): DeepSeek 1,508/1,675 (90.0%), Qwen 1,368/1,675 (81.7%); errors 0.
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v7); manifest/run-state records refreshed (`ch2_12Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-12-benchmark-eval-v7`, **1,675 objective questions**, chapters 2–12.
+
+## Ch13 generation (scheduled tick, 05:30–05:38 CET)
+
+At 05:30 CET the scheduled tick saw **Ch13 73/73 complete** (`530bdd3` batch 3), pendingGeneration [13]. Fresh snapshot: 1,058 verified equations (Ch13 73/73).
+
+- Ch13 generation: 6 sections, 26 inner blocks → **220 items**: 44 base QA + 44 trap QA + **132 objective** (44 each TF/SC/MC); base/trap answer/thinking deferred; all 26 blocks generated (no retries needed).
+- Notation: 217/220 on batch pass; 3 parse failures (`c95::qb1::base2`, `c95::qb1::base2::mc`, `c96::qb3::base`); `c95::qb1::base2::mc` and `c96::qb3::base` passed on retry; `c95::qb1::base2` was manually completed from its `mc` sibling's verified legend plus its own assumptions, source `llm-notation-audit-2027-01-02+manual-symbol-fix-2027-01-02`. Result: **220/220 have notation**, 0 empty.
+- Precision/source-scaffolding: 132 scanned, **0 flagged**.
+- Error ledger: post-notation check **0 hits**, `notation-generic-or-missing` 1/5; source-scaffolding & option-truth-key-mismatch whitelisted/skipped.
+- Ch13 evaluation: `section-ch13-benchmark-eval-v1` (132 objective × 2 models, supplement) started 05:38 CET.
+
+### Ch13 evaluation + merged Ch2–13 active benchmark
+
+- Ch13 eval (`section-ch13-benchmark-eval-v1`): 132 objective × 2 models; 0 errors; wrong reasons 55/55.
+  - DeepSeek V4.1 Flash: **106/132 (80.3%)**, 26 wrong.
+  - Qwen4: **103/132 (78.0%)**, 29 wrong.
+- Merged active eval **`section-ch2-13-benchmark-eval-v8`** (Ch2–13, **1,807 objective questions**, 3,614 rows; 602 TF / 602 SC / 603 MC; 0 errors):
+  - DeepSeek V4.1 Flash: **1,614/1,807 (89.3%)**, 193 wrong.
+  - Qwen4: **1,471/1,807 (81.4%)**, 336 wrong.
+  - Built from Ch2–12 v7 + Ch13 v1; excludes Introduction, `c31::qb4::tf`, `c38::qb7::base2::sc`.
+- DS post-analysis: 193/193 non-correct → model 193, question 0, both 0, unclassified 0; stale 0; conflictCount 21; questionIds [].
+  - byCategory: derivation/knowledge 95, derivation→correct option mapping 53, option-set incomplete/overcomplete 39, reason-answer mismatch 4, other 2.
+- Qwen confirmation: 336/336 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
+- Reports: `docs/ch2-13-ds-error-analysis.md`, `docs/ch2-13-qwen-wrong-answer-review.md`.
+- Three-round double-check on v8: running; appended when complete.
