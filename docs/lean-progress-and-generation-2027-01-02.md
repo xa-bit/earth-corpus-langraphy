@@ -263,3 +263,13 @@ At 05:30 CET the scheduled tick saw **Ch13 73/73 complete** (`530bdd3` batch 3),
 - Qwen confirmation: 336/336 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
 - Reports: `docs/ch2-13-ds-error-analysis.md`, `docs/ch2-13-qwen-wrong-answer-review.md`.
 - Three-round double-check on v8: running; appended when complete.
+
+### Ch2–13 v8 three-round double-check (final)
+
+- 428 wrong questions / 529 wrong cells → 856 second-pass retests + 146 third-round calls; **0 error cells**.
+- Final: **463 same-model final-wrong cells** (LLM wrong); **66 overturned cells**; **108 both-models-final-wrong questions**; 261 cross-model mixed; 59 process-review questions.
+- Per model final-wrong: DeepSeek 186, Qwen 291.
+- Model results (v8): DeepSeek 1,614/1,807 (89.3%), Qwen 1,471/1,807 (81.4%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v8); manifest/run-state records refreshed (`ch2_13Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-13-benchmark-eval-v8`, **1,807 objective questions**, chapters 2–13.
+- Watcher metadata fix: Ch13 is no longer listed in `legacyGenerated` (it has been regenerated from Lean); Ch14 old block-QA items remain legacy until Ch14 Lean completes.
