@@ -234,9 +234,12 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   const hasMath = await page.$eval("iframe.overview-frame", (el) => el.srcdoc.includes("<math"));
   assert.equal(hasMath, true, "overview iframe should preserve rendered math");
 
-  await page.click('a[href="#/artifacts/questions"]');
-  await page.waitForSelector(".artifact-card", { timeout: 30000 });
-  assert.ok((await page.locator(".artifact-card").count()) > 0);
+  // /artifacts/questions is a legacy redirect to Model Eval's benchmark view;
+  // the old nav link is gone, so navigate to the canonical route and assert the
+  // benchmark view still renders in this (empty-eval) workspace.
+  await page.evaluate(() => { location.hash = "#/workflow/eval/benchmark"; });
+  await page.waitForSelector(".eval-benchmark", { timeout: 30000 });
+  assert.match(await page.locator("#content").innerText(), /Question benchmark/);
 
   await page.click('a[href="#/workflow/local-preview"]');
   await page.waitForSelector("#localChunkPreviewFrame", { timeout: 30000 });
@@ -392,7 +395,7 @@ test("browser: dashboard, config save, graph, preview, run monitor, overview and
   assert.ok(await page.locator(".eval-console").count());
   assert.ok(await page.locator("#evalBoardRefresh").count(), "Results board has its own Refresh button");
   assert.match(evalText, /wrong answers only/i);
-  assert.match(evalText, /ordered by the number of wrong models/i);
+  assert.match(evalText, /all-wrong questions first/i);
   assert.ok(await page.locator(".eval-wrong-card").count() === 0, "correct-only mock board is empty (wrong-answer cards only)");
   assert.ok(await page.locator("#evalSearch").count());
   assert.ok(await page.locator("#evalAnswerMode").count());
