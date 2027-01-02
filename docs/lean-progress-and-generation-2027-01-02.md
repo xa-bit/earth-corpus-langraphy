@@ -368,3 +368,13 @@ At 10:24 CET the tick saw **Ch18 56/56 and Ch19 37/37 complete**, pendingGenerat
 - Qwen confirmation: 518/518 wrong confirmed LLM errors; allLlmErrors=true.
 - Reports: `docs/ch2-19-ds-error-analysis.md`, `docs/ch2-19-qwen-wrong-answer-review.md`.
 - Three-round double-check on v11: running; appended when complete.
+
+### Ch2–19 v11 three-round double-check (final, resumed after pause request)
+
+- 663 wrong questions / 841 wrong cells → 1,326 second-pass retests + 238 third-round calls; **0 error cells**.
+- Final: **727 same-model final-wrong cells** (LLM wrong); **114 overturned cells**; **179 both-models-final-wrong questions**; 403 cross-model mixed; 81 process-review questions.
+- Per model final-wrong: DeepSeek 301, Qwen 460.
+- Model results (v11): DeepSeek 2,168/2,491 (87.0%), Qwen 1,973/2,491 (79.2%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v11); manifest/run-state records refreshed (`ch2_19Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-19-benchmark-eval-v11`, **2,491 objective questions**, chapters 2–14 and 17–19 (Ch15/16 legacy excluded; Ch18–19 included per user instruction).
+- The scheduled Lean task remains **paused**; Ch21 (detected complete) was not generated.
