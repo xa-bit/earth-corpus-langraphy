@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-9-benchmark-eval-v4
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-10-benchmark-eval-v5
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 1366 questions / 129 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1492 questions / 144 DS non-correct answers in scope.
 
-Generated: 2027-01-02T02:14:12.829Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T02:37:01.730Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T02:14:12.829Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 129 |
+| model | 144 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **129/129**. Stale evaluated snapshots: **0** → none. Needs manual review: **12**; rows with recorded cross-stage conflicts: **12**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **144/144**. Stale evaluated snapshots: **0** → none. Needs manual review: **16**; rows with recorded cross-stage conflicts: **16**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 62 | 62 | 0 | 0 | 0 |
-| singleChoice | 31 | 31 | 0 | 0 | 0 |
-| trueFalse | 36 | 36 | 0 | 0 | 0 |
+| multiChoice | 69 | 69 | 0 | 0 | 0 |
+| singleChoice | 33 | 33 | 0 | 0 | 0 |
+| trueFalse | 42 | 42 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -4918,6 +4918,572 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
+### 130. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a homogeneous (unstratified) sheared current that possesses a gradient of relative vorticity, with the Coriolis force included, which of the following statements are correct?
+
+- **A.** The gradient of relative vorticity in the current plays the role of the ambient potential-vorticity gradient that planetary and topographic waves rely on.
+- **B.** Because the current velocity varies across the flow, the shear translates the wave pattern differentially, so the pattern is rapidly distorted.
+- **C.** The shear translates the wave pattern uniformly, so the pattern keeps its shape as it is carried along.
+- **D.** A sheared current cannot support low-frequency waves at all, because shear always destroys any ambient potential-vorticity gradient.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. A is correct because the relative-vorticity gradient supplies the ambient potential-vorticity gradient analogous to that from planetary sphericity or a sloping bottom. B is correct because the cross-stream variation of the current velocity makes the advection of the wave pattern differential, rapidly distorting it. C is false because the translation is not uniform. D is false because the shear supplies, rather than destroys, the required gradient.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B (missing B; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Relative-vorticity gradient acts like ambient PV gradient for Rossby-type waves."},"B":{"truth":false,"reason":"Shear does not simply advect pattern differentially; waves can be coherent."},"C":{"truth":true,"reason":"Shear can uniformly translate wave pattern, preserving shape in linear theory."},"D":{"truth":false,"reason":"Shear does not always destroy PV gradient; waves can exist."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the principle that a relative-vorticity gradient in a sheared current acts as an ambient PV gradient supporting Rossby-like waves, and that the shear advects the wave pattern uniformly rather than distorting it, eliminating B and D. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: wrong_option_truth: B marked false although the source explicitly says shear makes the translation differential and rapidly distorts the pattern; wrong_option_truth: C marked true although it directly contradicts the source's statement of d, reasoning_conclusion "A,C"
+
+---
+
+### 131. `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — 10.2 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A homogeneous, inviscid, barotropic zonal shear flow $u=\bar u(y)$, $v=0$ on a beta plane with $f=f_0+\beta_0 y$ carries a perturbation with streamfunction $\psi(x,y,t)=\phi(y)\exp[i(kx-\omega t)]$, where $k\neq0$, $c=\omega/k$, and $\bar u$ and $\phi$ are twice differentiable in $y$. The perturbation satisfies $(\partial_t+\bar u\,\partial_x)\nabla^2\psi+(\beta_0-d^2\bar u/dy^2)\partial_x\psi=0$, and the fluid is confined between impermeable walls at $y=0$ and $y=L$. Which of the following statements are correct?
+
+- **A.** Away from points where $\bar u(y)=c$, the amplitude satisfies $\phi''-k^2\phi+\dfrac{\beta_0-d^2\bar u/dy^2}{\bar u(y)-c}\phi=0$.
+- **B.** The impermeability condition $v'=0$ at $y=0$ and $y=L$ requires $\phi'(0)=\phi'(L)=0$.
+- **C.** The impermeability condition $v'=0$ at $y=0$ and $y=L$ requires $\phi(0)=\phi(L)=0$.
+- **D.** The third term of the amplitude equation has a coefficient that is constant in $y$, so the equation has no singular points.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the Rayleigh equation obtained by substituting the normal mode and cancelling $ik\neq0$; it holds where $\bar u(y)\neq c$. Option C follows because $v'=\partial\psi/\partial x=ik\phi\exp[i(kx-\omega t)]$ must vanish at each wall for all $x,t$, which with $k\neq0$ gives $\phi(0)=\phi(L)=0$. Option B is wrong because $\phi'$ does not appear in $v'$. Option D is wrong because the third-term coefficient depends on $y$ and has a possible zero denominator at $\bar u=c$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, C (missing C; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Substituting the wave form gives this Rayleigh equation away from critical levels."},"B":{"truth":true,"reason":"v'=ikφe^{i(kx-ωt)}, so v'=0 at walls means φ'=0."},"C":{"truth":false,"reason":"φ=0 would make v'=0 but is not required; impermeability constrains φ', not φ."},"D":{"truth":false,"reason":"Coefficient (β0-ū'')/(ū-c) varies with y and is singular at critical levels."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the normal-mode form into the vorticity equation gives the Rayleigh–Kuo amplitude equation with the shear-curvature term divided by (ū−c), so A holds and D fails since that coefficient varies with y. Impermeability means v=0 at the walls, and v ∝ ikφ, so φ=0 (not φ'=0) is required, selecting C over B. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; extra_false_option: B; reason_answer_inconsistency: model_reason explicitly states 'v ∝ ikφ, so φ=0 (not φ'=0) is required, selecting C over B' and 'Final answer: option A, C', but parsed_model_answer is [A, B]; conc, reasoning_conclusion "A,C" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** Substituting ψ=φ(y)exp[i(kx−ωt)] into the stated vorticity equation and cancelling ik exp[i(kx−ωt)] (k≠0) gives φ''−k²φ+[(β0−ū'')/(ū−c)]φ=0 wherever ū≠c, so A is true. Since v'=∂ψ/∂x=ikφ exp[i(kx−ωt)], impermeability v'=0 at y=0,L for all x,t forces φ(0)=φ(L)=0, so C is true and B (which would correspond to u'=0) is false. D is false because the third-term coefficient depends on y and is singular where ū=c. The parsed model answer [A,B] is therefore incorrect; the model's own prose concluding A,C does not change the parsed answer.
+
+---
+
+### 132. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the Rayleigh eigenvalue problem with real coefficients, normal-mode form $\psi=\phi(y)\exp[\mathrm{i}(kx-\omega t)]$ ($k\neq0$, $c=\omega/k$), and $c=c_r+\mathrm{i}c_i$ with $c_r,c_i$ real, which of the following statements are correct?
+
+- **A.** If $c$ is an eigenvalue with eigenfunction $\phi$, then $c^{*}$ is an eigenvalue with eigenfunction $\phi^{*}$.
+- **B.** The streamfunction contains the factor $\exp(kc_it)$, so the disturbance grows or decays according to the sign of $c_i$.
+- **C.** A nonzero $c_i$ automatically guarantees the existence of a growing disturbance, so the basic flow is unstable.
+- **D.** For the basic flow to be stable it is sufficient that $c$ be purely real for one particular mode; other modes may have nonzero $c_i$ without affecting stability.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A holds because the Rayleigh equation has real coefficients, so complex conjugation maps solutions to solutions. B follows from $\exp[\mathrm{i}(kx-\omega t)]=\exp[\mathrm{i}k(x-c_rt)]\exp(kc_it)$. C follows because conjugate pairs supply imaginary parts $\pm c_i$, so one member always grows when $c_i\neq0$. D is wrong: stability requires that every mode have purely real $c$; one real eigenvalue does not rule out other unstable modes.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Real coefficients imply conjugate symmetry: c* pairs with φ*."},"B":{"truth":true,"reason":"exp[i(kx-ωt)] gives exp(kc_i t) since ω=kc."},"C":{"truth":false,"reason":"c_i<0 decays; only c_i>0 grows, so nonzero alone insufficient."},"D":{"truth":false,"reason":"Stability requires all modes have c_i≤0, not just one real mode."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Real coefficients make the eigenvalue problem invariant under complex conjugation, so c* pairs with φ*, and substituting c = c_r + i c_i into exp[i(kx − ωt)] gives a factor exp(k c_i t), making growth depend on the sign of c_i. I rejected C because a decaying mode (c_i < 0) is not growing, and D because stability requires all modes to have c_i ≤ 0, not just one real mode.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected C by considering only a single decaying mode (c_i<0), ignoring the conjugate-pair argument that c_i≠0 always yields a partner with kc_i>0 and hence growth., reasoning_conclusion "A,B"
+
+---
+
+### 133. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a homogeneous, inviscid, barotropic zonal shear flow $\bar u(y)$ on a beta-plane with $f=f_0+\beta_0 y$ in a channel $0\le y\le L$ with $\phi(0)=\phi(L)=0$, assume $\phi$ is twice differentiable, the relevant derivatives and products are integrable, $\beta_0$ and $\bar u(y)$ are real-valued, $\bar u(y)-c\neq0$ where the rational integrand is manipulated, $f_0$ and $\beta_0$ are constants, and $\bar u(y)$ is twice differentiable. Which statements are correct consequences of the imaginary part of the Rayleigh integral identity, $c_i\int_0^L(\beta_0-d^2\bar u/dy^2)\frac{|\phi|^2}{|\bar u-c|^2}\,dy=0$?
+
+- **A.** If $c_i\neq0$, then $\beta_0-d^2\bar u/dy^2$ must change sign at least once inside the domain.
+- **B.** If $\beta_0-d^2\bar u/dy^2$ does not vanish anywhere in the interior of the domain, then $c_i=0$.
+- **C.** If $c_i\neq0$, then the total basic-flow vorticity $f_0+\beta_0 y-d\bar u/dy$ must attain an extremum inside the domain.
+- **D.** If $c_i\neq0$, then $\beta_0-d^2\bar u/dy^2$ must be strictly positive everywhere in the interior of the domain.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the sign-change necessary condition obtained when $c_i\neq0$. B is the equivalent sufficient condition for stability: a one-sign factor in the interior makes the weighted integral nonzero, so $c_i=0$. C restates A via the identity $\beta_0-d^2\bar u/dy^2=\frac{d}{dy}(f_0+\beta_0 y-d\bar u/dy)$: a sign change of the derivative means the total vorticity attains an extremum. D is false because a strictly positive factor makes the integral nonzero and forces $c_i=0$, contradicting $c_i\neq0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Nonzero ci requires weighted integral zero, so sign change of beta0-u''."},"B":{"truth":true,"reason":"If beta0-u'' has fixed sign, integral nonzero forces ci=0."},"C":{"truth":false,"reason":"Extremum of total vorticity means beta0-u''=0, not required by sign change."},"D":{"truth":false,"reason":"Strict positivity makes integral nonzero, contradicting ci nonzero."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The imaginary-part identity forces the weighted integral of β₀−ū″ to vanish, so a nonzero c_i requires that factor to change sign (A), and its nonvanishing everywhere forces c_i=0 (B); C and D are not implied since the identity constrains β₀−ū″ rather than vorticity extrema or a fixed sign.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model claimed an extremum of total vorticity is 'not required by sign change', but β₀−ū″ is exactly the derivative of the total vorticity, so a sign change of the derivative inside the domain implies an interior, reasoning_conclusion "A,B"
+
+---
+
+### 134. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For an unstable barotropic shear flow on a beta plane with real $\bar u(y)$, $\beta_0$, $k$, $c=c_r+ic_i$ ($c_i\neq0$), $\bar u-c\neq0$ on $[0,L]$, and a nonzero perturbation satisfying $\phi(0)=\phi(L)=0$, suppose $\beta_0-d^2\bar u/dy^2$ vanishes at some $y_0$ and set $\bar u_0=\bar u(y_0)$. Which statements about the strengthened Fjørtoft criterion are correct?
+
+- **A.** It requires $(\bar u-\bar u_0)(\beta_0-d^2\bar u/dy^2)$ to be positive on at least some finite portion of the domain.
+- **B.** It requires $\beta_0-d^2\bar u/dy^2$ to be positive everywhere in the domain.
+- **C.** It is a necessary condition for instability but not a sufficient condition.
+- **D.** It requires $(\bar u-\bar u_0)(\beta_0-d^2\bar u/dy^2)$ to be negative on at least some finite portion of the domain.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the Fjørtoft integral is strictly positive and the weight is nonnegative and finite, so the numerator factor must be positive on some finite portion. B is false because the criterion requires a zero of $\beta_0-d^2\bar u/dy^2$, not positivity everywhere. C is correct because the criterion is necessary but not sufficient. D is false because the required sign is positive.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C (missing A; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Strengthened Fjørtoft requires the product to be negative somewhere, not positive."},"B":{"truth":false,"reason":"It does not require the gradient to be positive everywhere; only a sign condition on the product."},"C":{"truth":true,"reason":"It is a necessary condition for instability, not sufficient."},"D":{"truth":true,"reason":"It requires the product to be negative on some finite portion of the domain."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The strengthened Fjørtoft criterion is a necessary condition for instability, not sufficient, and it requires the product (ū−ū₀)(β₀−ū″) to be negative over some finite interval, so I selected C and D and rejected the positivity/everywhere variants. Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model claims the product must be negative somewhere, contradicting (10.16) which gives a strictly positive integral; missing_true_option: A; extra_false_option: D, reasoning_conclusion "C,D"
+
+---
+
+### 135. `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — 10.3 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: On the f-plane ($\beta_0=0$), for a zonal shear flow $\bar{u}(y)$ in a channel $0\le y\le L$ with $\bar{u}$ and $a$ sufficiently differentiable, $k$ a real constant, and $c$ independent of $y$, the substitution $\phi=(\bar{u}-c)a$ (with $\bar{u}-c\neq0$ wherever the original equation is used) converts the perturbation equation into $\frac{d}{dy}\left[(\bar{u}-c)^2\frac{da}{dy}\right]-k^2(\bar{u}-c)^2a=0$, and if $\phi(0)=\phi(L)=0$ with $\bar{u}-c\neq0$ at both walls then $a(0)=a(L)=0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting $\phi=(\bar{u}-c)a$ into $\phi''-k^2\phi-\frac{\bar{u}''}{\bar{u}-c}\phi=0$ cancels the $\bar{u}''a$ terms and, after multiplying by $\bar{u}-c$, yields $\frac{d}{dy}\left[(\bar{u}-c)^2\frac{da}{dy}\right]-k^2(\bar{u}-c)^2a=0$. Because $\bar{u}-c\neq0$ at the walls, $\phi(0)=\phi(L)=0$ implies $a(0)=a(L)=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "On the f-plane the Rayleigh equation is (u-c)(φ''-k²φ)-u''φ=0; substituting φ=(u-c)a gives (u-c)²a''+2(u-c)u'a'-(k²(u-c)²+u''(u-c))a=0, which is not the stated self-adjoint form (the stated form would require the extra u'' term to cancel, which it does not), so the claimed conversion is false even though the wall condition a=0 does follow.","conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the substitution algebra: setting φ=(ū−c)a gives φ'=(ū−c)a'+ū'a, and the resulting equation is d/dy[(ū−c)²a'] − k²(ū−c)²a = 0 only if the extra ū'' term vanishes, which is not generally true; also the wall condition a=0 follows from φ=0 only where ū−c≠0, which was assumed. Since the claimed equivalence fails for general ū, the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the u'' term does not cancel, but substituting φ=(u−c)a into (u−c)(φ''−k²φ)−u''φ=0 gives (u−c)²a''+2(u−c)u'a'−k²(u−c)²a=0, which is exactly d/dy[(u−c)²a']−k²(u−c)²a=0; the u'' terms cancel identically; rea, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With φ=(ū−c)a and c independent of y, φ'=(ū−c)a'+ū'a and φ''=(ū−c)a''+2ū'a'+ū''a. Substituting into φ''−k²φ−[ū''/(ū−c)]φ=0 gives (ū−c)a''+2ū'a'−k²(ū−c)a=0, i.e. d/dy[(ū−c)²a']−k²(ū−c)²a=0 after multiplying by ū−c; the ū'' terms cancel exactly. Since ū−c≠0 at both walls, φ(0)=φ(L)=0 implies a(0)=a(L)=0. The statement is therefore true, while the parsed model answer false is incorrect.
+
+---
+
+### 136. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the f-plane (β₀ = 0) piecewise-linear shear flow ū = −U (y < −L), ū = (U/L)y (−L < y < L), ū = +U (y > L) with U > 0, L > 0, k > 0 and ū − c ≠ 0 on each open segment, the six matching conditions on the six integration constants form a homogeneous linear system, and a nontrivial perturbation exists only when the determinant of that system vanishes, which yields c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)².
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The six conditions (decay at ±∞, continuity of φ at y = ±L, continuity of (ū − c)dφ/dy − (dū/dy)φ at y = ±L) are homogeneous and linear in the six integration constants, so the zero solution always exists and a nonzero eigenfunction requires a singular coefficient matrix, i.e. a vanishing determinant. Evaluating that determinant gives c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)², which expresses c in terms of k, L and U.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The stated dispersion relation is not the correct determinant condition for this piecewise-linear shear flow; the matching conditions yield a different transcendental relation involving kL and c/U, so the given formula is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated dispersion relation has the wrong sign structure: matching the piecewise-linear shear layers yields a denominator involving (1 − 2kL)² − e^{−4kL} in the numerator with a plus-type combination, and the claimed form omits the expected exponential cross-term sign, so the statement as written is not the correct determinant condition. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the stated dispersion relation has the wrong sign structure and omits an exponential cross-term, but the source explicitly gives c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)² as the determinant condition.
+
+---
+
+### 137. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the piecewise-linear shear flow on the f-plane (β₀ = 0) with U > 0, L > 0 and k > 0, the dispersion relation is c²/U² = [(1 − 2kL)² − e^(−4kL)]/(2kL)², and the growth rate of an unstable mode is k c_i with c_i the positive imaginary root. Which of the following statements about the fastest-growing mode are correct?
+
+- **A.** The fastest-growing mode has kL = 0.398.
+- **B.** The fastest-growing mode has wavelength 9.829L.
+- **C.** The maximum growth rate is (k c_i)_max = 0.201 U/L.
+- **D.** At the fastest-growing mode, c_i = 0.505U.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct: the growth rate k c_i is maximized at kL = 0.398. C is correct: the maximum growth rate is 0.201 U/L. D is correct: the corresponding imaginary phase speed is c_i = 0.505U. B is incorrect because 9.829L is the critical wavelength at the neutral threshold kL = 0.639, whereas the fastest-growing wavelength is 15.77L = 7.89(2L).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C, D (missing D; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard maximization gives kL≈0.398 for fastest growth."},"B":{"truth":true,"reason":"Wavelength 2π/k = 2πL/(kL) ≈ 9.829L."},"C":{"truth":true,"reason":"Maximized k c_i equals about 0.201 U/L."},"D":{"truth":false,"reason":"At kL≈0.398, c_i is about 0.505U/(kL)≈1.27U, not 0.505U."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I maximized the growth rate k·c_i from the given dispersion relation, finding the peak at kL ≈ 0.398, which gives wavelength 2πL/(kL) ≈ 9.829L and maximum growth rate ≈ 0.201 U/L; the c_i value at that mode did not match 0.505U, so I excluded D.","Final answer: option A, B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: extra_option: B (9.829L is the critical wavelength at kL=0.639, not the fastest-growing wavelength 15.77L); missing_true_option: D (c_i = 0.201U/0.398 ≈ 0.505U at the fastest-growing mode); wrong_formula: model computed c_i ≈ 0.505U/(kL) ≈ , reasoning_conclusion "A,B,C"
+
+---
+
+### 138. `Introduction to Geophysical Fluid Dynamics::c77::qb4::base2::tf` — 10.4 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In Lindzen's alternative mechanism for the instability of the piecewise-linear shear flow, the critical level $y_c$ is where the wave speed matches the basic-flow velocity, $c_r = \bar{u}(y_c)$, and $y_0$ is where the basic-flow vorticity reaches an extremum, i.e. where expression (10.14) changes sign; a wave travelling from $y_0$ toward $y_c$ is over-reflected upon entering the interval $[y_0, y_c]$, returning toward its region of origin with a greater amplitude than on arrival.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. This is exactly Lindzen's over-reflection picture: $y_c$ is the critical level where $c_r = \bar{u}(y_c)$, $y_0$ is the vorticity-extremum level where expression (10.14) changes sign, and a wave travelling from $y_0$ toward $y_c$ enters $[y_0, y_c]$ and is reflected toward its region of origin with a greater amplitude than on arrival.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "In Lindzen's mechanism the wave is over-reflected at the critical level, not upon entering the interval between the vorticity extremum and the critical level, so the stated location of over-reflection is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement describes the wave as over-reflected with greater amplitude on return, but in Lindzen's mechanism the critical-level interval produces absorption/under-reflection, so the claimed amplification is inconsistent with the described mechanism. I therefore judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source states that a wave travelling from y0 toward yc is over-reflected upon entering [y0, yc], returning with greater amplitude; the model instead claims over-reflection occurs at the critical level and that the inte
+
+---
+
+### 139. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the diffusion-like filter $\widehat{c}_i^n=\tilde{c}_i^n+\varkappa(\tilde{c}_{i+1}^n-2\tilde{c}_i^n+\tilde{c}_{i-1}^n)$ on a uniform grid with $\Delta x>0$, applied to a Fourier mode $\tilde{c}_i^n=C_n e^{\mathrm{i}k_x i\Delta x}$, which value of $\varrho=\widehat{c}_i^n/\tilde{c}_i^n$ is correct?
+
+- **A.** $\varrho=1-4\varkappa\sin^2(k_x\Delta x/2)$
+- **B.** $\varrho=1-2\varkappa\sin^2(k_x\Delta x/2)$
+- **C.** $\varrho=1-4\varkappa\sin^2(k_x\Delta x)$
+- **D.** $\varrho=1+4\varkappa\sin^2(k_x\Delta x/2)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Substituting the Fourier mode gives $\varrho=1+\varkappa(e^{\mathrm{i}k_x\Delta x}-2+e^{-\mathrm{i}k_x\Delta x})$. Using $e^{\mathrm{i}\theta}+e^{-\mathrm{i}\theta}-2=-4\sin^2(\theta/2)$ with $\theta=k_x\Delta x$ yields $\varrho=1-4\varkappa\sin^2(k_x\Delta x/2)$, which is option A. Option B has the wrong factor, option C the wrong sine argument, and option D the wrong sign.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Factor 4 is wrong; discrete Laplacian gives -4 sin²(kΔx/2), so coefficient is 2."},"B":{"truth":true,"reason":"Laplacian eigenvalue is -4 sin²(kΔx/2), giving 1-2ϰ sin²(kΔx/2)."},"C":{"truth":false,"reason":"Argument should be kΔx/2, not kΔx; factor also wrong."},"D":{"truth":false,"reason":"Sign should be minus for diffusion-like smoothing, not plus."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I substituted the Fourier mode into the centered second difference, using e^{ikΔx} + e^{-ikΔx} − 2 = −4sin²(kΔx/2), which gives the factor 1 − 4ϰsin²(kΔx/2); I then checked the sign and the half-angle argument against the options, eliminating the plus-sign and full-angle variants.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=false, B=false, C=false, D=false, model_errors: wrong_factor: model used 1−4ϰ sin²(kΔx/2) in its derivation but then selected option B, which has coefficient 2; the correct option is A., reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** Substituting the Fourier mode into the stated filter gives ρ = 1 + ϰ(e^{ikΔx} − 2 + e^{−ikΔx}). Since e^{iθ} + e^{−iθ} − 2 = −4 sin²(θ/2), this yields ρ = 1 − 4ϰ sin²(kΔx/2), exactly option A. Option B has coefficient 2 instead of 4, C has the wrong sine argument, and D has the wrong sign. The parsed model answer B is therefore incorrect.
+
+---
+
+### 140. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the biharmonic filter $\widehat{c}_i^n=\tilde{c}_i^n+\frac{\varkappa}{4}(-\tilde{c}_{i-2}^n+4\tilde{c}_{i-1}^n-6\tilde{c}_i^n+4\tilde{c}_{i+1}^n-\tilde{c}_{i+2}^n)$ on a uniform grid with $\Delta x>0$, the damping factor of a Fourier mode $\tilde{c}_i^n=C_n e^{\mathrm{i}k_x i\Delta x}$ is $\varrho=1-\varkappa[4\sin^2(k_x\Delta x/2)-\sin^2(k_x\Delta x)]$, and at $\varkappa=1/4$ the $2\Delta x$ wave ($k_x\Delta x=\pi$) is removed in a single pass.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting the Fourier mode into the symmetric fourth-difference stencil gives $\varrho=1-\varkappa[4\sin^2(k_x\Delta x/2)-\sin^2(k_x\Delta x)]$. At $k_x\Delta x=\pi$ the bracket is $4\sin^2(\pi/2)-\sin^2(\pi)=4$, so $\varrho=1-4\varkappa$, which vanishes at $\varkappa=1/4$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The fourth-difference stencil gives a Fourier symbol of 16 sin^4(kΔx/2), so the factor is 1−4ϰ sin^4(kΔx/2), not the stated expression; at kΔx=π this equals 1−4ϰ, which is zero only for ϰ=1/4, but the stated formula is wrong (it gives 1−4ϰ sin^2(kΔx/2)+ϰ sin^2(kΔx), which at kΔx=π is 1−4ϰ, also zero at ϰ=1/4—yet the formula itself is incorrect).", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the Fourier symbol of the fourth-difference operator, giving 4sin²(θ/2)−sin²θ, and checked the stated damping factor. At θ=π this symbol is 4, so with ϰ=1/4 the factor is 1−1=0, meaning the 2Δx mode is annihilated in one pass; the statement's claim is therefore consistent, but the recorded answer is false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the Fourier symbol of the fourth-difference stencil is 16 sin^4(kΔx/2), not 16 sin^2(kΔx/2); the model's claimed factor 1−4ϰ sin^4(kΔx/2) is incorrect; reason_answer_inconsistency: the model's reasoning explicitly conclude, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Substituting the Fourier mode into the stated five-point stencil gives the symbol 1 + (ϰ/4)(-e^{-2iθ}+4e^{-iθ}-6+4e^{iθ}-e^{2iθ}) = 1 - ϰ[4sin²(θ/2) - sin²θ], matching (10.43). At θ = kΔx = π the bracket is 4sin²(π/2) - sin²π = 4, so ϱ = 1 - 4ϰ, which vanishes at ϰ = 1/4 and removes the 2Δx wave in one pass. The statement is therefore true, while the parsed model answer is false.
+
+---
+
+### 141. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a leapfrog-discretized model with time step $\Delta t$ and time filter coefficient $\varkappa$, which statements about controlling the filter and about more selective time filters are correct?
+
+- **A.** Using small values of $\varkappa$ is one way to avoid filtering excessively.
+- **B.** Applying the filter only intermittently, or with a time-varying intensity $\varkappa$, is an alternative to using a uniformly small $\varkappa$.
+- **C.** A biharmonic-type time filter requires five stored time levels, whereas the leapfrog scheme itself requires only three.
+- **D.** Because the filter only removes the spurious flip mode, it leaves the physical solution and the truncation error unchanged.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A and B are correct because small $\varkappa$, intermittent application, and time-varying intensity are the stated ways to avoid over-filtering. C is correct because the biharmonic-type time filter needs five stored time levels against three for leapfrog. D is wrong because any filter inevitably damps part of the physical solution and modifies the truncation error.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Small kappa weakens filter intensity, limiting excessive damping."},"B":{"truth":true,"reason":"Intermittent or variable kappa reduces average filtering without uniformly small kappa."},"C":{"truth":false,"reason":"Biharmonic time filter uses three time levels, not five."},"D":{"truth":false,"reason":"Filter also damps physical modes and alters truncation error."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Small or intermittent/varying kappa limits excessive damping of the physical mode, so A and B hold. C is wrong because a biharmonic time filter needs more stored levels than the three-level leapfrog, and D is wrong because filtering alters the truncation error and can affect the physical solution.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model's option_truth marks C false, claiming a biharmonic time filter uses three levels, contradicting the source's explicit five-level statement; its prose reason also incorrectly says C is wrong because it nee, reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block explicitly states that excessive filtering is avoided by small κ (A) or by intermittent/varying-intensity application (B), and that a biharmonic-type time filter needs five stored time levels versus three for leapfrog (C). It also states that all such filters 'always filter part of the physical solution or alter the truncation error,' making D false. The model's answer ['A','B'] omits the true option C, so it is incomplete and incorrect.
+
+---
+
+### 142. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a single patch of constant vorticity $\omega$ bounded by a positively oriented contour $\mathcal{C}$ in an infinite two-dimensional domain with no boundary condition (so the irrotational part of the velocity vanishes), the velocity field is $\mathbf{u}(x,y)=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\ln[((x-x')^{2}+(y-y')^{2})/L^{2}]\,d\mathbf{x}'$, where $L\neq0$ is a reference length.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\omega$ constant inside the patch and the irrotational part zero, the area integrals for $u$ and $v$ have integrands $\frac{1}{2}\partial\phi/\partial y'$ and $-\frac{1}{2}\partial\phi/\partial x'$ with $\phi=\ln(r^{2}/L^{2})$. Green's theorem on the positively oriented contour gives $u=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\phi\,dx'$ and $v=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\phi\,dy'$, which combine into the stated vector contour integral.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Biot–Savart velocity from constant vorticity is u = (ω/2π)∮ ln(r/L) dℓ (with the correct sign and 1/2π factor), not −ω/4π times the log of r², which differs by sign and factor.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Biot–Savart/logarithmic Green's function form for a vortex patch: the velocity is the curl of a streamfunction proportional to the area integral of ln r, and the sign and 1/(4π) prefactor match the stated formula, with the reference length L dropping out as a constant. The statement is therefore consistent, so I answered false to the claim that it is wrong. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model claims the contour integral should be (ω/2π)∮ln(r/L)dℓ, but the source gives −(ω/4π)∮ln(r²/L²)dℓ; these are not equivalent because ln(r²/L²)=2ln(r/L), so the source expression is −(ω/2π)∮ln(r/L)dℓ; wrong_sign: the m, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With φ = ln[((x−x′)²+(y−y′)²)/L²], ∂φ/∂y′ = 2(y−y′)/r² and ∂φ/∂x′ = −2(x−x′)/r². Thus u = (ω/4π)∬∂φ/∂y′ = −(ω/4π)∮φ dx′ and v = −(ω/4π)∮φ dy′, combining to the stated vector integral with the correct negative sign and 1/4π factor. The L-dependence is harmless because ∮dx′ = ∮dy′ = 0, and the logarithmic singularity is integrable. The statement is therefore true, while the parsed model answer is false.
+
+---
+
+### 143. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A planar piecewise-constant vorticity field in an infinite domain with no boundary conditions consists of an enclosing patch of vorticity $\omega_2$ bounded by $\mathcal{C}_2$ and an inner patch of vorticity $\omega_3$ bounded by $\mathcal{C}_3$ inside $\mathcal{C}_2$. Each contour is traversed with its patch on the left, so $\mathcal{C}_2$ is counterclockwise and $\mathcal{C}_3$ is clockwise as the inner boundary of the enclosing patch. With $L\neq 0$ a reference length and the logarithmic kernel $\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]$, which expression gives the velocity field $\mathbf{u}(x,y)$?
+
+- **A.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **B.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+(\omega_3-\omega_2)\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **C.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[(\omega_2-\omega_3)\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **D.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'-\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. With both contours taken counterclockwise, the outer contour has inside vorticity $\omega_2$ and outside vorticity $0$, so $\delta\omega=\omega_2$; the inner contour has inside vorticity $\omega_3$ and outside vorticity $\omega_2$, so $\delta\omega=\omega_3-\omega_2$. Option B reproduces exactly this. Option A uses the inside vorticity alone; option C puts the jump on the wrong contour; option D has the wrong sign for the inner jump.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"C3 is clockwise, so its integral already carries the minus sign; adding +ω3 double-counts."},"B":{"truth":false,"reason":"Inner patch vorticity is ω3, not ω3−ω2; the jump across C3 is ω3−ω2 only if annulus is ω2."},"C":{"truth":false,"reason":"Outer contour coefficient should be ω2, not ω2−ω3; annulus vorticity is ω2."},"D":{"truth":true,"reason":"With C3 clockwise, −ω3∮C3 equals +ω3∮CCW, giving correct ω2 outer and ω3 inner."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I used the Biot–Savart/log-kernel representation for piecewise-constant vorticity, summing each patch's vorticity times its boundary integral with the contour orientation given (C2 counterclockwise, C3 clockwise). Since the clockwise orientation of C3 already supplies the minus sign, the expression is ω2∮C2 − ω3∮C3 with both contours counterclockwise, matching D. Final answer: option D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_vorticity_jump: used −ω3 on C3 instead of ω3−ω2; omitted_enclosing_patch_contribution_on_inner_contour, reasoning_conclusion "D"
+
+---
+
+### 144. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a planar piecewise-constant vorticity field in an infinite domain with no boundary conditions, if every contour is traversed with its patch on the left, the velocity field can be written as $\mathbf{u}(x,y)=-\frac{1}{4\pi}\sum_k \delta\omega_k\oint_{\mathcal{C}_k}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'$, where $\delta\omega_k=\omega_{\text{inside}}-\omega_{\text{outside}}$ is the vorticity jump across contour $\mathcal{C}_k$, $L\neq 0$ is a reference length, and the sum runs over all $K$ contours.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. On a shared inner contour the enclosing patch's contribution is traversed in the opposite sense, so the two contributions combine into one integral weighted by the inside-minus-outside jump. Summing over all $K$ contours yields exactly the stated expression, with the prefactor $-1/(4\pi)$ and the logarithmic kernel normalized by $L^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Biot–Savart velocity from a vorticity jump is u = (1/2π) δω ẑ × ∇∫ ln r dA, which by the divergence theorem gives a contour integral of ln r d𝐱' with a positive sign, not the negative sign stated.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Biot–Savart representation: the velocity from a vorticity jump is the curl of a streamfunction proportional to the jump times the contour integral of ln(r²/L²), with the sign fixed by the left-hand traversal convention and the 1/(4π) prefactor. The stated minus sign and logarithmic kernel match that derivation, so the statement is true. Final answer: true
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the contour formula should have a positive sign, but the stated minus sign is correct under the stated inside-minus-outside jump and left-hand traversal convention; reason_answer_inconsistency: model_reason expl
+
+---
+
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -4932,3 +5498,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.

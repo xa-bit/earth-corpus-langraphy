@@ -122,3 +122,26 @@ State after refresh: complete 1–9; **in progress Ch10 18/76**; pending generat
 - Model accuracy after final verification: DeepSeek 1237/1366 (90.6%), Qwen 1125/1366 (82.4%); errors 0.
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v4); records refreshed in `manifest.json` / `run-state.json` (`ch2_9Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-9-benchmark-eval-v4`, 1,366 objective questions, chapters 2–9.
+
+## Progress update — Chapter 10 completes; Ch10 generation
+
+At 03:19–03:20 CET `textbook-lean` reached **Ch10 76/76** (batches 1–3; commits `1c494d8`/`646e9cb` etc), with live DB/report agreement. The watcher showed `pendingGeneration: [10]`; fresh Lean snapshot export at 02:19 UTC: 898 verified equations, Ch10 76/76.
+
+- Ch10 generation (03:21–03:31 CET): 7 sections, 26 inner blocks → **210 items**: 42 base QA + 42 trap QA + 126 objective (42 TF, 42 SC, 42 MC); base/trap answer/thinking deferred; all 26 blocks generated with no step-coverage gap.
+- Notation: 210/210 applied (209 in the batch + 1 retry for `c78::qb2::base1` whose first symbols output was unparseable); 0 residual warnings.
+- Precision/source-scaffolding: 126 scanned, **0 flagged**.
+- Error-ledger: raw generation hook before notation hit missing notation (126 matches, expected); after notation repair, Ch10 check was **0 hits**, all three clean. Final ledger state: `source-scaffolding` and `option-truth-key-mismatch` reached **5/5 and whitelisted**; `notation-generic-or-missing` is active at 1/5 after its pre-notation hit reset.
+- Ch10 evaluation (`section-ch10-benchmark-eval-v1`, 126 objective × 2 models): DeepSeek **111/126 (88.1%)**, 15 wrong; Qwen **99/126 (78.6%)**, 27 wrong; 0 errors; wrong reasons 42/42.
+- Merged active eval **`section-ch2-10-benchmark-eval-v5`** (Ch2–10, **1,492 objective questions**, 2,984 rows; 497 TF / 497 SC / 498 MC; 0 errors):
+  - DeepSeek V4.1 Flash: **1,348/1,492 (90.3%)**, 144 wrong.
+  - Qwen4: **1,224/1,492 (82.0%)**, 268 wrong.
+  - Built from Ch2–9 v4 + Ch10 v1; excludes Introduction, `c31::qb4::tf`, `c38::qb7::base2::sc`.
+  - DS/Qwen analyses and double-check on v5: running; appended when complete.
+
+### Ch2–10 v5 analyses
+
+- DS post-analysis: 144/144 non-correct → model 144, question 0, both 0, unclassified 0; stale 0; conflictCount 16; questionIds [].
+  - byCategory: derivation/knowledge 69, derivation→correct option mapping 36, option-set incomplete/overcomplete 33, reason-answer mismatch 4, other 2.
+- Qwen confirmation: 268/268 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
+- Reports: `docs/ch2-10-ds-error-analysis.md`, `docs/ch2-10-qwen-wrong-answer-review.md`.
+- Three-round double-check on v5 is running (337 wrong questions; 674 retests); numbers appended when complete.

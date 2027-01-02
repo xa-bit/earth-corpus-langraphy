@@ -363,13 +363,15 @@ Current result (2027-01-02): `tests/workflow/error-ledger.test.js` **14 pass, 1 
 - `record --external` on a whitelisted family uses the same reopen path as `reopen`; both are explicit outside triggers. Automated `check` hits against a whitelisted family are ignored until such a trigger.
 - Seed regeneration: `node scripts/error-ledger.js seed --force --data=data/error-ledger.json` rewrites the seed and discards learned state/history; use only to reset.
 
-## Post-generation checks (Ch7–9, 2027-01-02)
 
-After the Lean-complete Ch7, Ch8 and Ch9 question generations, the hook ran `error-ledger.js check` per chapter on `section-chunks-review-v2`:
+## Post-generation checks (Ch7–10, 2027-01-02)
 
-- Ch7: 0 hits, 3 detector families clean.
-- Ch8: 0 hits, 3 clean.
-- Ch9: 0 hits, 3 clean.
-- Ledger state: `source-scaffolding`, `notation-generic-or-missing`, `option-truth-key-mismatch` each `consecutiveClean=3` / 5 (not yet whitelisted); 5 manual families skipped (4 seeded + the new Smagorinsky source-formula conflict entry).
-- The detailed live-data smoke results earlier in this document (Ch7 11 source + 24 notation hits) were against the pre-generation legacy Ch7 rows and are retained only as detector demonstrations; the post-generation items are clean.
-- The ledger was re-seeded and the three clean post-generation checks replayed once (after an exploratory pre-generation check sequence had polluted the streak/whitelist), so `data/error-ledger.json` now contains exactly the clean Ch7→Ch8→Ch9 streak and the recorded source-formula-conflict manual entry.
+After each Lean-complete chapter's question generation, the generation script's error-ledger hook and/or the post-notation check ran `error-ledger.js check` on `section-chunks-review-v2`:
+
+- Ch7: 0 hits, all 3 detector families clean.
+- Ch8: 0 hits, all 3 clean.
+- Ch9: raw generation hook caught missing notation on the newly generated items (expected before the notation pass, 225 matches; source/option clean). After `repair-notation.js --chapters=9 --force`, the recheck was **0 hits** and all 3 clean.
+- Ch10: raw generation hook likewise caught missing notation (126 matches) before notation repair; after `repair-notation.js --chapters=10 --force`, the recheck was **0 hits**, all 3 clean.
+- Final ledger state (03:33 UTC): `source-scaffolding` **whitelisted 5/5**, `option-truth-key-mismatch` **whitelisted 5/5** (they accumulated 5 consecutive clean post-generation checks across Ch7–Ch10/hook+post-notation), `notation-generic-or-missing` active at **1/5** after the pre-notation hit reset. Manual families (4 seeded + the new Smagorinsky source-formula entry) are skipped and never auto-whitelisted.
+- The ledger was re-seeded once after an exploratory pre-generation check sequence, then the Ch7→Ch8→Ch9 post-notation clean checks were replayed; after that the real Ch10 hook / post-notation checks advanced the streaks naturally. Post-notation rechecks are authoritative because raw generation writes items before the notation stage.
+- Detailed live-data smoke numbers earlier in this document (Ch7 legacy 11 source + 24 notation) are retained only as detector demonstrations; the generated Ch7–Ch10 items are clean.

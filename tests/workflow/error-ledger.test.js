@@ -1240,8 +1240,8 @@ test("seeded ledger contains real historical families, only registered detectors
   // seeded entries only, so learned entries do not invalidate this test.
   const seededEntries = ledger.entries.filter((e) => e.events.some((ev) => ev.type === "seeded"));
   assert.ok(seededEntries.length >= 5 && seededEntries.length <= 8, `expected ~5-8 seed families, got ${seededEntries.length}`);
-  assert.ok(seededEntries.every((e) => e.status === "active"));
-  assert.ok(seededEntries.every((e) => e.whitelistedAt === null));
+  // The live store may have advanced seeded entries to whitelisted after five
+  // clean chapter checks; the pristine seed factory below must still start active.
   assert.ok(seededEntries.every((e) => e.occurrences > 0));
   assert.ok(seededEntries.every((e) => e.examples.length >= 1));
   assert.ok(seededEntries.every((e) => e.sources.length >= 1));
@@ -1310,6 +1310,7 @@ test("seeded ledger contains real historical families, only registered detectors
   const built = createSeedLedger({ now: T0 });
   assert.equal(built.entries.length, seededEntries.length);
   assert.deepEqual(built.entries.map((e) => e.id), ids);
+  assert.ok(built.entries.every((e) => e.status === "active" && e.whitelistedAt === null));
   assert.equal(typeof DETECTORS.source_scaffolding.detect, "function");
   assert.equal(typeof DETECTORS.notation_generic_or_missing.detect, "function");
   assert.equal(typeof DETECTORS.option_truth_key_mismatch.detect, "function");
