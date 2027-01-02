@@ -48,6 +48,7 @@ const uniq = (v) => [...new Set(v.filter(Boolean))];
 const now = () => new Date().toISOString();
 const log = (...a) => console.log(...a);
 const pad = (n) => String(n).padStart(2, "0");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function answerPrompt(q, { batchId = "" } = {}) {
   const kindLabel = q.kind === "trueFalse" ? "True/False" : q.kind === "singleChoice" ? "Single choice" : "Multiple choice";
@@ -307,15 +308,149 @@ function detectPosthocReasonInconsistency(row) {
   return { flag: false, conclusion: null, detail: "" };
 }
 
-async function evalSingle(model, q, { temperature = 0 } = {}) {
+// ---------------------------------------------------------------------------
+// Transient LLM error handling.  Connection instability (timeouts, network
+// failures, HTTP 429/5xx, empty responses, retryable provider errors) is
+// classified separately from valid answers.  Such calls get bounded extra
+// retries with exponential backoff; if they still fail they stay in the
+// separate `error` bucket and are never scored as a wrong answer / LLM error.
+// ---------------------------------------------------------------------------
+const TRANSIENT_RETRY_POLICY = Object.freeze({
+  retries: 1,             // generic in-transport retries (chatCompletion)
+  transientRetries: 2,    // additional outer retries for transient errors
+  retryBaseDelayMs: 1000, // 1s, 2s, 4s ... capped by maxRetryDelayMs
+  maxRetryDelayMs: 8000,
+});
+
+const TIMEOUT_ERROR_RE = /超时|timed?\s*out|ETIMEDOUT|UND_ERR_(?:CONNECT|HEADERS|BODY)_TIMEOUT|AbortError|operation was aborted|request aborted|\baborted\b/i;
+const NETWORK_ERROR_RE = /\bfetch failed\b|ECONNRESET|ECONNREFUSED|ECONNABORTED|EPIPE|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|ENETDOWN|EPROTO|UND_ERR_SOCKET|socket hang up|other side closed|network (?:error|is unreachable|is down)|connection (?:reset|refused|closed|aborted)|TLS|SSL|ERR_STREAM_PREMATURE_CLOSE|incomplete chunked|terminated/i;
+const EMPTY_RESPONSE_RE = /空响应|empty (?:response|completion|content|reply)|no content|返回为空|EMPTY_RESPONSE/i;
+const RATE_LIMIT_RE = /\b429\b|rate.?limit|too many requests|GoUsageLimitError|FreeUsageLimitError|usage limit|quota exceeded|overloaded|capacity/i;
+const PROVIDER_TRANSIENT_RE = /bad gateway|gateway timeout|service unavailable|internal server error|server_error|temporarily unavailable|try again|retryable|stream error/i;
+const NON_RETRYABLE_RE = /invalid (?:api )?key|unauthori[sz]ed|invalid credential|forbidden|model .*not found|does not exist|context (?:length|window)|maximum context|invalid_request|not supported|未配置接口地址/i;
+
+function nonNegInt(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
+}
+
+/** Flatten an error/cause chain into searchable text (status/code/message...). */
+function collectLlmErrorFields(err) {
+  const parts = [];
+  const queue = [[err, 0]];
+  const seen = new Set();
+  while (queue.length) {
+    const [x, depth] = queue.shift();
+    if (x == null || depth > 5) continue;
+    if (typeof x === "string" || typeof x === "number") { parts.push(String(x)); continue; }
+    if (typeof x !== "object" || seen.has(x)) continue;
+    seen.add(x);
+    for (const key of ["name", "code", "type", "status", "statusCode", "httpStatus", "message", "detail", "reason", "error", "cause", "response"]) {
+      const v = x[key];
+      if (v == null) continue;
+      if (typeof v === "string" || typeof v === "number") parts.push(`${key}: ${v}`);
+      else if (typeof v === "object") queue.push([v, depth + 1]);
+    }
+  }
+  return parts.join(" | ");
+}
+
+/**
+ * Classify an LLM call failure as transient (safe to retry with backoff) or not.
+ * Transient classes: timeout, network, HTTP 408/425/429/5xx, empty response,
+ * rate limits and explicitly retryable provider errors.
+ */
+function classifyLlmError(err) {
+  const text = collectLlmErrorFields(err);
+  let status = null;
+  const sm = text.match(/\bHTTP\s*(\d{3})\b/i) || text.match(/\b(?:status|statusCode|httpStatus)\s*[:=]\s*(\d{3})\b/i);
+  if (sm) status = Number(sm[1]);
+  const base = { transient: false, kind: "unknown", status, detail: text.slice(0, 400) };
+  if (status !== null) {
+    if (status === 429) return { ...base, transient: true, kind: "http_429" };
+    if (status === 408 || status === 425) return { ...base, transient: true, kind: "http_timeout" };
+    if (status >= 500 && status <= 599) return { ...base, transient: true, kind: "http_5xx" };
+    if (status >= 400 && status <= 499) return { ...base, transient: false, kind: "http_4xx" };
+  }
+  if (RATE_LIMIT_RE.test(text)) return { ...base, transient: true, kind: "rate_limit" };
+  if (TIMEOUT_ERROR_RE.test(text)) return { ...base, transient: true, kind: "timeout" };
+  if (EMPTY_RESPONSE_RE.test(text)) return { ...base, transient: true, kind: "empty_response" };
+  if (NETWORK_ERROR_RE.test(text)) return { ...base, transient: true, kind: "network" };
+  if (PROVIDER_TRANSIENT_RE.test(text)) return { ...base, transient: true, kind: "provider_retryable" };
+  if (NON_RETRYABLE_RE.test(text)) return { ...base, transient: false, kind: "non_retryable" };
+  return base;
+}
+
+function isTransientLlmError(err) {
+  return classifyLlmError(err).transient;
+}
+
+/**
+ * Run `callFn` and add bounded retries with exponential backoff for transient
+ * LLM errors.  Non-transient errors are returned immediately (the generic
+ * in-transport retries have already run inside `chatCompletion`).  Never throws
+ * for call failures; returns `{ok, value, attempts, error, errorInfo}`.
+ */
+async function withTransientRetries(callFn, opts = {}) {
+  const transientRetries = nonNegInt(opts.transientRetries, TRANSIENT_RETRY_POLICY.transientRetries);
+  const baseDelayMs = Math.max(0, Number(opts.retryBaseDelayMs) >= 0 ? Number(opts.retryBaseDelayMs) : TRANSIENT_RETRY_POLICY.retryBaseDelayMs);
+  const maxDelayMs = Math.max(baseDelayMs, Number.isFinite(Number(opts.maxRetryDelayMs)) ? Number(opts.maxRetryDelayMs) : TRANSIENT_RETRY_POLICY.maxRetryDelayMs);
+  const sleepFn = typeof opts.sleepFn === "function" ? opts.sleepFn : sleep;
+  let attempt = 0;
+  for (;;) {
+    try {
+      const value = await callFn(attempt);
+      return { ok: true, value, attempts: attempt + 1, transientRetriesUsed: attempt, error: null, errorInfo: null };
+    } catch (e) {
+      const info = classifyLlmError(e);
+      if (!info.transient || attempt >= transientRetries) {
+        return { ok: false, value: null, attempts: attempt + 1, transientRetriesUsed: attempt, error: e, errorInfo: info };
+      }
+      const delayMs = Math.min(maxDelayMs, baseDelayMs * (2 ** attempt));
+      if (typeof opts.onRetry === "function") {
+        try { opts.onRetry({ attempt: attempt + 1, delayMs, error: e, info }); } catch { /* logging must not break retry */ }
+      }
+      attempt++;
+      if (delayMs > 0) await sleepFn(delayMs);
+    }
+  }
+}
+
+async function evalSingle(model, q, {
+  temperature = 0,
+  retries = TRANSIENT_RETRY_POLICY.retries,
+  transientRetries = TRANSIENT_RETRY_POLICY.transientRetries,
+  retryBaseDelayMs = TRANSIENT_RETRY_POLICY.retryBaseDelayMs,
+  maxRetryDelayMs = TRANSIENT_RETRY_POLICY.maxRetryDelayMs,
+  timeoutMs = 240000,
+  sleepFn,
+  onTransientRetry,
+  chatFn = chatCompletion,
+} = {}) {
   const cfg = callCfg(model);
   const t0 = Date.now();
-  let raw = "";
-  try {
-    raw = await chatCompletion({ ...cfg, temperature, maxTokens: q.kind === "multiChoice" ? 4000 : (q.kind === "singleChoice" ? 2200 : 1400), reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
-  } catch (e) {
-    return { raw: "", answerParsed: null, verdict: "error", score: 0, note: String(e.message || e), latencyMs: Date.now() - t0 };
+  const maxTokens = q.kind === "multiChoice" ? 4000 : (q.kind === "singleChoice" ? 2200 : 1400);
+  const prompt = answerPrompt(q);
+  const genericRetries = nonNegInt(retries, TRANSIENT_RETRY_POLICY.retries);
+  const attempted = await withTransientRetries(async () => {
+    const raw = await chatFn({ ...cfg, temperature, maxTokens, reasoningId: "effort:none" }, prompt, { timeoutMs, retries: genericRetries });
+    if (!String(raw == null ? "" : raw).trim()) {
+      const err = new Error("empty response: model returned no content");
+      err.code = "EMPTY_RESPONSE";
+      throw err;
+    }
+    return raw;
+  }, { transientRetries, retryBaseDelayMs, maxRetryDelayMs, sleepFn, onRetry: onTransientRetry });
+  if (!attempted.ok) {
+    const note = String(attempted.error && attempted.error.message || attempted.error || "unknown error");
+    return {
+      raw: "", answerParsed: null, verdict: "error", score: 0, note,
+      error: note, errorKind: attempted.errorInfo.kind, errorTransient: attempted.errorInfo.transient,
+      attempts: attempted.attempts, transientRetriesUsed: attempted.transientRetriesUsed,
+      latencyMs: Date.now() - t0,
+    };
   }
+  const raw = attempted.value;
   const obj = extractStructured(raw, false) || {};
   const ansRaw = obj.answer !== undefined ? obj.answer : (obj.Answer !== undefined ? obj.Answer : raw);
   const parsed = normalizeAnswer(q.kind, ansRaw);
@@ -335,7 +470,7 @@ async function evalSingle(model, q, { temperature = 0 } = {}) {
     if (reasoningConclusion === null) consistencyError = "missing_conclusion";
     else if (parsed !== null && reasoningConclusion !== parsed) consistencyError = "reason_answer_inconsistency";
   }
-  return { raw, answerParsed: parsed, optionTruth, optionTruthConsistency, consistencyError, reasoningConclusion, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, latencyMs: Date.now() - t0 };
+  return { raw, answerParsed: parsed, optionTruth, optionTruthConsistency, consistencyError, reasoningConclusion, modelReason: "", verdict: sc.verdict, score: sc.score, note: sc.note, attempts: attempted.attempts, transientRetriesUsed: attempted.transientRetriesUsed, latencyMs: Date.now() - t0 };
 }
 
 async function evalBatch(model, batch) {
@@ -423,47 +558,626 @@ function snapshotQuestionFromRow(row) {
   return q;
 }
 
+// ---------------------------------------------------------------------------
+// Third-round verdict decision + final classification (pure helpers).
+//
+// The original verdict is pass 1.  Every selected model is retested on every
+// question that was wrong for at least one model (pass 2).  Whenever pass 1
+// and pass 2 disagree (correct<->wrong, or a retest error), pass 3 runs on the
+// same frozen result-row snapshot; the pass-3 verdict is the final verdict.
+// ---------------------------------------------------------------------------
+const DOUBLE_CHECK_SCHEMA = "wrong-answer-double-check-v2";
+const FINAL_CLASS = Object.freeze({
+  BOTH_WRONG: "both_models_final_wrong_confirmed",
+  SINGLE_WRONG_MIXED: "single_model_final_wrong_cross_model_mixed",
+  OVERTURNED: "process_review_overturned",
+  ERROR: "error_unresolved",
+  OTHER: "process_review_other",
+});
+const OUTCOME_LABELS = Object.freeze({
+  same_model_double_wrong: "final wrong — agreement (same-model double-wrong)",
+  same_model_final_wrong_third_round: "final wrong — third-round decided (LLM wrong)",
+  overturned: "overturned — original wrong → final correct (not LLM wrong)",
+  newly_wrong_third_round: "newly wrong — original correct → final wrong (third round)",
+  restored_correct_third_round: "restored correct — retest wrong → third correct",
+  final_correct_agreement: "final correct — agreement",
+  error_unresolved: "error — unresolved (separate bucket)",
+  other: "other",
+});
+
+/**
+ * Pure decision for one cell.  If pass 1 and pass 2 disagree, the pass-3
+ * verdict (or `error` when pass 3 is missing/failed) is final.  Otherwise the
+ * common pass-1/pass-2 verdict stands.
+ */
+function resolveCellDecision(originalVerdict, retestVerdict, thirdVerdict = null) {
+  const thirdRoundUsed = originalVerdict !== retestVerdict;
+  const third = thirdRoundUsed ? (thirdVerdict == null ? "error" : thirdVerdict) : null;
+  const finalVerdict = thirdRoundUsed ? third : originalVerdict;
+  const finalSource = thirdRoundUsed ? "third-round" : "original+retest-agree";
+  const originalWrong = originalVerdict === "wrong";
+  const retestWrong = retestVerdict === "wrong";
+  const finalWrong = finalVerdict === "wrong";
+  const finalCorrect = finalVerdict === "correct";
+  const finalError = finalVerdict === "error";
+  const sameModelDoubleWrong = originalWrong && retestWrong;
+  const sameModelFinalWrong = originalWrong && finalWrong;
+  const overturned = originalWrong && finalCorrect;
+  const newlyWrong = originalVerdict === "correct" && finalWrong;
+  const retestFlip = (originalVerdict === "correct" || originalVerdict === "wrong") &&
+    (retestVerdict === "correct" || retestVerdict === "wrong") && originalVerdict !== retestVerdict;
+  const thirdRoundAlteredRetest = thirdRoundUsed && third !== null && third !== retestVerdict;
+  const thirdRoundConfirmedRetest = thirdRoundUsed && third !== null && third === retestVerdict;
+  const thirdRoundValidFlip = thirdRoundUsed &&
+    (retestVerdict === "correct" || retestVerdict === "wrong") &&
+    (third === "correct" || third === "wrong") && third !== retestVerdict;
+  const thirdRoundRestoredOriginal = thirdRoundUsed &&
+    (originalVerdict === "correct" || originalVerdict === "wrong") && third === originalVerdict;
+  let outcome;
+  if (finalError) outcome = "error_unresolved";
+  else if (overturned) outcome = "overturned";
+  else if (sameModelFinalWrong) outcome = thirdRoundUsed ? "same_model_final_wrong_third_round" : "same_model_double_wrong";
+  else if (newlyWrong) outcome = "newly_wrong_third_round";
+  else if (finalCorrect) outcome = thirdRoundUsed ? "restored_correct_third_round" : "final_correct_agreement";
+  else outcome = "other";
+  return {
+    thirdRoundUsed, thirdVerdict: third, finalVerdict, finalSource,
+    originalWrong, retestWrong, finalWrong, finalCorrect, finalError,
+    sameModelDoubleWrong, sameModelFinalWrong, overturned, newlyWrong, retestFlip,
+    thirdRoundAlteredRetest, thirdRoundConfirmedRetest, thirdRoundValidFlip, thirdRoundRestoredOriginal,
+    outcome,
+  };
+}
+
+/**
+ * Pure per-question classification based on final verdicts:
+ *  - any final error                          -> error_unresolved
+ *  - both models final wrong (>=2 models)     -> both_models_final_wrong_confirmed
+ *  - exactly one final wrong                  -> single_model_final_wrong_cross_model_mixed
+ *  - no final wrong (all final correct)       -> process_review_overturned
+ */
+function classifyDoubleCheckQuestion(modelKeys, originalVerdicts, retestVerdicts, thirdVerdicts = {}) {
+  const keys = [...modelKeys];
+  const decisions = {};
+  const finalVerdicts = {};
+  for (const key of keys) {
+    const d = resolveCellDecision(originalVerdicts[key], retestVerdicts[key], thirdVerdicts[key]);
+    decisions[key] = d;
+    finalVerdicts[key] = d.finalVerdict;
+  }
+  const thirdRoundModels = keys.filter((k) => decisions[k].thirdRoundUsed);
+  const finalWrongModels = keys.filter((k) => finalVerdicts[k] === "wrong");
+  const finalCorrectModels = keys.filter((k) => finalVerdicts[k] === "correct");
+  const finalErrorModels = keys.filter((k) => finalVerdicts[k] === "error");
+  const overturnedModels = keys.filter((k) => decisions[k].overturned);
+  const newlyWrongModels = keys.filter((k) => decisions[k].newlyWrong);
+  const sameModelFinalWrongModels = keys.filter((k) => decisions[k].sameModelFinalWrong);
+  const sameModelDoubleWrongModels = keys.filter((k) => decisions[k].sameModelDoubleWrong);
+  const thirdRoundDecidedFinalWrongModels = finalWrongModels.filter((k) => decisions[k].thirdRoundUsed);
+  let classification;
+  if (finalErrorModels.length) classification = FINAL_CLASS.ERROR;
+  else if (finalWrongModels.length === 0) classification = FINAL_CLASS.OVERTURNED;
+  else if (keys.length >= 2 && finalWrongModels.length === keys.length) classification = FINAL_CLASS.BOTH_WRONG;
+  else if (finalWrongModels.length < keys.length) classification = FINAL_CLASS.SINGLE_WRONG_MIXED;
+  else classification = FINAL_CLASS.OTHER;
+  return {
+    classification,
+    decisions,
+    finalVerdicts,
+    thirdRoundUsed: thirdRoundModels.length > 0,
+    thirdRoundModels,
+    finalWrongModels,
+    finalCorrectModels,
+    finalErrorModels,
+    overturnedModels,
+    newlyWrongModels,
+    sameModelFinalWrongModels,
+    sameModelDoubleWrongModels,
+    thirdRoundDecidedFinalWrongModels,
+    bothFinalWrong: keys.length >= 2 && finalWrongModels.length === keys.length,
+    allFinalCorrect: finalWrongModels.length === 0 && finalErrorModels.length === 0,
+  };
+}
+
+/** Aggregate final counts from the resolved cells/questions (pure). */
+function buildDoubleCheckSummary({ evalId, generatedAt, temperature, modelKeys, cells, questions, retryPolicy, retryStats }) {
+  const keys = [...modelKeys];
+  const countCells = (pred) => cells.filter(pred).length;
+  const countQs = (pred) => questions.filter(pred).length;
+
+  const byModel = {};
+  for (const key of keys) {
+    const cs = cells.filter((c) => c.modelKey === key);
+    const count = (pred) => cs.filter(pred).length;
+    byModel[key] = {
+      wrongCells: count((c) => c.originalWrong),
+      originalWrongFinalErrorCells: count((c) => c.originalWrong && c.finalError),
+      retestWrongCells: count((c) => c.retestVerdict === "wrong"),
+      retestCorrectCells: count((c) => c.retestVerdict === "correct"),
+      retestErrorCells: count((c) => c.retestVerdict === "error"),
+      thirdRoundCells: count((c) => c.thirdRoundUsed),
+      thirdCorrectCells: count((c) => c.thirdVerdict === "correct"),
+      thirdWrongCells: count((c) => c.thirdVerdict === "wrong"),
+      thirdErrorCells: count((c) => c.thirdVerdict === "error"),
+      finalWrongCells: count((c) => c.finalVerdict === "wrong"),
+      finalCorrectCells: count((c) => c.finalVerdict === "correct"),
+      finalErrorCells: count((c) => c.finalVerdict === "error"),
+      sameModelDoubleWrongCells: count((c) => c.sameModelDoubleWrong),
+      sameModelFinalWrongCells: count((c) => c.sameModelFinalWrong),
+      sameModelFinalWrongAgreementCells: count((c) => c.sameModelFinalWrong && c.finalSource === "original+retest-agree"),
+      sameModelFinalWrongThirdRoundCells: count((c) => c.sameModelFinalWrong && c.finalSource === "third-round"),
+      overturnedCells: count((c) => c.overturned),
+      newlyWrongCells: count((c) => c.newlyWrong),
+      flippedCells: count((c) => c.retestFlip),
+      thirdRoundAlteredVerdictCells: count((c) => c.thirdRoundAlteredRetest),
+      thirdRoundValidFlipCells: count((c) => c.thirdRoundValidFlip),
+      thirdRoundRestoredOriginalCells: count((c) => c.thirdRoundRestoredOriginal),
+    };
+  }
+
+  const qClassification = { total: questions.length };
+  for (const name of Object.values(FINAL_CLASS)) qClassification[name] = 0;
+  for (const q of questions) qClassification[q.classification] = (qClassification[q.classification] || 0) + 1;
+
+  const overturnedQuestions = questions.filter((q) => q.overturnedModels.length > 0);
+  const newlyWrongQuestions = questions.filter((q) => q.newlyWrongModels.length > 0);
+  const processReviewQuestions = questions.filter((q) => q.overturnedModels.length > 0 || q.newlyWrongModels.length > 0);
+  const crossModelMixed = questions.filter((q) => q.classification === FINAL_CLASS.SINGLE_WRONG_MIXED);
+  const bothFinalWrong = questions.filter((q) => q.classification === FINAL_CLASS.BOTH_WRONG);
+  const bothDoubleWrong = questions.filter((q) => q.bothOriginalWrong && q.bothRetestWrong);
+  const errorQuestions = questions.filter((q) => q.classification === FINAL_CLASS.ERROR);
+  const thirdRoundQuestions = questions.filter((q) => q.thirdRoundUsed);
+  const bothFinalWrongThirdDecided = bothFinalWrong.filter((q) => q.thirdRoundDecidedFinalWrongModels.length > 0);
+
+  return {
+    schemaVersion: DOUBLE_CHECK_SCHEMA,
+    evalId, generatedAt, temperature, modelKeys: keys,
+    snapshotSource: "result-row (frozen at evaluation time; question/options/assumptions/notation/expectedKey)",
+    retryPolicy: retryPolicy || null,
+    retryStats: retryStats || null,
+    totalWrongQuestions: questions.length,
+    totalWrongCells: countCells((c) => c.originalWrong),
+    retestedCells: cells.length,
+    thirdRoundCells: countCells((c) => c.thirdRoundUsed),
+    thirdRoundQuestions: thirdRoundQuestions.length,
+    retestErrorCells: countCells((c) => c.retestVerdict === "error"),
+    thirdErrorCells: countCells((c) => c.thirdRoundUsed && c.thirdVerdict === "error"),
+    finalErrorCells: countCells((c) => c.finalVerdict === "error"),
+    errorCells: countCells((c) => c.finalVerdict === "error"),
+    errorQuestions: errorQuestions.length,
+    byModel,
+    questions: qClassification,
+    twoPass: {
+      sameModelWrongAgreementCells: countCells((c) => c.sameModelDoubleWrong),
+      sameModelCorrectAgreementCells: countCells((c) => c.originalVerdict === "correct" && c.retestVerdict === "correct"),
+      flips: countCells((c) => c.retestFlip),
+      retestErrors: countCells((c) => c.retestVerdict === "error"),
+    },
+    sameModelDoubleWrongCells: countCells((c) => c.sameModelDoubleWrong),
+    sameModelDoubleWrongQuestions: countQs((q) => q.sameModelDoubleWrongModels.length > 0),
+    sameModelFinalWrongCells: countCells((c) => c.sameModelFinalWrong),
+    sameModelFinalWrongQuestions: countQs((q) => q.sameModelFinalWrongModels.length > 0),
+    sameModelFinalWrongAgreementCells: countCells((c) => c.sameModelFinalWrong && c.finalSource === "original+retest-agree"),
+    sameModelFinalWrongThirdRoundCells: countCells((c) => c.sameModelFinalWrong && c.finalSource === "third-round"),
+    overturnedCells: countCells((c) => c.overturned),
+    overturnedQuestions: overturnedQuestions.length,
+    newlyWrongCells: countCells((c) => c.newlyWrong),
+    newlyWrongQuestions: newlyWrongQuestions.length,
+    bothModelsFinalWrongCells: countCells((c) => c.bothModelsFinalWrong && c.finalVerdict === "wrong"),
+    bothModelsFinalWrongQuestions: bothFinalWrong.length,
+    bothModelsFinalWrongThirdRoundDecidedQuestions: bothFinalWrongThirdDecided.length,
+    bothModelsDoubleWrongCells: countCells((c) => c.bothModelsDoubleWrongCell),
+    bothModelsDoubleWrongQuestions: bothDoubleWrong.length,
+    flippedCells: countCells((c) => c.retestFlip),
+    thirdRoundVerdictCounts: {
+      total: countCells((c) => c.thirdRoundUsed),
+      correct: countCells((c) => c.thirdRoundUsed && c.thirdVerdict === "correct"),
+      wrong: countCells((c) => c.thirdRoundUsed && c.thirdVerdict === "wrong"),
+      error: countCells((c) => c.thirdRoundUsed && c.thirdVerdict === "error"),
+    },
+    thirdRoundAlteredVerdictCells: countCells((c) => c.thirdRoundAlteredRetest),
+    thirdRoundValidFlipCells: countCells((c) => c.thirdRoundValidFlip),
+    thirdRoundRestoredOriginalCells: countCells((c) => c.thirdRoundRestoredOriginal),
+    thirdRoundConfirmedRetestCells: countCells((c) => c.thirdRoundConfirmedRetest),
+    thirdRoundResolvedRetestErrorCells: countCells((c) => c.thirdRoundUsed && c.retestVerdict === "error" && c.thirdVerdict !== "error"),
+    thirdRoundIntroducedErrorCells: countCells((c) => c.thirdRoundUsed && c.retestVerdict !== "error" && c.thirdVerdict === "error"),
+    processReviewQuestionIds: processReviewQuestions.map((q) => q.questionId),
+    processReviewCounts: { overturnedQuestions: overturnedQuestions.length, newlyWrongQuestions: newlyWrongQuestions.length, totalQuestions: processReviewQuestions.length },
+    overturnedQuestionIds: overturnedQuestions.map((q) => q.questionId),
+    newlyWrongQuestionIds: newlyWrongQuestions.map((q) => q.questionId),
+    errorQuestionIds: errorQuestions.map((q) => q.questionId),
+    thirdRoundQuestionIds: thirdRoundQuestions.map((q) => q.questionId),
+    crossModelMixedQuestionIds: crossModelMixed.map((q) => q.questionId),
+    crossModelMixedQuestions: crossModelMixed.length,
+    doubleWrongQuestionIds: bothFinalWrong.map((q) => q.questionId),
+    bothModelsFinalWrongQuestionIds: bothFinalWrong.map((q) => q.questionId),
+    bothModelsDoubleWrongQuestionIds: bothDoubleWrong.map((q) => q.questionId),
+    sameModelFinalWrongQuestionIds: questions.filter((q) => q.sameModelFinalWrongModels.length > 0).map((q) => q.questionId),
+    sameModelDoubleWrongQuestionIds: questions.filter((q) => q.sameModelDoubleWrongModels.length > 0).map((q) => q.questionId),
+    note: "Three-round verdict: every selected model is retested at temperature 0 on every question that was wrong for at least one model, using the frozen results-row snapshot (pass 2). If original and retest disagree (correct<->wrong, or retest error), a third pass runs on the same snapshot and its verdict is final (third-round). Both models final-wrong is the strongest confirmed LLM error; same-model final-wrong is an LLM error; original wrong but final correct is overturned, not an LLM error, and counts for process review. Transient LLM failures (timeout/network/429/5xx/empty/provider-retryable) are retried with bounded backoff and otherwise stay in the separate error bucket, never wrong or LLM error.",
+  };
+}
+
+/** Compact record written to manifest.json / run-state.json under doubleCheckWrongAnswers. */
+function buildDoubleCheckManifestRecord(summary) {
+  return {
+    schemaVersion: summary.schemaVersion,
+    generatedAt: summary.generatedAt,
+    temperature: summary.temperature,
+    totalWrongQuestions: summary.totalWrongQuestions,
+    totalWrongCells: summary.totalWrongCells,
+    retestedCells: summary.retestedCells,
+    thirdRoundCells: summary.thirdRoundCells,
+    thirdRoundQuestions: summary.thirdRoundQuestions,
+    sameModelDoubleWrongCells: summary.sameModelDoubleWrongCells,
+    sameModelDoubleWrongQuestions: summary.sameModelDoubleWrongQuestions,
+    sameModelFinalWrongCells: summary.sameModelFinalWrongCells,
+    sameModelFinalWrongQuestions: summary.sameModelFinalWrongQuestions,
+    sameModelFinalWrongAgreementCells: summary.sameModelFinalWrongAgreementCells,
+    sameModelFinalWrongThirdRoundCells: summary.sameModelFinalWrongThirdRoundCells,
+    bothModelsFinalWrongCells: summary.bothModelsFinalWrongCells,
+    bothModelsFinalWrongQuestions: summary.bothModelsFinalWrongQuestions,
+    bothModelsFinalWrongThirdRoundDecidedQuestions: summary.bothModelsFinalWrongThirdRoundDecidedQuestions,
+    bothModelsDoubleWrongCells: summary.bothModelsDoubleWrongCells,
+    bothModelsDoubleWrongQuestions: summary.bothModelsDoubleWrongQuestions,
+    overturnedCells: summary.overturnedCells,
+    overturnedQuestions: summary.overturnedQuestions,
+    newlyWrongCells: summary.newlyWrongCells,
+    newlyWrongQuestions: summary.newlyWrongQuestions,
+    crossModelMixedQuestions: summary.crossModelMixedQuestions,
+    errorCells: summary.errorCells,
+    errorQuestions: summary.errorQuestions,
+    retestErrorCells: summary.retestErrorCells,
+    thirdErrorCells: summary.thirdErrorCells,
+    thirdRoundVerdictCounts: summary.thirdRoundVerdictCounts,
+    thirdRoundAlteredVerdictCells: summary.thirdRoundAlteredVerdictCells,
+    thirdRoundValidFlipCells: summary.thirdRoundValidFlipCells,
+    thirdRoundRestoredOriginalCells: summary.thirdRoundRestoredOriginalCells,
+    thirdRoundConfirmedRetestCells: summary.thirdRoundConfirmedRetestCells,
+    thirdRoundResolvedRetestErrorCells: summary.thirdRoundResolvedRetestErrorCells,
+    thirdRoundIntroducedErrorCells: summary.thirdRoundIntroducedErrorCells,
+    flippedCells: summary.flippedCells,
+    classification: summary.questions,
+    questions: summary.questions,
+    byModel: summary.byModel,
+    twoPass: summary.twoPass,
+    processReviewCounts: summary.processReviewCounts,
+    retryPolicy: summary.retryPolicy,
+    retryStats: summary.retryStats ? { secondPass: summary.retryStats.secondPass, thirdPass: summary.retryStats.thirdPass, retryEventCount: (summary.retryStats.retryEvents || []).length } : null,
+    snapshotSource: summary.snapshotSource,
+    processReviewQuestionIds: summary.processReviewQuestionIds,
+    overturnedQuestionIds: summary.overturnedQuestionIds,
+    newlyWrongQuestionIds: summary.newlyWrongQuestionIds,
+    errorQuestionIds: summary.errorQuestionIds,
+    thirdRoundQuestionIds: summary.thirdRoundQuestionIds,
+    crossModelMixedQuestionIds: summary.crossModelMixedQuestionIds,
+    bothModelsFinalWrongQuestionIds: summary.bothModelsFinalWrongQuestionIds,
+    bothModelsDoubleWrongQuestionIds: summary.bothModelsDoubleWrongQuestionIds,
+    report: "docs/double-check-wrong-answers-2027-01-02.md",
+  };
+}
+
+/** Write the double-check record into the run manifest / run-state (non-destructive). */
+function updateRunManifestDoubleCheck({ runDir, summary }) {
+  const rec = buildDoubleCheckManifestRecord(summary);
+  const mp = path.join(runDir, "manifest.json");
+  const m = readJson(mp, null);
+  if (m) {
+    m.doubleCheckWrongAnswers = rec;
+    if (m.ch2_6Benchmark) m.ch2_6Benchmark.doubleCheck = rec;
+    if (m.chapter1415BlockEval) m.chapter1415BlockEval.doubleCheck = rec;
+    m.updatedAt = summary.generatedAt;
+    writeJson(mp, m);
+  }
+  const sp = path.join(runDir, "run-state.json");
+  const st = readJson(sp, null);
+  if (st) {
+    st.doubleCheckWrongAnswers = rec;
+    if (st.ch2_6Benchmark) st.ch2_6Benchmark.doubleCheck = rec;
+    if (st.chapter1415BlockEval) st.chapter1415BlockEval.doubleCheck = rec;
+    st.updatedAt = summary.generatedAt;
+    writeJson(sp, st);
+  }
+  return rec;
+}
+
+function renderDoubleCheckReport(summary, cells, questions) {
+  const L = [];
+  const s = summary;
+  const modelKeys = s.modelKeys;
+  const shortOf = (qid) => qid.split("::").slice(-4).join("::");
+  const json = (v) => JSON.stringify(v);
+  L.push("# Wrong-answer double-check — three-round verdict", "");
+  L.push(`Eval: \`${s.evalId}\` · generated ${s.generatedAt} · temperature ${s.temperature} · ${s.totalWrongQuestions} wrong questions × ${modelKeys.length} models = ${s.retestedCells} second-pass calls + ${s.thirdRoundCells} third-round calls (${s.thirdRoundQuestions} questions).`, "");
+  L.push("Snapshot: every second-pass and third-round call rebuilds the prompt from the frozen results-row snapshot (question/options/assumptions/notation/expectedKey); the mutable `section-questions.jsonl` is never read by this stage.", "");
+  L.push("## Rule (updated)", "");
+  L.push("- **Pass 1 (original)**: the verdict frozen in `results.jsonl` (never edited by this stage).");
+  L.push(`- **Pass 2 (retest)**: every selected model on every question wrong for at least one model; same structured prompt, temperature ${s.temperature}, frozen results-row snapshot.`);
+  L.push("- **Pass 3 (tie-break)**: for every cell whose original verdict differs from its retest verdict (correct↔wrong, or retest `error`), the same model and frozen snapshot are run once more at temperature 0. **The third-round result is final**: `finalVerdict = third verdict` and `finalSource = \"third-round\"`; when original and retest agree, `finalVerdict` is that common verdict and `finalSource = \"original+retest-agree\"`. All three rounds are recorded per cell (`originalVerdict`, `retestVerdict`, `thirdVerdict`, `thirdRoundUsed`, `finalVerdict`, `finalSource`).");
+  L.push(`- **Transient LLM errors**: timeouts, network failures, HTTP 408/425/429/5xx, empty responses and retryable provider errors are classified separately and retried with bounded exponential backoff (generic retries ${s.retryPolicy ? s.retryPolicy.retries : "—"}, extra transient retries ${s.retryPolicy ? s.retryPolicy.transientRetries : "—"}, base ${s.retryPolicy ? s.retryPolicy.retryBaseDelayMs : "—"} ms, cap ${s.retryPolicy ? s.retryPolicy.maxRetryDelayMs : "—"} ms). A failed call is recorded as \`error\` (never \`wrong\` / LLM error); a retest error triggers the third-round tie-break, and a still-failing third pass lands in the separate **error** bucket.`);
+  L.push("- **Classification by final verdict**: both models final-wrong = strongest confirmed LLM error; same-model final-wrong (original wrong + final wrong) = LLM wrong, split by agreement vs third-round decided; original wrong but final correct = **overturned**, not an LLM error and counted for process review; one model final-wrong / other final-correct = still cross-model mixed; unresolved final `error` is reported separately.", "");
+
+  L.push("## Summary (final counts)", "", "| metric | count |", "|---|---:|");
+  L.push(`| wrong questions | ${s.totalWrongQuestions} |`);
+  L.push(`| wrong cells | ${s.totalWrongCells} |`);
+  L.push(`| second-pass calls | ${s.retestedCells} |`);
+  L.push(`| third-round calls (disagreements) | ${s.thirdRoundCells} |`);
+  L.push(`| third-round questions | ${s.thirdRoundQuestions} |`);
+  L.push(`| same-model double-wrong cells (original wrong + retest wrong, agreement) | ${s.sameModelDoubleWrongCells} |`);
+  L.push(`| **same-model final-wrong cells (LLM wrong)** | **${s.sameModelFinalWrongCells}** |`);
+  L.push(`| ↳ decided by original+retest agreement | ${s.sameModelFinalWrongAgreementCells} |`);
+  L.push(`| ↳ decided by third round | ${s.sameModelFinalWrongThirdRoundCells} |`);
+  L.push(`| **overturned cells (original wrong → final correct; not LLM error)** | **${s.overturnedCells}** |`);
+  L.push(`| newly-wrong cells (original correct → final wrong) | ${s.newlyWrongCells} |`);
+  L.push(`| **both-models final-wrong questions (strongest confirmed)** | **${s.bothModelsFinalWrongQuestions}** |`);
+  L.push(`| both-models final-wrong cells | ${s.bothModelsFinalWrongCells} |`);
+  L.push(`| ↳ questions where a final-wrong model was decided by third round | ${s.bothModelsFinalWrongThirdRoundDecidedQuestions} |`);
+  L.push(`| both-models double-wrong questions (both passes wrong, legacy two-pass view) | ${s.bothModelsDoubleWrongQuestions} |`);
+  L.push(`| both-models double-wrong cells (both passes wrong, legacy two-pass view) | ${s.bothModelsDoubleWrongCells} |`);
+  L.push(`| **one-wrong-one-correct / cross-model mixed questions (final)** | **${s.crossModelMixedQuestions}** |`);
+  L.push(`| process-review questions (overturned or newly wrong) | ${s.processReviewCounts.totalQuestions} |`);
+  L.push(`| ↳ with overturned cell(s) | ${s.overturnedQuestions} |`);
+  L.push(`| ↳ with newly-wrong cell(s) | ${s.newlyWrongQuestions} |`);
+  L.push(`| **error cells (final error, separate bucket)** | **${s.finalErrorCells}** |`);
+  L.push(`| ↳ retest errors | ${s.retestErrorCells} |`);
+  L.push(`| ↳ third-round errors | ${s.thirdErrorCells} |`);
+  L.push(`| error questions | ${s.errorQuestions} |`);
+  L.push(`| third-round altered verdicts (third ≠ retest) | ${s.thirdRoundAlteredVerdictCells} |`);
+  L.push(`| ↳ valid correct↔wrong flips | ${s.thirdRoundValidFlipCells} |`);
+  L.push(`| ↳ restored original verdict | ${s.thirdRoundRestoredOriginalCells} |`);
+  L.push(`| ↳ resolved a retest error | ${s.thirdRoundResolvedRetestErrorCells} |`);
+  L.push(`| ↳ introduced a third-round error | ${s.thirdRoundIntroducedErrorCells} |`);
+  L.push(`| third-round verdicts: correct / wrong / error | ${s.thirdRoundVerdictCounts.correct} / ${s.thirdRoundVerdictCounts.wrong} / ${s.thirdRoundVerdictCounts.error} |`);
+  L.push("");
+
+  L.push("### By model (final)", "", "| model | wrong cells | retest wrong | retest correct | retest error | third round | third correct | third wrong | third error | final wrong | final correct | final error |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+  for (const key of modelKeys) {
+    const b = s.byModel[key];
+    L.push(`| ${key} | ${b.wrongCells} | ${b.retestWrongCells} | ${b.retestCorrectCells} | ${b.retestErrorCells} | ${b.thirdRoundCells} | ${b.thirdCorrectCells} | ${b.thirdWrongCells} | ${b.thirdErrorCells} | ${b.finalWrongCells} | ${b.finalCorrectCells} | ${b.finalErrorCells} |`);
+  }
+  L.push("", "| model | same-model double-wrong (agreement) | same-model final-wrong | ↳ third-round decided | overturned | newly wrong | flipped (2-pass) |", "|---|---:|---:|---:|---:|---:|---:|");
+  for (const key of modelKeys) {
+    const b = s.byModel[key];
+    L.push(`| ${key} | ${b.sameModelDoubleWrongCells} | ${b.sameModelFinalWrongCells} | ${b.sameModelFinalWrongThirdRoundCells} | ${b.overturnedCells} | ${b.newlyWrongCells} | ${b.flippedCells} |`);
+  }
+  L.push("");
+
+  L.push("## Final per-question classification", "");
+  for (const [k, v] of Object.entries(s.questions)) L.push(`- \`${k}\`: ${v}`);
+  L.push("");
+
+  L.push("## Third-round tie-breaks", "");
+  const thirdCells = cells.filter((c) => c.thirdRoundUsed);
+  if (!thirdCells.length) {
+    L.push("No cell disagreed between the original and the second pass; no third-round call was needed.", "");
+  } else {
+    L.push(`${thirdCells.length} cells across ${s.thirdRoundQuestions} questions disagreed after pass 2 and received a third pass (temperature 0, same frozen snapshot). The third-round verdict is final.`, "");
+    L.push("### Transitions (original → retest → third)", "", "| original | retest | third | cells | outcomes |", "|---|---|---|---:|---|");
+    const groups = new Map();
+    for (const c of thirdCells) {
+      const key = `${c.originalVerdict} → ${c.retestVerdict} → ${c.thirdVerdict}`;
+      if (!groups.has(key)) groups.set(key, { original: c.originalVerdict, retest: c.retestVerdict, third: c.thirdVerdict, count: 0, outcomes: new Map() });
+      const g = groups.get(key); g.count++; g.outcomes.set(c.outcome, (g.outcomes.get(c.outcome) || 0) + 1);
+    }
+    for (const g of groups.values()) {
+      L.push(`| ${g.original} | ${g.retest} | ${g.third} | ${g.count} | ${[...g.outcomes.entries()].map(([k, v]) => `${OUTCOME_LABELS[k] || k} (${v})`).join("; ")} |`);
+    }
+    L.push("", "### All third-round cells", "", "| question | model | original | retest | third | final | source | outcome |", "|---|---|---|---|---|---|---|---|");
+    for (const c of thirdCells) L.push(`| \`${shortOf(c.questionId)}\` | ${c.modelKey} | ${c.originalVerdict} | ${c.retestVerdict} | ${c.thirdVerdict} | ${c.finalVerdict} | ${c.finalSource} | ${OUTCOME_LABELS[c.outcome] || c.outcome} |`);
+    L.push("");
+  }
+
+  const overturned = cells.filter((c) => c.overturned);
+  L.push(`## Overturned cells (original wrong → final correct): ${overturned.length} cells / ${s.overturnedQuestions} questions — not LLM errors; count for process review`, "");
+  if (!overturned.length) {
+    L.push("None in this run: no original wrong cell became final correct.", "");
+  } else {
+    L.push("These are stability / process-review cases. They are **not** confirmed LLM errors and are excluded from the same-model final-wrong / LLM-wrong count.", "");
+    L.push("| question | model | original | retest | third | final |", "|---|---|---|---|---|---|");
+    for (const c of overturned) L.push(`| \`${shortOf(c.questionId)}\` | ${c.modelKey} | ${c.originalVerdict} | ${c.retestVerdict} | ${c.thirdVerdict} | ${c.finalVerdict} |`);
+    L.push("");
+  }
+
+  const newlyWrong = cells.filter((c) => c.newlyWrong);
+  L.push(`## Newly-wrong cells (original correct → final wrong): ${newlyWrong.length} cells / ${s.newlyWrongQuestions} questions`, "");
+  if (!newlyWrong.length) {
+    L.push("None in this run.", "");
+  } else {
+    L.push("A previously correct answer became final-wrong via the third round. Recorded for process review; it is not counted as an originally-wrong same-model cell.", "");
+    L.push("| question | model | original | retest | third | final |", "|---|---|---|---|---|---|");
+    for (const c of newlyWrong) L.push(`| \`${shortOf(c.questionId)}\` | ${c.modelKey} | ${c.originalVerdict} | ${c.retestVerdict} | ${c.thirdVerdict} | ${c.finalVerdict} |`);
+    L.push("");
+  }
+
+  const errCells = cells.filter((c) => c.finalError);
+  L.push(`## Errors — separate bucket (${errCells.length} final-error cells / ${s.errorQuestions} questions)`, "");
+  if (!errCells.length) {
+    L.push("No unresolved errors: no retest or third-round call ended in the `error` bucket. Errors that were resolved by a later pass are listed in the retry section below.", "");
+  } else {
+    L.push("Failed calls are never counted as wrong answers or LLM errors. These cells remain unresolved after bounded retries and are reported separately.", "");
+    L.push("| question | model | retest | third | final | error kind | attempts | error |", "|---|---|---|---|---|---|---:|---|");
+    for (const c of errCells) {
+      const attempts = [c.retestAttempts, c.thirdAttempts].filter((x) => x != null).join("/") || "—";
+      const kind = c.retestVerdict === "error" ? (c.retestErrorKind || "—") : (c.thirdErrorKind || "—");
+      const msg = (c.retestVerdict === "error" ? c.retestError : c.thirdError) || "";
+      L.push(`| \`${shortOf(c.questionId)}\` | ${c.modelKey} | ${c.retestVerdict} | ${c.thirdVerdict == null ? "—" : c.thirdVerdict} | ${c.finalVerdict} | ${kind} | ${attempts} | ${String(msg).replace(/\|/g, "\\|").slice(0, 160)} |`);
+    }
+    L.push("");
+  }
+  const resolvedRetestErrors = cells.filter((c) => c.retestVerdict === "error" && c.thirdRoundUsed && c.thirdVerdict !== "error");
+  if (resolvedRetestErrors.length) {
+    L.push(`### Retest errors resolved by the third round (${resolvedRetestErrors.length} cells, not in the error bucket)`, "");
+    L.push("| question | model | retest error kind | retest attempts | third | final |", "|---|---|---|---:|---|---|");
+    for (const c of resolvedRetestErrors) L.push(`| \`${shortOf(c.questionId)}\` | ${c.modelKey} | ${c.retestErrorKind || "—"} | ${c.retestAttempts == null ? "—" : c.retestAttempts} | ${c.thirdVerdict} | ${c.finalVerdict} |`);
+    L.push("");
+  }
+  if (s.retryStats) {
+    L.push("### Retry policy and attempts", "");
+    if (s.retryPolicy) L.push(`- policy: generic retries ${s.retryPolicy.retries} per request; extra transient retries ${s.retryPolicy.transientRetries}; backoff base ${s.retryPolicy.retryBaseDelayMs} ms; cap ${s.retryPolicy.maxRetryDelayMs} ms; timeout ${s.retryPolicy.timeoutMs} ms.`);
+    const rs = s.retryStats;
+    L.push(`- second pass: ${rs.secondPass.calls} calls, ${rs.secondPass.totalAttempts} outer attempts, ${rs.secondPass.callsWithExtraAttempts} calls with extra attempts, ${rs.secondPass.transientRetryEvents} transient retry event(s).`);
+    L.push(`- third pass: ${rs.thirdPass.calls} calls, ${rs.thirdPass.totalAttempts} outer attempts, ${rs.thirdPass.callsWithExtraAttempts} calls with extra attempts, ${rs.thirdPass.transientRetryEvents} transient retry event(s).`);
+    if (rs.retryEvents && rs.retryEvents.length) {
+      L.push("", "| pass | question | model | retry | delay ms | error kind | detail |", "|---|---|---|---:|---:|---|---|");
+      for (const e of rs.retryEvents) L.push(`| ${e.pass} | \`${shortOf(e.questionId)}\` | ${e.modelKey} | ${e.attempt} | ${e.delayMs} | ${e.errorKind} | ${String(e.detail || "").replace(/\|/g, "\\|").slice(0, 140)} |`);
+    } else {
+      L.push("- no transient retry events in this run.");
+    }
+    L.push("");
+  }
+
+  const mixed = questions.filter((q) => q.classification === FINAL_CLASS.SINGLE_WRONG_MIXED);
+  if (mixed.length) {
+    L.push(`## One-model-wrong / one-model-correct (cross-model mixed, final): ${mixed.length} questions`, "");
+    L.push("Still one-wrong-one-right after the final verdict. Original DS post-analysis / Qwen confirmation evidence is shown for context; no question/key defect is implied by the final-verdict rule alone.", "");
+    L.push("| question | original | retest | third | final | DS audit | Qwen review |", "|---|---|---|---|---|---|---|");
+    for (const x of mixed) {
+      const ds = x.audits.dsFault ? `${x.audits.dsFault}${x.audits.dsCategory ? `/${x.audits.dsCategory}` : ""}` : "—";
+      const qw = x.audits.qwenConfirmed ? `confirmed=${x.audits.qwenConfirmed.llm_error_confirmed}, item_valid=${x.audits.qwenConfirmed.item_valid}, key_correct=${x.audits.qwenConfirmed.key_correct}` : "—";
+      L.push(`| \`${x.short}\` | ${json(x.originalVerdicts)} | ${json(x.retestVerdicts)} | ${json(x.thirdVerdicts)} | ${json(x.finalVerdicts)} | ${ds} | ${qw} |`);
+    }
+    L.push("");
+  } else {
+    L.push("## One-model-wrong / one-model-correct (cross-model mixed, final): 0 questions", "", "None in this run.", "");
+  }
+
+  const both = questions.filter((q) => q.classification === FINAL_CLASS.BOTH_WRONG);
+  L.push(`## Both-models final-wrong (strongest confirmed LLM error): ${both.length} questions`, "");
+  if (!both.length) {
+    L.push("None in this run.", "");
+  } else {
+    L.push("| question | original | retest | third | final | third-round decided |", "|---|---|---|---|---|---|");
+    for (const x of both) {
+      L.push(`| \`${x.short}\` | ${json(x.originalVerdicts)} | ${json(x.retestVerdicts)} | ${json(x.thirdVerdicts)} | ${json(x.finalVerdicts)} | ${x.thirdRoundDecidedFinalWrongModels.length ? x.thirdRoundDecidedFinalWrongModels.join(", ") : "—"} |`);
+    }
+    L.push("");
+  }
+  const legacyBoth = questions.filter((q) => q.bothOriginalWrong && q.bothRetestWrong);
+  L.push(`### Legacy two-pass view — both models wrong in original and retest: ${legacyBoth.length} questions`, "");
+  L.push(legacyBoth.length ? legacyBoth.map((q) => `\`${q.short}\``).join(", ") : "None.", "");
+
+  return L.join("\n");
+}
+
 async function runWrongAnswerDoubleCheck(opts = {}) {
   const outputRoot = opts.outputRoot || "/Users/xsc/d/try/book";
   const bookId = opts.bookId || BOOK;
   const evalId = opts.evalId || DEFAULT_EVAL_ID;
   const temperature = opts.temperature !== undefined ? Number(opts.temperature) : 0;
   const concurrency = Math.max(1, Math.min(8, Number(opts.concurrency) || 4));
+  const retryPolicy = {
+    retries: nonNegInt(opts.retries, TRANSIENT_RETRY_POLICY.retries),
+    transientRetries: nonNegInt(opts.transientRetries, TRANSIENT_RETRY_POLICY.transientRetries),
+    retryBaseDelayMs: Number.isFinite(Number(opts.retryBaseDelayMs)) ? Math.max(0, Number(opts.retryBaseDelayMs)) : TRANSIENT_RETRY_POLICY.retryBaseDelayMs,
+    maxRetryDelayMs: Number.isFinite(Number(opts.maxRetryDelayMs)) ? Math.max(0, Number(opts.maxRetryDelayMs)) : TRANSIENT_RETRY_POLICY.maxRetryDelayMs,
+    timeoutMs: Number.isFinite(Number(opts.timeoutMs)) ? Math.max(1000, Number(opts.timeoutMs)) : 240000,
+  };
+  const evalRetryOpts = { ...retryPolicy };
   const evalDir = path.join(outputRoot, bookId, "earth corpus graphy", "evaluations", evalId);
   const cfg = readJson(path.join(evalDir, "config.json"), null);
   if (!cfg) throw new Error(`eval config not found: ${evalDir}`);
-  const runId = cfg.runId || RUN;
-  const step4 = path.join(outputRoot, bookId, "earth corpus graphy-section-review", "step 04-knowledge-questions", runId);
-  const qs = readJsonl(path.join(step4, "section-questions.jsonl"));
-  const qmap = new Map(qs.map((q) => [q.questionId, q]));
   const rows = readJsonl(path.join(evalDir, "results.jsonl"));
   const modelKeys = (Array.isArray(opts.models) && opts.models.length ? opts.models : (cfg.models || []).map((m) => m.key)).filter(Boolean);
   const rawModels = new Map();
-  for (const key of modelKeys) { const m = getRawModel(key); if (!m) throw new Error(`model config missing: ${key}`); rawModels.set(key, { ...m, key }); }
+  const injectedModels = opts.rawModels || null; // test hook: Map or plain object of model configs
+  for (const key of modelKeys) {
+    const injected = injectedModels && (injectedModels instanceof Map ? injectedModels.get(key) : injectedModels[key]);
+    const m = injected || getRawModel(key);
+    if (!m) throw new Error(`model config missing: ${key}`);
+    rawModels.set(key, { ...m, key });
+  }
+  const chatFn = typeof opts.chatFn === "function" ? opts.chatFn : chatCompletion;
   const byCell = new Map(rows.map((r) => [`${r.questionId}\u0000${r.modelKey}`, r]));
   const wrongRows = rows.filter((r) => r.verdict !== "correct" && r.verdict !== "error" && modelKeys.includes(r.modelKey));
   const qids = uniq(wrongRows.map((r) => r.questionId));
   const tasks = [];
   for (const qid of qids) for (const key of modelKeys) tasks.push({ qid, key });
-  log(`double-check: ${qids.length} wrong questions × ${modelKeys.length} models = ${tasks.length} retest calls (temp=${temperature}, concurrency=${concurrency})`);
+  log(`double-check: ${qids.length} wrong questions × ${modelKeys.length} models = ${tasks.length} second-pass calls (temp=${temperature}, concurrency=${concurrency}, retries=${retryPolicy.retries}+${retryPolicy.transientRetries} transient)`);
+
+  const retryEvents = [];
+  const makeOnRetry = (pass, qid, key) => (ev) => {
+    const rec = {
+      pass, questionId: qid, modelKey: key, attempt: ev.attempt, delayMs: ev.delayMs,
+      errorKind: ev.info.kind, status: ev.info.status == null ? null : ev.info.status,
+      detail: String(ev.error && ev.error.message || ev.error || "").slice(0, 240),
+    };
+    retryEvents.push(rec);
+    log(`  [retry:${pass}] ${qid.split("::").slice(-2).join("::")} ${key} attempt ${ev.attempt} in ${ev.delayMs}ms after ${rec.errorKind}: ${rec.detail.slice(0, 110)}`);
+  };
+
+  // ---- Pass 2: retest every selected model on every wrong question ----
   let done = 0;
   const retests = await pool(tasks, concurrency, async (task) => {
     const row = byCell.get(`${task.qid}\u0000${task.key}`);
-    if (!row) return { ...task, error: "result row missing", answerParsed: null, verdict: "error", note: "result row missing" };
+    if (!row) {
+      done++;
+      return { ...task, error: "result row missing", errorKind: "missing_row", answerParsed: null, verdict: "error", score: 0, note: "result row missing", latencyMs: 0, attempts: 0 };
+    }
     const q = snapshotQuestionFromRow(row);
     try {
-      const r = await evalSingle(rawModels.get(task.key), q, { temperature });
-      const sc = scoreAnswer(q, r.answerParsed);
-      const out = { ...task, raw: r, answerParsed: r.answerParsed, verdict: sc.verdict, score: sc.score, note: sc.note, optionTruth: r.optionTruth || null, reasoningConclusion: r.reasoningConclusion, consistencyError: r.consistencyError || null, latencyMs: r.latencyMs };
+      const r = await evalSingle(rawModels.get(task.key), q, { ...evalRetryOpts, chatFn, onTransientRetry: makeOnRetry("retest", task.qid, task.key) });
       done++;
       if (done % 25 === 0 || done >= tasks.length) log(`  retest ${done}/${tasks.length}`);
-      return out;
+      return {
+        ...task,
+        answerParsed: r.answerParsed, verdict: r.verdict, score: r.score, note: r.note,
+        optionTruth: r.optionTruth || null, reasoningConclusion: r.reasoningConclusion, consistencyError: r.consistencyError || null,
+        latencyMs: r.latencyMs,
+        error: r.verdict === "error" ? (r.error || r.note) : null,
+        errorKind: r.verdict === "error" ? (r.errorKind || "unknown") : null,
+        errorTransient: r.verdict === "error" ? Boolean(r.errorTransient) : null,
+        attempts: r.attempts == null ? 1 : r.attempts,
+        transientRetriesUsed: r.transientRetriesUsed == null ? 0 : r.transientRetriesUsed,
+      };
     } catch (e) {
       done++;
-      return { ...task, error: String(e.message || e).slice(0, 300), answerParsed: null, verdict: "error", score: 0, note: `retest error: ${String(e.message || e).slice(0, 180)}`, latencyMs: 0 };
+      const msg = String(e.message || e).slice(0, 300);
+      return { ...task, error: msg, errorKind: "unexpected", answerParsed: null, verdict: "error", score: 0, note: `retest error: ${msg.slice(0, 180)}`, latencyMs: 0, attempts: 1, transientRetriesUsed: 0 };
     }
   });
   const retestMap = new Map(retests.map((x) => [`${x.qid}\u0000${x.key}`, x]));
+
+  // ---- Pass 3: tie-break every cell where original and retest disagree ----
+  const thirdTasks = [];
+  for (const qid of qids) for (const key of modelKeys) {
+    const orig = byCell.get(`${qid}\u0000${key}`);
+    const rt = retestMap.get(`${qid}\u0000${key}`);
+    const ov = orig ? orig.verdict : "missing";
+    const rv = rt ? rt.verdict : "error";
+    if (ov !== rv) thirdTasks.push({ qid, key, ov, rv });
+  }
+  log(`third round: ${thirdTasks.length} disagreement cell(s) across ${uniq(thirdTasks.map((t) => t.qid)).length} question(s) (same frozen snapshot, temp=${temperature})`);
+  let thirdDone = 0;
+  const thirdResults = thirdTasks.length ? await pool(thirdTasks, concurrency, async (task) => {
+    const row = byCell.get(`${task.qid}\u0000${task.key}`);
+    if (!row) {
+      thirdDone++;
+      return { ...task, error: "result row missing", errorKind: "missing_row", answerParsed: null, verdict: "error", score: 0, note: "third-round error: result row missing", latencyMs: 0, attempts: 0, transientRetriesUsed: 0 };
+    }
+    const q = snapshotQuestionFromRow(row);
+    try {
+      const r = await evalSingle(rawModels.get(task.key), q, { ...evalRetryOpts, chatFn, onTransientRetry: makeOnRetry("third", task.qid, task.key) });
+      thirdDone++;
+      if (thirdDone % 10 === 0 || thirdDone >= thirdTasks.length) log(`  third round ${thirdDone}/${thirdTasks.length}`);
+      return {
+        ...task,
+        answerParsed: r.answerParsed, verdict: r.verdict, score: r.score, note: r.note,
+        optionTruth: r.optionTruth || null, reasoningConclusion: r.reasoningConclusion, consistencyError: r.consistencyError || null,
+        latencyMs: r.latencyMs,
+        error: r.verdict === "error" ? (r.error || r.note) : null,
+        errorKind: r.verdict === "error" ? (r.errorKind || "unknown") : null,
+        errorTransient: r.verdict === "error" ? Boolean(r.errorTransient) : null,
+        attempts: r.attempts == null ? 1 : r.attempts,
+        transientRetriesUsed: r.transientRetriesUsed == null ? 0 : r.transientRetriesUsed,
+      };
+    } catch (e) {
+      thirdDone++;
+      const msg = String(e.message || e).slice(0, 300);
+      return { ...task, error: msg, errorKind: "unexpected", answerParsed: null, verdict: "error", score: 0, note: `third-round error: ${msg.slice(0, 180)}`, latencyMs: 0, attempts: 1, transientRetriesUsed: 0 };
+    }
+  }) : [];
+  const thirdMap = new Map(thirdResults.map((x) => [`${x.qid}\u0000${x.key}`, x]));
+
   // Audit evidence already on the original rows (DS post-analysis / Qwen review).
   const dsRows = (() => { try { return readJsonl(path.join(evalDir, "ds-post-analysis.jsonl")); } catch { return []; } })();
   const qwenRows = (() => { try { return readJsonl(path.join(evalDir, "qwen-wrong-answer-review.jsonl")); } catch { return []; } })();
@@ -473,125 +1187,125 @@ async function runWrongAnswerDoubleCheck(opts = {}) {
   const cells = [];
   const questions = [];
   for (const qid of qids) {
-    const q = qmap.get(qid);
-    const origWrong = [], retestWrong = [], flipped = [];
-    const originalVerdicts = {}, retestVerdicts = {}, retestAnswers = {};
+    const originalVerdicts = {}, retestVerdicts = {}, thirdVerdicts = {}, retestAnswers = {}, thirdAnswers = {}, finalVerdicts = {};
     for (const key of modelKeys) {
       const orig = byCell.get(`${qid}\u0000${key}`);
       const rt = retestMap.get(`${qid}\u0000${key}`);
-      const ov = orig ? orig.verdict : "missing";
-      const rv = rt ? rt.verdict : "error";
-      originalVerdicts[key] = ov;
-      retestVerdicts[key] = rv;
+      const th = thirdMap.get(`${qid}\u0000${key}`);
+      originalVerdicts[key] = orig ? orig.verdict : "missing";
+      retestVerdicts[key] = rt ? rt.verdict : "error";
+      thirdVerdicts[key] = th ? th.verdict : null;
       retestAnswers[key] = rt ? rt.answerParsed : null;
-      const ow = ov !== "correct" && ov !== "error" && ov !== "missing";
-      const rw = rv !== "correct" && rv !== "error";
-      if (ow) origWrong.push(key);
-      if (rw) retestWrong.push(key);
-      if (ow !== rw) flipped.push(key);
+      thirdAnswers[key] = th ? th.answerParsed : null;
     }
+    const qc = classifyDoubleCheckQuestion(modelKeys, originalVerdicts, retestVerdicts, thirdVerdicts);
+    for (const key of modelKeys) finalVerdicts[key] = qc.finalVerdicts[key];
+    const origWrong = modelKeys.filter((k) => originalVerdicts[k] === "wrong");
+    const retestWrong = modelKeys.filter((k) => retestVerdicts[k] === "wrong");
+    const retestError = modelKeys.filter((k) => retestVerdicts[k] === "error");
+    const flipped = modelKeys.filter((k) => qc.decisions[k].retestFlip);
     const bothOriginalWrong = modelKeys.length >= 2 && origWrong.length === modelKeys.length;
     const bothRetestWrong = modelKeys.length >= 2 && retestWrong.length === modelKeys.length;
-    let classification = "unclassified";
-    if (flipped.length) classification = "process_review_flip";
-    else if (bothOriginalWrong && bothRetestWrong) classification = "both_models_double_wrong_confirmed";
-    else if (origWrong.length === retestWrong.length && origWrong.length > 0 && origWrong.length < modelKeys.length) classification = "single_model_double_wrong_cross_model_mixed";
-    else if (origWrong.length > 0 && origWrong.length === retestWrong.length) classification = "same_model_double_wrong";
-    else classification = "process_review_other";
+    const bothDoubleWrong = bothOriginalWrong && bothRetestWrong;
+    const firstRow = byCell.get(`${qid}\u0000${modelKeys[0]}`) || (modelKeys[1] ? byCell.get(`${qid}\u0000${modelKeys[1]}`) : null) || null;
     const ds = dsByQ.get(qid) || null;
     const qw = qwByQ.get(qid) || null;
-    questions.push({
-      questionId: qid, sectionKey: q ? q.sectionKey : "", kind: q ? q.kind : "", short: qid.split("::").slice(-4).join("::"),
-      originalVerdicts, retestVerdicts, retestAnswers, origWrongModels: origWrong, retestWrongModels: retestWrong, flippedModels: flipped,
-      bothOriginalWrong, bothRetestWrong, classification,
-      audits: { dsFault: ds ? ds.fault : null, dsCategory: ds ? ds.faultCategory : null, dsErrors: ds && ds.answer_audit ? ds.answer_audit.model_errors : null, qwenConfirmed: qw ? { llm_error_confirmed: qw.llm_error_confirmed, item_valid: qw.item_valid, key_correct: qw.key_correct, issue_type: qw.issue_type } : null },
-    });
+    const qEntry = {
+      questionId: qid, sectionKey: firstRow ? firstRow.sectionKey : "", kind: firstRow ? firstRow.kind : "", short: qid.split("::").slice(-4).join("::"),
+      originalVerdicts, retestVerdicts, thirdVerdicts, finalVerdicts,
+      retestAnswers, thirdAnswers,
+      origWrongModels: origWrong, retestWrongModels: retestWrong, retestErrorModels: retestError, flippedModels: flipped,
+      thirdRoundUsed: qc.thirdRoundUsed, thirdRoundModels: qc.thirdRoundModels,
+      finalWrongModels: qc.finalWrongModels, finalCorrectModels: qc.finalCorrectModels, finalErrorModels: qc.finalErrorModels,
+      overturnedModels: qc.overturnedModels, newlyWrongModels: qc.newlyWrongModels,
+      sameModelFinalWrongModels: qc.sameModelFinalWrongModels, sameModelDoubleWrongModels: qc.sameModelDoubleWrongModels,
+      thirdRoundDecidedFinalWrongModels: qc.thirdRoundDecidedFinalWrongModels,
+      bothOriginalWrong, bothRetestWrong, bothFinalWrong: qc.bothFinalWrong,
+      classification: qc.classification,
+      audits: {
+        dsFault: ds ? ds.fault : null, dsCategory: ds ? ds.faultCategory : null, dsErrors: ds && ds.answer_audit ? ds.answer_audit.model_errors : null,
+        qwenConfirmed: qw ? { llm_error_confirmed: qw.llm_error_confirmed, item_valid: qw.item_valid, key_correct: qw.key_correct, issue_type: qw.issue_type } : null,
+      },
+    };
+    questions.push(qEntry);
     for (const key of modelKeys) {
       const orig = byCell.get(`${qid}\u0000${key}`);
       const rt = retestMap.get(`${qid}\u0000${key}`);
-      const ow = orig && orig.verdict !== "correct" && orig.verdict !== "error";
-      const rw = rt && rt.verdict !== "correct" && rt.verdict !== "error";
+      const th = thirdMap.get(`${qid}\u0000${key}`);
+      const decision = qc.decisions[key];
       cells.push({
-        questionId: qid, modelKey: key, sectionKey: q ? q.sectionKey : "", kind: q ? q.kind : "",
-        originalVerdict: orig ? orig.verdict : "missing", originalAnswer: orig ? orig.answerParsed : null,
-        retestVerdict: rt ? rt.verdict : "error", retestAnswer: rt ? rt.answerParsed : null,
-        sameModelDoubleWrong: Boolean(ow && rw), flipped: Boolean(ow !== rw),
+        questionId: qid, modelKey: key, sectionKey: qEntry.sectionKey, kind: qEntry.kind,
+        originalVerdict: originalVerdicts[key],
+        originalAnswer: orig ? orig.answerParsed : null,
+        retestVerdict: retestVerdicts[key],
+        retestAnswer: rt ? rt.answerParsed : null,
+        thirdVerdict: decision.thirdVerdict,
+        thirdAnswer: th ? th.answerParsed : null,
+        thirdRoundUsed: decision.thirdRoundUsed,
+        finalVerdict: decision.finalVerdict,
+        finalSource: decision.finalSource,
+        flipped: decision.retestFlip,
+        ...decision,
         otherModelVerdicts: Object.fromEntries(modelKeys.filter((k) => k !== key).map((k) => [k, originalVerdicts[k]])),
-        bothModelsWrongOriginal: bothOriginalWrong, bothModelsWrongRetest: bothRetestWrong,
-        retestOptionTruth: rt ? rt.optionTruth : null, retestNote: rt ? rt.note : "", retestLatencyMs: rt ? rt.latencyMs : null, retestError: rt ? rt.error || null : null,
-        classification,
+        otherModelFinalVerdicts: Object.fromEntries(modelKeys.filter((k) => k !== key).map((k) => [k, finalVerdicts[k]])),
+        bothModelsWrongOriginal: bothOriginalWrong,
+        bothModelsWrongRetest: bothRetestWrong,
+        bothModelsFinalWrong: qc.bothFinalWrong,
+        bothModelsDoubleWrongCell: bothDoubleWrong && decision.sameModelDoubleWrong,
+        retestOptionTruth: rt ? rt.optionTruth : null,
+        retestNote: rt ? rt.note : "",
+        retestLatencyMs: rt ? rt.latencyMs : null,
+        retestError: rt ? rt.error || null : null,
+        retestErrorKind: rt ? rt.errorKind || null : null,
+        retestErrorTransient: rt && rt.errorTransient != null ? Boolean(rt.errorTransient) : null,
+        retestAttempts: rt && rt.attempts != null ? rt.attempts : null,
+        retestTransientRetriesUsed: rt && rt.transientRetriesUsed != null ? rt.transientRetriesUsed : null,
+        thirdOptionTruth: th ? th.optionTruth : null,
+        thirdNote: th ? th.note : "",
+        thirdLatencyMs: th ? th.latencyMs : null,
+        thirdError: th ? th.error || null : null,
+        thirdErrorKind: th ? th.errorKind || null : null,
+        thirdErrorTransient: th && th.errorTransient != null ? Boolean(th.errorTransient) : null,
+        thirdAttempts: th && th.attempts != null ? th.attempts : null,
+        thirdTransientRetriesUsed: th && th.transientRetriesUsed != null ? th.transientRetriesUsed : null,
+        classification: qc.classification,
       });
     }
   }
-  const byModel = {};
-  for (const key of modelKeys) {
-    const cs = cells.filter((c) => c.modelKey === key);
-    byModel[key] = {
-      wrongCells: cs.filter((c) => c.originalVerdict !== "correct").length,
-      retestWrongCells: cs.filter((c) => c.retestVerdict !== "correct").length,
-      retestCorrectCells: cs.filter((c) => c.retestVerdict === "correct").length,
-      retestErrorCells: cs.filter((c) => c.retestVerdict === "error").length,
-      sameModelDoubleWrongCells: cs.filter((c) => c.sameModelDoubleWrong).length,
-      flippedCells: cs.filter((c) => c.flipped).length,
-    };
-  }
-  const qClassification = {};
-  for (const x of questions) qClassification[x.classification] = (qClassification[x.classification] || 0) + 1;
-  const processReview = questions.filter((x) => /process_review/.test(x.classification));
-  const crossModelMixed = questions.filter((x) => x.classification === "single_model_double_wrong_cross_model_mixed");
-  const doubleWrongQuestions = questions.filter((x) => x.classification === "both_models_double_wrong_confirmed");
-  const summary = {
-    schemaVersion: "wrong-answer-double-check-v1", evalId, generatedAt: now(), temperature, modelKeys,
-    snapshotSource: "result-row (frozen at evaluation time; question/options/assumptions/notation/expectedKey)",
-    totalWrongQuestions: qids.length, totalWrongCells: wrongRows.length, retestedCells: retests.length,
-    byModel, questions: { total: questions.length, ...qClassification },
-    sameModelDoubleWrongCells: cells.filter((c) => c.sameModelDoubleWrong).length,
-    sameModelDoubleWrongQuestions: questions.filter((x) => modelKeys.some((k) => x.originalVerdicts[k] !== "correct" && x.retestVerdicts[k] !== "correct")).length,
-    bothModelsDoubleWrongCells: cells.filter((c) => c.sameModelDoubleWrong && c.bothModelsWrongOriginal && c.bothModelsWrongRetest).length,
-    flippedCells: cells.filter((c) => c.flipped).length,
-    processReviewQuestionIds: processReview.map((x) => x.questionId),
-    crossModelMixedQuestionIds: crossModelMixed.map((x) => x.questionId),
-    doubleWrongQuestionIds: doubleWrongQuestions.map((x) => x.questionId),
-    note: "A wrong cell is retested with the same model/prompt at temperature 0.2. Same model wrong in both passes = same-model double wrong; both models wrong in both passes = strongest confirmed LLM error. A flip or one-model-wrong/one-model-correct question is listed for process review (question/key/grading/prompt stability).",
+
+  const attemptStats = (arr, pass) => {
+    let totalAttempts = 0, maxAttempts = 0, callsWithExtra = 0;
+    for (const x of arr) {
+      const a = Number(x.attempts) || 1;
+      totalAttempts += a;
+      if (a > 1) callsWithExtra++;
+      if (a > maxAttempts) maxAttempts = a;
+    }
+    return { calls: arr.length, totalAttempts, callsWithExtraAttempts: callsWithExtra, maxAttempts, transientRetryEvents: retryEvents.filter((e) => e.pass === pass).length };
   };
+  const retryStats = {
+    secondPass: attemptStats(retests, "retest"),
+    thirdPass: attemptStats(thirdResults, "third"),
+    retryEvents,
+  };
+
+  const summary = buildDoubleCheckSummary({ evalId, generatedAt: now(), temperature, modelKeys, cells, questions, retryPolicy, retryStats });
+
   writeJsonlAtomic(path.join(evalDir, "double-check-wrong-answers.jsonl"), cells);
   writeJsonlAtomic(path.join(evalDir, "double-check-wrong-questions.jsonl"), questions);
   writeJson(path.join(evalDir, "double-check-wrong-answers-summary.json"), summary);
-  // Compact Markdown report (also kept under docs/).
-  const L = [];
-  L.push("# Wrong-answer double-check (second independent pass)", "");
-  L.push(`Eval: \`${evalId}\` · generated ${summary.generatedAt} · temperature ${temperature} · ${qids.length} wrong questions × ${modelKeys.length} models = ${retests.length} retests.`, "");
-  L.push("Snapshot: every retest uses the frozen results-row snapshot (question/options/assumptions/notation/expectedKey), not the mutable `section-questions.jsonl`, so changes made after the original evaluation cannot silently alter the prompt under test.", "");
-  L.push(`## Rule`, "", `- Re-run every selected model on every question that was wrong for at least one model (same structured prompt, second independent pass at the same temperature as the original run; temperature ${temperature}).`, "- **Same-model double wrong** = original wrong + retest wrong → LLM error.", "- **Both models double wrong** = both DS and Qwen wrong in both passes → strongest confirmed LLM error.", "- **One wrong one correct** (cross-model) or any verdict flip → flagged for process review (question/key/grading/prompt stability).", "");
-  L.push("## Summary", "", "| metric | count |", "|---|---:|");
-  L.push(`| wrong questions | ${qids.length} |`, `| wrong cells | ${wrongRows.length} |`, `| retested cells | ${retests.length} |`, `| same-model double-wrong cells | ${summary.sameModelDoubleWrongCells} |`, `| flipped cells | ${summary.flippedCells} |`, `| both-models double-wrong questions | ${doubleWrongQuestions.length} |`, `| single-model double-wrong / cross-model mixed | ${crossModelMixed.length} |`, `| process-review (flip/other) | ${processReview.length} |`, "");
-  L.push("### By model", "", "| model | wrong cells | retest wrong | retest correct | same-model double wrong | flips |", "|---|---:|---:|---:|---:|---:|");
-  for (const key of modelKeys) { const b = byModel[key]; L.push(`| ${key} | ${b.wrongCells} | ${b.retestWrongCells} | ${b.retestCorrectCells} | ${b.sameModelDoubleWrongCells} | ${b.flippedCells} |`); }
-  L.push("", "### Classification", "");
-  for (const [k, v] of Object.entries(qClassification)) L.push(`- \`${k}\`: ${v}`);
-  if (processReview.length) {
-    L.push("", "## Process-review cases (verdict flip / other)", "", "| question | original | retest |", "|---|---|---|");
-    for (const x of processReview) L.push(`| \`${x.short}\` | ${JSON.stringify(x.originalVerdicts)} | ${JSON.stringify(x.retestVerdicts)} |`);
-  }
-  // Cross-model mixed list: audit evidence is recorded; no question defect expected from the prior DS/Qwen audits.
-  if (crossModelMixed.length) {
-    L.push("", "## One-model-wrong / one-model-correct (cross-model mixed)", "");
-    L.push("These are flagged by the rule. Original audits recorded below: DS post-analysis (for DS-wrong cells) and Qwen confirmation (for Qwen-wrong cells).", "");
-    L.push("| question | original | retest | DS audit | Qwen review |", "|---|---|---|---|---|");
-    for (const x of crossModelMixed) L.push(`| \`${x.short}\` | ${JSON.stringify(x.originalVerdicts)} | ${JSON.stringify(x.retestVerdicts)} | ${x.audits.dsFault || "—"}${x.audits.dsCategory ? `/${x.audits.dsCategory}` : ""} | ${x.audits.qwenConfirmed ? `confirmed=${x.audits.qwenConfirmed.llm_error_confirmed}, item_valid=${x.audits.qwenConfirmed.item_valid}, key_correct=${x.audits.qwenConfirmed.key_correct}` : "—"} |`);
-  }
-  if (doubleWrongQuestions.length) {
-    L.push("", "## Both-models double-wrong (confirmed LLM error)", "");
-    L.push(doubleWrongQuestions.map((x) => `\`${x.short}\``).join(", "));
-  }
-  L.push("");
-  const md = L.join("\n");
+
+  const md = renderDoubleCheckReport(summary, cells, questions);
   fs.writeFileSync(path.join(evalDir, "double-check-wrong-answers.md"), md, "utf8");
-  fs.mkdirSync(path.join(process.cwd(), "docs"), { recursive: true });
+  const docsDir = opts.docsDir || path.join(process.cwd(), "docs");
+  fs.mkdirSync(docsDir, { recursive: true });
   const docName = opts.docName || "double-check-wrong-answers-2027-01-02.md";
-  fs.writeFileSync(path.join(process.cwd(), "docs", docName), md, "utf8");
+  fs.writeFileSync(path.join(docsDir, docName), md, "utf8");
+
+  log(`double-check done: retested=${retests.length}, third=${thirdResults.length}, same-model double-wrong=${summary.sameModelDoubleWrongCells}, same-model final-wrong=${summary.sameModelFinalWrongCells}, overturned=${summary.overturnedCells}, both final-wrong questions=${summary.bothModelsFinalWrongQuestions}, cross-model mixed=${summary.crossModelMixedQuestions}, error cells=${summary.errorCells}`);
   return summary;
 }
+
 
 async function main() {
   const EVAL_ID = arg("eval-id", DEFAULT_EVAL_ID);
@@ -849,19 +1563,22 @@ async function main() {
   let doubleCheck = null;
   if (arg("double-check-wrong", "1") !== "0" && !NO_DS && !SUPPLEMENT) {
     try {
-      doubleCheck = await runWrongAnswerDoubleCheck({ outputRoot, bookId: BOOK, evalId: EVAL_ID, temperature: Number(arg("double-check-temperature", "0")), concurrency: Number(arg("double-check-concurrency", "4")) || 4 });
-      const m2 = readJson(path.join(runDir, "manifest.json"), {}) || {};
-      const dcRecord = { schemaVersion: doubleCheck.schemaVersion, generatedAt: doubleCheck.generatedAt, temperature: doubleCheck.temperature, totalWrongQuestions: doubleCheck.totalWrongQuestions, totalWrongCells: doubleCheck.totalWrongCells, sameModelDoubleWrongCells: doubleCheck.sameModelDoubleWrongCells, flippedCells: doubleCheck.flippedCells, classification: doubleCheck.questions, byModel: doubleCheck.byModel, report: "docs/double-check-wrong-answers-2027-01-02.md" };
-      m2.doubleCheckWrongAnswers = dcRecord;
-      if (m2.ch2_6Benchmark) m2.ch2_6Benchmark.doubleCheck = dcRecord;
-      if (m2.chapter1415BlockEval) m2.chapter1415BlockEval.doubleCheck = dcRecord;
-      writeJson(path.join(runDir, "manifest.json"), m2);
-      const st2 = readJson(path.join(runDir, "run-state.json"), {}) || {};
-      st2.doubleCheckWrongAnswers = dcRecord; st2.updatedAt = now(); writeJson(path.join(runDir, "run-state.json"), st2);
-      log(`double-check: ${doubleCheck.totalWrongQuestions} wrong questions × ${doubleCheck.modelKeys.length} models; same-model double-wrong cells=${doubleCheck.sameModelDoubleWrongCells}; both-models double-wrong questions=${doubleCheck.questions.both_models_double_wrong_confirmed || 0}; cross-model mixed=${doubleCheck.questions.single_model_double_wrong_cross_model_mixed || 0}; flips=${doubleCheck.flippedCells}`);
+      doubleCheck = await runWrongAnswerDoubleCheck({
+        outputRoot, bookId: BOOK, evalId: EVAL_ID,
+        temperature: Number(arg("double-check-temperature", "0")),
+        concurrency: Number(arg("double-check-concurrency", "4")) || 4,
+        retries: Number(arg("double-check-generic-retries", String(TRANSIENT_RETRY_POLICY.retries))),
+        transientRetries: Number(arg("double-check-transient-retries", String(TRANSIENT_RETRY_POLICY.transientRetries))),
+        retryBaseDelayMs: Number(arg("double-check-retry-base-ms", String(TRANSIENT_RETRY_POLICY.retryBaseDelayMs))),
+        maxRetryDelayMs: Number(arg("double-check-retry-max-delay-ms", String(TRANSIENT_RETRY_POLICY.maxRetryDelayMs))),
+        timeoutMs: Number(arg("double-check-timeout-ms", "240000")),
+      });
+      // Manifest / run-state record (incl. nested ch2_6Benchmark / chapter1415BlockEval doubleCheck views).
+      updateRunManifestDoubleCheck({ runDir, summary: doubleCheck });
+      log(`double-check: ${doubleCheck.totalWrongQuestions} wrong questions × ${doubleCheck.modelKeys.length} models; third-round cells=${doubleCheck.thirdRoundCells}; same-model double-wrong cells=${doubleCheck.sameModelDoubleWrongCells}; same-model final-wrong cells=${doubleCheck.sameModelFinalWrongCells}; overturned=${doubleCheck.overturnedCells}; both-models final-wrong questions=${doubleCheck.questions.both_models_final_wrong_confirmed || 0}; cross-model mixed=${doubleCheck.crossModelMixedQuestions}; error cells=${doubleCheck.errorCells}`);
     } catch (e) { log(`double-check failed: ${e.message || e}`); }
   }
-  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, qwenReview: qwen ? { totalQwenWrong: qwen.summary.totalQwenWrong, confirmedLlmErrors: qwen.summary.confirmedLlmErrors, unconfirmed: qwen.summary.unconfirmed, allLlmErrors: qwen.summary.allLlmErrors, unresolvedIds: qwen.summary.unresolvedIds } : null, doubleCheck: doubleCheck ? { totalWrongQuestions: doubleCheck.totalWrongQuestions, sameModelDoubleWrongCells: doubleCheck.sameModelDoubleWrongCells, flippedCells: doubleCheck.flippedCells, classification: doubleCheck.questions } : null, report: "docs/chapter14-15-ds-error-analysis.md", qwenReport: "docs/qwen-wrong-answer-review.md" }, null, 2));
+  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, qwenReview: qwen ? { totalQwenWrong: qwen.summary.totalQwenWrong, confirmedLlmErrors: qwen.summary.confirmedLlmErrors, unconfirmed: qwen.summary.unconfirmed, allLlmErrors: qwen.summary.allLlmErrors, unresolvedIds: qwen.summary.unresolvedIds } : null, doubleCheck: doubleCheck ? { totalWrongQuestions: doubleCheck.totalWrongQuestions, totalWrongCells: doubleCheck.totalWrongCells, thirdRoundCells: doubleCheck.thirdRoundCells, sameModelDoubleWrongCells: doubleCheck.sameModelDoubleWrongCells, sameModelFinalWrongCells: doubleCheck.sameModelFinalWrongCells, overturnedCells: doubleCheck.overturnedCells, errorCells: doubleCheck.errorCells, classification: doubleCheck.questions } : null, report: "docs/chapter14-15-ds-error-analysis.md", qwenReport: "docs/qwen-wrong-answer-review.md" }, null, 2));
 }
 
 if (require.main === module) main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
@@ -869,4 +1586,7 @@ if (require.main === module) main().catch((e) => { console.error(e && e.stack ? 
 module.exports = {
   answerPrompt, evalSingle, scoreAnswer, expectedKey, publicQuestionText, publicOptions,
   normalizeAnswer, normalizeOptionTruth, optionTruthAnswer, extractStructured, runWrongAnswerDoubleCheck, snapshotQuestionFromRow,
+  classifyLlmError, isTransientLlmError, withTransientRetries, TRANSIENT_RETRY_POLICY,
+  resolveCellDecision, classifyDoubleCheckQuestion, buildDoubleCheckSummary,
+  buildDoubleCheckManifestRecord, updateRunManifestDoubleCheck, renderDoubleCheckReport,
 };

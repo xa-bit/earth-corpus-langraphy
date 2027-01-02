@@ -1,0 +1,628 @@
+{
+  "version": 1,
+  "description": "Persistent error ledger seeded with real historical project errors from docs/. 3 deterministic detector families + 4 manual audit families.",
+  "createdAt": "2027-01-02T01:14:00.692Z",
+  "updatedAt": "2027-01-02T01:35:12.448Z",
+  "settings": {
+    "cleanChecksToWhitelist": 5,
+    "similarityThreshold": 0.5,
+    "maxExamples": 60,
+    "maxSources": 80,
+    "maxMatchesPerCheck": 25,
+    "maxEvents": 300,
+    "maxCheckHistory": 100
+  },
+  "entries": [
+    {
+      "id": "source-scaffolding",
+      "key": "source-scaffolding",
+      "aliases": [
+        "discourse-reference",
+        "discussion-reference",
+        "source-reference",
+        "supported-by-the-discussion",
+        "according-to-the-discussion",
+        "the-source-states"
+      ],
+      "summary": "Source scaffolding: generated items refer to an unprovided discourse ('supported by the discussion', 'the text states', 'the source says'), so the public item is not self-contained.",
+      "description": "Root causes: prompt examples omitted the word 'discussion'; generation META_RE was missing discussion/'supported by'; precision scanner checked only numeric/quantifier patterns; DS audits had no self-containedness gate; no scope rule excluded Introduction. Fixed by shared detectSourceScaffolding(), hard generation validator, scanner+audit gates and skipping Introduction. Existing rationale/thinking references were found again by ledger check; old Ch1 items and the c38::qb7::base2 family remain historical evidence.",
+      "severity": "high",
+      "detector": "source_scaffolding",
+      "manual": false,
+      "status": "active",
+      "occurrences": 56,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c2::qb1::base3::mc (Ch1 §1.2, Sumatra / El Niño): public stem asks which options are \"supported by the discussion\" — an unprovided discourse; DS post-hoc reason said \"I matched the discussion's claims\".",
+        "Introduction to Geophysical Fluid Dynamics::c38::qb7::base2::sc (Ch5 §5.1): \"In the discussion of the Kolmogorov -5/3 energy spectrum...\" — residual non-Introduction source-recall item, marked excludedFromActiveEval.",
+        "39 Ch15–16 trap items: 54 occurrences of \"The source states/says/the block says...\" in referenceAnswer/answer/thinking (cleaned in the base/trap audit).",
+        "Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::tf (Ch4 §4.5): rationale says \"The text states that even though $Ek$ is small, the dissipative terms need to be retained...\" — a lingering rationale-only hit reported by the ledger check."
+      ],
+      "sources": [
+        "docs/ch2-6-scope-update-2027-01-02.md",
+        "docs/base-trap-objective-lessons-audit.md",
+        "src/workflow/services/question-contract.js"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckRunId": "section-chunks-review-v2",
+      "lastCheckChapter": "8",
+      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 2,
+      "totalChecks": 2,
+      "cleanChecks": 2,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Source scaffolding: generated items refer to an unprovided discourse ('supported by the discussion', 'the text states', 'the source says'), so the public item is not self-contained.",
+          "sources": [
+            "docs/ch2-6-scope-update-2027-01-02.md",
+            "docs/base-trap-objective-lessons-audit.md",
+            "src/workflow/services/question-contract.js"
+          ],
+          "occurrences": 56,
+          "manual": false
+        },
+        {
+          "at": "2027-01-02T01:29:56.085Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "7",
+          "detector": "source_scaffolding",
+          "consecutiveClean": 1,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T01:29:56.206Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "8",
+          "detector": "source_scaffolding",
+          "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        }
+      ]
+    },
+    {
+      "id": "notation-generic-or-missing",
+      "key": "notation-generic-or-missing",
+      "aliases": [
+        "notation",
+        "generic-notation",
+        "notation-dictionary",
+        "generic-symbol-dictionary",
+        "wrong-notation",
+        "missing-notation",
+        "notation-missing",
+        "horizontal-velocity-scale",
+        "notation-legends"
+      ],
+      "summary": "Generic notation dictionary and missing/non-item-aware notation legends: wrong definitions such as 'horizontal velocity scale' for U, 'salinity' for a source term, 'phase speed' for concentration, 'temperature' for a period/final time, 'pressure' for a period, 'latitude' for a phase, plus missing V/K/C and unaudited notationSource.",
+      "description": "scripts/add-ch1-6-notation.js applied fixed textbook defaults by letter instead of reading the item; it had no V entry, no local definition extraction and no coverage check. 585/1314 Ch2–6 block-QA items were missing at least one meaningful symbol before the LLM notation audit; 1314/1314 were repaired on 2027-01-02. Legacy Ch7+ items have no notation at all; Ch1 notation has no notationSource.",
+      "severity": "high",
+      "detector": "notation_generic_or_missing",
+      "manual": false,
+      "status": "active",
+      "occurrences": 585,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc (Ch2 §2.1, rotating frame): old \"$U$ — horizontal velocity scale\" (actually the x-component of absolute velocity), \"$V$\" missing, and unused generic $x,y,z$/$u,v,w$ in a 2-D item.",
+        "Introduction to Geophysical Fluid Dynamics::c44::qb2::tf (Ch6 §6.1): old \"$S$ — salinity\" (actually the source term), \"$c$ — phase speed\" (actually scalar concentration), and \"$K$\" missing.",
+        "Introduction to Geophysical Fluid Dynamics::c15::qb2::base2::tf (Ch2 §2.3): old \"$p$ — pressure\" (actually orbital period), \"$T$ — temperature\" (actually period), \"$\\phi$ — latitude\" (actually phase), \"$f=2\\Omega\\sin\\varphi$\" on an f=2Ω plane, and \"$V$\" missing.",
+        "Introduction to Geophysical Fluid Dynamics::c19::qb4::base1::tf (Ch2 §2.7): old \"$T$ — temperature\" (actually fixed final time) and \"$C$\" missing.",
+        "585 / 1,314 Ch2–6 block-QA items lacked at least one meaningful symbol under deterministic coverage before the item-aware LLM notation audit; generic definitions changed included \"rotation rate\" (80), \"$f=2\\Omega\\sin\\varphi$\" (25), \"gas constant\" (19), \"horizontal velocity scale\" (11), \"gravitational acceleration\" (11), \"latitude\" (10), \"time\" (8)."
+      ],
+      "sources": [
+        "docs/notation-audit-ch2-6-2027-01-02.md",
+        "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckRunId": "section-chunks-review-v2",
+      "lastCheckChapter": "8",
+      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 2,
+      "totalChecks": 2,
+      "cleanChecks": 2,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Generic notation dictionary and missing/non-item-aware notation legends: wrong definitions such as 'horizontal velocity scale' for U, 'salinity' for a source term, 'phase speed' for concentration, 'temperature' for a period/final time, 'pressure' for a period, 'latitude' for a phase, plus missing V/K/C and unaudited notationSource.",
+          "sources": [
+            "docs/notation-audit-ch2-6-2027-01-02.md",
+            "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
+          ],
+          "occurrences": 585,
+          "manual": false
+        },
+        {
+          "at": "2027-01-02T01:29:56.085Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "7",
+          "detector": "notation_generic_or_missing",
+          "consecutiveClean": 1,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T01:29:56.206Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "8",
+          "detector": "notation_generic_or_missing",
+          "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        }
+      ]
+    },
+    {
+      "id": "option-truth-key-mismatch",
+      "key": "option-truth-key-mismatch",
+      "aliases": [
+        "option-truth-mismatch",
+        "key-mismatch",
+        "option-truth-missing",
+        "option-truth-true-set",
+        "wrong-answer-key"
+      ],
+      "summary": "OptionTruth / answer-key mismatch: the set of options marked true in optionTruth is not equal to the keyed answer, or trueFalse expectedAnswer conflicts with its conclusion/option_truth; structural key defects (missing key, key label absent from options) are also caught.",
+      "description": "The answer stage originally stored only a final letter, so a clean audit could call the mapping right even when its own derivation disagreed with option text. SC/MC answering now requires per-option optionTruth and a deterministic true-set == key check; TF now requires structured conclusion == answer. The historical families below were accepted key defects (semantic; cross-listed under answer-key-defect) repaired after re-audit.",
+      "severity": "high",
+      "detector": "option_truth_key_mismatch",
+      "manual": false,
+      "status": "active",
+      "occurrences": 3,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc (Ch2 §2.4): with arbitrary $U_0$ the particle oscillates about a shifted point and does not pass through the origin twice per period unless $U_0=0$; option C is false and the key was repaired [A,B,C] → [A,B] (rationale, optionTruth and eval rows updated).",
+        "Introduction to Geophysical Fluid Dynamics::c99::qb9::mc (Ch14 §14.3): option D is true under the stem; key A,C was incomplete (external review; unstated $c_1$ absorption convention made the item ambiguous).",
+        "Introduction to Geophysical Fluid Dynamics::c107::qb6::mc (Ch15 §15.6): option D is true as written (cell-interface fluxes; a,b undefined); key A,C was incomplete (external review)."
+      ],
+      "sources": [
+        "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+        "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckRunId": "section-chunks-review-v2",
+      "lastCheckChapter": "8",
+      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 2,
+      "totalChecks": 2,
+      "cleanChecks": 2,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "OptionTruth / answer-key mismatch: the set of options marked true in optionTruth is not equal to the keyed answer, or trueFalse expectedAnswer conflicts with its conclusion/option_truth; structural key defects (missing key, key label absent from options) are also caught.",
+          "sources": [
+            "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+            "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+          ],
+          "occurrences": 3,
+          "manual": false
+        },
+        {
+          "at": "2027-01-02T01:29:56.085Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "7",
+          "detector": "option_truth_key_mismatch",
+          "consecutiveClean": 1,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T01:29:56.206Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "8",
+          "detector": "option_truth_key_mismatch",
+          "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        }
+      ]
+    },
+    {
+      "id": "answer-key-defect",
+      "key": "answer-key-defect",
+      "aliases": [
+        "key-defect",
+        "incomplete-key",
+        "accepted-key-finding"
+      ],
+      "summary": "Accepted answer-key defects (manual audit): the keyed answer is wrong or incomplete under the item's public assumptions, even though keys and optionTruth are structurally consistent. Manual family — no deterministic detector.",
+      "description": "Manual entries have detector=null and are clearly flagged manual in list/check output. check never advances their clean streak or whitelists them; report them with --external/reopen after an external audit finds them again. These examples are accepted critique findings from the Ch1–6 benchmark, external question-defect review and DS post-analysis.",
+      "severity": "high",
+      "detector": null,
+      "manual": true,
+      "status": "active",
+      "occurrences": 4,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc (Ch2 §2.4): key [A,B,C] was repaired to [A,B]; option C is false with arbitrary $U_0$.",
+        "Introduction to Geophysical Fluid Dynamics::c99::qb9::mc (Ch14 §14.3): key A,C excluded the true option D; stem kept $c_1$ but no option contains it and no absorption convention was stated.",
+        "Introduction to Geophysical Fluid Dynamics::c107::qb6::mc (Ch15 §15.6): key A,C excluded the true option D (cell-budget equation with fluxes at cell interfaces; a,b undefined).",
+        "Introduction to Geophysical Fluid Dynamics::c108::qb4::tf (Ch15 §15.7): CFL assumption is 0≤C≤1; at C=1 the coefficient −CΦ(1−C)/2 vanishes, so 'always negative' is false. Keyed True was wrong under the stated range and DS's False was correct."
+      ],
+      "sources": [
+        "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+        "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": null,
+      "lastCheckRunId": null,
+      "lastCheckChapter": null,
+      "lastCleanAt": null,
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 0,
+      "totalChecks": 0,
+      "cleanChecks": 0,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Accepted answer-key defects (manual audit): the keyed answer is wrong or incomplete under the item's public assumptions, even though keys and optionTruth are structurally consistent. Manual family — no deterministic detector.",
+          "sources": [
+            "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+            "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+          ],
+          "occurrences": 4,
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "missing-precondition-or-boundary-condition",
+      "key": "missing-precondition-or-boundary-condition",
+      "aliases": [
+        "missing-precondition",
+        "missing-boundary-condition",
+        "unstated-assumption",
+        "stem-precondition",
+        "missing-premise"
+      ],
+      "summary": "Missing or overstated preconditions / boundary conditions (manual audit): options or stems need assumptions not stated publicly (e.g. nonzero horizontal density gradient, strict 0<C<1, c1 absorption, positive definiteness), or claim an exact equivalence where only an approximate criterion is given. Manual family — no deterministic detector.",
+      "description": "Introduced the stem-precondition rule: every option must be literally true under exactly the assumptions written in the public stem; block context never supplies a missing precondition. The DS post-analysis (v2.2) found c103/qb2/base1 and c105/qb3/base1 after external review; the accepted-defect loop also repaired c104 and c107/c108 items. Manual entries are never auto-whitelisted.",
+      "severity": "high",
+      "detector": null,
+      "manual": true,
+      "status": "active",
+      "occurrences": 7,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c103::qb2::base1::mc (Ch15 §15.2): option C (velocity must vary with height) needs a nonzero horizontal density gradient; the stem only states steady/geostrophic/hydrostatic/Boussinesq/f-plane/ρ0/f≠0. DS's [\"A\"] was defensible but graded wrong.",
+        "Introduction to Geophysical Fluid Dynamics::c103::qb2::base1::sc (Ch15 §15.2): same missing nonzero horizontal density gradient precondition.",
+        "Introduction to Geophysical Fluid Dynamics::c104::qb1::tf (Ch15 §15.3): asserts d=R=√(g'H)/f while block 1 only gives the qualitative setup, not the result.",
+        "Introduction to Geophysical Fluid Dynamics::c104::qb1::mc (Ch15 §15.3): initial-state detail is not in the stem.",
+        "Introduction to Geophysical Fluid Dynamics::c105::qb3::base1::tf (Ch15 §15.4): inferred a constrained minimum from unconstrained positive definiteness — a justification the source never makes.",
+        "Introduction to Geophysical Fluid Dynamics::c108::qb4::tf (Ch15 §15.7): CFL stated as 0≤C≤1; 'always negative' requires the strict condition 0<C<1.",
+        "Introduction to Geophysical Fluid Dynamics::c107::qb1::tf (Ch15 §15.6): 'equivalent to' overstates the source's approximate/on-average finite-difference criterion; DS's False is defensible under the literal wording."
+      ],
+      "sources": [
+        "docs/chapter14-15-question-defect-audit-2026-12-28.md",
+        "docs/verification.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": null,
+      "lastCheckRunId": null,
+      "lastCheckChapter": null,
+      "lastCleanAt": null,
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 0,
+      "totalChecks": 0,
+      "cleanChecks": 0,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Missing or overstated preconditions / boundary conditions (manual audit): options or stems need assumptions not stated publicly (e.g. nonzero horizontal density gradient, strict 0<C<1, c1 absorption, positive definiteness), or claim an exact equivalence where only an approximate criterion is given. Manual family — no deterministic detector.",
+          "sources": [
+            "docs/chapter14-15-question-defect-audit-2026-12-28.md",
+            "docs/verification.md"
+          ],
+          "occurrences": 7,
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "posthoc-reason-mismatch",
+      "key": "posthoc-reason-mismatch",
+      "aliases": [
+        "posthoc-mismatch",
+        "posthoc-reason",
+        "reason-answer-inconsistency",
+        "posthoc-reason-inconsistency",
+        "reason-answer",
+        "posthoc-reason-conflict"
+      ],
+      "summary": "Post-hoc reason mismatch (manual audit): the post-hoc decision-process reason says true/false, names a different letter, or contradicts the parsed answer / option truth; or a missing post-hoc reason was replaced by an audit sentence. Manual family — model-answer artifacts, not question metadata.",
+      "description": "TF answering now requires reasoning + conclusion + answer with conclusion == answer, and the post-hoc reason prompt must end in an explicit 'Final answer:' mapping; evaluation rows store reasonAnswerInconsistency/reasonAnswerCheck. Reports no longer fall back to an audit reason as the DS reason. Manual because these live in evaluation/answer artifacts rather than section-questions.jsonl.",
+      "severity": "medium",
+      "detector": null,
+      "manual": true,
+      "status": "active",
+      "occurrences": 4,
+      "examples": [
+        "Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::tf (Ch4 §4.6): post-hoc reason says true but the parsed answer is false — free text had no structured conclusion and no consistency check compared it to the parsed answer.",
+        "Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::tf (Ch4 §4.24): post-hoc reason says true but the parsed answer is false.",
+        "Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc (Ch2 §2.1): post-hoc wrongReason gives $U=u-\\Omega y$, $V=v+\\Omega x$, never says A is true, and contradicts option_truth.A (false; its reason calls $U=u-\\Omega y$ wrong and says it should be $u+\\Omega y$) — incomplete post-hoc mapping.",
+        "Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::sc (Ch3 §3.8): report displayed an audit sentence as if it were the DS reason because the fallback used wrongReason || answer_audit.reason; the post-hoc reason itself was missing."
+      ],
+      "sources": [
+        "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+        "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": null,
+      "lastCheckRunId": null,
+      "lastCheckChapter": null,
+      "lastCleanAt": null,
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 0,
+      "totalChecks": 0,
+      "cleanChecks": 0,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Post-hoc reason mismatch (manual audit): the post-hoc decision-process reason says true/false, names a different letter, or contradicts the parsed answer / option truth; or a missing post-hoc reason was replaced by an audit sentence. Manual family — model-answer artifacts, not question metadata.",
+          "sources": [
+            "docs/ch1-6-benchmark-workflow-2027-01-02.md",
+            "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
+          ],
+          "occurrences": 4,
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "snapshot-drift",
+      "key": "snapshot-drift",
+      "aliases": [
+        "stale-snapshot",
+        "frozen-snapshot-drift",
+        "evaluation-snapshot-drift"
+      ],
+      "summary": "Snapshot drift (manual audit): a retest, report or post-analysis compares against a different (mutable) question/notation version than the frozen evaluation row, or evaluates a stale row after a question repair. Manual family — drift is between evaluation artifacts and section-questions.jsonl, not inside the questions file.",
+      "description": "First double-check run used the repaired section-questions.jsonl instead of the original evaluated snapshot (84 flipped cells); fixed by restoring the evaluated notation snapshot into v2 rows and building prompts from the frozen result-row snapshot (0/1,576 prompt mismatches). c106::qb6::mc showed the opposite direction: the source was repaired after evaluation while DS/Qwen rows and the report still carried the old D. Manual because check only reads section-questions.jsonl; snapshot integrity is checked by double-check/post-analysis scripts.",
+      "severity": "high",
+      "detector": null,
+      "manual": true,
+      "status": "active",
+      "occurrences": 2,
+      "examples": [
+        "Double-check wrong-answer retest (2027-01-02): first run compared repaired current notation/questions against the original evaluation and produced 84 flipped cells; fixed by restoring the evaluated notation snapshot and rebuilding prompts from frozen result-row snapshots (0/1,576 mismatches).",
+        "Introduction to Geophysical Fluid Dynamics::c106::qb6::mc (Ch15 §15.4): evaluated snapshot had option D true with key A,C incomplete; current source rewrote D into a false long-event claim, but DS/Qwen4/Qwen3.5 rows and the report still carried old D — report stale, requires re-evaluation."
+      ],
+      "sources": [
+        "docs/double-check-wrong-answers-2027-01-02.md",
+        "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+      ],
+      "createdAt": "2027-01-02T01:14:00.692Z",
+      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "lastSeenAt": null,
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": null,
+      "lastCheckRunId": null,
+      "lastCheckChapter": null,
+      "lastCleanAt": null,
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 0,
+      "totalChecks": 0,
+      "cleanChecks": 0,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:14:00.692Z",
+          "type": "seeded",
+          "summary": "Snapshot drift (manual audit): a retest, report or post-analysis compares against a different (mutable) question/notation version than the frozen evaluation row, or evaluates a stale row after a question repair. Manual family — drift is between evaluation artifacts and section-questions.jsonl, not inside the questions file.",
+          "sources": [
+            "docs/double-check-wrong-answers-2027-01-02.md",
+            "docs/chapter14-15-question-defect-audit-2026-12-28.md"
+          ],
+          "occurrences": 2,
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "err-source-formula-conflict-textbook-prose-says",
+      "key": "source-formula-conflict-textbook-prose-says-displayed-smagorinsky-expression-rotation",
+      "aliases": [],
+      "summary": "Source-formula conflict: textbook prose says displayed Smagorinsky expression is not rotation-invariant, while the displayed expression equals S:S and is invariant; question keyed either way is ambiguous",
+      "description": "",
+      "severity": "medium",
+      "detector": null,
+      "manual": true,
+      "status": "active",
+      "occurrences": 1,
+      "examples": [
+        "c31::qb4::tf: DS answered false; DS question audit flagged stale_source_mismatch / wrong_key because source prose contradicts tensor identity; item retired from active eval"
+      ],
+      "sources": [
+        "docs/ds-critique-review-2027-01-02.md",
+        "docs/ch2-6-ds-error-analysis.md"
+      ],
+      "createdAt": "2027-01-02T01:35:12.448Z",
+      "updatedAt": "2027-01-02T01:35:12.448Z",
+      "lastSeenAt": "2027-01-02T01:35:12.448Z",
+      "lastSeenRunId": null,
+      "lastSeenChapter": null,
+      "lastSeenItemIds": [],
+      "lastCheckAt": null,
+      "lastCheckRunId": null,
+      "lastCheckChapter": null,
+      "lastCleanAt": null,
+      "lastMatches": [],
+      "lastMatchCount": 0,
+      "consecutiveClean": 0,
+      "totalChecks": 0,
+      "cleanChecks": 0,
+      "whitelistedAt": null,
+      "previousWhitelistedAt": null,
+      "reopenedAt": null,
+      "recurred": false,
+      "recurrenceCount": 0,
+      "lastRecurrenceSource": null,
+      "lastRecurrenceAt": null,
+      "events": [
+        {
+          "at": "2027-01-02T01:35:12.448Z",
+          "type": "recorded",
+          "merged": false,
+          "summary": "Source-formula conflict: textbook prose says displayed Smagorinsky expression is not rotation-invariant, while the displayed expression equals S:S and is invariant; question keyed either way is ambiguous",
+          "examples": [
+            "c31::qb4::tf: DS answered false; DS question audit flagged stale_source_mismatch / wrong_key because source prose contradicts tensor identity; item retired from active eval"
+          ],
+          "sources": [
+            "docs/ds-critique-review-2027-01-02.md",
+            "docs/ch2-6-ds-error-analysis.md"
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "at": "2027-01-02T01:29:56.085Z",
+      "runId": "section-chunks-review-v2",
+      "chapter": "7",
+      "questionsPath": "/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v2/section-questions.jsonl",
+      "itemCount": 3675,
+      "chapterItemCount": 315,
+      "scannedItemCount": 315,
+      "excludedItemCount": 0,
+      "checked": 3,
+      "hitIds": [],
+      "cleanIds": [
+        "source-scaffolding",
+        "notation-generic-or-missing",
+        "option-truth-key-mismatch"
+      ],
+      "whitelistedNowIds": [],
+      "manualSkippedIds": [
+        "answer-key-defect",
+        "missing-precondition-or-boundary-condition",
+        "posthoc-reason-mismatch",
+        "snapshot-drift"
+      ],
+      "whitelistedSkippedIds": [],
+      "matchCount": 0
+    },
+    {
+      "at": "2027-01-02T01:29:56.206Z",
+      "runId": "section-chunks-review-v2",
+      "chapter": "8",
+      "questionsPath": "/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v2/section-questions.jsonl",
+      "itemCount": 3675,
+      "chapterItemCount": 265,
+      "scannedItemCount": 265,
+      "excludedItemCount": 0,
+      "checked": 3,
+      "hitIds": [],
+      "cleanIds": [
+        "source-scaffolding",
+        "notation-generic-or-missing",
+        "option-truth-key-mismatch"
+      ],
+      "whitelistedNowIds": [],
+      "manualSkippedIds": [
+        "answer-key-defect",
+        "missing-precondition-or-boundary-condition",
+        "posthoc-reason-mismatch",
+        "snapshot-drift"
+      ],
+      "whitelistedSkippedIds": [],
+      "matchCount": 0
+    }
+  ],
+  "seededAt": "2027-01-02T01:14:00.692Z"
+}

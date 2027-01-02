@@ -116,11 +116,13 @@ async function pool(items, limit, fn) {
 
 (async () => {
   const qs = readJsonl(QF);
-  let targets = qs.filter((q) => q.generationType === "chapter14-15-block-qa-round" && /^[2-6]\./.test(String(q.sectionKey || "")) && q.excludedFromActiveEval !== true);
+  let targets = qs.filter((q) => q.generationType === "chapter14-15-block-qa-round" && /^\d+\./.test(String(q.sectionKey || "")) && q.excludedFromActiveEval !== true);
   const onlyKinds = arg("kinds", "").split(",").map((x) => x.trim()).filter(Boolean);
   if (onlyKinds.length) targets = targets.filter((q) => onlyKinds.includes(q.kind));
   const onlyQids = arg("question-ids", "").split(",").map((x) => x.trim()).filter(Boolean);
   if (onlyQids.length) targets = targets.filter((q) => onlyQids.some((s) => q.questionId === s || q.questionId.endsWith("::" + s)));
+  const onlyChapters = arg("chapters", "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (onlyChapters.length) targets = targets.filter((q) => onlyChapters.includes(String(q.sectionKey || "").split(".")[0]));
   if (has("retry-failed")) {
     const prev = readJson(path.join(step4, "notation-repair-summary.json"), null);
     const failed = new Set((prev && prev.failedItems || []).map((x) => x.questionId));

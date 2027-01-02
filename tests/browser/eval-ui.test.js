@@ -40,7 +40,7 @@ const QUESTIONS = [
   { questionId: "q-tf-all", sectionKey: "1.1", bookId: "book-a", kind: "trueFalse", chunkOrder: 1, chunkTitle: "Chunk One", segmentId: "s1", question: "All wrong true/false question" },
   { questionId: "q-tf-two", sectionKey: "1.1", bookId: "book-a", kind: "trueFalse", chunkOrder: 2, chunkTitle: "Chunk Two", segmentId: "s2", question: "Two wrong true/false question" },
   { questionId: "q-sc-one", sectionKey: "1.1", bookId: "book-a", kind: "singleChoice", chunkOrder: 3, chunkTitle: "Chunk Three", segmentId: "s3", question: "Which option is correct?", referenceAnswer: "B" },
-  { questionId: "q-mc-correct", sectionKey: "1.1", bookId: "book-a", kind: "multiChoice", chunkOrder: 4, chunkTitle: "Chunk Four", segmentId: "s4", question: "Correct-only multi choice question" },
+  { questionId: "q-mc-correct", sectionKey: "1.1", bookId: "book-a", kind: "multiChoice", chunkOrder: 4, chunkTitle: "Chunk Four", segmentId: "s4", question: "Correct-only multi choice question", notationHtml: "<p>Variables: x is the coordinate; t is time.</p>" },
   { questionId: "q-qa-one", sectionKey: "1.1", bookId: "book-a", kind: "qa", chunkOrder: 5, chunkTitle: "Chunk Five", segmentId: "s5", question: "Open QA question", referenceAnswer: "Reference QA answer" },
   { questionId: "q-ce-one", sectionKey: "1.1", bookId: "book-a", kind: "counterexample", chunkOrder: 6, chunkTitle: "Chunk Six", segmentId: "s6", question: "Counterexample question", referenceAnswer: "Reference trap answer" },
 ];
@@ -198,6 +198,42 @@ function json(route, payload, status = 200) {
   });
 }
 
+async function openEvalFixture(t, chromium) {
+  const server = createStaticServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  let browser;
+  t.after(async () => {
+    if (browser) await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  browser = await chromium.launch({ executablePath: CHROME, headless: true });
+  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  const dashboardRequests = [];
+
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/config") {
+      return json(route, { pipelineRoot: "/fixture/repo", settings: { outputRoot: "/fixture/output" } });
+    }
+    if (url.pathname === "/api/models") return json(route, MODELS);
+    if (url.pathname === "/api/eval/dashboard") {
+      const kinds = (url.searchParams.get("kinds") || "").split(",").filter(Boolean);
+      dashboardRequests.push({ kinds, bookIds: url.searchParams.get("bookIds") || "" });
+      return json(route, buildDashboard(kinds));
+    }
+    return json(route, { error: `unhandled fixture request: ${url.pathname}` }, 404);
+  });
+
+  await page.goto(`${base}/#/workflow/eval`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
+  return { base, page, pageErrors, dashboardRequests };
+}
+
 async function activeKinds(page) {
   return page.$$eval(".eval-console [data-eval-kind].active", (els) => els.map((el) => el.dataset.evalKind));
 }
@@ -243,38 +279,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
     return;
   }
 
-  const server = createStaticServer();
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  let browser;
-  t.after(async () => {
-    if (browser) await browser.close();
-    await new Promise((resolve) => server.close(resolve));
-  });
-
-  browser = await chromium.launch({ executablePath: CHROME, headless: true });
-  const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
-  const page = await context.newPage();
-  const pageErrors = [];
-  page.on("pageerror", (err) => pageErrors.push(err.message));
-  const dashboardRequests = [];
-
-  await page.route("**/api/**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname === "/api/config") {
-      return json(route, { pipelineRoot: "/fixture/repo", settings: { outputRoot: "/fixture/output" } });
-    }
-    if (url.pathname === "/api/models") return json(route, MODELS);
-    if (url.pathname === "/api/eval/dashboard") {
-      const kinds = (url.searchParams.get("kinds") || "").split(",").filter(Boolean);
-      dashboardRequests.push({ kinds, bookIds: url.searchParams.get("bookIds") || "" });
-      return json(route, buildDashboard(kinds));
-    }
-    return json(route, { error: `unhandled fixture request: ${url.pathname}` }, 404);
-  });
-
-  await page.goto(`${base}/#/workflow/eval`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector(".eval-wrong-card", { timeout: 30000 });
+  const { base, page, pageErrors, dashboardRequests } = await openEvalFixture(t, chromium);
 
   // 0. Fresh profile: objective-only; default columns are the models with data
   // (delta has no results and is not selected); with alpha+beta+gamma checked,
@@ -284,6 +289,8 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.deepEqual(await cardIds(page), ["q-tf-all"], "default board shows only questions tested by every selected model");
   assert.equal((await page.locator("#evalCommonCount").innerText()).trim(), "2", "common-tested question counter is 2 for alpha+beta+gamma (q-tf-all + correct-only q-mc-correct)");
   assert.deepEqual(await cardBadges(page), ["All evaluated models wrong · 3 wrong answers"]);
+  assert.equal(await page.locator("#evalConsoleRefresh").isVisible(), true, "console exposes its Refresh button");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), false, "fresh render has no unapplied console changes");
   assert.deepEqual(dashboardRequests[0].kinds, OBJECTIVE_KINDS, "first dashboard request asks only for objective question kinds");
   assert.equal((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY)).view.kinds.join(","), OBJECTIVE_KINDS.join(","));
 
@@ -315,6 +322,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   // common questions (not alpha's unique q-sc-one); drop beta -> alpha alone
   // shows all four objective questions and the rich wrong-answer cards.
   await page.click('.eval-console [data-eval-model-col="gamma"]');
+  await refreshConsole(page);
   await waitForCommon(page, "3");
   assert.deepEqual(await activeModels(page), ["alpha", "beta"]);
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two"], "alpha+beta counts only their common tested questions; alpha-only q-sc-one is excluded from the union");
@@ -324,6 +332,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   ], "badges only consider the selected two models");
 
   await page.click('.eval-console [data-eval-model-col="beta"]');
+  await refreshConsole(page);
   await waitForCommon(page, "4");
   assert.deepEqual(await activeModels(page), ["alpha"]);
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one"], "alpha alone shows all wrong objective questions tested by alpha");
@@ -351,6 +360,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   // 2. A 0-result model can be checked explicitly, but then the common set is
   // empty: nothing may be counted/displayed (no fallback to union).
   await page.click('.eval-console [data-eval-model-col="delta"]');
+  await refreshConsole(page);
   await waitForCommon(page, "0");
   assert.deepEqual(await activeModels(page).then((a) => a.sort()), ["alpha", "delta"]);
   assert.equal(await page.locator(".eval-wrong-card").count(), 0, "with a 0-result model selected, intersection is empty");
@@ -358,6 +368,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.ok(evalText.includes("No common tested questions"), "empty analytics explain the common-tested scope");
   assert.ok(!evalText.includes("q-sc-one"), "no union fallback leaks questions while a 0-result model is selected");
   await page.click('.eval-console [data-eval-model-col="delta"]');
+  await refreshConsole(page);
   await waitForCommon(page, "4");
   assert.deepEqual(await activeModels(page), ["alpha"]);
 
@@ -404,9 +415,14 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   // system text, literal model-written Chinese answers preserved.
   await page.click('.eval-console [data-eval-model-col="beta"]');
   await page.click('.eval-console [data-eval-model-col="gamma"]');
+  assert.deepEqual(await activeModels(page), ["alpha"], "console model chips update immediately");
+  await refreshConsole(page);
   await waitForCommon(page, "4");
   assert.deepEqual(await activeModels(page), ["alpha"]);
   await page.click('.eval-console [data-eval-kind="qa"]');
+  assert.deepEqual((await activeKinds(page)).sort(), ["multiChoice", "qa", "singleChoice", "trueFalse"], "QA chip activates immediately");
+  assert.ok(!(await cardIds(page)).includes("q-qa-one"), "QA card waits for console Refresh");
+  await refreshConsole(page);
   await page.waitForSelector('.eval-wrong-card[data-eval-wrong-question="q-qa-one"]', { timeout: 20000 });
   assert.deepEqual((await activeKinds(page)).sort(), ["multiChoice", "qa", "singleChoice", "trueFalse"], "QA joins the selection when clicked");
   assert.ok(dashboardRequests.at(-1).kinds.includes("qa"), "enabling QA requests QA questions from the dashboard");
@@ -418,6 +434,7 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.equal(await page.locator(".eval-wrong-card .kind-qa").count(), 1, "QA wrong-answer card appears after opt-in");
 
   await page.click('.eval-console [data-eval-kind="counterexample"]');
+  await refreshConsole(page);
   await page.waitForSelector('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]', { timeout: 20000 });
   assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one", "q-qa-one", "q-ce-one"], "all wrong answers tested by the single selected model stay sorted by wrong-model count");
   const ceText = await page.locator('.eval-wrong-card[data-eval-wrong-question="q-ce-one"]').innerText();
@@ -444,6 +461,14 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.ok((await page.locator("[data-eval-chapter]").count()) >= 1, "Benchmark console has chapter chips");
   assert.equal(await page.locator('[data-eval-bench-question="q-mc-correct"]').count(), 1, "Benchmark shows correct-only questions when Right + Wrong are both selected");
   assert.ok((await page.locator("#content").innerText()).includes("Correct:"), "Benchmark card shows the correct key");
+  const notation = page.locator('.eval-bench-card[data-eval-bench-question="q-mc-correct"] .eval-bench-notation');
+  assert.equal(await notation.count(), 1, "benchmark card renders the Variables & assumptions notation block");
+  assert.equal(await notation.evaluate((el) => el.open), false, "notation details is collapsed by default");
+  assert.equal(await notation.locator(".eval-rich-text").isVisible(), false, "notation content is hidden until expanded");
+  await notation.locator("summary").click();
+  assert.equal(await notation.evaluate((el) => el.open), true, "clicking the notation summary expands it");
+  assert.equal(await notation.locator(".eval-rich-text").isVisible(), true, "notation content is visible after expanding");
+  assert.ok((await notation.locator(".eval-rich-text").innerText()).includes("Variables"), "expanded notation shows its content");
   await page.goto(`${base}/#/artifacts/questions`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => location.hash === "#/workflow/eval/benchmark", null, { timeout: 15000 });
   assert.equal(await page.locator(".eval-mode-tab.active").innerText(), "Benchmark · all questions", "legacy Artifacts → Questions route redirects to Benchmark");
@@ -451,8 +476,140 @@ test("browser: Model Eval defaults to objective questions, scopes to common test
   assert.deepEqual(pageErrors, [], "no browser page errors");
 });
 
+test("browser: Model Eval console edits stay staged until console Refresh", async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome/Chromium is not available for browser tests");
+    return;
+  }
+  let chromium;
+  try {
+    chromium = require("playwright-core").chromium;
+  } catch {
+    t.skip("playwright-core is not installed");
+    return;
+  }
+  const { page, pageErrors, dashboardRequests } = await openEvalFixture(t, chromium);
+  const snapshot = async () => page.evaluate(() => ({
+    cards: [...document.querySelectorAll(".eval-wrong-card")].map((el) => el.dataset.evalWrongQuestion),
+    boardHtml: document.querySelector("#evalBoard")?.innerHTML || "",
+    analyticsHtml: document.querySelector("#evalAnalytics")?.innerHTML || "",
+  }));
+
+  assert.equal(await page.locator("#evalConsoleRefresh").isVisible(), true, "console Refresh button is visible");
+  const initial = await snapshot();
+  assert.deepEqual(initial.cards, ["q-tf-all"]);
+  assert.equal((await page.locator("#evalCommonCount").innerText()).trim(), "2");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), false, "fresh render has no pending changes");
+
+  // A console model chip changes its active state immediately, but nothing is
+  // fetched or re-rendered before the user clicks the console Refresh button.
+  const requestsBeforeChip = dashboardRequests.length;
+  await page.click('.eval-console [data-eval-model-col="gamma"]');
+  assert.deepEqual(await activeModels(page), ["alpha", "beta"], "chip active state updates immediately");
+  assert.equal(await page.locator('.eval-console [data-eval-model-col="gamma"]').getAttribute("aria-pressed"), "false");
+  const afterChip = await snapshot();
+  assert.deepEqual(afterChip.cards, initial.cards, "board cards remain unchanged before Refresh");
+  assert.equal(afterChip.boardHtml, initial.boardHtml, "board is not re-rendered before Refresh");
+  assert.equal(afterChip.analyticsHtml, initial.analyticsHtml, "analytics is not re-rendered before Refresh");
+  assert.equal(dashboardRequests.length, requestsBeforeChip, "console filter change does not fetch the dashboard");
+  assert.equal((await page.locator("#evalCommonCount").innerText()).trim(), "2", "rendered question count waits for Refresh");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), true, "pending indicator appears for staged changes");
+  const stagedStore = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  assert.deepEqual(stagedStore.view.models, ["alpha", "beta"], "staged selection is persisted before Refresh");
+  assert.deepEqual(stagedStore.view.books, ["book-a"]);
+  assert.deepEqual(stagedStore.view.kinds, OBJECTIVE_KINDS);
+
+  // Refresh fetches and re-renders the board/analytics from the staged view.
+  const requestsBeforeRefresh = dashboardRequests.length;
+  await refreshConsole(page);
+  await waitForCommon(page, "3");
+  assert.ok(dashboardRequests.length > requestsBeforeRefresh, "console Refresh fetches the dashboard");
+  assert.deepEqual(dashboardRequests.at(-1).kinds, OBJECTIVE_KINDS);
+  assert.deepEqual(await activeModels(page), ["alpha", "beta"]);
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two"], "board updates after Refresh");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), false, "pending indicator clears after Refresh");
+
+  // Search edits are staged immediately and persisted, without touching the board.
+  const beforeSearch = await snapshot();
+  const requestsBeforeSearch = dashboardRequests.length;
+  await page.fill("#evalSearch", "Two wrong");
+  assert.equal(await page.inputValue("#evalSearch"), "Two wrong");
+  const afterSearch = await snapshot();
+  assert.deepEqual(afterSearch.cards, beforeSearch.cards, "search does not change the board before Refresh");
+  assert.equal(afterSearch.boardHtml, beforeSearch.boardHtml, "search does not re-render the board");
+  assert.equal(dashboardRequests.length, requestsBeforeSearch, "search does not fetch before Refresh");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), true, "search marks staged changes as pending");
+  const storedSearch = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  assert.equal(storedSearch.view.search, "Two wrong", "search query persists before Refresh");
+  await refreshConsole(page);
+  await waitForCommon(page, "1");
+  assert.deepEqual(await cardIds(page), ["q-tf-two"], "search applies only after Refresh");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), false);
+
+  // Display edits are staged the same way: the active segment changes
+  // immediately, separated groups appear only after Refresh.
+  const beforeDisplay = await snapshot();
+  const requestsBeforeDisplay = dashboardRequests.length;
+  await page.click('.eval-console [data-eval-display="separated"]');
+  assert.equal(await page.locator('.eval-console [data-eval-display="separated"].active').count(), 1, "display segment updates immediately");
+  const afterDisplay = await snapshot();
+  assert.deepEqual(afterDisplay.cards, beforeDisplay.cards);
+  assert.equal(afterDisplay.boardHtml, beforeDisplay.boardHtml, "display change does not re-render the board before Refresh");
+  assert.equal(dashboardRequests.length, requestsBeforeDisplay, "display change does not fetch before Refresh");
+  assert.equal(await page.locator("#evalConsolePending").isVisible(), true);
+  await refreshConsole(page);
+  await page.waitForSelector(".eval-result-group-head", { timeout: 20000 });
+  assert.match(await page.locator(".eval-result-group-head").first().innerText(), /book-a/, "separated groups render after Refresh");
+
+  // Existing Analytics and board Refresh buttons still fetch and apply the staged view.
+  await page.fill("#evalSearch", "");
+  await refreshConsole(page);
+  await waitForCommon(page, "3");
+  await page.click('.eval-console [data-eval-model-col="beta"]');
+  assert.deepEqual(await activeModels(page), ["alpha"], "model chip stage updates immediately");
+  await page.click("#evalReloadButton");
+  await waitForCommon(page, "4");
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two", "q-sc-one"], "analytics Refresh applies the staged view");
+  await page.click('.eval-console [data-eval-model-col="beta"]');
+  await page.click("#evalBoardRefresh");
+  await waitForCommon(page, "3");
+  assert.deepEqual(await cardIds(page), ["q-tf-all", "q-tf-two"], "board Refresh applies the staged view");
+
+  assert.deepEqual(pageErrors, [], "no browser page errors");
+});
+
+test("browser: benchmark notation details is collapsed until its summary is clicked", async (t) => {
+  if (!CHROME) {
+    t.skip("Chrome/Chromium is not available for browser tests");
+    return;
+  }
+  let chromium;
+  try {
+    chromium = require("playwright-core").chromium;
+  } catch {
+    t.skip("playwright-core is not installed");
+    return;
+  }
+  const { base, page, pageErrors } = await openEvalFixture(t, chromium);
+  await page.goto(`${base}/#/workflow/eval/benchmark`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('.eval-bench-card[data-eval-bench-question="q-mc-correct"]', { timeout: 30000 });
+  const details = page.locator('.eval-bench-card[data-eval-bench-question="q-mc-correct"] .eval-bench-notation');
+  assert.equal(await details.count(), 1, "benchmark card has a notation details block");
+  assert.equal(await details.evaluate((el) => el.open), false, "notation details is collapsed by default");
+  assert.equal(await details.locator("summary").innerText(), "Variables & assumptions / 变量与假设说明");
+  assert.equal(await details.locator(".eval-rich-text").isVisible(), false, "notation content is hidden while collapsed");
+  await details.locator("summary").click();
+  assert.equal(await details.evaluate((el) => el.open), true, "clicking the summary expands notation details");
+  assert.equal(await details.locator(".eval-rich-text").isVisible(), true, "notation content is visible after expanding");
+  assert.match(await details.locator(".eval-rich-text").innerText(), /Variables: x is the coordinate; t is time\./);
+  assert.deepEqual(pageErrors, [], "no browser page errors");
+});
+
 async function activeModels(page) {
   return page.$$eval(".eval-console [data-eval-model-col].active", (els) => els.map((el) => el.dataset.evalModelCol));
+}
+async function refreshConsole(page) {
+  await page.click("#evalConsoleRefresh");
 }
 async function waitForCommon(page, expected) {
   await page.waitForFunction((n) => {

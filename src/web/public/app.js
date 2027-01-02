@@ -63,6 +63,7 @@
     evalDefaultModel: "",
     evalView: null,
     evalDashboard: null,
+    evalRenderedView: null,
     evalDsPost: null,
     evalQwenReview: null,
     evalSavedScopeKey: null,
@@ -3181,6 +3182,40 @@
       page: Math.max(1, Number(raw.page) || 1),
     };
   }
+  // Model Eval console edits are staged on state.evalView and persisted at
+  // once, but analytics, the results board, the benchmark list and the
+  // inspector keep rendering the last refreshed snapshot
+  // (state.evalRenderedView) until the console Refresh button is clicked.
+  const EVAL_STAGED_VIEW_FIELDS = ["books", "kinds", "chapters", "models", "verdicts", "focus", "search", "display", "groupBy"];
+  function evalCloneView(view) {
+    return view ? JSON.parse(JSON.stringify(view)) : null;
+  }
+  function evalConsoleHasPending() {
+    const view = state.evalView;
+    const rendered = state.evalRenderedView;
+    if (!view || !rendered) return false;
+    return EVAL_STAGED_VIEW_FIELDS.some((key) => JSON.stringify(view[key] ?? null) !== JSON.stringify(rendered[key] ?? null));
+  }
+  function evalSyncConsolePending() {
+    const pending = evalConsoleHasPending();
+    const indicator = $("#evalConsolePending");
+    if (indicator) indicator.hidden = !pending;
+    const refresh = $("#evalConsoleRefresh");
+    if (refresh) {
+      refresh.classList.toggle("has-pending", pending);
+      refresh.setAttribute("aria-label", pending ? "Refresh results and apply the pending console changes" : "Refresh results");
+    }
+  }
+  function evalRenderConsole(content) {
+    const host = $("#evalConsole");
+    if (!host) return;
+    host.innerHTML = evalConsoleHtml(state.evalView, state.evalDashboard, state.evalRenderedView || state.evalView);
+    evalBindConsole(content);
+  }
+  function evalCommitConsoleEdit(content) {
+    evalStoreView(state.evalView.root, state.evalView);
+    evalRenderConsole(content);
+  }
   function evalModelOptions(dash) {
     return [...new Set([...(state.evalRegistry || []).map((m) => m.key), ...((dash && dash.modelsWithResults) || [])])];
   }
@@ -3508,7 +3543,7 @@
         <span class="eval-bench-correct">Correct: <strong>${esc(expectedLabel)}</strong></span>
       </div>
       <div class="eval-bench-question eval-math-text">${questionHtml}</div>
-      ${notationHtml ? `<details class="eval-bench-notation" open><summary>Variables &amp; assumptions / 变量与假设说明</summary><div class="eval-rich-text">${notationHtml}</div></details>` : ""}
+      ${notationHtml ? `<details class="eval-bench-notation"><summary>Variables &amp; assumptions / 变量与假设说明</summary><div class="eval-rich-text">${notationHtml}</div></details>` : ""}
       ${optionsBlock}
       <div class="eval-bench-models"><div class="eval-bench-models-title">Model answers</div>${modelRows}</div>
       ${first.referenceAnswerHtml ? `<details class="eval-bench-ref"><summary>Reference answer &amp; rationale</summary><div class="eval-rich-text">${first.referenceAnswerHtml}</div></details>` : ""}
@@ -3760,7 +3795,7 @@
     return `<div class="eval-analytics-top"><div class="eval-section-title-row"><div><h2 class="eval-section-h">Analytics</h2><div class="eval-section-p">Latest result per question × model.</div></div><div class="eval-top-actions"><button class="btn sm" id="evalReloadButton">Refresh</button></div></div>${evalAnalyticsBlock(group, view, dash, { compact: false })}</div>`;
   }
 
-  function evalConsoleHtml(view, dash) {
+  function evalConsoleHtml(view, dash, renderedView = state.evalRenderedView || view) {
     const catalog = dash.books || [];
     const modelOptions = evalModelOptions(dash);
     const selectedBooks = view.books || [];
@@ -3793,9 +3828,20 @@
       const active = selectedVerdicts.includes(key);
       return `<button type="button" class="eval-chip ${active ? "active" : ""}" data-eval-verdict="${key}" aria-pressed="${active}"><span class="eval-chip-mark">${active ? "✓" : ""}</span><span>${label}</span></button>`;
     }).join("");
-    const commonCount = evalVisibleQuestions(view, dash).length;
+    // The tested-question count describes the currently rendered board, not
+    // the staged console selection, so it only changes after Refresh.
+    const commonCount = evalVisibleQuestions(renderedView, dash).length;
+    const pending = evalConsoleHasPending();
     return `<section class="eval-console" aria-label="Evaluation console">
-      <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div><div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · current question set · <strong id="evalCommonCount">${fmtNum(commonCount)}</strong> questions tested by all selected models</div></div>
+      <div class="eval-console-head"><div><div class="eval-console-kicker">Evaluation Console</div><div class="eval-console-title">Shape the result view</div></div>
+        <div class="eval-console-head-right">
+          <div class="eval-console-meta"><span class="eval-live-dot"></span>Latest result per question × model · current question set · <strong id="evalCommonCount">${fmtNum(commonCount)}</strong> questions tested by all selected models</div>
+          <div class="eval-console-actions">
+            <span class="eval-console-pending" id="evalConsolePending" role="status"${pending ? "" : " hidden"}><span class="eval-console-pending-dot"></span>Unapplied changes · press Refresh to apply</span>
+            <button type="button" class="btn sm eval-console-refresh${pending ? " has-pending" : ""}" id="evalConsoleRefresh" aria-label="${pending ? "Refresh results and apply the pending console changes" : "Refresh results"}">Refresh</button>
+          </div>
+        </div>
+      </div>
       <div class="eval-console-row"><div class="eval-console-label">Books <span>Select one or more</span></div><div class="eval-console-options">${bookChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Question types <span>Multi-select · judgement &amp; choice by default</span></div><div class="eval-console-options">${kindChips}</div></div>
       <div class="eval-console-row"><div class="eval-console-label">Chapters <span>Select one or more</span></div><div class="eval-console-options">${chapterChips}</div></div>
@@ -3950,35 +3996,42 @@
 
   function evalSelectCell(content, questionId, modelKey) {
     const view = state.evalView;
-    view.cell = { questionId, modelKey };
+    const cell = { questionId, modelKey };
+    view.cell = cell;
+    if (state.evalRenderedView) state.evalRenderedView.cell = { ...cell };
     evalStoreView(view.root, view);
     $$(".eval-cell").forEach((button) => button.classList.toggle("selected", button.dataset.evalCell === `${questionId}@@${modelKey}`));
     const inspector = $("#evalInspector");
-    if (inspector) inspector.innerHTML = evalInspectorHtml(view, state.evalDashboard);
+    if (inspector) inspector.innerHTML = evalInspectorHtml(state.evalRenderedView || view, state.evalDashboard);
   }
 
-  function evalBindModelEval(content) {
-    $$("[data-eval-book]").forEach((button) => button.addEventListener("click", async () => {
+  // Console controls edit the staged view only: they persist it and redraw the
+  // console itself. Analytics, the board and any inspector keep the last
+  // refreshed snapshot until the console Refresh button fetches and re-renders.
+  function evalBindConsole(content) {
+    const commit = () => {
+      state.evalView.page = 1;
+      evalCommitConsoleEdit(content);
+    };
+    $$("[data-eval-book]").forEach((button) => button.addEventListener("click", () => {
       const view = state.evalView;
       const key = button.dataset.evalBook;
       if (view.books.includes(key)) {
         if (view.books.length === 1) { toast("Keep at least one book selected.", "error"); return; }
         view.books = view.books.filter((id) => id !== key);
       } else view.books = [...view.books, key];
-      view.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-kind]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-kind]").forEach((button) => button.addEventListener("click", () => {
       const view = state.evalView;
       const key = button.dataset.evalKind;
       if (view.kinds.includes(key)) {
         if (view.kinds.length === 1) { toast("Keep at least one question type selected.", "error"); return; }
         view.kinds = view.kinds.filter((id) => id !== key);
       } else view.kinds = [...view.kinds, key];
-      view.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-chapter]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-chapter]").forEach((button) => button.addEventListener("click", () => {
       const view = state.evalView;
       const key = button.dataset.evalChapter;
       const all = [...new Set((state.evalDashboard?.questions || []).map((q) => evalQuestionChapter(q)).filter(Boolean))];
@@ -3988,10 +4041,9 @@
         sel = sel.filter((id) => id !== key);
       } else sel.push(key);
       view.chapters = sel.length === all.length ? null : sel;
-      view.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-verdict]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-verdict]").forEach((button) => button.addEventListener("click", () => {
       const view = state.evalView;
       const key = button.dataset.evalVerdict;
       let sel = Array.isArray(view.verdicts) && view.verdicts.length ? [...view.verdicts] : ["correct", "wrong"];
@@ -4000,44 +4052,52 @@
         sel = sel.filter((id) => id !== key);
       } else sel.push(key);
       view.verdicts = sel;
-      view.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-model-col]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-model-col]").forEach((button) => button.addEventListener("click", () => {
       const view = state.evalView;
       const key = button.dataset.evalModelCol;
       if (view.models.includes(key)) {
         if (view.models.length === 1) { toast("Keep at least one model column visible.", "error"); return; }
         view.models = view.models.filter((id) => id !== key);
       } else view.models = [...view.models, key];
-      view.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-display]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-display]").forEach((button) => button.addEventListener("click", () => {
       state.evalView.display = button.dataset.evalDisplay === "separated" ? "separated" : "combined";
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
-    $$("[data-eval-groupby]").forEach((button) => button.addEventListener("click", async () => {
+    $$("[data-eval-groupby]").forEach((button) => button.addEventListener("click", () => {
       state.evalView.groupBy = button.dataset.evalGroupby === "kind" ? "kind" : "book";
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
+      commit();
     }));
+    $$("[data-eval-focus]").forEach((button) => button.addEventListener("click", () => {
+      state.evalView.focus = button.dataset.evalFocus;
+      commit();
+    }));
+    const syncSearch = (event) => {
+      const view = state.evalView;
+      view.search = String(event.target.value || "").trim();
+      view.page = 1;
+      evalStoreView(view.root, view);
+      evalSyncConsolePending();
+    };
+    $("#evalSearch")?.addEventListener("input", syncSearch);
+    $("#evalSearch")?.addEventListener("change", syncSearch);
+    $("#evalSearch")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); event.target.blur(); } });
+    $("#evalConsoleRefresh")?.addEventListener("click", () => { void evalLoadAndRender(content).catch((err) => toast(err.message, "error")); });
+  }
+
+  function evalBindModelEval(content) {
+    evalBindConsole(content);
     $$("[data-eval-page]").forEach((button) => button.addEventListener("click", () => {
       const page = Number(button.dataset.evalPage);
       if (!Number.isFinite(page) || page < 1) return;
       state.evalView.page = page;
+      if (state.evalRenderedView) state.evalRenderedView.page = page;
       evalStoreView(state.evalView.root, state.evalView);
       evalRenderShell(content);
     }));
-    $$("[data-eval-focus]").forEach((button) => button.addEventListener("click", async () => {
-      state.evalView.focus = button.dataset.evalFocus;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
-    }));
-    $("#evalSearch")?.addEventListener("change", async (event) => {
-      state.evalView.search = String(event.target.value || "").trim();
-      state.evalView.page = 1;
-      try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
-    });
-    $("#evalSearch")?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); event.target.blur(); } });
     $("#evalReloadButton")?.addEventListener("click", () => { void evalLoadAndRender(content).catch((err) => toast(err.message, "error")); });
     $("#evalBoardRefresh")?.addEventListener("click", async () => {
       try { await evalLoadAndRender(content); toast("Results refreshed", "ok"); } catch (err) { toast(err.message, "error"); }
@@ -4065,7 +4125,7 @@
       });
     });
     $("#evalSelectAll")?.addEventListener("click", () => {
-      state.evalSelection = new Set(evalWrongQuestions(state.evalView, state.evalDashboard).map((q) => q.questionId));
+      state.evalSelection = new Set(evalWrongQuestions(state.evalRenderedView || state.evalView, state.evalDashboard).map((q) => q.questionId));
       $$("[data-eval-pick]").forEach((box) => { box.checked = true; });
       evalSyncRunUi(content);
     });
@@ -4080,6 +4140,7 @@
       state.evalOutputRoot = nextRoot;
       const prev = state.evalView || evalDefaultView(nextRoot);
       state.evalView = { ...evalDefaultView(nextRoot), root: nextRoot, kinds: prev.kinds, display: prev.display, groupBy: prev.groupBy, focus: "all", search: "" };
+      state.evalRenderedView = null;
       state.evalSelectionSig = "";
       try { await evalLoadAndRender(content); } catch (err) { toast(err.message, "error"); }
     });
@@ -4144,9 +4205,12 @@
 
   function evalSchedulePoll(content) {
     if (state.evalPoll) { clearInterval(state.evalPoll); state.evalPoll = null; }
-    if (!evalHasRunning(state.evalDashboard || {}, state.evalView || {})) return;
+    if (!evalHasRunning(state.evalDashboard || {}, state.evalRenderedView || state.evalView || {})) return;
     state.evalPoll = setInterval(async () => {
       if (!isActiveView(content)) { clearInterval(state.evalPoll); state.evalPoll = null; return; }
+      // Background polling must never apply staged console edits on its own;
+      // wait until the user clicks Refresh.
+      if (evalConsoleHasPending()) return;
       try { await evalLoadAndRender(content, { poll: true }); } catch { /* keep polling */ }
     }, 3000);
   }
@@ -4180,6 +4244,7 @@
 
   function evalRenderShell(content) {
     const view = state.evalView;
+    const renderedView = state.evalRenderedView || view;
     const dash = state.evalDashboard;
     const registry = state.evalRegistry || [];
     if (!(state.evalRunSettings)) state.evalRunSettings = {
@@ -4189,9 +4254,9 @@
       answerMaxTokens: 4096,
     };
     if (!state.evalRunModels) state.evalRunModels = new Set([state.evalDefaultModel].filter(Boolean));
-    const visible = evalVisibleQuestions(view, dash);
+    const visible = evalVisibleQuestions(renderedView, dash);
     const selectedCount = state.evalSelection.size;
-    const runningCount = (dash.books || []).filter((b) => view.books.includes(b.bookId)).reduce((sum, b) => sum + (b.evalRuns || []).filter((r) => ["running", "pending"].includes(r.status)).length, 0);
+    const runningCount = (dash.books || []).filter((b) => renderedView.books.includes(b.bookId)).reduce((sum, b) => sum + (b.evalRuns || []).filter((r) => ["running", "pending"].includes(r.status)).length, 0);
     const actions = `<div class="eval-head-actions"><span class="eval-head-pill">${fmtNum(dash.evaluationRunCount)} run${dash.evaluationRunCount === 1 ? "" : "s"} merged</span>${runningCount ? `<span class="eval-head-pill running"><span class="eval-spinner"></span>${fmtNum(runningCount)} running</span>` : `<span class="eval-head-pill live"><span class="eval-live-dot"></span>Latest results</span>`}</div>`;
     const matrixScroll = $(".eval-matrix-wrap")?.scrollTop || 0;
     const scrollY = window.scrollY;
@@ -4200,15 +4265,19 @@
     content.innerHTML = `${pageHead(isBenchmark ? "Model Eval · Benchmark" : "Model Eval · Results Console", isBenchmark ? "All judgement & choice questions. Filter by chapter, question type, model and Right/Wrong; Right + Wrong shows every question tested by all selected models." : "Latest result per question × model for the current round. Filters drive analytics and the wrong-answer board.", actions)}
       <div class="eval-page-stack">
         ${tabs}
-        ${isBenchmark ? "" : `<div id="evalAnalytics">${evalAnalyticsHtml(view, dash)}</div>`}
-        <div id="evalConsole">${evalConsoleHtml(view, dash)}</div>
-        <div id="evalBoard">${isBenchmark ? evalBenchmarkBoardHtml(view, dash) : evalBoardHtml(view, dash)}</div>
-        ${isBenchmark ? "" : `<div id="evalRunSettings">${evalRunCardHtml(view, dash)}</div>`}
+        ${isBenchmark ? "" : `<div id="evalAnalytics">${evalAnalyticsHtml(renderedView, dash)}</div>`}
+        <div id="evalConsole">${evalConsoleHtml(view, dash, renderedView)}</div>
+        <div id="evalBoard">${isBenchmark ? evalBenchmarkBoardHtml(renderedView, dash) : evalBoardHtml(renderedView, dash)}</div>
+        ${isBenchmark ? "" : `<div id="evalRunSettings">${evalRunCardHtml(renderedView, dash)}</div>`}
       </div>`;
     evalBindModelEval(content);
     const matrix = $(".eval-matrix-wrap");
     if (matrix) matrix.scrollTop = matrixScroll;
     window.scrollTo(0, scrollY);
+    if (view.page !== renderedView.page) {
+      view.page = renderedView.page;
+      evalStoreView(view.root, view);
+    }
     state.evalLastRenderedAt = Date.now();
   }
 
@@ -4252,6 +4321,9 @@
       view.cell = fallback;
     }
     evalStoreView(view.root, view);
+    // Snapshot the adopted view used for this render; later console edits are
+    // staged against it until the user refreshes.
+    state.evalRenderedView = evalCloneView(view);
     evalRenderShell(content);
     evalSchedulePoll(content);
   }

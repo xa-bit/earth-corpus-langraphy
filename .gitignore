@@ -10,6 +10,7 @@ data/*
 !data/.gitkeep
 !data/taxonomy/
 !data/taxonomy/**
+!data/error-ledger.json
 
 # Local scratch
 *.tmp

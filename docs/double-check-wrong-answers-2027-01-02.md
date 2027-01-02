@@ -1,231 +1,470 @@
-# Wrong-answer double-check (second independent pass)
+# Wrong-answer double-check — three-round verdict
 
-Snapshot: every retest used the frozen results-row snapshot (question/options/assumptions/notation/expectedKey); prompt bytes matched the original evaluation prompt for all 1,576 active rows (0 mismatches).
+Eval: `section-ch2-8-benchmark-eval-v3` · generated 2027-01-02T01:48:41.587Z · temperature 0 · 240 wrong questions × 2 models = 480 second-pass calls + 85 third-round calls (80 questions).
 
-Eval: `section-ch2-6-benchmark-eval-v2` · generated 2027-01-01T23:57:29.467Z · temperature 0 · 167 wrong questions × 2 models = 334 retests.
+Snapshot: every second-pass and third-round call rebuilds the prompt from the frozen results-row snapshot (question/options/assumptions/notation/expectedKey); the mutable `section-questions.jsonl` is never read by this stage.
 
-## Rule
+## Rule (updated)
 
-- Re-run every selected model on every question that was wrong for at least one model (same structured prompt, second independent pass at temperature 0).
-- **Same-model double wrong** = original wrong + retest wrong → LLM error.
-- **Both models double wrong** = both DS and Qwen wrong in both passes → strongest confirmed LLM error.
-- **One wrong one correct** (cross-model) or any verdict flip → flagged for process review (question/key/grading/prompt stability).
+- **Pass 1 (original)**: the verdict frozen in `results.jsonl` (never edited by this stage).
+- **Pass 2 (retest)**: every selected model on every question wrong for at least one model; same structured prompt, temperature 0, frozen results-row snapshot.
+- **Pass 3 (tie-break)**: for every cell whose original verdict differs from its retest verdict (correct↔wrong, or retest `error`), the same model and frozen snapshot are run once more at temperature 0. **The third-round result is final**: `finalVerdict = third verdict` and `finalSource = "third-round"`; when original and retest agree, `finalVerdict` is that common verdict and `finalSource = "original+retest-agree"`. All three rounds are recorded per cell (`originalVerdict`, `retestVerdict`, `thirdVerdict`, `thirdRoundUsed`, `finalVerdict`, `finalSource`).
+- **Transient LLM errors**: timeouts, network failures, HTTP 408/425/429/5xx, empty responses and retryable provider errors are classified separately and retried with bounded exponential backoff (generic retries 1, extra transient retries 2, base 1000 ms, cap 8000 ms). A failed call is recorded as `error` (never `wrong` / LLM error); a retest error triggers the third-round tie-break, and a still-failing third pass lands in the separate **error** bucket.
+- **Classification by final verdict**: both models final-wrong = strongest confirmed LLM error; same-model final-wrong (original wrong + final wrong) = LLM wrong, split by agreement vs third-round decided; original wrong but final correct = **overturned**, not an LLM error and counted for process review; one model final-wrong / other final-correct = still cross-model mixed; unresolved final `error` is reported separately.
 
-## Summary
+## Summary (final counts)
 
 | metric | count |
 |---|---:|
-| wrong questions | 167 |
-| wrong cells | 206 |
-| retested cells | 334 |
-| same-model double-wrong cells | 158 |
-| flipped cells | 61 |
-| both-models double-wrong questions | 26 |
-| single-model double-wrong / cross-model mixed | 83 |
-| process-review (flip/other) | 58 |
+| wrong questions | 240 |
+| wrong cells | 294 |
+| second-pass calls | 480 |
+| third-round calls (disagreements) | 85 |
+| third-round questions | 80 |
+| same-model double-wrong cells (original wrong + retest wrong, agreement) | 231 |
+| **same-model final-wrong cells (LLM wrong)** | **257** |
+| ↳ decided by original+retest agreement | 231 |
+| ↳ decided by third round | 26 |
+| **overturned cells (original wrong → final correct; not LLM error)** | **37** |
+| newly-wrong cells (original correct → final wrong) | 13 |
+| **both-models final-wrong questions (strongest confirmed)** | **63** |
+| both-models final-wrong cells | 126 |
+| ↳ questions where a final-wrong model was decided by third round | 16 |
+| both-models double-wrong questions (both passes wrong, legacy two-pass view) | 47 |
+| both-models double-wrong cells (both passes wrong, legacy two-pass view) | 94 |
+| **one-wrong-one-correct / cross-model mixed questions (final)** | **144** |
+| process-review questions (overturned or newly wrong) | 49 |
+| ↳ with overturned cell(s) | 37 |
+| ↳ with newly-wrong cell(s) | 13 |
+| **error cells (final error, separate bucket)** | **0** |
+| ↳ retest errors | 0 |
+| ↳ third-round errors | 0 |
+| error questions | 0 |
+| third-round altered verdicts (third ≠ retest) | 35 |
+| ↳ valid correct↔wrong flips | 35 |
+| ↳ restored original verdict | 35 |
+| ↳ resolved a retest error | 0 |
+| ↳ introduced a third-round error | 0 |
+| third-round verdicts: correct / wrong / error | 46 / 39 / 0 |
 
-### By model
+### By model (final)
 
-| model | wrong cells | retest wrong | retest correct | same-model double wrong | flips |
-|---|---:|---:|---:|---:|---:|
-| deepseek-v4.1-flash | 84 | 76 | 91 | 67 | 26 |
-| qwen4 | 122 | 95 | 72 | 91 | 35 |
+| model | wrong cells | retest wrong | retest correct | retest error | third round | third correct | third wrong | third error | final wrong | final correct | final error |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| deepseek-v4.1-flash | 105 | 98 | 142 | 0 | 35 | 18 | 17 | 0 | 101 | 139 | 0 |
+| qwen4 | 189 | 155 | 85 | 0 | 50 | 28 | 22 | 0 | 169 | 71 | 0 |
 
-### Classification
+| model | same-model double-wrong (agreement) | same-model final-wrong | ↳ third-round decided | overturned | newly wrong | flipped (2-pass) |
+|---|---:|---:|---:|---:|---:|---:|
+| deepseek-v4.1-flash | 84 | 92 | 8 | 13 | 9 | 35 |
+| qwen4 | 147 | 165 | 18 | 24 | 4 | 50 |
 
-- `process_review_flip`: 58
-- `single_model_double_wrong_cross_model_mixed`: 83
-- `both_models_double_wrong_confirmed`: 26
+## Final per-question classification
 
-## Process investigation (once wrong, once correct)
+- `total`: 240
+- `both_models_final_wrong_confirmed`: 63
+- `single_model_final_wrong_cross_model_mixed`: 144
+- `process_review_overturned`: 33
+- `error_unresolved`: 0
+- `process_review_other`: 0
 
-### 1. Snapshot drift — found and fixed
+## Third-round tie-breaks
 
-- The original Ch2–6 evaluation was run **before** the notation repair; the first double-check run used the current (repaired) `section-questions.jsonl` and produced **84 flipped cells**. That compared two different inputs.
-- Fix: restored the original evaluated notation snapshot from `section-ch1-6-benchmark-eval-v1` into every active v2 row; `runWrongAnswerDoubleCheck` now rebuilds the prompt from the **result-row snapshot** (never the mutable question file); `repair-notation.js` no longer touches evaluation rows. The run in this report uses the frozen snapshot (61 flips). Prompt equality was verified for all 1,576 rows: **0 mismatches**.
-- This is a real workflow lesson: a question/notation edit after evaluation invalidates retest comparisons. Snapshot first, then evaluate, then double-check.
+85 cells across 80 questions disagreed after pass 2 and received a third pass (temperature 0, same frozen snapshot). The third-round verdict is final.
 
-### 2. LLM nondeterminism at temperature 0 — the main process problem
+### Transitions (original → retest → third)
 
-Even with the frozen snapshot, byte-identical prompt, same model/config, and temperature 0, 61 of 334 retests changed verdict:
+| original | retest | third | cells | outcomes |
+|---|---|---|---:|---|
+| wrong | correct | correct | 37 | overturned — original wrong → final correct (not LLM wrong) (37) |
+| correct | wrong | correct | 9 | restored correct — retest wrong → third correct (9) |
+| wrong | correct | wrong | 26 | final wrong — third-round decided (LLM wrong) (26) |
+| correct | wrong | wrong | 13 | newly wrong — original correct → final wrong (third round) (13) |
 
-- 48 original-wrong cells became correct (DS 17, Qwen 31); 13 original-correct cells became wrong (DS 9, Qwen 4).
-- Stability probe (4 items × 2 models × 3 repeats, stored in `double-check-stability-probe.json`):
-  - `c13::qb3::base1::mc` DS: correct, wrong, correct; Qwen: wrong, wrong, wrong (but answers alternated C,D / A).
-  - `c13::qb2::base2::mc` Qwen: wrong, correct, wrong; DS: wrong, wrong, wrong.
-  - `c13::qb3::base1::sc` DS: wrong, correct, wrong; Qwen: correct, correct, correct.
-  - `c15::qb3::mc` both wrong in all three repeats (stable double-wrong example).
-- This is **not** a question/key/grading bug: the same frozen prompt and deterministic grading produce different answers from the provider. It is a process/reproducibility issue. Per the rule, these 58 questions are flagged `process_review_flip` and are **not** counted as confirmed LLM errors on the basis of one retest; a third pass / majority / fixed deterministic endpoint would be needed to settle them.
+### All third-round cells
 
-### 3. Cross-model mixed (one model double-wrong, the other correct twice) — 83 questions
+| question | model | original | retest | third | final | source | outcome |
+|---|---|---|---|---|---|---|---|
+| `c13::qb3::base1::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c13::qb3::base2::sc` | qwen4 | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c17::qb2::base3::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c21::qb2::base2::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c27::qb5::base2::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c30::qb3::base1::tf` | qwen4 | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c32::qb3::base2::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c34::qb2::base4::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c35::qb2::base1::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c35::qb4::base1::sc` | qwen4 | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c35::qb6::base2::mc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c36::qb3::base2::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c36::qb3::base2::mc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c37::qb5::base1::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c39::qb3::base2::mc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c47::qb13::base2::sc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c47::qb13::base2::sc` | qwen4 | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c49::qb7::base2::sc` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c51::qb1::base2::tf` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c52::qb2::base2::sc` | qwen4 | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c53::qb3::base3::sc` | qwen4 | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c56::qb2::base2::mc` | qwen4 | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c57::qb1::base2::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c58::qb3::base2::mc` | qwen4 | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c59::qb2::base2::tf` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c61::qb2::base1::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c64::qb2::base2::mc` | deepseek-v4.1-flash | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c13::qb3::base1::sc` | deepseek-v4.1-flash | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c13::qb3::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c16::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c18::qb4::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c18::qb4::base2::mc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c19::qb4::base2::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c19::qb5::base2::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c21::qb2::base1::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c23::qb1::base1::tf` | deepseek-v4.1-flash | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c23::qb1::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c23::qb1::base1::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c23::qb1::base1::mc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c23::qb2::base1::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c23::qb2::base1::mc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c26::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c27::qb4::base2::mc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c27::qb6::base1::mc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c32::qb4::base1::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c32::qb4::base2::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c36::qb2::base1::mc` | deepseek-v4.1-flash | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c36::qb3::base2::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c38::qb6::base2::mc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c39::qb1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c40::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb1::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb3::mc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c41::qb4::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `Introduction to Geophysical Fluid Dynamics::c42::qb4::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c42::qb5::base2::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c45::qb2::base1::mc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c47::qb14::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb2::tf` | deepseek-v4.1-flash | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c48::qb5::base3::mc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c49::qb7::base1::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c51::qb2::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c51::qb2::base2::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c52::qb2::base2::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c52::qb3::base2::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c52::qb3::base2::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c54::qb1::base1::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c54::qb2::base1::tf` | deepseek-v4.1-flash | correct | wrong | correct | correct | third-round | restored correct — retest wrong → third correct |
+| `c54::qb2::base1::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c55::qb5::base1::sc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `c56::qb1::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c57::qb6::base1::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c57::qb7::base1::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c60::qb2::base1::tf` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c60::qb3::tf` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `Introduction to Geophysical Fluid Dynamics::c60::qb3::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c61::qb2::base1::mc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong | third-round | newly wrong — original correct → final wrong (third round) |
+| `c65::qb3::base2::sc` | qwen4 | wrong | correct | wrong | wrong | third-round | final wrong — third-round decided (LLM wrong) |
+| `c65::qb9::base1::mc` | qwen4 | wrong | correct | correct | correct | third-round | overturned — original wrong → final correct (not LLM wrong) |
 
-All 83 have audit evidence and no question defect was found: 31 are DS-wrong questions already attributed to the model by DS post-analysis (`fault=model`); 52 are Qwen-wrong questions already confirmed as LLM errors by Qwen review (`llm_error_confirmed=true`, `item_valid=true`, `key_correct=true`). The other model was correct both times, so key/options/grading are corroborated; these are stable model-specific errors. Per the "one wrong one correct → check process" rule they are listed for review, but the audit shows the process/question is not the defect.
+## Overturned cells (original wrong → final correct): 37 cells / 37 questions — not LLM errors; count for process review
 
-### 4. Confirmed double-wrong
+These are stability / process-review cases. They are **not** confirmed LLM errors and are excluded from the same-model final-wrong / LLM-wrong count.
 
-- **26 questions (52 cells)** are wrong for **both models in both passes** (`both_models_double_wrong_confirmed`) — strongest confirmation; see list below.
-- **158 / 206 originally wrong cells** are wrong again for the same model (same-model double-wrong, 76.7%; **132 questions** have at least one same-model double-wrong cell). 48 originally wrong cells flipped to correct and are in process review, not confirmed errors.
+| question | model | original | retest | third | final |
+|---|---|---|---|---|---|
+| `c13::qb3::base1::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c17::qb2::base3::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c21::qb2::base2::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c27::qb5::base2::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c34::qb2::base4::mc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c35::qb2::base1::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c36::qb3::base2::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c37::qb5::base1::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c49::qb7::base2::sc` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c57::qb1::base2::tf` | deepseek-v4.1-flash | wrong | correct | correct | correct |
+| `c13::qb3::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | qwen4 | wrong | correct | correct | correct |
+| `c16::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `c18::qb4::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `c19::qb4::base2::sc` | qwen4 | wrong | correct | correct | correct |
+| `c23::qb2::base1::mc` | qwen4 | wrong | correct | correct | correct |
+| `c26::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `c32::qb4::base1::tf` | qwen4 | wrong | correct | correct | correct |
+| `c32::qb4::base2::sc` | qwen4 | wrong | correct | correct | correct |
+| `c36::qb3::base2::sc` | qwen4 | wrong | correct | correct | correct |
+| `c38::qb6::base2::mc` | qwen4 | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c39::qb1::sc` | qwen4 | wrong | correct | correct | correct |
+| `c40::qb2::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb1::tf` | qwen4 | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c42::qb4::tf` | qwen4 | wrong | correct | correct | correct |
+| `c45::qb2::base1::mc` | qwen4 | wrong | correct | correct | correct |
+| `Introduction to Geophysical Fluid Dynamics::c47::qb14::tf` | qwen4 | wrong | correct | correct | correct |
+| `c52::qb2::base2::tf` | qwen4 | wrong | correct | correct | correct |
+| `c52::qb3::base2::tf` | qwen4 | wrong | correct | correct | correct |
+| `c52::qb3::base2::sc` | qwen4 | wrong | correct | correct | correct |
+| `c54::qb2::base1::tf` | qwen4 | wrong | correct | correct | correct |
+| `c55::qb5::base1::sc` | qwen4 | wrong | correct | correct | correct |
+| `c60::qb2::base1::tf` | qwen4 | wrong | correct | correct | correct |
+| `c65::qb9::base1::mc` | qwen4 | wrong | correct | correct | correct |
 
-### 5. Verdict
+## Newly-wrong cells (original correct → final wrong): 13 cells / 13 questions
 
-- Confirmed LLM error (both models double-wrong): 26 questions.
-- Same-model double-wrong cells: 158 (includes the 52 both-model double-wrong cells and 83 stable single-model errors; remaining 23 are stable wrong cells inside a flip question).
-- Process review required: 58 flip questions (provider nondeterminism; snapshot fixed) + 83 cross-model-mixed questions (audits show model-specific, question valid).
-- Workflow now runs this double-check automatically after Qwen review (disable with `--double-check-wrong=0`); results are in `double-check-wrong-answers.jsonl`, `double-check-wrong-questions.jsonl`, `double-check-wrong-answers-summary.json`, and the run manifest.
+A previously correct answer became final-wrong via the third round. Recorded for process review; it is not counted as an originally-wrong same-model cell.
 
-## Process-review cases (verdict flip / other)
+| question | model | original | retest | third | final |
+|---|---|---|---|---|---|
+| `c30::qb3::base1::tf` | qwen4 | correct | wrong | wrong | wrong |
+| `c35::qb4::base1::sc` | qwen4 | correct | wrong | wrong | wrong |
+| `c53::qb3::base3::sc` | qwen4 | correct | wrong | wrong | wrong |
+| `c58::qb3::base2::mc` | qwen4 | correct | wrong | wrong | wrong |
+| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c21::qb2::base1::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c23::qb1::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c23::qb2::base1::tf` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb3::mc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c41::qb4::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c51::qb2::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c56::qb1::base1::sc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
+| `c61::qb2::base1::mc` | deepseek-v4.1-flash | correct | wrong | wrong | wrong |
 
-| question | original | retest |
-|---|---|---|
-| `c13::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c13::qb3::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c13::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c16::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c16::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c17::qb2::base3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c18::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c21::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c26::qb2::base3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c32::qb3::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c34::qb2::base4::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c35::qb2::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c35::qb4::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c35::qb6::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c36::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c36::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c36::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c37::qb3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c40::qb3::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c41::qb6::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c42::qb5::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c44::qb4::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} |
-| `c47::qb13::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `Introduction to Geophysical Fluid Dynamics::c48::qb3::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c48::qb5::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c13::qb3::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `c16::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c17::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c18::qb4::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c18::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c19::qb4::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c19::qb6::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c23::qb1::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c23::qb1::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c23::qb2::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c24::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c25::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c25::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c26::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c27::qb4::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
-| `c28::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c32::qb4::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c36::qb3::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c37::qb5::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c41::qb1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c42::qb4::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c42::qb5::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c43::qb1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c45::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c45::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c46::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c47::qb14::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c48::qb5::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c49::qb2::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `Introduction to Geophysical Fluid Dynamics::c49::qb6::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} |
-| `c49::qb7::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} |
+## Errors — separate bucket (0 final-error cells / 0 questions)
 
-## One-model-wrong / one-model-correct (cross-model mixed)
+No unresolved errors: no retest or third-round call ended in the `error` bucket. Errors that were resolved by a later pass are listed in the retry section below.
 
-These are flagged by the rule. Original audits recorded below: DS post-analysis (for DS-wrong cells) and Qwen confirmation (for Qwen-wrong cells).
+### Retry policy and attempts
 
-| question | original | retest | DS audit | Qwen review |
-|---|---|---|---|---|
-| `c13::qb3::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c14::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c15::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c21::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c21::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c23::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c23::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c27::qb5::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c30::qb3::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c32::qb4::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c34::qb2::base3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `Introduction to Geophysical Fluid Dynamics::c37::qb1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c37::qb5::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c37::qb5::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `c37::qb6::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c41::qb2::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c41::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c47::qb8::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c47::qb10::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c48::qb4::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c48::qb4::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c48::qb5::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `c48::qb5::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
-| `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c49::qb7::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
-| `Introduction to Geophysical Fluid Dynamics::c49::qb9::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
-| `c13::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c15::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c16::qb1::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c16::qb1::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c16::qb3::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c16::qb3::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c16::qb3::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c18::qb3::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c18::qb4::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c18::qb5::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c19::qb3::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c19::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c19::qb5::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c19::qb5::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c21::qb1::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c21::qb2::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c23::qb1::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c23::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c25::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c27::qb4::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c27::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c27::qb5::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c27::qb6::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c32::qb2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c32::qb4::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c33::qb1::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c33::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c34::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c36::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c36::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c37::qb4::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c37::qb4::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c38::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c38::qb3::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c38::qb6::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c39::qb1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c39::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c39::qb4::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c40::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c40::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c40::qb3::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c41::qb4::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c43::qb1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c47::qb2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c47::qb9::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c47::qb12::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c48::qb2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c48::qb5::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c49::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `Introduction to Geophysical Fluid Dynamics::c49::qb6::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
-| `c49::qb7::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+- policy: generic retries 1 per request; extra transient retries 2; backoff base 1000 ms; cap 8000 ms; timeout 240000 ms.
+- second pass: 480 calls, 480 outer attempts, 0 calls with extra attempts, 0 transient retry event(s).
+- third pass: 85 calls, 85 outer attempts, 0 calls with extra attempts, 0 transient retry event(s).
+- no transient retry events in this run.
 
-## Both-models double-wrong (confirmed LLM error)
+## One-model-wrong / one-model-correct (cross-model mixed, final): 144 questions
 
-`Introduction to Geophysical Fluid Dynamics::c15::qb3::mc`, `c16::qb2::base1::mc`, `c16::qb2::base2::mc`, `c16::qb3::base1::mc`, `c17::qb1::base1::tf`, `c17::qb1::base1::mc`, `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc`, `c19::qb4::base1::mc`, `c27::qb4::base2::sc`, `Introduction to Geophysical Fluid Dynamics::c31::qb4::tf`, `c34::qb2::base2::mc`, `c37::qb2::base1::tf`, `c37::qb2::base1::mc`, `c38::qb7::base1::sc`, `c39::qb3::base2::mc`, `c40::qb3::base1::mc`, `Introduction to Geophysical Fluid Dynamics::c41::qb3::mc`, `c43::qb4::base2::mc`, `c44::qb4::base2::mc`, `c46::qb1::base3::sc`, `c47::qb8::base2::tf`, `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf`, `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc`, `Introduction to Geophysical Fluid Dynamics::c48::qb2::tf`, `c49::qb2::base1::mc`, `c49::qb5::base1::tf`
+Still one-wrong-one-right after the final verdict. Original DS post-analysis / Qwen confirmation evidence is shown for context; no question/key defect is implied by the final-verdict rule alone.
+
+| question | original | retest | third | final | DS audit | Qwen review |
+|---|---|---|---|---|---|---|
+| `c13::qb3::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | model/option_set_incomplete_or_overcomplete | confirmed=true, item_valid=true, key_correct=true |
+| `c13::qb3::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c14::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c15::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | model/derivation_correct_option_mapping_wrong | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c21::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c21::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c23::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c23::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | model/derivation_or_knowledge_error | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c32::qb4::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c34::qb2::base3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c35::qb6::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c36::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c36::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c37::qb5::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c37::qb6::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c47::qb10::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c47::qb13::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c50::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c51::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c52::qb2::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c52::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c56::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c59::qb2::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c62::qb1::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c63::qb3::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c63::qb3::base3::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/option_set_incomplete_or_overcomplete | — |
+| `c64::qb2::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_or_knowledge_error | — |
+| `c65::qb7::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | model/derivation_correct_option_mapping_wrong | — |
+| `c13::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c15::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c16::qb1::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c16::qb1::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c16::qb3::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c16::qb3::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c16::qb3::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c17::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c18::qb3::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c18::qb4::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c18::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c18::qb5::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c19::qb3::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c19::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c19::qb5::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c19::qb5::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c19::qb6::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c21::qb1::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c23::qb1::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c23::qb1::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c24::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c25::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c25::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c25::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c27::qb4::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c27::qb4::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c27::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c27::qb5::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c27::qb6::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c28::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c32::qb2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c33::qb1::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c33::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c34::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c36::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c36::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c37::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c37::qb4::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c37::qb4::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c37::qb5::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c38::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c38::qb3::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c39::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c39::qb4::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c40::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c40::qb3::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c42::qb5::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c43::qb1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c43::qb1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c45::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c46::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c47::qb2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c47::qb9::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c47::qb12::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c48::qb5::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c48::qb5::base3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c49::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c49::qb6::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c49::qb7::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c49::qb7::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c50::qb3::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c51::qb1::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c51::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c51::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c51::qb2::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c51::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c53::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c53::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c53::qb3::base3::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c54::qb1::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c54::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c55::qb4::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c55::qb4::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c55::qb4::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c55::qb5::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c56::qb1::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c56::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c56::qb3::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c56::qb4::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c57::qb2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c57::qb6::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c57::qb7::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c57::qb7::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c57::qb8::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c57::qb9::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c60::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c60::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c60::qb2::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c60::qb3::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c60::qb3::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c61::qb1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c61::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c61::qb2::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c62::qb1::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c62::qb2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `Introduction to Geophysical Fluid Dynamics::c63::qb2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c63::qb3::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c64::qb1::base2::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c65::qb3::base2::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+| `c65::qb11::base2::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | — | confirmed=true, item_valid=true, key_correct=true |
+
+## Both-models final-wrong (strongest confirmed LLM error): 63 questions
+
+| question | original | retest | third | final | third-round decided |
+|---|---|---|---|---|---|
+| `c13::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c13::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c16::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c16::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c16::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c16::qb3::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c16::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c17::qb1::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c17::qb1::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c18::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c19::qb4::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c26::qb2::base3::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c27::qb4::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c30::qb3::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `c32::qb3::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `c34::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c35::qb4::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `c38::qb7::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c39::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c43::qb4::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c46::qb1::base3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c48::qb5::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c49::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c49::qb5::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c50::qb2::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c50::qb2::base2::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c51::qb1::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c52::qb3::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c53::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c53::qb3::base3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `c54::qb2::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c57::qb7::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c57::qb7::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c57::qb8::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c57::qb8::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c57::qb10::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c58::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c61::qb2::base1::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":null,"qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | qwen4 |
+| `c61::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c62::qb1::base1::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c63::qb3::base3::sc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c64::qb2::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c64::qb2::base3::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb1::base1::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb3::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb3::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `Introduction to Geophysical Fluid Dynamics::c65::qb4::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb5::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb9::base2::tf` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c65::qb9::base2::mc` | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":null,"qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | — |
+| `c21::qb2::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c23::qb1::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"correct"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash, qwen4 |
+| `c23::qb2::base1::tf` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `Introduction to Geophysical Fluid Dynamics::c41::qb3::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c41::qb4::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c51::qb2::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c56::qb1::base1::sc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+| `c61::qb2::base1::mc` | {"deepseek-v4.1-flash":"correct","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | {"deepseek-v4.1-flash":"wrong","qwen4":null} | {"deepseek-v4.1-flash":"wrong","qwen4":"wrong"} | deepseek-v4.1-flash |
+
+### Legacy two-pass view — both models wrong in original and retest: 47 questions
+
+`c13::qb2::base2::mc`, `c13::qb3::base2::mc`, `c16::qb1::base2::mc`, `c16::qb2::base1::mc`, `c16::qb2::base2::mc`, `c16::qb3::base1::mc`, `c16::qb3::base2::tf`, `c17::qb1::base1::tf`, `c17::qb1::base1::mc`, `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc`, `c18::qb3::base2::tf`, `c19::qb4::base1::mc`, `c26::qb2::base3::tf`, `c27::qb4::base2::sc`, `c34::qb2::base2::mc`, `c38::qb7::base1::sc`, `c43::qb4::base2::mc`, `c46::qb1::base3::sc`, `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf`, `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc`, `c48::qb5::base2::mc`, `c49::qb2::base1::mc`, `c49::qb5::base1::tf`, `c50::qb2::base1::mc`, `c50::qb2::base2::sc`, `c51::qb1::base2::mc`, `c52::qb3::base1::tf`, `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc`, `c53::qb3::base2::tf`, `c54::qb2::base1::sc`, `c57::qb7::base1::tf`, `c57::qb7::base2::mc`, `c57::qb8::base1::tf`, `c57::qb8::base2::mc`, `c57::qb10::base2::mc`, `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf`, `c61::qb2::base2::mc`, `c62::qb1::base1::sc`, `c63::qb3::base3::sc`, `c64::qb2::base3::mc`, `c65::qb1::base1::mc`, `c65::qb3::base2::tf`, `c65::qb3::base2::mc`, `Introduction to Geophysical Fluid Dynamics::c65::qb4::mc`, `c65::qb5::base2::mc`, `c65::qb9::base2::tf`, `c65::qb9::base2::mc`

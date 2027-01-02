@@ -48,6 +48,10 @@ const BLOCK_LOGIC_PROMPT_REV = require("crypto").createHash("sha256").update(get
 // Default iteration scope: chapters 15 and 16. Use --sections=... for an explicit
 // subset of these, or --target-prefixes=13.,14. to widen the chapter scope itself.
 const TARGET_PREFIXES = String(arg("target-prefixes", "15.,16.")).split(",").map((x) => x.trim()).filter(Boolean);
+// When set, base/trap items keep referenceAnswer/validation data but their
+// separate `answer` and `thinking` fields and step 07/08 reference artifacts are
+// NOT generated/stored for this round (benchmark correctness can be checked first).
+const DEFER_QA_ANSWER_THINKING = arg("defer-qa-answer-thinking", "0") === "1";
 const BASE_QA_MIN = 1;
 
 function arg(name, fallback = "") {
@@ -658,9 +662,9 @@ async function main() {
         // ---------- base QA ----------
         questionRows.push({
           ...rowCommon, questionId: baseId, id: baseId, sequence: seqBase + 1, variant: "base_qa", kind: "qa", assessmentKind: "qa", questionType: "single",
-          question: base.baseQa.question, referenceAnswer: base.baseQa.referenceAnswer, answer: base.baseQa.referenceAnswer, assumptions: base.baseQa.assumptions,
+          question: base.baseQa.question, referenceAnswer: base.baseQa.referenceAnswer, ...(DEFER_QA_ANSWER_THINKING ? {} : { answer: base.baseQa.referenceAnswer }), assumptions: base.baseQa.assumptions,
           chainStepIds: base.baseQa.chainStepIds, focusPoint: base.baseQa.focusPoint, evidenceQuotes: base.baseQa.evidenceQuotes,
-          assessmentMeta: { stem: base.baseQa.question }, answerStatus: "reference-answer", thinkingStatus: "not-generated",
+          assessmentMeta: { stem: base.baseQa.question }, answerStatus: DEFER_QA_ANSWER_THINKING ? "deferred" : "reference-answer", thinkingStatus: DEFER_QA_ANSWER_THINKING ? "deferred" : "not-generated",
         });
         const mkDerived = (suffix, variant, kind, extra) => ({
           ...rowCommon, questionId: derivedIdFor(k, suffix), id: derivedIdFor(k, suffix), sequence: seqBase + extra.sequence,
@@ -670,10 +674,10 @@ async function main() {
         questionRows.push(mkDerived("trap", "trap_qa", "counterexample", {
           sequence: 2, fields: {
             question: base.trapQa.question, trapForm: base.trapQa.trapForm, counterexample: { flawType: "false_premise", falsePremise: base.trapQa.falsePremise, whyFalse: base.trapQa.whyFalse, expectedCorrection: base.trapQa.expectedCorrection },
-            referenceAnswer: base.trapQa.referenceAnswer, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, assumptions: base.trapQa.assumptions,
+            referenceAnswer: base.trapQa.referenceAnswer, ...(DEFER_QA_ANSWER_THINKING ? {} : { answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking }), assumptions: base.trapQa.assumptions,
             chainStepIds: base.trapQa.chainStepIds, focusPoint: base.trapQa.focusPoint, evidenceQuotes: base.trapQa.evidenceQuotes,
             assessmentMeta: { stem: base.trapQa.question, options: [], form: base.trapQa.trapForm },
-            answerStatus: "generated", thinkingStatus: "generated",
+            answerStatus: DEFER_QA_ANSWER_THINKING ? "deferred" : "generated", thinkingStatus: DEFER_QA_ANSWER_THINKING ? "deferred" : "generated",
           },
         }));
         // ---------- true / false ----------
@@ -700,8 +704,8 @@ async function main() {
             assessmentMeta: { stem: base.multiChoice.question, options: base.multiChoice.options, optionTruth: base.multiChoice.optionTruth, correctOptions: base.multiChoice.correctOptions },
           },
         }));
-        answersRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
-        thinkingRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, thinking: base.trapQa.thinking, model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+        if (!DEFER_QA_ANSWER_THINKING) answersRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, answer: base.trapQa.referenceAnswer, thinking: base.trapQa.thinking, answerOrigin: "block-round-reference", model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
+        if (!DEFER_QA_ANSWER_THINKING) thinkingRows.push({ ...rowCommon, questionId: derivedIdFor(k, "trap"), id: derivedIdFor(k, "trap"), question: base.trapQa.question, assessmentKind: "counterexample", kind: "counterexample", trapForm: base.trapQa.trapForm, baseQuestionId: baseId, thinking: base.trapQa.thinking, model: modelKey, chunkId: cd.chunk.chunkId, sectionKey: cd.chunk.sectionKey, status: "accepted" });
       }
     }
     log(`questions ${cd.chunk.sectionKey}: ${results.filter((x) => x && !x.__error).length}/${rows.length} blocks`);
@@ -748,7 +752,7 @@ async function main() {
       questionSetVersion: VERSION, generationType: ROUND, baseQaMinPerBlock: BASE_QA_MIN, baseQaMaxPerBlock: Math.max(BASE_QA_MIN, ...Object.values(countsByBlock)), blockCount: cd.segs.length,
       baseQaCountsByBlock: countsByBlock,
       counts: { blocks: cd.segs.length, baseQa: secBases.length, derivedPerBase: 4, total: secItems.length },
-      answersGenerated: secItems.filter((q) => q.variant === "trap_qa").length, thinkingGenerated: secItems.filter((q) => q.variant === "trap_qa").length, items: secItems,
+      answersGenerated: DEFER_QA_ANSWER_THINKING ? 0 : secItems.filter((q) => q.variant === "trap_qa").length, thinkingGenerated: DEFER_QA_ANSWER_THINKING ? 0 : secItems.filter((q) => q.variant === "trap_qa").length, items: secItems,
     });
   }
   const answers = [...oldAnswers, ...answersRows];
@@ -809,6 +813,19 @@ async function main() {
   if (arg("no-previews", "") !== "1") {
     try { previews = writeChunkPreviews({ book: { bookId: BOOK, outputDir: out }, runId: RUN }); }
     catch (e) { console.error("preview rebuild failed:", e.message); }
+  }
+  // Error-ledger collective recheck: after each chapter's questions are written,
+  // scan it for all previously recorded (non-whitelisted) project errors.
+  if (arg("error-ledger-check", "1") !== "0") {
+    try {
+      const { execFileSync } = require("child_process");
+      const ledgerScript = path.join(__dirname, "error-ledger.js");
+      const chapters = [...new Set(chunkData.map((cd) => String(cd.chunk.sectionKey || "").split(".")[0]).filter((x) => /^\d+$/.test(x)))].sort((a, b) => Number(a) - Number(b));
+      for (const ch of chapters) {
+        const ledgerOut = execFileSync(process.execPath, [ledgerScript, "check", "--run-id=" + RUN, "--chapter=" + ch, "--output-root=" + outputRoot], { encoding: "utf8", timeout: 120000 });
+        console.log(`[error-ledger] chapter ${ch}: ${String(ledgerOut).trim().split("\n").slice(-1)[0]}`);
+      }
+    } catch (e) { console.warn("[error-ledger] check skipped/failed:", String(e.message || e).slice(0, 240)); }
   }
   console.log(JSON.stringify({ summary: { sections: summary.sections, blocks: summary.innerBlocks, questions1415: summary.chapter1415Questions, runQuestions: summary.runQuestions, byKind, trapForms: summary.trapForms, chainAudits: summary.chainAudits.map((x) => x.verdict), repaired: summary.repairedChains, coverage: summary.coverage }, previews: previews.length }, null, 2));
 }

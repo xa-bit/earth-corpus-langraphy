@@ -44,7 +44,7 @@ function check(row) {
 }
 
 const skippedExcluded = rows.filter((r) => r.excludedFromActiveEval === true && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind)).map((r) => ({ questionId: r.questionId, sectionKey: r.sectionKey, exclusionReason: r.exclusionReason || "" }));
-const targets = rows.filter((r) => r.excludedFromActiveEval !== true && prefixes.some((p) => String(r.sectionKey || "").startsWith(p)) && /^[1-6]\./.test(String(r.sectionKey || "")) && !isIntroductionSectionKey(r.sectionKey) === !includeIntroduction && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind));
+const targets = rows.filter((r) => r.excludedFromActiveEval !== true && prefixes.some((p) => String(r.sectionKey || "").startsWith(p)) && /^\d+\./.test(String(r.sectionKey || "")) && !isIntroductionSectionKey(r.sectionKey) === !includeIntroduction && ["trueFalse", "singleChoice", "multiChoice"].includes(r.kind));
 const flagged = [];
 for (const r of targets) {
   const issues = check(r);

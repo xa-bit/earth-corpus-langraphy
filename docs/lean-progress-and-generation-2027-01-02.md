@@ -1,0 +1,86 @@
+# Lean progress detection → Ch7–8 generation (2027-01-02)
+
+## Progress detector
+
+Script: `scripts/lean-progress-watch.js` (read-only w.r.t. textbook-lean).
+
+- Primary source: `/Users/xsc/d/git project/textbook-lean/workspace/books/book_gfd_ce60786f/reports/coverage.json` (per-chapter total/kernel_verified), cross-checked with the latest `textbook-lean` git log lines (e.g. `Chapter 8 Lean complete (91/91)` / `chapter 9 50→68/126`).
+- Output: `data/lean/lean-progress.json` (runtime) and stdout summary; `--watch --interval-sec=60` for a loop; `--json` for machine-readable.
+- Completion rule: `total > 0 && kernel_verified >= total`.
+- **Old Ch15/16 are always ignored**: 15 (85/96) and 16 (3/95) are old pilot results awaiting regeneration. They are listed under `legacyExcluded` and are never counted as complete or pending. Chapter 1 is Lean-complete but Introduction is skipped by project policy.
+- Generated chapters are read from `section-questions.jsonl` (`generationType=chapter14-15-block-qa-round`), so a completed chapter is pending until its block-QA questions exist.
+
+Snapshot at 02:06 CET (latest `textbook-lean` commit `dab0d57`, Ch9 batch 4):
+
+| state | chapters |
+|---|---|
+| Lean complete (non-legacy) | 1, 2, 3, 4, 5, 6, 7, 8 |
+| in progress | 9 (68/126) |
+| pending generation | **7, 8** (1 = Introduction skipped) |
+| legacy old excluded | 15 (85/96), 16 (3/95) |
+
+A repeating scheduled check was created (15 min cadence, `schedule-9eb4bec4-2fcd-4084-952d-094f9a5d7eec`) with the instruction to run `lean-progress-watch.js` and advance any `pendingGeneration` chapters through the benchmark pipeline, while never treating 15/16 as current.
+
+## Ch7–8 generation run
+
+Command (background, 02:10–02:28 CET):
+
+```bash
+node scripts/generate-chapter14-15-block-questions.js \
+  --output-root=/Users/xsc/d/try/book --run-id=section-chunks-review-v2 \
+  --target-prefixes=7.,8. --lean-refs=1 --skip-chain-audit=1 --concurrency=5 \
+  --defer-qa-answer-thinking=1
+```
+
+- `--lean-refs=1` injects the refreshed textbook-lean snapshot reference into block-logic and block-QA prompts.
+- `--defer-qa-answer-thinking=1` (new): base/trap items keep their validation/reference data (`referenceAnswer`) and prompt-time checks, but the separate `answer` and `thinking` fields and step 07/08 answer/thinking artifacts are **not stored** for this round. 232 Ch7–8 base/trap items have `answerStatus=deferred` / `thinkingStatus=deferred`; 0 have `answer` or `thinking` fields. Objective items are unaffected. This honours the user request to first generate base/trap questions without thing/answer fields.
+- Result: **580 items in Ch7–8** (63 blocks): 116 base QA, 116 trap QA, 116 TF, 116 SC, 116 MC → **348 objective questions** for Model Eval.
+- Every round gained block logic (63 block-logic cache entries) from the 8 section chains each; no chain-audit LLM calls were run (`--skip-chain-audit=1`, inherited existing section logic).
+- New questions: 7.1–7.8 and 8.1–8.8; previews rebuilt (156).
+
+## Post-generation quality checks
+
+- Precision/source-scaffolding scan (`audit-standalone-precision.js --target-prefixes=7.,8.`): scanned 348, **0 flagged**.
+- Item-aware notation (`repair-notation.js --chapters=7,8 --force`): **580/580 applied, 0 failed**, 5 minor residual missing-symbol warnings (reported; see below).
+- Error ledger (`error-ledger.js check --chapter=7` and `--chapter=8`): 0 hits, 3 detector families clean each; clean streak 2/5 (no whitelist yet). 4 manual families skipped as designed.
+- Planned next stage: evaluate 348 objective questions with DS and Qwen, merge into active Model Eval, then DS/Qwen/double-check analyses on the merged scope.
+
+### Notation residual warnings (5 items)
+
+`c54::qb2::base1` missing `\eta`; `c57::qb4::base1` and `c57::qb6::base2::mc` missing `T` (transpose notation); `c65::qb8::base2::tf` missing `\delta,w`; `c65::qb8::base2::sc` missing `\delta`. These are notation legend gaps, not question/answer errors; no item failed the notation validator (applied=580).
+
+## Ch7–8 model evaluation and merged Ch2–8 benchmark
+
+- Ch7–8 eval (`section-ch7-8-benchmark-eval-v1`, supplement): 348 objective questions × 2 models; 0 error rows; wrong-reason extraction 120/120.
+  - DeepSeek V4.1 Flash: **304/348 correct (87.4%)**, 44 wrong.
+  - Qwen4: **272/348 correct (78.2%)**, 76 wrong.
+- Merged active eval: `section-ch2-8-benchmark-eval-v3` (Ch2–8; 1,135 objective questions; 2,270 rows, 0 error rows), merged from refreshed Ch2–6 v2 + Ch7–8 v1 via `scripts/merge-evals.js --run-id=section-chunks-review-v2`.
+  - DeepSeek V4.1 Flash: **1030/1135 (90.7%)**, 105 wrong.
+  - Qwen4: **946/1135 (83.3%)**, 189 wrong.
+  - Chapters: 2 (177), 3 (111), 4 (176), 5 (143), 6 (180), 7 (189), 8 (159); excluded: Introduction (ch1), `c38::qb7::base2::sc` (source scaffolding), `c31::qb4::tf` (source-formula conflict).
+- Dashboard now uses the newest `current-question-set` eval v3; v2 remains an immutable refreshed Ch2–6 record for audit.
+- DS wrong-answer post-analysis, Qwen confirmation and three-round double-check are being rerun on v3 (results appended below when complete).
+
+
+### Ch2–8 merged eval analyses (completed)
+
+- DS post-analysis: 105/105 non-correct answers analyzed → model 105, question 0, both 0, unclassified 0; stale 0; conflictCount 11; questionIds [].
+  - byCategory: derivation/knowledge error 48, derivation→correct option mapping 28, option-set incomplete/overcomplete 24, reason-answer mismatch 3, other 2.
+- Qwen confirmation: 189/189 wrong confirmed LLM errors; allLlmErrors=true; 0 unresolved.
+- Precision scan on active Ch2–8 scope: 1,135 scanned, 0 flagged, 2 excluded (`c31::qb4::tf`, `c38::qb7::base2::sc`).
+- Reports: `docs/ch2-8-ds-error-analysis.md`, `docs/ch2-8-qwen-wrong-answer-review.md`; double-check summary appended when the Ch2–8 run completes.
+
+## Progress update — Chapter 9 completes while finishing Ch7–8
+
+At 01:40–01:46 UTC the detector saw `textbook-lean` commit `dc08134` **Chapter 9 Lean complete (126/126)**, with `coverage.json` mtime 02:40 CET. The watcher now also reads the textbook-lean SQLite workspace (live `equations` total + fresh `kernel_verified` declarations) and takes `max(report, DB)` so it does not miss uncommitted/in-progress progress (e.g. Ch10 was already 18/76 in the DB while the report still showed 0; DB totals are not allowed to regress report progress).
+
+State after refresh: complete 1–9; **in progress Ch10 18/76**; pending generation **9**; legacy 15/16 still excluded (85/96, 3/95). Fresh snapshot export at 01:46 UTC: 1,591 equations, 840 verified; Ch9 125/125 snapshot keys (one duplicate-number alias collapses), sufficient for Lean references.
+
+**Ch9 generation was triggered automatically after completion** (background job, start 02:47 CET): target prefixes 9. (8 chunks, 43 inner blocks), `--lean-refs=1 --skip-chain-audit=1 --concurrency=5 --defer-qa-answer-thinking=1`. Post-generation notation/precision/ledger/eval stages follow the same pipeline as Ch7–8; details appended after they complete.
+
+### Ch2–8 three-round double-check (final)
+
+- 240 wrong questions / 294 wrong cells → 480 second-pass retests + 85 third-round calls (80 questions); **0 error cells**.
+- Final: 257 same-model final-wrong cells (LLM wrong); 37 overturned cells (original wrong → final correct, not LLM error); 63 both-models-final-wrong questions; 144 cross-model mixed; 33 process-review questions.
+- Per model final-wrong: DeepSeek 101, Qwen 169.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md`; records refreshed in `runs/section-chunks-review-v2/manifest.json` / `run-state.json` (`ch2_8Benchmark`, `chapter1415BlockEval`).
