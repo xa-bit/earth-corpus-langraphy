@@ -308,3 +308,25 @@ At 06:15 CET the scheduled tick saw **Ch14 75/75 complete** (`54a241a` batch 3; 
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v9); manifest/run-state records refreshed (`ch2_14Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-14-benchmark-eval-v9`, **2,005 objective questions**, chapters 2–14.
 - Watcher metadata fix: Ch14 removed from `legacyGenerated` after regeneration; Ch15/16 remain legacy and excluded (coverage now shows Ch15 96/96 and Ch16 3/95 old results — still not treated as current completion).
+
+## Ch17 generation (scheduled tick, 09:30–09:50 CET)
+
+At 09:30 CET the scheduled tick saw **Ch17 108/108 complete** (`112a069`; pendingGeneration [17]); Ch18 already 8/56 in progress. The textbook-lean DB was mid-rebuild during the first snapshot export (Ch17 undercounted 97/108), so export was retried after the combined run settled: 1,380 verified equations; Ch17 108/108.
+
+- Ch17 generation: 7 sections, **35 inner blocks** → **285 items**: 57 base QA + 57 trap QA + **171 objective** (57 each TF/SC/MC); base/trap answer/thinking deferred; all 35 blocks generated with no failures.
+- Notation: **285/285 applied, 0 failed**; 1 residual warning (`c118::qb4::base3::sc` missing `u`); added `u` / `\bar u_1,\bar u_2` definitions manually (source suffix `manual-symbol-fix`), so all symbols covered.
+- Precision/source-scaffolding: 171 scanned, **0 flagged**.
+- Error ledger: post-notation check **0 hits**, `notation-generic-or-missing` 1/5; source-scaffolding & option-truth-key-mismatch remain whitelisted/skipped.
+- Ch17 evaluation: `section-ch17-benchmark-eval-v1` (171 objective × 2 models, supplement) started 09:50 CET.
+
+### Ch17 phase-convention repair (during v10 DS gate)
+
+The Ch17 evaluation and first v10 DS pass surfaced one material ambiguity: `c118::qb10::base2::mc` (and its sibling `...::sc`) used "lead/lag" for the +45° phase of `φ1/φ2` without stating the time-dependence convention, and the textbook prose's "lag" wording conflicts with how several models read the phase. DS audit flagged `both` (question defect + model error) and the Qwen stage was locked.
+
+Both items were rewritten unambiguously:
+- Explicit convention `ψ_i'(x,t)=Re[φ_i e^{i(kx−ωt)}]`, `k>0`, `ω>0` was added to stems and assumptions.
+- Lead/lag options were replaced by explicit spatial relations at fixed time: for `φ1/φ2=e^{+i45°}` the upper-layer crest lies one eighth of a wavelength **west (smaller x)** of the lower-layer crest; "east (larger x)" is false.
+- MC key becomes `["A","B","D"]` (was A,C,D); SC key remains `B` (option text now west/east). Rationale, optionTruth, assessmentMeta and mirrors were synchronized.
+- The two items were re-evaluated with both models (`section-ch2-17-phasefix-v2`), replaced in v10, and DS/Qwen analyses rerun. DS: 1904/2176 (87.5%), 272 wrong, all 272 model errors; stale 0, question defect 0, conflictCount 33. Qwen: 1729/2176 (79.5%), 447 wrong, all confirmed LLM errors. No DS gate blockers remain.
+- Ch17 final: DS 119/171 (69.6%, 52 wrong); Qwen 105/171 (61.4%, 66 wrong).
+- v10 three-round double-check is running; final numbers appended when complete.

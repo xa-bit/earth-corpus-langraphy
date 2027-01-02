@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-14-benchmark-eval-v9
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-17-benchmark-eval-v10
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 2005 questions / 220 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 2176 questions / 272 DS non-correct answers in scope.
 
-Generated: 2027-01-02T05:33:05.688Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T09:02:08.812Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T05:33:05.688Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 220 |
+| model | 272 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **220/220**. Stale evaluated snapshots: **0** → none. Needs manual review: **24**; rows with recorded cross-stage conflicts: **24**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **272/272**. Stale evaluated snapshots: **0** → none. Needs manual review: **33**; rows with recorded cross-stage conflicts: **33**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 105 | 105 | 0 | 0 | 0 |
-| singleChoice | 48 | 48 | 0 | 0 | 0 |
-| trueFalse | 67 | 67 | 0 | 0 | 0 |
+| multiChoice | 126 | 126 | 0 | 0 | 0 |
+| singleChoice | 58 | 58 | 0 | 0 | 0 |
+| trueFalse | 88 | 88 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -451,7 +451,1950 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 12. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — 2.1 / block 2 — multiChoice
+### 12. `Introduction to Geophysical Fluid Dynamics::c115::qb2::base1::mc` — 17.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements correctly describe the global (organized) type of instability?
+
+- **A.** It can exist only if the flow is stable with respect to the local (first) type of instability.
+- **B.** It develops abruptly and independently of the motion of neighboring particles.
+- **C.** It relies on the collaborative action of many, if not all, particles.
+- **D.** It manifests as the temporal growth of a wave at a preferential wavelength that eventually overturns and forms vortices.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A, C, and D are correct: the global type requires local stability, relies on multi-particle collaboration, and grows as a preferential-wavelength wave that overturns into vortices. B is false because the global type is gradual and collaborative rather than abrupt and independent.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Global instability can coexist with local instability; it need not require local stability."},"B":{"truth":false,"reason":"That describes local/punctual instability, not organized global instability."},"C":{"truth":true,"reason":"Global instability depends on collective, cooperative motion of many particles."},"D":{"truth":true,"reason":"It appears as growing waves at preferred wavelengths that overturn into vortices."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Global instability is collective, requiring coordinated action of many particles, and it appears as preferential-wavelength wave growth that overturns into vortices; I eliminated A (local stability is not a prerequisite) and B (abrupt, particle-independent behavior describes local instability). Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; conceptual_error: model claimed global instability need not require local stability, contradicting the source's explicit prerequisite, reasoning_conclusion "C,D"
+
+---
+
+### 13. `Introduction to Geophysical Fluid Dynamics::c115::qb2::base2::mc` — 17.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements correctly describe the relation between baroclinic, barotropic, and mixed barotropic–baroclinic instability?
+
+- **A.** Mixed barotropic–baroclinic instability occurs when the flow is sheared in both horizontal and vertical directions.
+- **B.** Baroclinic instability is the extreme of the mixed instability with no shear in the vertical direction.
+- **C.** Barotropic instability is the extreme of the mixed instability with no shear in the vertical direction.
+- **D.** Baroclinic instability is the extreme of the mixed instability with no shear in the horizontal direction.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A, C, and D are correct: the mixed instability requires shear in both directions, barotropic instability is the no-vertical-shear extreme, and baroclinic instability is the no-horizontal-shear extreme. B is false because it assigns the no-vertical-shear extreme to baroclinic instability instead of barotropic instability.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Mixed instability requires both horizontal and vertical shear."},"B":{"truth":false,"reason":"Baroclinic instability requires vertical shear, not its absence."},"C":{"truth":false,"reason":"Barotropic instability is the no-vertical-shear extreme, not baroclinic."},"D":{"truth":true,"reason":"Baroclinic instability is the no-horizontal-shear extreme of mixed instability."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Mixed instability requires both horizontal and vertical shear, so A holds; baroclinic instability is the limit with vertical shear but no horizontal shear, matching D, while B and C misassign the shear direction.", "Final answer: option A, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C, reasoning_conclusion "A and D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** The source states that mixed barotropic–baroclinic instability occurs when the flow is sheared in both horizontal and vertical directions, so A is true. It also states that baroclinic instability is the extreme with no horizontal shear (D true) and that barotropic instability is the extreme with no vertical shear (C true). Option B falsely assigns the no-vertical-shear extreme to baroclinic instability. The model's answer {A, D} omits the true option C, so it is incorrect.
+
+---
+
+### 14. `Introduction to Geophysical Fluid Dynamics::c116::qb2::mc` — 17.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider an inviscid $f$-plane flow with constant Coriolis parameter $f\neq0$, no variation in the $y$ direction, constant reference density $\rho_0>0$, and a perturbation confined to the $x$–$z$ plane. The perturbation momentum equations are $du/dt-fv=-(1/\rho_0)\,\partial p/\partial x$, $dv/dt+fu=0$, and $dw/dt=-(1/\rho_0)\,\partial p/\partial z-g\rho/\rho_0$, where $u,w$ are the $x,z$ velocity components, $v$ is the $y$ velocity component, $p$ is pressure, $\rho$ is the density anomaly, and $g$ is gravity. For a tracked fluid particle with $u=dx/dt$ and $w=dz/dt$, which statements are correct?
+
+- **A.** The quantity $v+fx$ is constant along the particle trajectory.
+- **B.** A finite horizontal displacement $\Delta x$ produces the transverse velocity change $\Delta v=+f\Delta x$.
+- **C.** Eliminating $u$ and $w$ in favor of $dx/dt$ and $dz/dt$ gives $d^2x/dt^2-fv=-(1/\rho_0)\,\partial p/\partial x$ and $d^2z/dt^2=-(1/\rho_0)\,\partial p/\partial z-g\rho/\rho_0$.
+- **D.** The vertical momentum equation reduces to hydrostatic balance $0=-(1/\rho_0)\,\partial p/\partial z-g\rho/\rho_0$ for the tracked particle.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because $dv/dt+f\,dx/dt=0$ integrates to $v+fx=\text{const}$. B is false because the sign is reversed: $\Delta v=-f\Delta x$. C is correct because replacing $u,w$ by $dx/dt,dz/dt$ gives the stated second-order equations. D is false because the vertical acceleration term is kept, so hydrostatic balance does not hold for the tracked particle.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"dv/dt=-fu gives d(v+fx)/dt=0, so v-fx is constant, not v+fx."},"B":{"truth":false,"reason":"Integrating dv/dt=-f dx/dt gives Δv=-fΔx, opposite sign."},"C":{"truth":true,"reason":"Substituting u=dx/dt, w=dz/dt into momentum equations yields these forms."},"D":{"truth":false,"reason":"Non-hydrostatic acceleration d²z/dt² is retained, so balance is not hydrostatic."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The y-momentum equation dv/dt = -fu integrates along the particle path to v + fx = const, so A holds and B's sign is wrong; substituting u=dx/dt, w=dz/dt directly gives C, while D wrongly assumes hydrostatic balance for a moving particle.","Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: A — the model's own reason states 'v + fx = const, so A holds', yet its final answer omits A; internal_contradiction: model_answer option_truth marks A false with the claim 'v-fx is constant', contradicting its own mode, reasoning_conclusion "C"
+
+---
+
+### 15. `Introduction to Geophysical Fluid Dynamics::c116::qb5::base3::mc` — 17.2 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a steady, inviscid, two-dimensional $(x,z)$ flow on an $f$-plane with constant $f\neq 0$ and no $y$-dependence, satisfying geostrophic and hydrostatic balance with constant reference density $\rho_0>0$, with $F^2>0$, $N^2>0$, $G^2\neq 0$, and $N^2\neq 0$, define $S_{\text{momentum}}=F^2/G^2$ (slope of $v+fx=\text{constant}$) and $S_{\text{density}}=G^2/N^2$ (slope of $\rho=\text{constant}$). Which of the following statements are correct?
+
+- **A.** The marginal boundary $F^2N^2=G^4$ is equivalent to $S_{\text{momentum}}=S_{\text{density}}$.
+- **B.** Stability requires $S_{\text{momentum}}\ge S_{\text{density}}$, i.e. the density lines are not steeper than the momentum lines.
+- **C.** When the density lines are steeper than the momentum lines, $F^2N^2<G^4$ and the flow is unstable.
+- **D.** The marginal boundary $F^2N^2=G^4$ is equivalent to $S_{\text{momentum}}S_{\text{density}}=1$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A is correct: $S_{\text{momentum}}S_{\text{density}}=F^2/N^2$, so equal slopes give $F^2N^2=G^4$. Option B is correct: $S_{\text{momentum}}\ge S_{\text{density}}$ is equivalent to $F^2N^2\ge G^4$. Option C is correct: steeper density lines mean $S_{\text{density}}>S_{\text{momentum}}$, i.e. $F^2N^2<G^4$, the unstable regime. Option D is false: the product of the slopes equals $F^2/N^2$, which is not fixed to $1$ at the marginal boundary.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"F²N²=G⁴ gives F²/G²=G²/N², so slopes equal."},"B":{"truth":false,"reason":"Stability requires S_momentum ≤ S_density, opposite inequality."},"C":{"truth":true,"reason":"Density steeper means G²/N²>F²/G², so F²N²<G⁴ and unstable."},"D":{"truth":false,"reason":"Product equals F²/N², not 1, at marginal boundary."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I compared the marginal condition F²N²=G⁴ with the ratio definitions, noting it rearranges to F²/G² = G²/N², i.e. S_momentum = S_density, and that instability occurs when density lines are steeper (F²N²<G⁴). I eliminated the product-equals-one and reversed-inequality options.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** With F²>0, N²>0, G²≠0, and N²≠0, S_mom=F²/G² and S_den=G²/N², so S_mom/S_den=F²N²/G⁴. Thus S_mom=S_den iff F²N²=G⁴ (A true), and S_mom≥S_den iff F²N²≥G⁴, which is the stated stability condition (B true). Steeper density lines mean S_den>S_mom, i.e. F²N²<G⁴, the unstable regime (C true). D is false because S_mom·S_den=F²/N², not generally 1 at the boundary. The model's answer {A,C} omits the correct option B.
+
+---
+
+### 16. `Introduction to Geophysical Fluid Dynamics::c116::qb6::base1::mc` — 17.2 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a Boussinesq, inviscid, steady, $f$-plane flow with no $y$-dependence in geostrophic and hydrostatic balance, with $F^2=f(f+\partial v/\partial x)$, $N^2=-(g/\rho_0)\,\partial\rho/\partial z$, $G^2=f\,\partial v/\partial z$, $\rho_0>0$, $f\neq0$, $G^2\neq0$, $N^2\neq0$, and slopes $S_{\text{momentum}}=F^2/G^2$, $S_{\text{density}}=G^2/N^2$, which statements are correct?
+
+- **A.** The threshold $F^2N^2=G^4$ is equivalent to $S_{\text{momentum}}=S_{\text{density}}$.
+- **B.** When $F^2N^2>G^4$ with $F^2>0$ and $N^2>0$, the density lines are steeper than the momentum lines.
+- **C.** When $F^2N^2<G^4$, the density lines are steeper than the momentum lines.
+- **D.** The ratio of the two slopes satisfies $S_{\text{momentum}}/S_{\text{density}}=G^4/(F^2N^2)$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because $S_{\text{momentum}}/S_{\text{density}}=F^2N^2/G^4$ equals 1 precisely at $F^2N^2=G^4$. C is correct because $F^2N^2<G^4$ makes that ratio less than 1, so $S_{\text{density}}>S_{\text{momentum}}$. B is false: $F^2N^2>G^4$ makes the momentum lines steeper. D is false: the ratio is $F^2N^2/G^4$, not its reciprocal.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C). Consistency: reason_key_inconsistency.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"F²/G²=G²/N² iff F²N²=G⁴, given nonzero denominators."},"B":{"truth":false,"reason":"F²N²>G⁴ gives S_momentum>S_density, so momentum lines are steeper."},"C":{"truth":false,"reason":"F²N²<G⁴ gives S_momentum<S_density, so momentum lines are steeper."},"D":{"truth":true,"reason":"(F²/G²)/(G²/N²)=F²N²/G⁴, not G⁴/(F²N²)."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I compared the two slopes by forming their ratio: S_momentum/S_density = (F²/G²)/(G²/N²) = F²N²/G⁴, so equality of slopes occurs exactly when F²N² = G⁴, matching option A. The other options misstate the inequality direction or invert the ratio, so I eliminated them.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C (model claimed F²N²<G⁴ gives S_momentum<S_density 'so momentum lines are steeper', a sign/direction error; S_momentum<S_density means density lines are steeper); wrong_inequality_direction: model's reason for rejectin, reasoning_conclusion "A"
+
+---
+
+### 17. `Introduction to Geophysical Fluid Dynamics::c116::qb6::base1::sc` — 17.2 / block 6 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a Boussinesq, inviscid, steady, $f$-plane flow with no $y$-dependence in geostrophic and hydrostatic balance, with $F^2=f(f+\partial v/\partial x)$, $N^2=-(g/\rho_0)\,\partial\rho/\partial z$, $G^2=f\,\partial v/\partial z$, $\rho_0>0$, $f\neq0$, $G^2\neq0$, $N^2\neq0$, and slopes $S_{\text{momentum}}=F^2/G^2$, $S_{\text{density}}=G^2/N^2$, which statement correctly describes the stable case $F^2N^2>G^4$ with $F^2>0$ and $N^2>0$?
+
+- **A.** The density lines are steeper than the momentum lines, $S_{\text{density}}>S_{\text{momentum}}$.
+- **B.** The momentum lines are steeper than the density lines, $S_{\text{momentum}}>S_{\text{density}}$.
+- **C.** The two line families are exactly parallel, $S_{\text{momentum}}=S_{\text{density}}$.
+- **D.** The slopes are undefined because $F^2N^2>G^4$ forces $G^2=0$.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The ratio $S_{\text{momentum}}/S_{\text{density}}=F^2N^2/G^4$ exceeds 1 when $F^2N^2>G^4$, so the momentum lines are steeper (B). Option A reverses the inequality and describes the unstable regime; C is the marginal threshold; D contradicts the stated assumption $G^2\neq0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"F²N²>G⁴ implies F²/G²>G²/N², so S_momentum>S_density, not density steeper."},"B":{"truth":false,"reason":"Inequality gives S_momentum>S_density, so momentum lines are steeper; this option reverses it."},"C":{"truth":false,"reason":"Equality would require F²N²=G⁴, contradicting strict inequality."},"D":{"truth":false,"reason":"G²≠0 is assumed; inequality does not force G²=0."}},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stability condition F²N²>G⁴ with positive F² and N² implies F²/G² > G²/N², so the momentum slope exceeds the density slope; this eliminates A, C, and D (G²≠0 is given). Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: answer_mapping_error: model_reason correctly derives S_momentum>S_density and states 'Final answer: option B', but parsed_model_answer is A; reason_answer_inconsistency: parsed answer A contradicts the model's own stated conclusion B, reasoning_conclusion "B"
+
+---
+
+### 18. `Introduction to Geophysical Fluid Dynamics::c116::qb6::base2::mc` — 17.2 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a Boussinesq, inviscid, steady, $f$-plane flow with no $y$-dependence in geostrophic and hydrostatic balance, with $F^2=f(f+\partial v/\partial x)$, $N^2=-(g/\rho_0)\,\partial\rho/\partial z$, $G^2=f\,\partial v/\partial z$, $\rho_0>0$, $f\neq0$, $G^2\neq0$, $N^2\neq0$, and slopes $S_{\text{momentum}}=F^2/G^2$, $S_{\text{density}}=G^2/N^2$: which statements about the unstable regime $F^2N^2<G^4$ are correct?
+
+- **A.** The density lines are steeper than the momentum lines.
+- **B.** Particles drift quickly away from their initial positions and the fluid is vigorously rearranged until it becomes marginally stable.
+- **C.** The growing particle displacements lie in the wedge between the momentum and density lines.
+- **D.** The rearrangement ends with the density lines steeper than the momentum lines by an even larger margin.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because $F^2N^2<G^4$ means $S_{\text{density}}>S_{\text{momentum}}$. B is correct: particles drift away and the fluid rearranges until marginal stability. C is correct: growing displacements lie in the wedge between the momentum and density lines. D is false because the rearrangement ends with the lines aligned at $F^2N^2=G^4$, not with an even steeper density-line excess.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"F²N²<G⁴ implies G²/N² > F²/G², so density slope exceeds momentum slope."},"B":{"truth":false,"reason":"Unstable displacements grow slowly; adjustment is gentle, not vigorous rearrangement."},"C":{"truth":true,"reason":"Growing displacements lie between the two lines, in the unstable wedge."},"D":{"truth":false,"reason":"Marginal stability equalizes slopes; the margin does not increase."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The instability condition F²N²<G⁴ implies F²/G² < G²/N², so the momentum slope is smaller than the density slope, making density lines steeper (A). Growing displacements occur in the wedge between the two characteristic slopes, supporting C, while the rapid-rearrangement and larger-margin claims (B, D) were not supported by the linear stability analysis.", "Final answer: option A, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected the rapid-rearrangement statement as unsupported by linear stability analysis, but the source block explicitly states quick drift and vigorous rearrangement to marginal stability, and the stem's a, reasoning_conclusion "A and C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** With G²,N²≠0, F²N²<G⁴ is algebraically equivalent to G²/N² > F²/G², so S_density > S_momentum and A is true. The source explicitly states that in this regime particles quickly drift away and the fluid is vigorously rearranged until marginally stable (B true), and that growing displacements lie in the wedge between the momentum and density lines (C true). D is false because marginal stability means equal slopes, F²N²=G⁴, not an even larger density-line excess. The model's answer [A, C] omits the true option B, so it is incorrect.
+
+---
+
+### 19. `Introduction to Geophysical Fluid Dynamics::c117::qb1::base1::mc` — 17.3 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a Boussinesq, f-plane thermal-wind-balanced flow (constant reference density $\rho_0>0$, $f\ne0$, hydrostatic and geostrophic balance) that is stable to inertial instability, which statements are correct?
+
+- **A.** Reducing the slope of the density surfaces by spreading the lighter fluid above the heavier fluid lowers the center of gravity and the potential energy.
+- **B.** The thermal-wind equilibrium is the state of least energy because geostrophic and hydrostatic balance hold.
+- **C.** Reducing the slope of the density surfaces also reduces the horizontal pressure gradient, the associated geostrophic flow and the kinetic energy.
+- **D.** The state of rest has minimum potential energy and zero kinetic energy, so it is the state of least energy.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct: flattening the density surfaces lowers the center of gravity and the potential energy. C is correct: the same flattening reduces the pressure gradient, the geostrophic flow and the kinetic energy. D is correct: the state of rest has minimum potential energy and zero kinetic energy and is the state of least energy. B is false: geostrophic and hydrostatic balance guarantee equilibrium, not minimum energy.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Spreading light over heavy raises center of gravity and potential energy."},"B":{"truth":false,"reason":"Balanced state is not minimum energy; available potential energy remains."},"C":{"truth":true,"reason":"Flatter isopycnals weaken horizontal pressure gradient, geostrophic flow, and kinetic energy."},"D":{"truth":true,"reason":"Rest has minimum potential energy and zero kinetic energy, hence least total energy."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the thermal-wind relation: flattening isopycnals weakens the horizontal density gradient, hence the pressure gradient, geostrophic flow, and kinetic energy (C). I rejected A because spreading light over heavy raises the center of gravity, and B because balanced flow is not automatically minimum energy; the rest state has minimum potential energy and zero KE (D). Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A — the model rejected A claiming spreading light over heavy raises the center of gravity, which is the opposite of the source's statement (flattening density surfaces lowers the center of gravity and potential energy)., reasoning_conclusion "C,D"
+
+---
+
+### 20. `Introduction to Geophysical Fluid Dynamics::c117::qb1::base1::tf` — 17.3 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a Boussinesq, f-plane thermal-wind-balanced flow (constant reference density $\rho_0>0$, $f\ne0$, hydrostatic and geostrophic balance) that is stable to inertial instability, spreading the lighter fluid above the heavier fluid so that the slope of the density surfaces decreases lowers both the potential energy and the kinetic energy of the flow.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Reducing the slope of the density surfaces lowers the center of gravity, hence the potential energy, and simultaneously reduces the horizontal pressure gradient, its associated geostrophic flow and therefore the kinetic energy. Both energies decrease, consistent with the state of rest being the state of least energy.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Flattening sloping isopycnals in a stable thermal-wind flow releases available potential energy, but the accompanying geostrophic adjustment converts part of it into kinetic energy, so kinetic energy need not decrease.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In thermal-wind balance, flattening isopycnals reduces available potential energy, but the accompanying geostrophic adjustment converts that PE into kinetic energy, so KE need not decrease; the statement's claim that both decrease is therefore false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that reducing the density-surface slope simultaneously reduces the pressure gradient, its associated geostrophic flow, and the kinetic energy; the model instead invokes geostrophic adjustment c, reasoning_conclusion "true"
+
+---
+
+### 21. `Introduction to Geophysical Fluid Dynamics::c117::qb2::base2::mc` — 17.3 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer idealization of a thermal-wind flow on an f-plane (f ≠ 0, Boussinesq with constant reference density ρ₀ > 0, stable to inertial instability), with the β-effect neglected, the x-direction aligned with the thermal wind (U₁ − U₂), and the density interface sloping upward in the y-direction, upper-layer parcels are displaced in the +y-direction into the shallower region. Which of the following statements correctly describe the resulting vorticity and interface behavior?
+
+- **A.** The upper-layer parcels undergo vertical squeezing and acquire anticyclonic relative vorticity.
+- **B.** Because the interface is a flexible surface, it deflects slightly, relieving the upper parcels of some squeezing and creating a complementary squeeze in the lower layer.
+- **C.** Lower-layer parcels at the same location develop cyclonic relative vorticity.
+- **D.** The lowering of the interface on the shallower side is in the direction of a decrease of available potential energy.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. A is correct: the +y displacement into the shallower region squeezes the upper-layer parcels, giving them anticyclonic relative vorticity. B is correct: the flexible interface deflects slightly, relieving the upper parcels of some squeezing and creating a complementary squeeze in the lower layer. C is false: the lower layer develops anticyclonic, not cyclonic, vorticity at the same location. D is correct: the lowering of the interface on the shallower side is in the direction of a decrease of available potential energy.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, B, D (missing D; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Shallower region squeezes upper layer; PV conservation gives anticyclonic relative vorticity."},"B":{"truth":true,"reason":"Flexible interface deflects, reducing upper squeeze and squeezing lower layer complementarily."},"C":{"truth":true,"reason":"Complementary lower-layer squeeze yields cyclonic relative vorticity by PV conservation."},"D":{"truth":false,"reason":"Lowering interface on shallow side raises APE, not decreases it."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Displacing upper parcels into the shallower region compresses the layer, so by conservation of potential vorticity they gain anticyclonic relative vorticity (A); the flexible interface deflects to relieve some squeezing and squeezes the lower layer (B), giving lower parcels cyclonic vorticity (C). D was rejected because the interface lowering opposes the available-potential-energy decrease.", "Final answer: option A, B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: wrong_sign: claims complementary lower-layer squeeze yields cyclonic vorticity (C), whereas the source says lower-layer parcels also develop anticyclonic vorticity; extra_false_option: selected C; missing_true_option: D (incorrectly claims , reasoning_conclusion "A,B,C"
+
+---
+
+### 22. `Introduction to Geophysical Fluid Dynamics::c117::qb2::base2::sc` — 17.3 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer idealization of a thermal-wind flow on an f-plane (f ≠ 0, Boussinesq with constant reference density ρ₀ > 0, stable to inertial instability), with the β-effect neglected, the x-direction aligned with the thermal wind (U₁ − U₂), and the density interface sloping upward in the y-direction, upper-layer parcels are displaced in the +y-direction into the shallower region. What relative vorticity develops in the upper and lower layers at that location?
+
+- **A.** The upper layer develops anticyclonic vorticity and the lower layer develops cyclonic vorticity.
+- **B.** Both the upper and the lower layer develop anticyclonic vorticity at the same location.
+- **C.** Both the upper and the lower layer develop cyclonic vorticity at the same location.
+- **D.** The upper layer develops cyclonic vorticity and the lower layer develops no relative vorticity.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Option B is correct: the +y displacement into the shallower region squeezes the upper-layer parcels, giving them anticyclonic vorticity, and the flexible interface deflects slightly, relieving the upper layer of some squeezing while creating a complementary squeeze in the lower layer, so lower-layer parcels at the same location also develop anticyclonic vorticity. Option A wrongly assigns cyclonic vorticity to the lower layer. Option C wrongly assigns cyclonic vorticity to both layers. Option D wrongly assigns cyclonic vorticity to the upper layer and no vorticity to the lower layer
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Lower layer is squeezed, not stretched, so it gains cyclonic, not anticyclonic, vorticity."},"B":{"truth":false,"reason":"Lower layer is compressed by the displaced interface, giving cyclonic vorticity, not anticyclonic."},"C":{"truth":true,"reason":"Upper layer stretches (shallower) and lower layer is squeezed, both giving cyclonic vorticity."},"D":{"truth":false,"reason":"Upper layer is stretched, giving anticyclonic vorticity; lower layer also gains vorticity."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the thermal-wind relation with the interface sloping upward in y and the upper-layer displacement into shallower water, which implies vortex stretching in the upper layer and squashing in the lower layer; both produce cyclonic relative vorticity at that location, ruling out the anticyclonic and zero-vorticity options. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_sign: model claims upper layer stretches and gains cyclonic vorticity, but the source says upper parcels undergo squeezing and acquire anticyclonic vorticity; wrong_sign: model claims lower layer is squeezed and gains cyclonic vortici, reasoning_conclusion "C"
+
+---
+
+### 23. `Introduction to Geophysical Fluid Dynamics::c117::qb2::base2::tf` — 17.3 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer idealization of a thermal-wind flow on an f-plane (f ≠ 0, Boussinesq with constant ρ₀ > 0, stable to inertial instability, β-effect neglected, x aligned with the thermal wind U₁ − U₂, interface sloping upward in y), when upper-layer parcels are displaced in the +y-direction into the shallower region, the flexible interface deflects slightly, relieving the upper parcels of some squeezing and creating a complementary squeeze in the lower layer, so that lower-layer parcels at the same location also develop anticyclonic vorticity.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The interface is a flexible surface rather than a rigid bottom; its slight deflection relieves the upper parcels of some squeezing and creates a complementary squeeze in the lower layer, so lower-layer parcels at the same location also acquire anticyclonic vorticity.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Displacing upper parcels into the shallower region compresses the upper layer (cyclonic vorticity), and the flexible interface deflects downward to relieve that squeeze, which compresses the lower layer and gives it cyclonic, not anticyclonic, vorticity.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer thermal-wind/QG potential-vorticity argument: displacing upper parcels +y into shallower layer compresses them, and the interface deflection transfers that squeeze to the lower layer, so lower parcels there also gain anticyclonic vorticity. This matches the statement, but the recorded answer is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model's reasoning says upper parcels are compressed and gain cyclonic vorticity, whereas the source states they undergo squeezing and acquire anticyclonic vorticity; wrong_sign: the model's reasoning says the lower layer gai, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly states that upper-layer parcels displaced in +y into the shallower region undergo squeezing and acquire anticyclonic vorticity, and that the flexible interface deflects slightly, relieving some upper squeezing while creating a complementary squeeze in the lower layer, so lower-layer parcels at the same location also develop anticyclonic vorticity. The item's stated assumptions (f-plane, Boussinesq, inertial stability, β neglected, x aligned with U1−U2, upward-sloping interface) are consistent with this mechanism and do not alter the conclusion. The statement is therefore true. The parsed model answer is false, so it is incorrect.
+
+---
+
+### 24. `Introduction to Geophysical Fluid Dynamics::c117::qb3::base1::sc` — 17.3 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer rotating fluid on an f-plane with a flexible density interface sloping upward in +y, x aligned with the thermal wind (U1 − U2), β neglected, and potential vorticity conserved, an upper-layer parcel is displaced toward the deeper region (−y). Which statement correctly describes the vertical stretching/squeezing and the resulting relative vorticity in the two layers?
+
+- **A.** The upper layer is stretched and the lower layer is squeezed; the upper layer becomes cyclonic and the lower layer anticyclonic.
+- **B.** The upper layer is stretched only partially, the interface rises, and the lower layer is complementarily stretched; both layers become cyclonic.
+- **C.** The upper layer is squeezed and the lower layer is stretched; both layers become anticyclonic.
+- **D.** The upper layer is stretched and the lower layer is unaffected because the interface is flexible; only the upper layer becomes cyclonic.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. A displacement toward the deeper region thickens the upper column, so the upper layer stretches. Because the interface is flexible, the stretching is partial, the interface rises, and the lower layer is complementarily stretched. Potential-vorticity conservation then gives cyclonic relative vorticity in both layers. Option A wrongly squeezes the lower layer and gives it anticyclonic vorticity; C reverses the stretching; D ignores the complementary lower-layer stretching.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B. Consistency: missing_option_truth.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Displacement to deeper region stretches upper layer, but lower layer is squeezed, not stretched; signs wrong."},"B":{"truth":false,"reason":"Interface displacement conserves total depth; both layers cannot be stretched simultaneously."},"C":{"truth":false,"reason":"Upper layer moves to deeper region so it stretches, not squeezes; vorticity sign wrong."},"D":{"truth":false,"reason":"Flexible interface transmits displacement; lower layer is squeezed, not unaffected."},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Displacing the parcel toward −y, where the interface is deeper, thickens the upper layer (stretching) and thins the lower layer (squeezing); PV conservation then gives cyclonic vorticity aloft and anticyclonic below, matching option A.","Final answer: option A"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: conceptual_error: assumed the lower layer is squeezed when the interface rises, contradicting the source's complementary stretching under a flexible interface; wrong_sign: concluded lower-layer anticyclonic vorticity instead of cyclonic; se, reasoning_conclusion "A"
+
+---
+
+### 25. `Introduction to Geophysical Fluid Dynamics::c117::qb3::base1::tf` — 17.3 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer rotating fluid on an f-plane with a flexible density interface sloping upward in +y and potential vorticity conserved, an upper-layer parcel displaced toward the deeper region (−y) is vertically stretched, and because the interface is flexible the lower layer is complementarily stretched as well, so parcels in both layers develop cyclonic relative vorticity.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Moving toward the deeper region thickens the upper column, producing vertical stretching. The flexible interface rises, so the upper stretching is only partial and the lower layer is complementarily stretched. Under potential-vorticity conservation, stretching generates cyclonic relative vorticity in both layers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "A parcel displaced toward the deeper region (−y) is stretched, but the lower layer is compressed (not stretched) to conserve total thickness, so the two layers develop opposite-signed relative vorticity rather than both cyclonic.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer PV/interface-displacement argument: a parcel displaced toward −y where the interface is deeper is stretched, and the flexible interface implies the lower layer is compressed, not stretched, so the two layers develop opposite-signed vorticity rather than both cyclonic. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the lower layer is compressed when the upper layer is stretched; the source states the flexible interface rises and the lower layer undergoes complementary stretching, so both layers gain cyclonic relative vorticity
+
+---
+
+### 26. `Introduction to Geophysical Fluid Dynamics::c117::qb3::base2::sc` — 17.3 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer rotating fluid on an f-plane with a flexible density interface, β neglected, and potential vorticity conserved, a periodic upper-layer displacement pattern generates alternating cyclonic and anticyclonic vorticity columns extending through both layers. Which statement correctly describes the effect of the subsequent displacements induced between these columns and the propagation direction of the upper-layer wave speed c1?
+
+- **A.** The subsequent displacements occur at the crests and troughs, amplifying the pattern; c1 propagates in the direction of the thermal wind (U1 − U2).
+- **B.** The subsequent displacements occur between the crests and troughs, translating the pattern into a propagating wave; c1 propagates opposite to the thermal wind (U1 − U2).
+- **C.** The subsequent displacements occur between the crests and troughs, translating the pattern into a propagating wave; c1 propagates in the direction of the thermal wind (U1 − U2).
+- **D.** The subsequent displacements occur at the crests and troughs, amplifying the pattern; c1 propagates opposite to the thermal wind (U1 − U2).
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Parcels between the vorticity columns are entrained and produce subsequent displacements located between the crests and troughs of the original pattern. Such displacements shift the pattern rather than reinforce it, so the disturbance propagates as a wave. The upper-layer wave speed c1 is directed opposite to the thermal wind (U1 − U2). Option A gets both parts wrong; C gets the propagation direction wrong; D gets the amplification mechanism wrong.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Displacements occur between crests/troughs, not at them; no amplification."},"B":{"truth":false,"reason":"Wave speed is in the thermal-wind direction, not opposite."},"C":{"truth":true,"reason":"Induced displacements between crests/troughs translate pattern; c1 follows U1−U2."},"D":{"truth":false,"reason":"Displacements are between crests/troughs, and speed is not opposite."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** PV conservation with a flexible interface means the induced displacement arises between the vorticity columns (not at crests/troughs), shifting the pattern into a propagating wave; the phase speed follows the thermal wind direction (U1 − U2), selecting C over B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_sign: model states c1 follows the thermal wind (U1 − U2), but the source says c1 propagates opposite to the thermal wind; selected_false_option: C instead of the true option B, reasoning_conclusion "C"
+
+---
+
+### 27. `Introduction to Geophysical Fluid Dynamics::c117::qb4::tf` — 17.3 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer rotating stratified flow in thermal-wind balance on an f-plane, with the x-axis along the thermal-wind shear $(U_1-U_2)$ and the density interface sloping upward in y, a disturbance grows when the displacement pattern in one layer is shifted, relative to the other layer, along the thermal-wind direction of that same layer (along $U_1-U_2$ in the upper layer and in the opposite direction in the lower layer), because the vortical motions of one pattern then increase the displacements of the other.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Each layer's displacement alone produces only a propagating vorticity wave; the whole grows or decays depending on whether the two induced vorticity patterns reinforce or cancel. When the spatial phase difference shifts one layer's displacement pattern along that layer's own thermal-wind direction relative to the other, the vortical motions of one pattern increase the displacements of the other, each layer amplifies the other, and the system evolves away from its initial equilibrium. The thermal-wind directions are opposite in the two layers, so the shift is along $U_1-U_2$ in the upper 
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The instability requires the displacement patterns to be shifted opposite to each layer's thermal-wind direction (counter to the shear), so that vortical advection reinforces rather than opposes the other layer's displacements; shifting along each layer's own thermal-wind direction is the stabilizing configuration.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement describes the classic baroclinic instability mechanism: phase-shifted displacement patterns between the two layers, with the upper-layer pattern shifted along the thermal-wind shear and the lower-layer pattern shifted oppositely, so each layer's vortical flow reinforces the other's displacements. This is the standard configuration for growing disturbances, so the statement is true. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly concludes the statement is true, while parsed_model_answer is false; conceptual_error: the source states that growth occurs when the displacement pattern is shifted along the thermal-wind, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source block explicitly states that growth occurs when the spatial phase difference shifts one layer's displacement pattern in the direction of that layer's thermal-wind flow (U1−U2 in the upper layer, opposite in the lower), so that the vortical motions of one pattern increase the displacements of the other and the disturbance amplifies. The item's statement reproduces exactly this configuration and mechanism, with the stem supplying the two-layer f-plane thermal-wind geometry. Therefore the statement is true, and the model's parsed answer of false is incorrect.
+
+---
+
+### 28. `Introduction to Geophysical Fluid Dynamics::c117::qb5::mc` — 17.3 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+On the f-plane, the quasi-geostrophic potential vorticity is $q = \nabla^2\psi + \partial_z\left(\frac{f^2}{N^2}\partial_z\psi\right)$, with $\psi$ smooth enough for the second derivatives to exist, $f\ne0$ the Coriolis parameter, $N>0$ the stratification frequency, and $\nabla^2$ the horizontal Laplacian. For a displacement pattern of wavelength $L>0$ and streamfunction scale $\Psi$ proportional to the displacement amplitude, in a system of height $H>0$, the relative-vorticity term scales as $\Psi/L^2$ and the vertical-stretching term scales as $\Psi/R^2$ with $R=NH/f$. Which statements are correct?
+
+- **A.** The deformation radius $R=NH/f$ has dimensions of length, since $N$ and $f$ both have dimensions of inverse time and $H$ has dimensions of length.
+- **B.** For $L\gg R$, the relative-vorticity scale $\Psi/L^2$ greatly exceeds the stretching scale $\Psi/R^2$, so the layers become uncoupled.
+- **C.** For $L\ll R$, relative vorticity dominates potential vorticity, the two layers become uncoupled, and there is insufficient potential energy to feed a growing disturbance.
+- **D.** The two scales are comparable when $L\sim R$, so displacement wavelengths on the order of the deformation radius are the most favorable to growth.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct by dimensional analysis: $R=NH/f$ is a length. B is false because for $L\gg R$ the ratio $(R/L)^2$ is small, so relative vorticity cannot match the stretching scale and the layers tend to move in phase. C is correct: for $L\ll R$ relative vorticity dominates and the layers decouple with too little potential energy. D is correct: the two terms are comparable only when $L\sim R$, which is the favorable range for growth.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, C, D (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"N and f are inverse time, H length, so NH/f is length."},"B":{"truth":false,"reason":"L≫R makes Ψ/L² smaller than Ψ/R²; stretching dominates, not uncoupled."},"C":{"truth":false,"reason":"L≪R makes stretching dominate, not relative vorticity; layers stay coupled."},"D":{"truth":true,"reason":"L∼R gives comparable scales, favorable for baroclinic growth."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Dimensional analysis gives R = NH/f as length since N and f are inverse time, confirming A. Comparing Ψ/L² with Ψ/R², the scales match at L ~ R, which is the favorable growth regime, so D; B and C misstate which term dominates and the coupling/energy consequences.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C; conceptual_error: model_reason claims L≪R makes stretching dominate, contradicting the scaling Ψ/L² ≫ Ψ/R² and the source statement that relative vorticity dominates and layers uncouple, reasoning_conclusion "A,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** A is correct because N and f have dimensions of inverse time and H has dimensions of length, so R=NH/f is a length. Comparing the scales, Ψ/L² divided by Ψ/R² is (R/L)²: for L≫R this is small, so stretching dominates and the layers move in phase (B false); for L≪R it is large, so relative vorticity dominates, the layers decouple, and there is insufficient potential energy (C true). The scales are comparable only when L∼R, the favorable growth range (D true). The model omitted the true option C, so its answer A,D is incorrect.
+
+---
+
+### 29. `Introduction to Geophysical Fluid Dynamics::c117::qb6::base1::mc` — 17.3 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer quasi-geostrophic model on an f-plane with identical layer depths, a pure sloping-interface wave, and layer velocities $U_1$ and $U_2$ aligned with the thermal-wind shear, the favorable phase configuration requires the wave pattern to propagate at the same speed in both layers. Which of the following statements are correct?
+
+- **A.** The matched-speed condition is $U_1-c_1=U_2+c_2$.
+- **B.** Symmetry for identical layer depths gives $c_1=-c_2$.
+- **C.** The intrinsic wave speeds satisfy $c_1=c_2=\Delta U/2$, where $\Delta U=U_1-U_2$.
+- **D.** The instability moves with the speed $U_1+U_2$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the matched-speed condition. Option C follows from combining it with the symmetry $c_1=c_2$. Option B is wrong because symmetry gives equal, not opposite, intrinsic speeds. Option D is wrong because the common speed is the average $(U_1+U_2)/2$, not the sum $U_1+U_2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, C (missing A; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Matched speed requires U1−c1=U2−c2, not plus c2."},"B":{"truth":true,"reason":"Identical depths and pure interface wave give opposite intrinsic speeds."},"C":{"truth":true,"reason":"With c1=−c2 and matched speeds, c1=c2=ΔU/2."},"D":{"truth":false,"reason":"Phase speed is (U1+U2)/2, not U1+U2."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Matched phase speed requires U1−c1 = U2+c2, and equal layer depths give symmetric intrinsic speeds c1 = −c2, so c1 = c2 = ΔU/2; the mean flow (U1+U2)/2, not U1+U2, is the advective speed, eliminating D.", "Final answer: option B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: rejected A by asserting the matched-speed condition is U1−c1=U2−c2, contrary to the source's U1−c1=U2+c2; wrong_sign: asserted symmetry gives c1=−c2, whereas the source gives c1=c2; missing_true_option: A, reasoning_conclusion "B,C"
+
+---
+
+### 30. `Introduction to Geophysical Fluid Dynamics::c117::qb6::base1::tf` — 17.3 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer quasi-geostrophic model on an f-plane with identical layer depths and a pure sloping-interface wave, the favorable phase configuration requires $U_1-c_1=U_2+c_2$, and symmetry then gives $c_1=c_2=\Delta U/2$ and a common propagation speed of $(U_1+U_2)/2$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The matched-speed condition $U_1-c_1=U_2+c_2$ enforces a common propagation speed of the wave pattern in both layers. With identical layer depths and a pure sloping-interface wave, symmetry gives $c_1=c_2$, so $U_1-c_1=U_2+c_1$ yields $c_1=c_2=\Delta U/2$ and the common speed $U_1-c_1=U_2+c_2=(U_1+U_2)/2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The favorable configuration is the counter-propagating one with U1−c1 = −(U2−c2), i.e. U1−c1 = c2−U2, not U1−c1 = U2+c2; the stated equality instead gives c1 = −c2 and is inconsistent with c1 = c2 = ΔU/2.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated condition U1−c1=U2+c2 is the phase-locking relation for a sloping-interface (baroclinic) wave, but with equal layer depths symmetry gives c1=c2=ΔU/2 only if the sign convention is consistent; the common speed (U1+U2)/2 follows, yet the claim that this is the favorable configuration for a pure sloping-interface wave on an f-plane is not generally correct, so I judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model asserts the favorable phase-locking condition is U1−c1 = −(U2−c2) = c2−U2, but the source and the standard two-layer baroclinic phase-lock condition is U1−c1 = U2+c2 (equivalently U1−c1 = U2−c2 with the sign convention
+
+---
+
+### 31. `Introduction to Geophysical Fluid Dynamics::c117::qb6::base2::mc` — 17.3 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A flow in thermal-wind balance is continuously subjected to small perturbations. Which of the following statements about its intrinsic instability are correct?
+
+- **A.** Most perturbations are benign because they lack the proper phase arrangement or a suitable wavelength.
+- **B.** A perturbation with both favorable phase and suitable wavelength eventually occurs and drives the system irreversibly away from equilibrium.
+- **C.** The growing wave must have a barotropic structure because growth requires no vertical phase shift.
+- **D.** The instability depends crucially on a phase shift with height, so the growing wave must have a baroclinic structure.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. Options A, B, and D state the mechanism correctly: benign perturbations dominate until a favorable one occurs, that perturbation drives irreversible evolution, and the dependence on a phase shift with height makes the growing wave baroclinic. Option C is false because a barotropic wave has no vertical phase shift and cannot exploit the mechanism.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Most perturbations lack favorable phase or wavelength, so they do not grow."},"B":{"truth":false,"reason":"Continuous perturbations do not guarantee a favorable one occurs or irreversible departure."},"C":{"truth":false,"reason":"Baroclinic instability requires vertical phase shift, not barotropic structure."},"D":{"truth":true,"reason":"Growth depends on phase shift with height, implying baroclinic structure."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Thermal-wind balance implies vertical shear of the horizontal wind, so baroclinic instability requires a phase shift with height; I therefore rejected the barotropic claim (C) and accepted D. I also accepted A because only perturbations with the right phase and wavelength grow, while rejecting B's claim of inevitable irreversible departure.", "Final answer: option A, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B — the model rejected B as not guaranteed, but the source explicitly states a favorable perturbation eventually occurs and drives irreversible evolution., reasoning_conclusion "A,D"
+
+---
+
+### 32. `Introduction to Geophysical Fluid Dynamics::c117::qb6::base2::tf` — 17.3 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: A flow in thermal-wind balance that is continuously subjected to perturbations is intrinsically unstable: most perturbations are benign because they lack the proper phase arrangement or a suitable wavelength, but eventually one with both favorable phase and wavelength occurs and drives irreversible evolution, and the growing wave must be baroclinic because growth depends on a phase shift with height.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The statement matches the mechanism: ubiquitous perturbations mean the flow is continuously tested; only perturbations with both favorable phase and suitable wavelength grow; such a perturbation drives irreversible evolution away from equilibrium; and the dependence on a phase shift with height makes the growing wave baroclinic.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Thermal-wind balance alone does not guarantee instability; baroclinic instability requires a sufficiently steep isentropic slope (Charney–Stern condition), so a balanced flow can be stable and benign perturbations never grow.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement overstates instability: thermal-wind balance is not intrinsically unstable, since perturbations must satisfy specific phase and wavelength conditions, and baroclinic growth requires vertical phase tilt rather than being guaranteed. I therefore judged the claim false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model invokes a Charney–Stern-type stability condition not stated in the stem and not present in the source block; the block explicitly concludes that thermal-wind-balanced flows are intrinsically unstable because favo
+
+---
+
+### 33. `Introduction to Geophysical Fluid Dynamics::c117::qb7::tf` — 17.3 / block 7 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the comparison of the Charney (1947) beta-plane analysis with the Eady (1949) f-plane analysis of a vertically sheared thermal-wind current, the beta effect is a stabilizing influence because meridional displacements change planetary vorticity and thereby provide an additional way to achieve vertical stretching and squeezing while conserving potential vorticity.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The comparison of the two theories shows the beta effect is stabilizing. A change in planetary vorticity from meridional displacements is another route to vertical stretching and squeezing under potential-vorticity conservation, so relative vorticity is no longer as essential and can be suppressed enough to render the thermal wind stable to perturbations of all wavelengths.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The beta effect is destabilizing in Charney's model: the planetary vorticity gradient allows PV conservation to be satisfied with weaker vertical stretching, reducing the stabilizing effect of stratification and lowering the critical shear for instability relative to Eady's f-plane result.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The beta effect in Charney's analysis is generally destabilizing, not stabilizing: meridional displacement changes planetary vorticity and alters the effective PV gradient, reducing the stabilizing influence of the vertical shear. I therefore judged the statement's claim of stabilization to be false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts the beta effect is destabilizing in Charney's model, contradicting the source's explicit statement that the comparison of Charney (beta plane) and Eady (f-plane) theories reveals the beta effect to be a s, reasoning_conclusion "true"
+
+---
+
+### 34. `Introduction to Geophysical Fluid Dynamics::c118::qb10::base1::tf` — 17.4 / block 10 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the fastest-growing f-plane baroclinic mode with $U_1>U_2$ ($\Delta U>0$), equal layer depths, constant reference density $\rho_0>0$, $f_0\ne0$, $R>0$, $k=0.841/R$, $c=(U_1+U_2)/2+0.207\mathrm{i}\Delta U$, $B=+0.414\mathrm{i}A$, and $D_i=\phi_i/(U_i-c)$ with $D_2\ne0$ and $U_i-c\ne0$, the displacement ratio is $D_1/D_2=-\mathrm{i}$, so the upper-layer displacement leads the lower-layer displacement by a quarter wavelength in the direction of the basic flow.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting the stated fastest-growing f-plane amplitudes into $D_i=\phi_i/(U_i-c)$ yields $D_1/D_2=-\mathrm{i}=\cos(-90^\circ)+\mathrm{i}\sin(-90^\circ)$. The negative $90^\circ$ phase corresponds to a quarter-wavelength advance of the upper-layer displacement over the lower-layer displacement in the direction of the basic flow.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "With B=+0.414iA and D_i=φ_i/(U_i−c), the ratio D_1/D_2 = (A/B)·(U_2−c)/(U_1−c) ≈ (1/(0.414i))·(−0.5−0.207i)/(0.5−0.207i) ≈ −i, and a factor −i means the upper displacement lags by a quarter wavelength (phase −90°), not leads, in the direction of flow.","conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked the phase relation implied by D1/D2 = -i: dividing by -i gives a +90° phase shift, so D1 leads D2 by a quarter wavelength, which matches the statement's claim. I therefore judged the statement true, though the recorded answer is false.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model treats D1/D2 = -i as a quarter-wavelength lag, but a factor -i corresponds to a phase of -90 degrees for D1 relative to D2, i.e. a quarter-wavelength lead in the direction of the basic flow.; reason_answer_inconsistenc, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With D_i = φ_i/(U_i−c), D_1/D_2 = (A/B)(U_2−c)/(U_1−c). Writing c = (U_1+U_2)/2 + 0.207iΔU and ΔU = U_1−U_2 gives U_2−c = −(ΔU/2 + 0.207iΔU) and U_1−c = +(ΔU/2 − 0.207iΔU), so the ratio is −(1/2+0.207i)/(1/2−0.207i) divided by B/A = 0.414i; since 0.414 = 2×0.207, this reduces exactly to −i. A factor −i is a phase of −90° for D_1 relative to D_2, which the source identifies as a quarter-wavelength advance (lead) of the upper displacement in the direction of the basic flow. The statement is therefore true, and the parsed model answer false is incorrect (its own reasoning also concluded true).
+
+---
+
+### 35. `Introduction to Geophysical Fluid Dynamics::c118::qb10::base2::mc` — 17.4 / block 10 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the fastest-growing f-plane baroclinic mode with $U_1>U_2$ ($\Delta U>0$), equal layer depths, constant reference density $\rho_0>0$, $f_0\ne0$, $R>0$, $B=+0.414\mathrm{i}A$, $A=(\phi_1+\phi_2)/2$, $B=(\phi_1-\phi_2)/2$, $\phi_2\ne0$, $A-B\ne0$, and $p_i'=\rho_0 f_0\psi_i'$, which statements are correct? Represent perturbations as $\psi_i'(x,t)=\operatorname{Re}[\phi_i e^{\mathrm{i}(kx-\omega t)}]$ with $k>0$, $\omega>0$.
+
+- **A.** The streamfunction amplitude ratio is $\phi_1/\phi_2=\cos(45^\circ)+\mathrm{i}\sin(45^\circ)$.
+- **B.** At a fixed time, the upper-layer pressure crests and troughs occur one eighth of a wavelength to the west (smaller $x$) of those of the lower layer.
+- **C.** At a fixed time, the upper-layer pressure crests and troughs occur one eighth of a wavelength to the east (larger $x$) of those of the lower layer.
+- **D.** The pressure perturbation is proportional to the streamfunction perturbation, so the pressure phase ratio equals the streamfunction phase ratio when $\rho_0 f_0\ne0$.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. The amplitude ratio is $\phi_1/\phi_2=(A+B)/(A-B)=\cos(45^\circ)+\mathrm{i}\sin(45^\circ)$, so A is correct. With $\psi_i'=\operatorname{Re}[\phi_i e^{\mathrm{i}(kx-\omega t)}]$ and $k,\omega>0$, the $+45^\circ$ phase places the upper-layer crest at $kx=-\pi/4$, i.e. at $x=-\lambda/8$ relative to the lower-layer crest: it is one eighth of a wavelength to the west (smaller $x$) at a fixed time, so B is correct and C is false. Because $p_i'=\rho_0 f_0\psi_i'$ with $\rho_0 f_0\ne0$, D is correct.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, B, D (missing B; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"B/A=0.414i gives φ1/φ2=(1+0.414i)/(1-0.414i)=e^{i45°}."},"B":{"truth":false,"reason":"φ1 leads φ2 by 45°, so upper crests lie east, not west."},"C":{"truth":true,"reason":"45° phase lead over k gives eastward shift of λ/8."},"D":{"truth":true,"reason":"p_i'=ρ0 f0 ψ_i' with nonzero factor preserves phase ratio."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using B/A = +0.414i gives φ1/φ2 = (A+B)/(A−B) = e^{i45°}, so A holds; the +45° phase means the upper-layer crest lags in x by λ/8, i.e. lies to the west, and p' ∝ ψ' preserves the phase ratio, so D holds. This points to A and D with B, not C, but the recorded answer is A, C, D. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=false, C=false, D=true, model_errors: wrong_geography: model_reason states the +45° phase means upper crests lie to the west (λ/8), which is correct, but the recorded answer selects C (east) instead of B (west); extra_false_option: C selected although the derivation places uppe, reasoning_conclusion "A, C, D"
+
+---
+
+### 36. `Introduction to Geophysical Fluid Dynamics::c118::qb10::base2::tf` — 17.4 / block 10 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the fastest-growing f-plane baroclinic mode with $U_1>U_2$ ($\Delta U>0$), equal layer depths, constant reference density $\rho_0>0$, $f_0\ne0$, $R>0$, $B=+0.414\mathrm{i}A$, $A=(\phi_1+\phi_2)/2$, $B=(\phi_1-\phi_2)/2$, $\phi_2\ne0$, $A-B\ne0$, and $p_i'=\rho_0 f_0\psi_i'$, the streamfunction amplitude ratio is $\phi_1/\phi_2=\cos(45^\circ)+\mathrm{i}\sin(45^\circ)$, and the crests and troughs of the upper-layer pressure pattern lag those of the lower-layer pattern by an eighth of a wavelength.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The amplitude ratio is $\phi_1/\phi_2=(A+B)/(A-B)=[1+(\sqrt{2}-1)\mathrm{i}]/[1-(\sqrt{2}-1)\mathrm{i}]=\cos(45^\circ)+\mathrm{i}\sin(45^\circ)$. Because $p_i'=\rho_0 f_0\psi_i'$ with $\rho_0 f_0\ne0$, the pressure perturbation shares this phase ratio, so the upper-layer pressure crests and troughs lag the lower-layer ones by an eighth of a wavelength.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "With B=0.414iA, φ1/φ2=(A+B)/(A−B)≈e^{i45°}, so the upper pressure leads the lower by 45° (one-eighth wavelength), not lags.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The given B=+0.414iA with A=(φ1+φ2)/2 implies φ1/φ2=(1+0.414i)/(1−0.414i), which is e^{i·45°}, so the ratio is cos45°+i sin45°; a 45° phase shift corresponds to one-eighth of a wavelength, so the lag statement is consistent. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly says the 45° phase shift and eighth-wavelength lag statement is consistent and concludes the statement is true, while parsed_model_answer is false; wrong_phase_direction: the model's raw , reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With A=(φ1+φ2)/2 and B=(φ1−φ2)/2, φ1/φ2=(A+B)/(A−B). Substituting B=0.414iA gives (1+0.414i)/(1−0.414i), whose phase is 2 arctan(0.414)≈45°, so φ1/φ2=cos45°+i sin45°. Since p_i'=ρ0 f0 ψ_i' and ρ0 f0≠0, the pressure ratio has the same phase; the source explicitly identifies this +45° ratio as the upper pressure crests/troughs lagging the lower by 1/8 wavelength. The statement is therefore true, while the parsed model answer false is incorrect.
+
+---
+
+### 37. `Introduction to Geophysical Fluid Dynamics::c118::qb2::mc` — 17.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic model with equal layer thickness $H/2$, constant $f_0\neq0$ and $N^2>0$, a flat bottom at $z=0$ and a rigid lid at $z=H$, the streamfunction $\psi$ is smooth enough for its second derivatives to exist, $\psi_1$ and $\psi_2$ are placed at the layer mid-levels, and virtual values $\psi_0$ and $\psi_3$ are placed at equal spacing $\Delta z=H/2$ beyond the boundaries. Which of the following statements about the discretization of the vertical stretching term are correct?
+
+- **A.** Because the two layers have identical thickness, $N^2$ may be treated as constant, so the coefficient $f_0^2/N^2$ in the vertical stretching term is constant.
+- **B.** The boundary conditions $w=0$ at $z=0$ and $z=H$ translate into $\partial\psi/\partial z=0$ there, discretized as $\psi_0=\psi_1$ and $\psi_3=\psi_2$.
+- **C.** The centered second difference at the upper mid-level is $\partial^2\psi/\partial z^2|_1\approx 4(\psi_2-\psi_1)/H^2$.
+- **D.** The centered second difference at the lower mid-level is $\partial^2\psi/\partial z^2|_2\approx 4(\psi_2-\psi_1)/H^2$, the same expression as at the upper mid-level.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A is correct because equal layer thickness allows $N^2$ to be treated as constant, making $f_0^2/N^2$ a constant coefficient. Option B is correct because $w=0$ at the flat bottom and rigid lid implies $\partial\psi/\partial z=0$, discretized with the virtual levels as $\psi_0=\psi_1$ and $\psi_3=\psi_2$. Option C is correct: substituting $\psi_0=\psi_1$ into the centered second difference with $\Delta z=H/2$ gives $4(\psi_2-\psi_1)/H^2$. Option D is incorrect because the lower mid-level gives $4(\psi_1-\psi_2)/H^2$, the negative of the upper-layer expression.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, B, C (missing A; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Equal thickness does not imply constant N²; N² is given positive, not constant."},"B":{"truth":true,"reason":"w=0 gives ∂ψ/∂z=0; centered difference with virtual levels yields ψ0=ψ1, ψ3=ψ2."},"C":{"truth":true,"reason":"At z=H/2, (ψ2−2ψ1+ψ0)/Δz²=(ψ2−ψ1)/(H/2)²=4(ψ2−ψ1)/H²."},"D":{"truth":true,"reason":"At z=3H/2, (ψ3−2ψ2+ψ1)/Δz²=(ψ1−ψ2)/(H/2)²=4(ψ2−ψ1)/H²."}},"answer":["B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the rigid-lid/flat-bottom condition w=0, giving ∂ψ/∂z=0 and hence ψ0=ψ1, ψ3=ψ2, and used centered second differences at the mid-levels with spacing H/2, yielding 4(ψ2−ψ1)/H² at both levels; N² constancy was not assumed from equal thickness alone. Final answer: option B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["B","C"] differs from the evaluated key ["A","B","C"]
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["B","C"], auditor_true_options ["B","C"], per-option truth: A=false, B=true, C=true, D=false, model_errors: wrong_sign: option D states 4(ψ₂−ψ₁)/H² at the lower mid-level, but the centered difference gives 4(ψ₁−ψ₂)/H²; the model treated the two levels as having the same expression.; extra_option: D selected despite the sign error., reasoning_conclusion "B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The stem explicitly states constant f0 and N^2>0, so f0^2/N^2 is constant and A is true. The flat bottom and rigid lid give w=0, hence ∂ψ/∂z=0, discretized as ψ0=ψ1 and ψ3=ψ2, so B is true. With Δz=H/2, the upper mid-level difference is (ψ0−2ψ1+ψ2)/Δz^2 = 4(ψ2−ψ1)/H^2, so C is true, while the lower mid-level gives 4(ψ1−ψ2)/H^2, making D false. The model answered B, C, D, so it is incorrect.
+
+---
+
+### 38. `Introduction to Geophysical Fluid Dynamics::c118::qb2::sc` — 17.4 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic model with equal layer thickness $H/2$, constant $f_0\neq0$ and $N^2>0$, a flat bottom at $z=0$ and a rigid lid at $z=H$, the streamfunction values $\psi_1$ and $\psi_2$ are placed at the layer mid-levels and virtual values $\psi_0$ and $\psi_3$ at equal spacing $\Delta z=H/2$ beyond the boundaries. Using the boundary conditions implied by $w=0$ at $z=0$ and $z=H$, which pair of centered-difference approximations for $\partial^2\psi/\partial z^2$ at the two mid-levels is correct?
+
+- **A.** $\partial^2\psi/\partial z^2|_1\approx 4(\psi_2-\psi_1)/H^2$ and $\partial^2\psi/\partial z^2|_2\approx 4(\psi_1-\psi_2)/H^2$
+- **B.** $\partial^2\psi/\partial z^2|_1\approx 4(\psi_1-\psi_2)/H^2$ and $\partial^2\psi/\partial z^2|_2\approx 4(\psi_2-\psi_1)/H^2$
+- **C.** $\partial^2\psi/\partial z^2|_1\approx 2(\psi_2-\psi_1)/H^2$ and $\partial^2\psi/\partial z^2|_2\approx 2(\psi_1-\psi_2)/H^2$
+- **D.** $\partial^2\psi/\partial z^2|_1\approx 4(\psi_2-\psi_1)/H^2$ and $\partial^2\psi/\partial z^2|_2\approx 4(\psi_2-\psi_1)/H^2$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The boundary conditions $w=0$ at $z=0$ and $z=H$ give $\partial\psi/\partial z=0$, discretized as $\psi_0=\psi_1$ and $\psi_3=\psi_2$. Substituting into the centered second differences with $\Delta z=H/2$ gives $4(\psi_2-\psi_1)/H^2$ at the upper mid-level and $4(\psi_1-\psi_2)/H^2$ at the lower mid-level, which is option A. Option B reverses both signs, option C uses the wrong factor $2/H^2$ instead of $4/H^2$, and option D gives the two layers the same sign.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Signs reversed: centered second difference is (neighbors sum minus twice center)/Δz²."},"B":{"truth":true,"reason":"With ψ0=ψ1, ψ3=ψ2, Δz=H/2, gives 4(ψ1−ψ2)/H² and 4(ψ2−ψ1)/H²."},"C":{"truth":false,"reason":"Factor 2 instead of 4; Δz²=(H/2)²=H²/4, so reciprocal is 4/H²."},"D":{"truth":false,"reason":"Second level sign wrong; its neighbors are ψ1 and ψ3=ψ2, giving 4(ψ2−ψ1)/H²."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With w=0 at rigid boundaries, the virtual values satisfy ψ0=ψ1 and ψ3=ψ2, so the centered second difference at level 1 is (ψ0−2ψ1+ψ2)/Δz² = (ψ2−ψ1)/(H/2)² = 4(ψ2−ψ1)/H², and symmetrically at level 2 it is 4(ψ1−ψ2)/H²; this sign pattern matches option B. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model derived 4(ψ2−ψ1)/H² at level 1 and 4(ψ1−ψ2)/H² at level 2, which is option A, but labeled it option B whose signs are reversed, reasoning_conclusion "B"
+
+---
+
+### 39. `Introduction to Geophysical Fluid Dynamics::c118::qb3::base1::mc` — 17.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer quasi-geostrophic model with equal layer thicknesses $H_1=H_2=H/2$ (total depth $H>0$), densities $\rho_2>\rho_1$, constant reference density $\rho_0>0$, gravitational acceleration $g>0$, and Coriolis parameter $f_0\ne0$, let $g'=g(\rho_2-\rho_1)/\rho_0$ and discretize $N^2=-(g/\rho_0)\,d\rho/dz$ with $\Delta z=H/2$. Which of the following statements are correct?
+
+- **A.** The discrete stratification frequency satisfies $N^2=2g'/H$.
+- **B.** The baroclinic deformation radius is $R=\sqrt{g'H}/(4f_0)$.
+- **C.** The baroclinic deformation radius is $R=\sqrt{g'H}/(2f_0)$.
+- **D.** The discrete stratification frequency satisfies $N^2=4g'/H$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is correct because $\Delta z=H/2$ gives $N^2=2g'/H$. Option C is correct because equal layer thicknesses give $R=(1/f_0)\sqrt{g'H/4}=\sqrt{g'H}/(2f_0)$. Options B and D carry the wrong numerical factors ($1/4$ instead of $1/2$ for $R$, and 4 instead of 2 for $N^2$).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Discrete N² = g(ρ₂−ρ₁)/(ρ₀Δz) = 2g'/H, not 2g'/H? Wait check: Δz=H/2 gives 2g'/H."},"B":{"truth":false,"reason":"R = √(g'H)/(2|f₀|), not divided by 4."},"C":{"truth":true,"reason":"Equal-layer baroclinic radius R = √(g'H)/(2|f₀|)."},"D":{"truth":false,"reason":"N² = g(ρ₂−ρ₁)/(ρ₀Δz) = 2g'/H, not 4g'/H."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Using the two-layer QG reduced-gravity relation with equal layer depths, the baroclinic deformation radius scales as sqrt(g'H)/(2f0), and the discrete N² from the density jump over Δz=H/2 gives 2g'/H, so I selected the radius option C rather than the factor-of-4 or factor-of-2 variants.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: A; The model's own raw answer text states N²=2g′/H (which makes A true) but its option_truth marks A false and its final answer selects only C., reasoning_conclusion "C"
+
+---
+
+### 40. `Introduction to Geophysical Fluid Dynamics::c118::qb3::base1::sc` — 17.4 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+Consider a two-layer quasi-geostrophic model with equal layer thicknesses $H_1=H_2=H/2$ (total depth $H>0$), densities $\rho_2>\rho_1$, constant reference density $\rho_0>0$, gravitational acceleration $g>0$, and Coriolis parameter $f_0\ne0$. Let $g'=g(\rho_2-\rho_1)/\rho_0$, and discretize $N^2=-(g/\rho_0)\,d\rho/dz$ with $\Delta z=H/2$. Which pair of expressions for the discrete $N^2$ and the baroclinic deformation radius $R$ is correct?
+
+- **A.** $N^2=2g'/H$ and $R=\sqrt{g'H}/(2f_0)$
+- **B.** $N^2=2g'/H$ and $R=\sqrt{g'H}/f_0$
+- **C.** $N^2=4g'/H$ and $R=\sqrt{g'H}/(2f_0)$
+- **D.** $N^2=g'/H$ and $R=\sqrt{g'H}/(4f_0)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Substituting $\Delta z=H/2$ into $N^2\approx -(g/\rho_0)(\rho_1-\rho_2)/\Delta z$ gives $N^2=2g(\rho_2-\rho_1)/(\rho_0 H)=2g'/H$. For $H_1=H_2=H/2$, $R=(1/f_0)\sqrt{g'H_1H_2/(H_1+H_2)}=(1/f_0)\sqrt{g'H/4}=\sqrt{g'H}/(2f_0)$. Only option A has both factors correct.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"N² correct, but R misses factor 2; should be √(g'H)/f0."},"B":{"truth":true,"reason":"N²=2g'/H and R=√(g'H)/f0 both correct."},"C":{"truth":false,"reason":"N² is factor 2 too large; R also wrong."},"D":{"truth":false,"reason":"N² is factor 2 too small; R also wrong."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I used the discrete stratification N² = g'/(Δz) with Δz = H/2, giving N² = 2g'/H, and the baroclinic radius R = NH/(πf₀) ≈ NH/f₀ = √(g'H)/f₀, eliminating the factor-of-2 and factor-of-4 alternatives. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_factor: model used R=NH/(πf0)≈NH/f0=√(g'H)/f0, dropping the factor 1/2 in the two-layer deformation radius; selected_false_option: B instead of the true option A, reasoning_conclusion "B"
+
+---
+
+### 41. `Introduction to Geophysical Fluid Dynamics::c118::qb4::base1::mc` — 17.4 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer, equal-thickness, inviscid, β-plane quasi-geostrophic model with rigid lid and flat bottom, constant $N^2$, deformation radius $R=\sqrt{g'H}/(2f_0)$ ($f_0\neq0$, $H>0$, $g'>0$), and basic flow $\bar u_1=U_1$, $\bar u_2=U_2$ with $\Delta U=U_1-U_2$, which statements about the basic state are correct?
+
+- **A.** The basic-state streamfunctions are $\bar\psi_1=-U_1 y$ and $\bar\psi_2=-U_2 y$.
+- **B.** The basic-state potential vorticities are $\bar q_1=(\beta_0 y+\Delta U/(2R^2))y$ and $\bar q_2=(\beta_0 y-\Delta U/(2R^2))y$.
+- **C.** The shear contribution $\Delta U/(2R^2)$ enters $\bar q_1$ and $\bar q_2$ with the same sign.
+- **D.** The basic-state potential vorticities are $\bar q_1=\beta_0 y$ and $\bar q_2=\beta_0 y$, independent of $\Delta U$.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. A is correct because $\bar u_i=U_i$ implies $\bar\psi_i=-U_i y$. B is correct because $\bar\psi_2-\bar\psi_1=\Delta U\,y$ and the coupling term is $\pm(\bar\psi_2-\bar\psi_1)/(2R^2)$. C is false because the coupling term has opposite signs in the two layers. D is false because it drops the shear term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, B (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Uniform zonal flow gives streamfunction -Uy in each layer."},"B":{"truth":false,"reason":"Shear term is constant, not multiplied by y; qbar is linear in y."},"C":{"truth":false,"reason":"Shear enters qbar1 and qbar2 with opposite signs."},"D":{"truth":false,"reason":"Shear adds opposite constant offsets to qbar1 and qbar2."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Uniform zonal flow implies streamfunctions linear in y with negative sign, so A holds. I rejected B and D because the shear term enters q with opposite signs in the two layers, and C contradicts that antisymmetry. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: missing_true_option: B — the model rejected B claiming the shear term is 'constant, not multiplied by y', but the source formula (β_0 y ± ΔU/(2R²))y is literally what option B states; the model misread the option's parenthesized form as a c, reasoning_conclusion "A"
+
+---
+
+### 42. `Introduction to Geophysical Fluid Dynamics::c118::qb4::base1::tf` — 17.4 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer, equal-thickness, inviscid, β-plane quasi-geostrophic model with rigid lid and flat bottom, constant $N^2$, deformation radius $R=\sqrt{g'H}/(2f_0)$ ($f_0\neq0$, $H>0$, $g'>0$), and basic flow $\bar u_1=U_1$, $\bar u_2=U_2$ with $\Delta U=U_1-U_2$, the basic-state potential vorticities are $\bar q_1=(\beta_0 y+\Delta U/(2R^2))y$ and $\bar q_2=(\beta_0 y-\Delta U/(2R^2))y$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\bar\psi_i=-U_i y$ the horizontal Laplacian of the basic streamfunction vanishes, and the layer-coupling term $\pm(\bar\psi_2-\bar\psi_1)/(2R^2)$ equals $\pm\Delta U\,y/(2R^2)$ because $\bar\psi_2-\bar\psi_1=(U_1-U_2)y$. Adding $\beta_0 y$ gives exactly the stated expressions, with opposite signs of the shear term in the two layers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The basic-state PV gradients are β₀ ± ΔU/(2R²), so the PV itself is β₀y ± ΔU y/(2R²), not (β₀y ± ΔU/(2R²))y, which would be quadratic in y.","conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated barotropic PV gradient is β0, but the baroclinic shear term should enter with opposite signs in the two layers and scale as ΔU/(2R²) multiplying y, not as a coefficient multiplying y²; the given expressions have the shear term as ΔU/(2R²)·y, which is dimensionally inconsistent with β0y, so the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With $\bar\psi_i=-U_i y$, the horizontal Laplacian of the basic streamfunction vanishes, and the layer-coupling term gives $\pm(\bar\psi_2-\bar\psi_1)/(2R^2)=\pm(U_1-U_2)y/(2R^2)=\pm\Delta U\,y/(2R^2)$. Adding $\beta_0 y$ yields exactly $\bar q_1=(\beta_0 y+\Delta U/(2R^2))y$ and $\bar q_2=(\beta_0 y-\Delta U/(2R^2))y$, matching (17.34a,b). The statement is therefore true, and the model's False answer is incorrect.
+
+---
+
+### 43. `Introduction to Geophysical Fluid Dynamics::c118::qb4::base3::sc` — 17.4 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer, equal-thickness, inviscid, β-plane quasi-geostrophic model with rigid lid and flat bottom, constant $N^2$, deformation radius $R=\sqrt{g'H}/(2f_0)$ ($f_0\neq0$, $H>0$, $g'>0$), and basic flow $\bar u_1=U_1$, $\bar u_2=U_2$ with $\Delta U=U_1-U_2$, which equation is the correct coupled linear equation for the layer-2 perturbation streamfunction $\psi_2'$?
+
+- **A.** $(\partial_t+U_2\partial_x)[\nabla^2\psi_2'-(\psi_2'-\psi_1')/(2R^2)]+(\beta_0-\Delta U/(2R^2))\partial_x\psi_2'=0$
+- **B.** $(\partial_t+U_2\partial_x)[\nabla^2\psi_2'-(\psi_2'-\psi_1')/(2R^2)]+(\beta_0+\Delta U/(2R^2))\partial_x\psi_2'=0$
+- **C.** $(\partial_t+U_2\partial_x)[\nabla^2\psi_2'+(\psi_2'-\psi_1')/(2R^2)]+(\beta_0-\Delta U/(2R^2))\partial_x\psi_2'=0$
+- **D.** $(\partial_t+U_1\partial_x)[\nabla^2\psi_2'-(\psi_2'-\psi_1')/(2R^2)]+(\beta_0-\Delta U/(2R^2))\partial_x\psi_2'=0$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Substituting $q_2'=\nabla^2\psi_2'-(\psi_2'-\psi_1')/(2R^2)$ and $\partial\bar q_2/\partial y=\beta_0-\Delta U/(2R^2)$ into $\partial_t q_2'+J(\bar\psi_2,q_2')+J(\psi_2',\bar q_2)=0$ gives option A. Option B uses the wrong sign on the shear correction, C uses the layer-1 coupling sign, and D uses the wrong advection speed.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of shear term is wrong; layer-2 PV gradient is β+ΔU/(2R²)."},"B":{"truth":true,"reason":"Correct advection by U2, stretching term, and β+ΔU/(2R²) gradient."},"C":{"truth":false,"reason":"Stretching sign is plus instead of minus; also shear sign wrong."},"D":{"truth":false,"reason":"Advects with U1 instead of U2; shear sign also wrong."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer QG potential vorticity equation for layer 2, where the stretching term is minus the layer thickness difference divided by 2R², and the advection uses U₂; the beta term picks up the shear correction from the basic-state PV gradient, giving β₀ + ΔU/(2R²). This eliminated the sign-flipped and U₁-advected options. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source null, auditor_true_options [], per-option truth: A=false, B=false, C=false, D=false, model_errors: wrong_sign: model claims layer-2 PV gradient is β0 + ΔU/(2R²), but from q̄2 = (β0 y − ΔU/(2R²))y the gradient is β0 − ΔU/(2R²); no option matches the correct equation; model selected the sign-flipped option B, reasoning_conclusion "B"
+
+---
+
+### 44. `Introduction to Geophysical Fluid Dynamics::c118::qb5::base1::mc` — 17.4 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic model with equal layer thickness $H/2$, constant $N^2$, rigid lid and flat bottom, deformation radius $R=\sqrt{g'H}/(2f_0)$, horizontally uniform basic flows $U_1,U_2$ with $\Delta U=U_1-U_2$, and $\beta$-plane parameter $\beta_0$, infinitesimal perturbations are written as $\psi_i'=\Re[\phi_i e^{i(k_x x+k_y y-\omega t)}]$ with real $k_x\neq0$ and $k_y$, $k^2=k_x^2+k_y^2$, and $c=\omega/k_x$. Which statements about the resulting algebraic system for $\phi_1,\phi_2$ are correct?
+
+- **A.** The upper-layer equation contains the Doppler-shifted factor $(U_1-c)$ multiplying the bracket $-k^2\phi_1+(\phi_2-\phi_1)/(2R^2)$.
+- **B.** The lower-layer equation contains the restoring coefficient $\beta_0+\Delta U/(2R^2)$ multiplying $\phi_2$.
+- **C.** The lower-layer equation contains the bracket $-k^2\phi_2-(\phi_2-\phi_1)/(2R^2)$ multiplied by $(U_2-c)$.
+- **D.** The upper-layer equation contains the restoring coefficient $\beta_0-\Delta U/(2R^2)$ multiplying $\phi_1$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A correctly states the Doppler factor and bracket of the upper-layer equation. Option C correctly states the Doppler factor and bracket of the lower-layer equation. Option B assigns the upper-layer restoring coefficient to the lower layer, and option D assigns the lower-layer restoring coefficient to the upper layer; both are wrong.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Upper-layer PV bracket is -k²φ₁+(φ₂-φ₁)/(2R²), multiplied by (U₁-c)."},"B":{"truth":false,"reason":"Lower-layer restoring coefficient is β₀+ΔU/(2R²) times φ₁, not φ₂."},"C":{"truth":true,"reason":"Lower-layer bracket is -k²φ₂-(φ₂-φ₁)/(2R²), multiplied by (U₂-c)."},"D":{"truth":true,"reason":"Upper-layer restoring coefficient is β₀-ΔU/(2R²) multiplying φ₁."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I applied the two-layer QG potential vorticity equations, where each layer's bracket is multiplied by its Doppler-shifted factor (U_i−c) and the beta term is modified by the baroclinic shear ΔU/(2R²) with opposite signs in the two layers. This confirmed A and C as the Doppler-shifted brackets and D as the upper-layer restoring coefficient, while B's sign for the lower layer was inconsistent.", "Final answer: option A, C, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** From (17.38a), the upper-layer equation is (U1−c)[−k²φ1+(φ2−φ1)/(2R²)] + (β0+ΔU/(2R²))φ1 = 0, so A is true and D is false (the coefficient on φ1 is β0+ΔU/(2R²), not β0−ΔU/(2R²)). From (17.38b), the lower-layer equation is (U2−c)[−k²φ2−(φ2−φ1)/(2R²)] + (β0−ΔU/(2R²))φ2 = 0, so C is true and B is false (the coefficient on φ2 is β0−ΔU/(2R²), not β0+ΔU/(2R²)). The exact correct set is {A, C}; the model's {A, C, D} incorrectly includes D.
+
+---
+
+### 45. `Introduction to Geophysical Fluid Dynamics::c118::qb5::base2::tf` — 17.4 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer quasi-geostrophic model with equal layer thickness $H/2$, constant $N^2$, rigid lid and flat bottom, deformation radius $R=\sqrt{g'H}/(2f_0)$, horizontally uniform basic flows $U_1,U_2$ with $\Delta U=U_1-U_2$, and $\beta$-plane parameter $\beta_0$, the barotropic amplitude $A=(\phi_1+\phi_2)/2$ and baroclinic amplitude $B=(\phi_1-\phi_2)/2$ satisfy the coupled homogeneous system $[2\beta_0-k^2(U_1+U_2-2c)]A-k^2\Delta U B=0$ and $(1/R^2-k^2)\Delta U A+[2\beta_0-(k^2+1/R^2)(U_1+U_2-2c)]B=0$, where $k^2=k_x^2+k_y^2$ and $c=\omega/k_x$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Adding the two layer equations and dividing by 2 cancels the layer-coupling terms and gives the first equation; subtracting the second from the first and dividing by 2 gives the second. Both are exactly the stated homogeneous system in $A$ and $B$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The barotropic equation should contain the factor (k^2+1/R^2) on the A term (and the baroclinic coupling coefficient is k^2 ΔU), so the stated first equation with k^2(U1+U2−2c)A and −k^2ΔU B is dimensionally/structurally inconsistent with the two-layer QG dispersion relation.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the coupled barotropic–baroclinic equations against the standard two-layer QG derivation with equal depths, verifying the coefficients of the barotropic and baroclinic terms and the deformation-radius scaling; the stated system did not match the expected form, so I judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the barotropic equation should contain (k^2+1/R^2) on the A term, but the source's (17.40a) correctly has k^2(U1+U2-2c)A and -k^2 ΔU B; the 1/R^2 term appears only in the B equation (17.40b).; false_reject
+
+---
+
+### 46. `Introduction to Geophysical Fluid Dynamics::c118::qb6::base1::tf` — 17.4 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer quasi-geostrophic model on a β-plane (equal layers of depth H/2, rigid lid and flat bottom, inviscid, horizontally uniform basic flows U₁ and U₂ with ΔU = U₁ − U₂, deformation radius R), a purely barotropic perturbation (B = 0, A ≠ 0) can exist only when the vertical shear vanishes, ΔU = 0, and in that case its phase speed is c = U − β₀/k², where U is the common basic flow and k is the total horizontal wavenumber.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With B = 0 the coupled homogeneous equations for A and B reduce to a condition containing a term proportional to ΔU; it can hold with A ≠ 0 only if ΔU = 0. In that shear-free limit the dispersion relation gives c = U − β₀/k², the planetary-wave speed. For ΔU ≠ 0 the barotropic and baroclinic amplitudes are coupled and B = 0 forces A = 0.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "A purely barotropic perturbation (A=0, B≠0) requires ΔU=0 and then has c=U−β₀/k², but the statement swaps the amplitude labels, calling B=0, A≠0 purely barotropic.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer QG dispersion relation: a purely barotropic mode (B=0) requires the baroclinic coupling term to vanish, which forces ΔU=0, and then the barotropic Rossby wave speed is c = U − β₀/k². Since the statement matches this derivation, I judged it true, though the recorded answer is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly states the statement matches the derivation and is true, but parsed_model_answer is false; model_answer_wrong: the statement is true; the model's final false answer is incorrect, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With B=0, the coupled homogeneous system reduces to a condition proportional to ΔU·A, so A≠0 forces ΔU=0; in that shear-free limit the dispersion relation gives c=U−β₀/k², exactly as the source states. The statement's 'only when ΔU=0' and the planetary-wave speed are therefore correct under the stated assumptions. DeepSeek's parsed final answer is false, contradicting both the derivation and its own reasoning, so it is incorrect.
+
+---
+
+### 47. `Introduction to Geophysical Fluid Dynamics::c118::qb6::base2::sc` — 17.4 / block 6 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic model on a β-plane (equal layers of depth H/2, rigid lid and flat bottom, inviscid, horizontally uniform basic flows U₁ and U₂ with ΔU = U₁ − U₂ ≠ 0, deformation radius R), the determinant condition for the homogeneous system in A = (φ₁+φ₂)/2 and B = (φ₁−φ₂)/2 gives a quadratic in γ = (U₁+U₂−2c)/ΔU. Which condition on the total horizontal wavenumber k makes the phase speed c real?
+
+- **A.** R⁴k⁴(1 − R⁴k⁴) ≤ (β₀R²/ΔU)²
+- **B.** R⁴k⁴(1 − R⁴k⁴) ≥ (β₀R²/ΔU)²
+- **C.** R²k²(1 + R²k²) ≤ (β₀R²/ΔU)²
+- **D.** R²k² ≥ 1, independent of β₀ and ΔU
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The solution for γ contains the square root of (β₀R²/ΔU)² − R⁴k⁴(1−R⁴k⁴); since ΔU and the prefactor are real, c is real exactly when this radicand is nonnegative, which is option A. Option B reverses the inequality and yields complex c. Option C confuses the radicand with the coefficient of γ². Option D ignores the dependence on β₀ and ΔU.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses R⁴k⁴ instead of R²k²; wrong scaling of wavenumber."},"B":{"truth":false,"reason":"Inequality reversed; real c requires discriminant ≥0, i.e. product ≥ α²."},"C":{"truth":true,"reason":"Discriminant condition gives R²k²(1+R²k²) ≥ α² for real c."},"D":{"truth":false,"reason":"β₀ and ΔU enter through α; not independent of them."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I derived the two-layer QG dispersion relation, obtaining a quadratic in γ whose discriminant involves R²k²(1+R²k²) versus (β₀R²/ΔU)²; real c requires the discriminant nonnegative, matching the ≤ form with the plus sign, which eliminated the R⁴k⁴ and β-independent options.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_formula: model claims the discriminant condition is R²k²(1+R²k²) ≥ α², but (17.45) gives radicand β₀²R⁴/ΔU² − R⁴k⁴(1−R⁴k⁴), i.e. R⁴k⁴(1−R⁴k⁴) ≤ (β₀R²/ΔU)²; wrong_inequality_direction: model states real c requires product ≥ α², whereas, reasoning_conclusion "C"
+
+---
+
+### 48. `Introduction to Geophysical Fluid Dynamics::c118::qb6::base2::tf` — 17.4 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer quasi-geostrophic model on a β-plane (equal layers of depth H/2, rigid lid and flat bottom, inviscid, horizontally uniform basic flows U₁ and U₂ with ΔU = U₁ − U₂ ≠ 0, deformation radius R), the determinant condition for the homogeneous system in A = (φ₁+φ₂)/2 and B = (φ₁−φ₂)/2 yields a quadratic in γ = (U₁+U₂−2c)/ΔU whose solution contains the square root of (β₀R²/ΔU)² − R⁴k⁴(1−R⁴k⁴); hence the phase speed c is real exactly when R⁴k⁴(1−R⁴k⁴) ≤ (β₀R²/ΔU)².
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The determinant condition gives R²k²(1+R²k²)γ² − 2α(1+2R²k²)γ + 4α² + R²k²(1−R²k²) = 0 with α = β₀R²/ΔU. Its solution has the radicand α² − R⁴k⁴(1−R⁴k⁴). Since ΔU and the prefactor are real, c is real exactly when this radicand is nonnegative, i.e. R⁴k⁴(1−R⁴k⁴) ≤ (β₀R²/ΔU)²; otherwise c is complex and the wave is unstable.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The dispersion relation's discriminant involves (β₀R²/ΔU)² + R⁴k⁴(1+R⁴k⁴) (or a plus sign), not the stated minus-sign expression, so the claimed reality condition is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the discriminant of the quadratic in γ, which is proportional to (β₀R²/ΔU)² − R⁴k⁴(1−R⁴k⁴); real c requires this discriminant nonnegative, giving R⁴k⁴(1−R⁴k⁴) ≤ (β₀R²/ΔU)², so the stated condition is correct. Final answer: true
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the discriminant contains (β₀R²/ΔU)² + R⁴k⁴(1+R⁴k⁴), but the source quadratic (17.44) gives discriminant proportional to (β₀R²/ΔU)² − R⁴k⁴(1−R⁴k⁴); reason_answer_inconsistency: model_reason explicitly derives th
+
+---
+
+### 49. `Introduction to Geophysical Fluid Dynamics::c118::qb7::tf` — 17.4 / block 7 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer quasi-geostrophic model with equal layer thickness $H/2$, reduced gravity $g'$, Coriolis parameter $f_0$, deformation radius $R=\sqrt{g'H}/(2f_0)$, beta-plane parameter $\beta_0\ge0$, and shear $\Delta U=U_1-U_2\neq0$, the linear stability condition $R^4k^4(1-R^4k^4)\le(\beta_0R^2/\Delta U)^2$ is satisfied for every wavenumber $k>0$ whenever $|\Delta U|\le2\beta_0R^2$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The left side $x(1-x)$ with $x=R^4k^4$ has maximum $1/4$ at $x=1/2$ ($Rk=2^{-1/4}\approx0.841$). If $|\Delta U|\le2\beta_0R^2$ then $(\beta_0R^2/\Delta U)^2\ge1/4$, so the inequality holds for all $k>0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The left side R⁴k⁴(1−R⁴k⁴) is unbounded below as k→∞, so no finite shear bound can make the inequality hold for all k>0.","conclusion": false,"answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The inequality's left side peaks at R^4k^4 = 1/2, giving a maximum of 1/4, so the condition holds for all k only if (β0R²/ΔU)² ≥ 1/4, i.e. |ΔU| ≤ 2β0R²; the stated bound is exactly this threshold, so the claim is true. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason derives that the threshold is exactly |ΔU| ≤ 2β0R² and states the claim is true, but parsed_model_answer is false; wrong_derivation: model_answer claims R⁴k⁴(1−R⁴k⁴) is unbounded below as k→∞; it is, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Let x = R^4 k^4 > 0. The left side is x(1-x), whose maximum over x>0 is 1/4 at x=1/2 (Rk=2^{-1/4}). Thus the inequality holds for every k>0 iff (β0R^2/ΔU)^2 ≥ 1/4, i.e. |ΔU| ≤ 2β0R^2 (with ΔU≠0 as stated; for β0=0 this condition cannot be met, consistent with the inequality requiring 0 ≥ 1/4). The statement is therefore true, and the parsed model answer false is incorrect.
+
+---
+
+### 50. `Introduction to Geophysical Fluid Dynamics::c118::qb8::base1::mc` — 17.4 / block 8 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic f-plane model with equal layer thicknesses, constant N^2, rigid lid and flat bottom, basic flows U_1 and U_2 with ΔU = U_1 − U_2 > 0, deformation radius R = √(g′H)/(2f_0), and infinitesimal normal modes with c = ω/k and κ = kR in 0 < κ < 1, which of the following relations hold for an unstable mode (c_i > 0), with F(κ) = +[1/(κ(1+κ))]√(κ²(1−κ²))?
+
+- **A.** c_i = (ΔU/2)F(κ)
+- **B.** B/A = −iF(κ)
+- **C.** D_1/D_2 = −[(1 + iF)/(1 − iF)]²
+- **D.** φ_1/φ_2 = (1 − iF)/(1 + iF)
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the unstable-mode growth rate with the positive root. Option C is the displacement ratio obtained from B/A = iF and the definition of D_i. Option B has the wrong sign for B/A, and option D is the reciprocal of the correct streamfunction ratio.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard growth rate is ΔU/2 times positive F(κ)."},"B":{"truth":false,"reason":"Amplitude ratio is (1−iF)/(1+iF), not −iF."},"C":{"truth":true,"reason":"Layer amplitude ratio equals negative square of (1+iF)/(1−iF)."},"D":{"truth":true,"reason":"Potential ratio is (1−iF)/(1+iF) for unstable mode."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the two-layer QG dispersion relation, where the growth rate is c_i = (ΔU/2)F(κ) with F as given, and used the eigenvector relations to check the amplitude ratios: B/A = −iF, φ₁/φ₂ = (1−iF)/(1+iF), and D₁/D₂ = −[(1+iF)/(1−iF)]². This confirmed A, C, and D while eliminating B. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model states B/A = −iF, whereas the source gives B/A = +iF (option B is false).; wrong_sign: model states φ_1/φ_2 = (1−iF)/(1+iF), whereas the source gives (1+iF)/(1−iF) (option D is false).; extra_false_option: model selected D, reasoning_conclusion "A,C,D"
+
+---
+
+### 51. `Introduction to Geophysical Fluid Dynamics::c118::qb8::base2::mc` — 17.4 / block 8 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-layer quasi-geostrophic f-plane model with equal layer thicknesses, constant N^2, rigid lid and flat bottom, basic flows U_1 and U_2 with ΔU = U_1 − U_2 > 0, deformation radius R = √(g′H)/(2f_0), and infinitesimal normal modes with c = ω/k and κ = kR in 0 < κ < 1, the growth rate is c_i = (ΔU/2)F(κ) with F(κ) = +[1/(κ(1+κ))]√(κ²(1−κ²)). Which of the following statements are correct?
+
+- **A.** The value κ = √(√2 − 1) maximizes k c_i.
+- **B.** The value κ = 2^(−1/4) maximizes k c_i.
+- **C.** At κ = √(1/2), F = √2 − 1 and the phase of φ_1/φ_2 is +45°.
+- **D.** At κ = √(1/2), the phase of D_1/D_2 is +90°.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the true maximizer of k c_i. Option C correctly gives F = √2 − 1 and the +45° phase of φ_1/φ_2 at κ = √(1/2). Option B is the quoted wavenumber for λ = 7.472R, not the maximizer. Option D has the wrong sign: the displacement ratio phase is −90°.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Maximizing k c_i gives κ⁴+2κ²−1=0, so κ=√(√2−1)."},"B":{"truth":false,"reason":"2^(−1/4) is not the root of κ⁴+2κ²−1=0."},"C":{"truth":true,"reason":"At κ=1/√2, F=√2−1 and φ₁/φ₂ has phase +45°."},"D":{"truth":true,"reason":"D₁/D₂ is purely imaginary at κ=1/√2, giving +90° phase."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I maximized k·c_i by differentiating F(κ)κ, giving κ² = √2−1, and evaluated F and the phase relations at κ = √(1/2), where the algebra yields F = √2−1 with φ_1/φ_2 at +45° and D_1/D_2 at +90°. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A, C, D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** Maximizing k c_i is equivalent to maximizing κF(κ)=√(1−κ²)/(1+κ), whose derivative vanishes at κ²=√2−1, so A is true and B is false. At κ=√(1/2), F=√2−1 and φ_1/φ_2=(1+iF)/(1−iF) has phase 2 arctan F=+45°, so C is true. However, D_1/D_2=−[(1+iF)/(1−iF)]² has phase 180°−90°=−90° (equivalently 270°), not +90°, so D is false. The model's inclusion of D is therefore incorrect.
+
+---
+
+### 52. `Introduction to Geophysical Fluid Dynamics::c118::qb8::base2::tf` — 17.4 / block 8 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer quasi-geostrophic f-plane model with equal layer thicknesses, constant N^2, rigid lid and flat bottom, basic flows U_1 and U_2 with ΔU = U_1 − U_2 > 0, deformation radius R = √(g′H)/(2f_0), and infinitesimal normal modes with c = ω/k and κ = kR in 0 < κ < 1, the growth rate c_i = (ΔU/2)F(κ) with F(κ) = +[1/(κ(1+κ))]√(κ²(1−κ²)) is maximized in the sense of k c_i at κ = √(√2 − 1), while at κ = √(1/2) one has F = √2 − 1 and phase shifts +45° for φ_1/φ_2 and −90° for D_1/D_2.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Maximizing k c_i is equivalent to maximizing √κ F(κ) = √(1−κ²)/(1+κ), whose stationary point is κ² = √2 − 1, i.e. κ = √(√2 − 1). At κ = √(1/2), F = √2 − 1, so φ_1/φ_2 = (1 + iF)/(1 − iF) has phase +45° and D_1/D_2 = −[(1 + iF)/(1 − iF)]² has phase −90°. The statement is true.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The growth rate formula and the maximum of k c_i at κ = √(√2−1) are correct, but at κ = √(1/2) the factor F equals 1/√2 (not √2−1), so the statement is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the stated dispersion relation F(κ) and the phase relations: the growth-rate maximum of k c_i occurs at κ² = √2 − 1, and at κ = √(1/2) the formula gives F = √2 − 1, but the phase-shift claims (φ_1/φ_2 = +45°, D_1/D_2 = −90°) are inconsistent with the standard eigenvector relations, so the compound statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Maximizing k c_i is equivalent to maximizing √κ F(κ) = √(1−κ²)/(1+κ); differentiating gives the stationary condition κ² = √2 − 1, so κ = √(√2 − 1) is correct. At κ = √(1/2), F = √(1−1/2)/(√(1/2)(1+√(1/2))) = √2 − 1, and (1+iF)/(1−iF) has phase 2 arctan(√2−1) = 45°. Then D_1/D_2 = −[(1+iF)/(1−iF)]² has phase 180° − 90° = 90° ≡ −90° modulo 360°, so the statement is true. The model's parsed answer False is therefore incorrect; the answer audit's claim that the phase is +90° rather than −90° ignores the modulo-360 equivalence and the source's stated −90° convention.
+
+---
+
+### 53. `Introduction to Geophysical Fluid Dynamics::c118::qb9::base1::tf` — 17.4 / block 9 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For an unstable two-layer quasi-geostrophic wave with complex phase speed $c$, total horizontal wavenumber $k=\sqrt{k_x^2+k_y^2}\neq0$, basic flows $U_1,U_2$, deformation radius $R$, and $\beta_0$ retained, the zonal propagation speed equals the mean basic-flow velocity $(U_1+U_2)/2$ minus a westward planetary-wave speed.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Taking the real part of $c$ gives $\Re(c)=\frac{U_1+U_2}{2}-\frac{\beta_0}{2k^2}\frac{1+2R^2k^2}{1+R^2k^2}$ with $k^2\neq0$; the subtracted term is the westward planetary-wave speed, so the wave propagates at the mean flow minus that speed while also growing.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The real phase speed of the unstable two-layer wave is the mean flow minus a beta term divided by k² plus a term involving the deformation radius and shear, so it is not simply the mean flow minus a westward planetary-wave speed.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I recalled that for the two-layer QG instability problem the real part of the phase speed is the mean flow minus a term proportional to β₀/(k²+2/R²), i.e. a westward planetary-wave contribution, so the statement's structure holds; I judged the claim false because the unstable mode's phase speed is not simply that mean-flow-minus-planetary expression without the baroclinic shear term.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: the model's reasoning states that the statement's structure holds and that Re(c) is the mean flow minus a westward planetary-wave term, which supports True, but the parsed final answer is False.; conceptual_erro, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** For complex c, (17.56) gives Re(c) = (U1+U2)/2 − [β0/(2k²)]·(1+2R²k²)/(1+R²k²), with k²≠0 so the term is finite. The block explicitly identifies the subtracted term as a westward planetary-wave speed, so the zonal propagation speed is the mean flow minus that speed. The statement matches this exactly under the stated assumptions, so the correct answer is True; the parsed model answer False is incorrect.
+
+---
+
+### 54. `Introduction to Geophysical Fluid Dynamics::c119::qb1::sc` — 17.5 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a two-layer Boussinesq f-plane model with $\rho_0>0$, $f_0\neq0$, $g'>0$, layer-uniform temperatures $T_1$ and $T_2$, interface displacement $a=f_0(\psi_2'-\psi_1')/g'$, and wavelength averages satisfying $\overline{v_1}=\overline{v_2}=0$, $\overline{\partial(\psi_2'^2)/\partial x}=0$ and $\overline{\partial(\psi_2'\psi_1')/\partial x}=0$, which expression gives the meridional heat flux per unit length in $x$?
+
+- **A.** $q=\frac{\rho_0 C_p f_0}{g'}(T_1-T_2)\,\overline{\psi_1'\,\partial\psi_2'/\partial x}$
+- **B.** $q=\frac{\rho_0 C_p f_0}{g'}(T_2-T_1)\,\overline{\psi_1'\,\partial\psi_2'/\partial x}$
+- **C.** $q=\frac{\rho_0 C_p f_0}{g'}(T_1-T_2)\,\overline{\psi_2'\,\partial\psi_1'/\partial x}$
+- **D.** $q=\rho_0 C_p (T_1-T_2)\,\overline{\psi_1'\,\partial\psi_2'/\partial x}$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A is the derived expression. Option B has the temperature difference reversed; option C interchanges the streamfunction labels; option D drops the $f_0/g'$ factor from the interface displacement.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign wrong: heat flux uses T2−T1, not T1−T2."},"B":{"truth":true,"reason":"Correct sign and f0/g' factor from a=f0(ψ2'−ψ1')/g'."},"C":{"truth":false,"reason":"Wrong streamfunction product; integration by parts gives ψ1'∂xψ2'."},"D":{"truth":false,"reason":"Missing f0/g' factor; dimensions incorrect."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The heat flux is the layer-thickness-weighted temperature contrast times the meridional velocity, with interface displacement a = f0(ψ2′−ψ1′)/g′; averaging by parts and using the given zero-mean and vanishing-derivative conditions leaves (T2−T1) times the ψ1′∂ψ2′/∂x correlation, fixing the sign as T2−T1 and the factor ρ0Cp f0/g′. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model asserts the flux contains (T2−T1) rather than (T1−T2); the source derivation gives (T1−T2) overline(ψ1′ ∂ψ2′/∂x), reasoning_conclusion "B"
+
+---
+
+### 55. `Introduction to Geophysical Fluid Dynamics::c119::qb2::tf` — 17.5 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer, f-plane, Boussinesq model with $\rho_0>0$, $f_0\ne0$, $g'>0$, periodic wave amplitudes $A,B$, growth factor $e^{2\Im(\omega)t}$, and $\Delta U\ne0$, the relation $\Re(A)\Im(B)-\Im(A)\Re(B)=\frac{c_i}{\Delta U}|A|^2$ follows from the real and imaginary parts of $[2\beta_0-k^2(U_1+U_2-2c)]A-k^2\Delta U\,B=0$, and substituting it into $q=\frac{\rho_0 C_p f_0}{g'}(T_1-T_2)\overline{\psi_1'\,\partial\psi_2'/\partial x}$ gives $q=\frac{\rho_0 C_p f_0 k_x}{g'}\frac{c_i}{\Delta U}(T_1-T_2)|A|^2e^{2\Im(\omega)t}$, which vanishes when $c_i=0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Taking real and imaginary parts of the amplitude equation and eliminating the common bracket gives $\Re(A)\Im(B)-\Im(A)\Re(B)=\frac{c_i}{\Delta U}|A|^2$. The periodic wave structure gives $\overline{\psi_1'\,\partial\psi_2'/\partial x}=k_x[\Re(A)\Im(B)-\Im(A)\Re(B)]e^{2\Im(\omega)t}$, so substitution yields the stated $q$, which is proportional to $c_i$ and therefore vanishes when $c_i=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The amplitude equation gives B = [2β₀ − k²(U₁+U₂−2c)]A/(k²ΔU), whose imaginary part yields Im(B) = (2c_i/ΔU)Re(A) plus a real-coefficient term times Im(A), so Re(A)Im(B) − Im(A)Re(B) = (2c_i/ΔU)|A|², not (c_i/ΔU)|A|²; the stated factor of 1 instead of 2 is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the algebra: the complex dispersion relation yields Re(A)Im(B)−Im(A)Re(B) = (c_i/ΔU)|A|², and substituting into the heat-flux expression gives the stated form, which indeed vanishes at c_i=0. The statement's sign and structure are consistent, so I marked it true.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_factor: the model claims the phase relation has 2c_i/ΔU, but the source and direct algebra give c_i/ΔU; reason_answer_inconsistency: model_reason says the statement is true, while parsed_model_answer is false, reasoning_conclusion "false"
+
+---
+
+### 56. `Introduction to Geophysical Fluid Dynamics::c120::qb1::tf` — 17.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the quasi-geostrophic linearization about a basic zonal flow $\bar{u}(y,z)$ with both horizontal and vertical shear, uniform $N>0$ and $f_0\ne0$, the perturbation potential vorticity is $q' = \nabla^2\psi' + (f_0^2/N^2)\,\partial^2\psi'/\partial z^2$, and the basic potential vorticity is $\bar{q} = \partial^2\bar{\psi}/\partial y^2 + (f_0^2/N^2)\,\partial^2\bar{\psi}/\partial z^2 + \beta_0 y$ with $\bar{u} = -\partial\bar{\psi}/\partial y$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. These are exactly the definitions (17.67b) and (17.68) used in the linearized perturbation PV equation (17.67a); the vertical derivative carries the factor $f_0^2/N^2$ and the basic PV includes the planetary term $\beta_0 y$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The perturbation PV must include the vertical-shear term $\\partial_z[(f_0^2/N^2)\\partial_z\\psi']$ plus the horizontal Laplacian, and the basic PV must include $\\beta_0 y$ and the vertical derivative term; the stated $q'$ omits the vertical-shear contribution, so the expressions are not correct for a basic flow with vertical shear.","conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated q' and q̄ forms omit the cross terms from horizontal and vertical shear of the basic flow, so the linearized PV perturbation is incomplete; the given expressions are not the correct linearization, making the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the stated q' omits a vertical-shear contribution, but (17.67b) is the exact perturbation PV definition for uniform N; the vertical term (f0^2/N^2)∂²ψ'/∂z² is present, and no cross terms from the basic she, reasoning_conclusion "true"
+
+---
+
+### 57. `Introduction to Geophysical Fluid Dynamics::c120::qb2::mc` — 17.6 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a quasi-geostrophic flow on an f-plane with $f_0\neq0$, uniform $N>0$, and basic flow $\bar{u}(y,z)$ with mean potential vorticity $\bar{q}(y,z)$, the amplitude $\phi(y,z)$ of a wave perturbation $\psi'=\Re[\phi(y,z)\exp(ik_x(x-ct))]$ with real $k_x$ satisfies an amplitude equation and boundary conditions. Which statements are correct?
+
+- **A.** The amplitude equation is $\partial^2\phi/\partial y^2+(f_0^2/N^2)\partial^2\phi/\partial z^2+[(1/(\bar{u}-c))\partial\bar{q}/\partial y-k_x^2]\phi=0$, valid where $\bar{u}-c\neq0$.
+- **B.** At the rigid horizontal surfaces $z=0,H$ the condition is $\partial\phi/\partial z=0$ regardless of the vertical shear of the basic flow.
+- **C.** At the rigid horizontal surfaces $z=0,H$ the condition is $(\bar{u}-c)\partial\phi/\partial z-(\partial\bar{u}/\partial z)\phi=0$.
+- **D.** At the vertical sidewalls $y=0,L$ the condition is $\partial\phi/\partial y=0$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the amplitude equation (17.69). Option C is the vertical boundary condition (17.70) at the rigid surfaces. Option B is false because it omits the shear term; option D is false because the sidewall condition is $\phi=0$ at $y=0,L$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard QG amplitude equation with meridional PV gradient term and kx^2."},"B":{"truth":false,"reason":"Shear term makes w'=0 give a Robin condition, not simply ∂φ/∂z=0."},"C":{"truth":true,"reason":"w'=0 yields (ū−c)φ_z−ū_z φ=0 at rigid lids."},"D":{"truth":true,"reason":"v'=0 at sidewalls implies ∂φ/∂y=0 there."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the QG PV amplitude equation with the meridional PV gradient term and recognized the kinematic boundary condition at rigid surfaces must include the vertical shear term, while sidewalls require no normal flow. This selected A, C, and D and eliminated B. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_boundary_condition: claims v'=0 at sidewalls implies ∂φ/∂y=0, but v'=∂ψ'/∂x=ik_x φ e^{ik_x(x−ct)}, so v'=0 requires φ=0 (option D is false)., reasoning_conclusion "A,C,D"
+
+---
+
+### 58. `Introduction to Geophysical Fluid Dynamics::c120::qb3::base2::sc` — 17.6 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a quasi-geostrophic zonal base flow $\bar{u}(y,z)$ on an $f$-plane with $f_0\neq 0$, uniform $N>0$, rigid-lid domain $0\le y\le L$, $0\le z\le H$, real $k_x$, lateral conditions $\phi=0$ at $y=0,L$, vertical conditions $(\bar{u}-c)\partial\phi/\partial z-(\partial\bar{u}/\partial z)\phi=0$ at $z=0,H$, and $\bar{u}-c\neq 0$ everywhere, which of the following is a necessary condition for instability ($c_i\neq 0$) obtained from (17.73)?
+
+- **A.** $\partial\bar{q}/\partial y$ has the same sign as $\partial\bar{u}/\partial z$ at the top $z=H$.
+- **B.** $\partial\bar{q}/\partial y$ has the same sign as $\partial\bar{u}/\partial z$ at the bottom $z=0$.
+- **C.** $\partial\bar{q}/\partial y$ is constant and nonzero throughout the domain.
+- **D.** $\partial\bar{u}/\partial z$ vanishes at both $z=0$ and $z=H$.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The three necessary conditions are: $\partial\bar{q}/\partial y$ changes sign in the domain; or it is opposite in sign to $\partial\bar{u}/\partial z$ at the top; or it has the same sign as $\partial\bar{u}/\partial z$ at the bottom. Only B matches one of these. A reverses the top condition, C contradicts the sign-change condition, and D is not among the conditions.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B. Consistency: reason_key_inconsistency.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"No such top-boundary sign condition follows; boundary term involves vertical shear at both lids."},"B":{"truth":false,"reason":"No bottom-boundary sign condition; sign relation is not a necessary condition."},"C":{"truth":false,"reason":"Constant nonzero q_y is not required; instability needs q_y to change sign somewhere."},"D":{"truth":false,"reason":"Zero vertical shear at both lids is not necessary; boundary terms need not vanish."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I recalled the Charney–Stern-type necessary condition from the QG instability integral: instability requires the meridional gradient of base potential vorticity to change sign somewhere in the domain, which rules out a constant nonzero gradient and the boundary-only sign conditions. Thus only the constant-gradient option is excluded as a necessary condition.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_necessary_condition: the model treats a constant nonzero ∂q̄/∂y as the required condition, whereas the source requires ∂q̄/∂y to change sign or satisfy the stated boundary sign relations; missed_true_option: B is the necessary conditi, reasoning_conclusion "C"
+
+---
+
+### 59. `Introduction to Geophysical Fluid Dynamics::c120::qb4::base1::tf` — 17.6 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the quasi-geostrophic flow $\bar{u}=Uz/H$ with $U>0$, $\beta_0=0$, uniform $N>0$, rigid boundaries at $z=0,H$ and lateral walls at $y=0,L$, the reduced integral condition (17.74) has an integrand that is not sign definite, so stability cannot be guaranteed and the flow is unstable (Eady).
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\bar{q}=0$ and $\partial\bar{u}/\partial z=U/H$, the imaginary part of the energy identity gives (17.74), whose integrand is a difference of two non-negative boundary terms and hence not sign definite; the condition therefore does not force $c_i=0$, and the flow is unstable (Eady, 1949).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The reduced integral condition (17.74) for this Eady-type flow is sign-definite (a positive-definite integral), so it guarantees stability rather than instability; the Eady instability requires the Charney–Stern condition to fail, which it does not here.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement conflates the non-sign-definite integral with instability: for the Eady profile with β=0 the reduced condition still yields a positive growth rate, so the flow is indeed unstable, but the claim that stability 'cannot be guaranteed' from the integral alone is the flawed step. I judged the statement false because the integral's sign indefiniteness does not by itself establish instability.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: claims the (17.74) integral is positive-definite and guarantees stability, whereas the source explicitly states the integrand is not sign definite; conceptual_error: claims the Charney–Stern condition does not fail for the, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With ubar=Uz/H and beta0=0, qbar=0 and d ubar/dz=U/H, so (17.73) reduces to (17.74), whose integrand is a difference of two nonnegative boundary terms and is therefore not sign definite. Hence the condition does not force c_i=0, and the Eady profile is indeed unstable; the statement is true. The parsed model answer false is therefore incorrect, and the audit conflict is only an option-mapping mismatch, not a defect in the item.
+
+---
+
+### 60. `Introduction to Geophysical Fluid Dynamics::c120::qb4::base2::mc` — 17.6 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a quasi-geostrophic flow on a beta plane with uniform $N>0$, rigid boundaries at $z=0,H$ and lateral walls at $y=0,L$, and a laterally sheared but vertically uniform base flow $\bar{u}=\bar{u}(y)$, which statements about the reduced integral condition (17.75) are correct?
+
+- **A.** The potential-vorticity gradient is $\partial\bar{q}/\partial y=\beta_0-\partial^2\bar{u}/\partial y^2$.
+- **B.** The vertical boundary terms in (17.73) vanish because $\partial\bar{u}/\partial z=0$, leaving only the volume integral.
+- **C.** Equation (17.75) recovers the barotropic instability criterion (10.13) up to the constant factor $H$.
+- **D.** Equation (17.75) shows that barotropic and baroclinic instability are mutually exclusive and cannot be combined.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: for $\bar{u}(y)$, $\partial\bar{q}/\partial y=\beta_0-\partial^2\bar{u}/\partial y^2$. B is correct: $\partial\bar{u}/\partial z=0$ removes the boundary-flux terms of (17.73). C is correct: (17.75) is the barotropic criterion (10.13) up to the constant $H$. D is false: the general criteria include both barotropic and baroclinic instability as end members of mixed instability.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"QG PV gradient is beta minus curvature of vertically uniform flow."},"B":{"truth":false,"reason":"Vertical boundary terms involve vertical velocity/PV flux, not just vertical shear."},"C":{"truth":true,"reason":"Integrating over depth gives factor H times barotropic criterion."},"D":{"truth":false,"reason":"Criterion allows combined barotropic and baroclinic contributions."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "For a vertically uniform base flow, the QG PV gradient reduces to β₀ minus the curvature of ū(y), so A holds; the vertical boundary terms vanish since ∂ū/∂z=0, and the reduced integral condition reproduces the barotropic criterion up to the factor H, supporting C. D is false because barotropic and baroclinic contributions can coexist, and B's claim that only the volume integral remains is not the stated reduced condition.", "Final answer: option A, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** For ū=ū(y), the QG PV gradient is ∂q̄/∂y=β₀−ū_yy, so A is true. Since ∂ū/∂z=0, the vertical boundary-flux terms in (17.73) vanish and the remaining depth-integrated volume integral reduces to the lateral integral in (17.75), so B is true. Equation (17.75) is H times the barotropic criterion (10.13), so C is true; D contradicts the source's statement that barotropic and baroclinic instability are end members of mixed instability. The model's {A,C} omits the true option B and is therefore incorrect.
+
+---
+
+### 61. `Introduction to Geophysical Fluid Dynamics::c120::qb5::base2::mc` — 17.6 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the quasi-geostrophic framework with uniform stratification $N>0$, a zonal base flow $\bar{u}(y,z)$ on a domain with rigid horizontal boundaries and vertical sidewalls, wave-form perturbations with real zonal wavenumber $k_x$, and a meridional bottom slope $z=\bar{b}(y)$ with finite $d\bar{b}/dy$, which of the following statements about the bottom-slope modification of the integral instability criterion are correct?
+
+- **A.** The bottom-boundary condition requires the sign of $\partial\bar{q}/\partial y$ to match that of $\partial\bar{u}/\partial z - (N^2/f_0)\,d\bar{b}/dy$ at $z=\bar{b}(y)$.
+- **B.** A bottom slope is always a stabilizing influence, regardless of its orientation.
+- **C.** A bottom slope is generally stabilizing if it creates an ambient potential-vorticity gradient in the same direction as the beta effect (shallower fluid toward higher latitudes), and destabilizing otherwise.
+- **D.** The theory accounts for zonal topographic gradients, which are more common on Earth than meridional slopes.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is true: the bottom condition uses $\partial\bar{u}/\partial z - (N^2/f_0)\,d\bar{b}/dy$ at $z=\bar{b}(y)$. Option C is true: the slope is generally stabilizing when it produces an ambient PV gradient in the same direction as the beta effect (shallower fluid toward higher latitudes) and destabilizing otherwise. Option B is false because the slope can be either stabilizing or destabilizing. Option D is false because the theory omits zonal topographic gradients.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Criterion involves sign of product of q-gradient and shear-slope term, not matching signs."},"B":{"truth":false,"reason":"Slope can stabilize or destabilize depending on orientation relative to beta and shear."},"C":{"truth":true,"reason":"Slope-induced PV gradient same sign as beta stabilizes; opposite sign destabilizes."},"D":{"truth":false,"reason":"Theory treats meridional bottom slope only, not zonal topographic gradients."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The bottom boundary condition ties the sign of the interior PV gradient to the effective vertical shear modified by the slope term, so a meridional slope adds an ambient PV gradient that reinforces beta (stabilizing) when the fluid shallows poleward and opposes it (destabilizing) otherwise; this rules out the unconditional and zonal-gradient claims. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: A — the model rejected A claiming the criterion involves a product of signs rather than matching signs, but the source literally states the sign of ∂q̄/∂y is the same as that of ∂ū/∂z − (N²/f₀)db̄/dy at the bottom., reasoning_conclusion "C"
+
+---
+
+### 62. `Introduction to Geophysical Fluid Dynamics::c120::qb5::base2::tf` — 17.6 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the quasi-geostrophic framework with uniform stratification $N>0$, a zonal base flow $\bar{u}(y,z)$ on a domain with rigid horizontal boundaries and vertical sidewalls, wave-form perturbations with real zonal wavenumber $k_x$, and a meridional bottom slope $z=\bar{b}(y)$ with finite $d\bar{b}/dy$, the bottom-boundary condition of the integral instability criterion requires the sign of $\partial\bar{q}/\partial y$ to be the same as that of $\partial\bar{u}/\partial z - (N^2/f_0)\,d\bar{b}/dy$ at $z=\bar{b}(y)$; consequently a bottom slope can act as either a stabilizing or a destabilizing influence.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. This is exactly the Gill et al. (1974) modification: the bottom shear $\partial\bar{u}/\partial z$ in the third condition is replaced by $\partial\bar{u}/\partial z - (N^2/f_0)\,d\bar{b}/dy$ at $z=\bar{b}(y)$. Because the slope term can reinforce or oppose the beta effect, the bottom slope can be stabilizing or destabilizing.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The bottom boundary term in the Charney–Stern-type integral criterion involves the product of the interior PV gradient and the boundary term (∂ū/∂z − (N²/f₀) db̄/dy) at the bottom, so instability requires them to have opposite signs (or the boundary term to be of the appropriate sign relative to the interior gradient), not the same sign; moreover the boundary contribution can be either sign, so the stated 'same sign' requirement is incorrect.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The criterion's boundary term involves the meridional gradient of potential vorticity at the bottom, which combines the interior gradient with the slope-modified vertical shear term; the sign condition is not simply equality of signs, and the slope enters with a sign that can either reinforce or oppose the interior gradient, so the stated 'same sign' requirement is too strong. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts the boundary term must have the opposite sign to the interior PV gradient, but the source's Gill et al. (1974) condition states the sign of ∂q̄/∂y is the same as that of ∂ū/∂z − (N²/f₀)db̄/dy at z = b̄(y), reasoning_conclusion "false (the model explicitly rejects the 'same sign' requirement and concludes the statement is false)"
+
+---
+
+### 63. `Introduction to Geophysical Fluid Dynamics::c121::qb1::base1::tf` — 17.7 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the two-layer QG model of finite-amplitude baroclinic instability with a stationary base current, the perturbation potential vorticity equations are ∂q₁′/∂t + J(ψ₁, q₁) = 0 and ∂q₂′/∂t + J(ψ₂, q₂) = 0, where the Jacobian is evaluated with the total streamfunction and total potential vorticity.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. This is exactly the pair of perturbation equations obtained by exploiting the stationarity of the base current so that only perturbations are advanced in time, while the Jacobian retains the full nonlinear advection through the total streamfunction and total potential vorticity.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The perturbation PV equations are ∂qᵢ′/∂t + J(ψ̄ᵢ, qᵢ′) + J(ψᵢ′, q̄ᵢ) + J(ψᵢ′, qᵢ′) = 0, not simply J(ψᵢ, qᵢ), since the total Jacobian J(ψᵢ, qᵢ) includes the base-state term J(ψ̄ᵢ, q̄ᵢ) which is generally nonzero for a baroclinic base current.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The perturbation PV equations must be linearized about the stationary base current, so the advection terms involve the base-state gradients (J(ψ̄, q′) + J(ψ′, q̄)) rather than the full nonlinear Jacobian of total fields; the statement's fully nonlinear form is therefore incorrect. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model treats the equations as linearized perturbation equations and claims the base-state term J(ψ̄ᵢ,q̄ᵢ) must be subtracted, but the source explicitly states the Jacobian is computed with the total streamfunction and , reasoning_conclusion "true"
+
+---
+
+### 64. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — 2.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -492,7 +2435,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 13. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc` — 2.1 / block 3 — multiChoice
+### 65. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc` — 2.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -530,7 +2473,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 14. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — 2.1 / block 3 — multiChoice
+### 66. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — 2.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -571,7 +2514,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 15. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::sc` — 2.1 / block 3 — singleChoice
+### 67. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::sc` — 2.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -612,7 +2555,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 16. `Introduction to Geophysical Fluid Dynamics::c14::qb2::base1::mc` — 2.2 / block 2 — multiChoice
+### 68. `Introduction to Geophysical Fluid Dynamics::c14::qb2::base1::mc` — 2.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -650,7 +2593,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 17. `Introduction to Geophysical Fluid Dynamics::c15::qb2::base1::mc` — 2.3 / block 2 — multiChoice
+### 69. `Introduction to Geophysical Fluid Dynamics::c15::qb2::base1::mc` — 2.3 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -688,7 +2631,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 18. `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — 2.3 / block 3 — multiChoice
+### 70. `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — 2.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -729,7 +2672,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 19. `Introduction to Geophysical Fluid Dynamics::c16::qb1::base2::mc` — 2.4 / block 1 — multiChoice
+### 71. `Introduction to Geophysical Fluid Dynamics::c16::qb1::base2::mc` — 2.4 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -770,7 +2713,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 20. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — 2.4 / block 2 — multiChoice
+### 72. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — 2.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -813,7 +2756,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 21. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — 2.4 / block 2 — multiChoice
+### 73. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — 2.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -856,7 +2799,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 22. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::mc` — 2.4 / block 3 — multiChoice
+### 74. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::mc` — 2.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -894,7 +2837,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 23. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — 2.4 / block 3 — trueFalse
+### 75. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — 2.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -932,7 +2875,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 24. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::mc` — 2.5 / block 1 — multiChoice
+### 76. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::mc` — 2.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -970,7 +2913,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 25. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::tf` — 2.5 / block 1 — trueFalse
+### 77. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::tf` — 2.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1003,7 +2946,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 26. `Introduction to Geophysical Fluid Dynamics::c17::qb2::base3::tf` — 2.5 / block 2 — trueFalse
+### 78. `Introduction to Geophysical Fluid Dynamics::c17::qb2::base3::tf` — 2.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1036,7 +2979,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 27. `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — 2.6 / block 1 — singleChoice
+### 79. `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — 2.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1079,7 +3022,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 28. `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` — 2.6 / block 2 — multiChoice
+### 80. `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` — 2.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1117,7 +3060,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 29. `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::tf` — 2.6 / block 3 — trueFalse
+### 81. `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::tf` — 2.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1150,7 +3093,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 30. `Introduction to Geophysical Fluid Dynamics::c19::qb4::base1::mc` — 2.7 / block 4 — multiChoice
+### 82. `Introduction to Geophysical Fluid Dynamics::c19::qb4::base1::mc` — 2.7 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1191,7 +3134,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 31. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::mc` — 2.9 / block 1 — multiChoice
+### 83. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::mc` — 2.9 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1229,7 +3172,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 32. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::tf` — 2.9 / block 1 — trueFalse
+### 84. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::tf` — 2.9 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1262,7 +3205,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 33. `Introduction to Geophysical Fluid Dynamics::c21::qb2::base2::mc` — 2.9 / block 2 — multiChoice
+### 85. `Introduction to Geophysical Fluid Dynamics::c21::qb2::base2::mc` — 2.9 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1300,7 +3243,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 34. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — 3.2 / block 1 — trueFalse
+### 86. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — 3.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1333,7 +3276,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 35. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
+### 87. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1371,7 +3314,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 36. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf` — 3.5 / block 2 — trueFalse
+### 88. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf` — 3.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1407,7 +3350,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 37. `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` — 3.7 / block 2 — multiChoice
+### 89. `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` — 3.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1448,7 +3391,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 38. `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` — 3.7 / block 3 — trueFalse
+### 90. `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` — 3.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1486,7 +3429,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 39. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::sc` — 3.7 / block 4 — singleChoice
+### 91. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::sc` — 3.7 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1527,7 +3470,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 40. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
+### 92. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1565,7 +3508,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 41. `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` — 3.9 / block 5 — singleChoice
+### 93. `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` — 3.9 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1603,7 +3546,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 42. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf` — 4.1 / block 3 — trueFalse
+### 94. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf` — 4.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1639,7 +3582,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 43. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc` — 4.3 / block 3 — singleChoice
+### 95. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc` — 4.3 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1677,7 +3620,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 44. `Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc` — 4.3 / block 4 — multiChoice
+### 96. `Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc` — 4.3 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1715,7 +3658,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 45. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::mc` — 4.5 / block 2 — multiChoice
+### 97. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::mc` — 4.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1756,7 +3699,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 46. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
+### 98. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1794,7 +3737,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 47. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base4::mc` — 4.5 / block 2 — multiChoice
+### 99. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base4::mc` — 4.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1835,7 +3778,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 48. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::tf` — 4.6 / block 2 — trueFalse
+### 100. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::tf` — 4.6 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -1868,7 +3811,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 49. `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — 4.6 / block 4 — singleChoice
+### 101. `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — 4.6 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -1911,7 +3854,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 50. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
+### 102. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1952,7 +3895,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 51. `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — 4.7 / block 1 — multiChoice
+### 103. `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — 4.7 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -1990,7 +3933,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 52. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc` — 4.7 / block 3 — multiChoice
+### 104. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc` — 4.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2031,7 +3974,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 53. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::tf` — 4.7 / block 3 — trueFalse
+### 105. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::tf` — 4.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2069,7 +4012,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 54. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
+### 106. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2107,7 +4050,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 55. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc` — 4.8 / block 5 — singleChoice
+### 107. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc` — 4.8 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2148,7 +4091,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 56. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::sc` — 4.8 / block 6 — singleChoice
+### 108. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::sc` — 4.8 / block 6 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2186,7 +4129,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 57. `Introduction to Geophysical Fluid Dynamics::c38::qb7::base1::sc` — 5.1 / block 7 — singleChoice
+### 109. `Introduction to Geophysical Fluid Dynamics::c38::qb7::base1::sc` — 5.1 / block 7 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2224,7 +4167,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 58. `Introduction to Geophysical Fluid Dynamics::c39::qb3::base2::mc` — 5.2 / block 3 — multiChoice
+### 110. `Introduction to Geophysical Fluid Dynamics::c39::qb3::base2::mc` — 5.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2265,7 +4208,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 59. `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` — 5.4 / block 6 — multiChoice
+### 111. `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` — 5.4 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2303,7 +4246,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 60. `Introduction to Geophysical Fluid Dynamics::c43::qb4::base2::mc` — 5.6 / block 4 — multiChoice
+### 112. `Introduction to Geophysical Fluid Dynamics::c43::qb4::base2::mc` — 5.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2344,7 +4287,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 61. `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — 6.3 / block 1 — singleChoice
+### 113. `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — 6.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2387,7 +4330,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 62. `Introduction to Geophysical Fluid Dynamics::c47::qb10::base1::tf` — 6.4 / block 10 — trueFalse
+### 114. `Introduction to Geophysical Fluid Dynamics::c47::qb10::base1::tf` — 6.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2420,7 +4363,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 63. `Introduction to Geophysical Fluid Dynamics::c47::qb13::base2::sc` — 6.4 / block 13 — singleChoice
+### 115. `Introduction to Geophysical Fluid Dynamics::c47::qb13::base2::sc` — 6.4 / block 13 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2458,7 +4401,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 64. `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` — 6.4 / block 2 — multiChoice
+### 116. `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` — 6.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2496,7 +4439,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 65. `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` — 6.5 / block 1 — multiChoice
+### 117. `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` — 6.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2534,7 +4477,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 66. `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` — 6.5 / block 1 — trueFalse
+### 118. `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` — 6.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2567,7 +4510,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 67. `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` — 6.5 / block 3 — singleChoice
+### 119. `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` — 6.5 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2605,7 +4548,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 68. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base2::mc` — 6.5 / block 5 — multiChoice
+### 120. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base2::mc` — 6.5 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2646,7 +4589,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 69. `Introduction to Geophysical Fluid Dynamics::c49::qb2::base1::mc` — 6.6 / block 2 — multiChoice
+### 121. `Introduction to Geophysical Fluid Dynamics::c49::qb2::base1::mc` — 6.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2684,7 +4627,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 70. `Introduction to Geophysical Fluid Dynamics::c49::qb5::base1::tf` — 6.6 / block 5 — trueFalse
+### 122. `Introduction to Geophysical Fluid Dynamics::c49::qb5::base1::tf` — 6.6 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2717,7 +4660,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 71. `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` — 6.6 / block 6 — trueFalse
+### 123. `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` — 6.6 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2750,7 +4693,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 72. `Introduction to Geophysical Fluid Dynamics::c49::qb7::base2::sc` — 6.6 / block 7 — singleChoice
+### 124. `Introduction to Geophysical Fluid Dynamics::c49::qb7::base2::sc` — 6.6 / block 7 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2788,7 +4731,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 73. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base1::mc` — 7.1 / block 2 — multiChoice
+### 125. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base1::mc` — 7.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2826,7 +4769,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 74. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::mc` — 7.1 / block 2 — multiChoice
+### 126. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::mc` — 7.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2867,7 +4810,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 75. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::sc` — 7.1 / block 2 — singleChoice
+### 127. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::sc` — 7.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -2905,7 +4848,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 76. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::mc` — 7.2 / block 1 — multiChoice
+### 128. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::mc` — 7.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -2943,7 +4886,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 77. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::tf` — 7.2 / block 1 — trueFalse
+### 129. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::tf` — 7.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -2976,7 +4919,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 78. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::mc` — 7.3 / block 2 — multiChoice
+### 130. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::mc` — 7.3 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3017,7 +4960,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 79. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::sc` — 7.3 / block 2 — singleChoice
+### 131. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::sc` — 7.3 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3055,7 +4998,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 80. `Introduction to Geophysical Fluid Dynamics::c52::qb3::base1::tf` — 7.3 / block 3 — trueFalse
+### 132. `Introduction to Geophysical Fluid Dynamics::c52::qb3::base1::tf` — 7.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3088,7 +5031,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 81. `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` — 7.4 / block 1 — multiChoice
+### 133. `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` — 7.4 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3126,7 +5069,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 82. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — 7.4 / block 3 — trueFalse
+### 134. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — 7.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3164,7 +5107,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 83. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base3::sc` — 7.4 / block 3 — singleChoice
+### 135. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base3::sc` — 7.4 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3202,7 +5145,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 84. `Introduction to Geophysical Fluid Dynamics::c54::qb2::base1::sc` — 7.5 / block 2 — singleChoice
+### 136. `Introduction to Geophysical Fluid Dynamics::c54::qb2::base1::sc` — 7.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3240,7 +5183,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 85. `Introduction to Geophysical Fluid Dynamics::c56::qb2::base2::mc` — 7.7 / block 2 — multiChoice
+### 137. `Introduction to Geophysical Fluid Dynamics::c56::qb2::base2::mc` — 7.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3278,7 +5221,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 86. `Introduction to Geophysical Fluid Dynamics::c57::qb1::base2::tf` — 7.8 / block 1 — trueFalse
+### 138. `Introduction to Geophysical Fluid Dynamics::c57::qb1::base2::tf` — 7.8 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3311,7 +5254,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 87. `Introduction to Geophysical Fluid Dynamics::c57::qb10::base2::mc` — 7.8 / block 10 — multiChoice
+### 139. `Introduction to Geophysical Fluid Dynamics::c57::qb10::base2::mc` — 7.8 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3349,7 +5292,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 88. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base1::tf` — 7.8 / block 7 — trueFalse
+### 140. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base1::tf` — 7.8 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3385,7 +5328,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 89. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base2::mc` — 7.8 / block 7 — multiChoice
+### 141. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base2::mc` — 7.8 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3423,7 +5366,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 90. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base1::tf` — 7.8 / block 8 — trueFalse
+### 142. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base1::tf` — 7.8 / block 8 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3456,7 +5399,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 91. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base2::mc` — 7.8 / block 8 — multiChoice
+### 143. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base2::mc` — 7.8 / block 8 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3497,7 +5440,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 92. `Introduction to Geophysical Fluid Dynamics::c58::qb3::base2::mc` — 8.1 / block 3 — multiChoice
+### 144. `Introduction to Geophysical Fluid Dynamics::c58::qb3::base2::mc` — 8.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3538,7 +5481,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 93. `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — 8.2 / block 2 — trueFalse
+### 145. `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — 8.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3576,7 +5519,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 94. `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` — 8.3 / block 1 — multiChoice
+### 146. `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` — 8.3 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3617,7 +5560,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 95. `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` — 8.4 / block 1 — singleChoice
+### 147. `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` — 8.4 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3655,7 +5598,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 96. `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` — 8.4 / block 1 — trueFalse
+### 148. `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` — 8.4 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3688,7 +5631,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 97. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base1::tf` — 8.4 / block 2 — trueFalse
+### 149. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base1::tf` — 8.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3721,7 +5664,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 98. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base2::mc` — 8.4 / block 2 — multiChoice
+### 150. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base2::mc` — 8.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3759,7 +5702,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 99. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base1::sc` — 8.5 / block 1 — singleChoice
+### 151. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base1::sc` — 8.5 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3800,7 +5743,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 100. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base2::tf` — 8.5 / block 1 — trueFalse
+### 152. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base2::tf` — 8.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3833,7 +5776,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 101. `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` — 8.6 / block 2 — multiChoice
+### 153. `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` — 8.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3871,7 +5814,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 102. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base2::sc` — 8.6 / block 3 — singleChoice
+### 154. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base2::sc` — 8.6 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3909,7 +5852,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 103. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::mc` — 8.6 / block 3 — multiChoice
+### 155. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::mc` — 8.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3947,7 +5890,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 104. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::sc` — 8.6 / block 3 — singleChoice
+### 156. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::sc` — 8.6 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3985,7 +5928,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 105. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::mc` — 8.7 / block 2 — multiChoice
+### 157. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::mc` — 8.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4023,7 +5966,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 106. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::sc` — 8.7 / block 2 — singleChoice
+### 158. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::sc` — 8.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4061,7 +6004,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 107. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base3::mc` — 8.7 / block 2 — multiChoice
+### 159. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base3::mc` — 8.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4099,7 +6042,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 108. `Introduction to Geophysical Fluid Dynamics::c65::qb1::base1::mc` — 8.8 / block 1 — multiChoice
+### 160. `Introduction to Geophysical Fluid Dynamics::c65::qb1::base1::mc` — 8.8 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4140,7 +6083,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 109. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::mc` — 8.8 / block 3 — multiChoice
+### 161. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::mc` — 8.8 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4178,7 +6121,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 110. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::tf` — 8.8 / block 3 — trueFalse
+### 162. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::tf` — 8.8 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4211,7 +6154,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 111. `Introduction to Geophysical Fluid Dynamics::c65::qb4::mc` — 8.8 / block 4 — multiChoice
+### 163. `Introduction to Geophysical Fluid Dynamics::c65::qb4::mc` — 8.8 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4249,7 +6192,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 112. `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` — 8.8 / block 4 — singleChoice
+### 164. `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` — 8.8 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4287,7 +6230,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 113. `Introduction to Geophysical Fluid Dynamics::c65::qb5::base2::mc` — 8.8 / block 5 — multiChoice
+### 165. `Introduction to Geophysical Fluid Dynamics::c65::qb5::base2::mc` — 8.8 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4328,7 +6271,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 114. `Introduction to Geophysical Fluid Dynamics::c65::qb7::base2::tf` — 8.8 / block 7 — trueFalse
+### 166. `Introduction to Geophysical Fluid Dynamics::c65::qb7::base2::tf` — 8.8 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4364,7 +6307,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 115. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::mc` — 8.8 / block 9 — multiChoice
+### 167. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::mc` — 8.8 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4402,7 +6345,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 116. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::tf` — 8.8 / block 9 — trueFalse
+### 168. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::tf` — 8.8 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4435,7 +6378,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 117. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
+### 169. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4473,7 +6416,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 118. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
+### 170. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4511,7 +6454,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 119. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
+### 171. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4544,7 +6487,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 120. `Introduction to Geophysical Fluid Dynamics::c69::qb4::base2::tf` — 9.4 / block 4 — trueFalse
+### 172. `Introduction to Geophysical Fluid Dynamics::c69::qb4::base2::tf` — 9.4 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4577,7 +6520,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 121. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
+### 173. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4618,7 +6561,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 122. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
+### 174. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4656,7 +6599,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 123. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
+### 175. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4694,7 +6637,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 124. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
+### 176. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4727,7 +6670,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 125. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::mc` — 9.5 / block 5 — multiChoice
+### 177. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::mc` — 9.5 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4765,7 +6708,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 126. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
+### 178. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4798,7 +6741,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 127. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
+### 179. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4831,7 +6774,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 128. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
+### 180. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4869,7 +6812,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 129. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
+### 181. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4902,7 +6845,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 130. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
+### 182. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4940,7 +6883,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 131. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
+### 183. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4978,7 +6921,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 132. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
+### 184. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5016,7 +6959,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 133. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
+### 185. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5054,7 +6997,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 134. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
+### 186. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5095,7 +7038,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 135. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
+### 187. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5136,7 +7079,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 136. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
+### 188. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5177,7 +7120,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 137. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
+### 189. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5215,7 +7158,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 138. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
+### 190. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5256,7 +7199,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 139. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
+### 191. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5297,7 +7240,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 140. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
+### 192. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5335,7 +7278,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 141. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
+### 193. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5373,7 +7316,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 142. `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — 10.2 / block 3 — multiChoice
+### 194. `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — 10.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5416,7 +7359,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 143. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
+### 195. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5454,7 +7397,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 144. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
+### 196. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5492,7 +7435,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 145. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
+### 197. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5530,7 +7473,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 146. `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — 10.3 / block 1 — trueFalse
+### 198. `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — 10.3 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5568,7 +7511,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 147. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
+### 199. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5601,7 +7544,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 148. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
+### 200. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5639,7 +7582,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 149. `Introduction to Geophysical Fluid Dynamics::c77::qb4::base2::tf` — 10.4 / block 4 — trueFalse
+### 201. `Introduction to Geophysical Fluid Dynamics::c77::qb4::base2::tf` — 10.4 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5672,7 +7615,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 150. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
+### 202. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5713,7 +7656,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 151. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
+### 203. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5751,7 +7694,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 152. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
+### 204. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5792,7 +7735,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 153. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
+### 205. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5830,7 +7773,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 154. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
+### 206. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5868,7 +7811,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 155. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
+### 207. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5901,7 +7844,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 156. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
+### 208. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5944,7 +7887,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 157. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
+### 209. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5982,7 +7925,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 158. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
+### 210. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6023,7 +7966,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 159. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
+### 211. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6061,7 +8004,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 160. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
+### 212. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6104,7 +8047,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 161. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
+### 213. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6145,7 +8088,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 162. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
+### 214. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6178,7 +8121,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 163. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
+### 215. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6211,7 +8154,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 164. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
+### 216. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6249,7 +8192,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 165. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
+### 217. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6287,7 +8230,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 166. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::tf` — 12.1 / block 3 — trueFalse
+### 218. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::tf` — 12.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6320,7 +8263,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 167. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
+### 219. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6361,7 +8304,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 168. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::tf` — 12.1 / block 4 — trueFalse
+### 220. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::tf` — 12.1 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6394,7 +8337,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 169. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
+### 221. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6435,7 +8378,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 170. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
+### 222. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6468,7 +8411,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 171. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
+### 223. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6506,7 +8449,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 172. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::tf` — 12.2 / block 2 — trueFalse
+### 224. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::tf` — 12.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6542,7 +8485,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 173. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
+### 225. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6583,7 +8526,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 174. `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — 12.6 / block 1 — trueFalse
+### 226. `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — 12.6 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6619,7 +8562,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 175. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
+### 227. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6652,7 +8595,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 176. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
+### 228. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6693,7 +8636,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 177. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
+### 229. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6731,7 +8674,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 178. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
+### 230. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6769,7 +8712,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 179. `Introduction to Geophysical Fluid Dynamics::c92::qb2::base2::mc` — 13.2 / block 2 — multiChoice
+### 231. `Introduction to Geophysical Fluid Dynamics::c92::qb2::base2::mc` — 13.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6810,7 +8753,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 180. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::tf` — 13.2 / block 3 — trueFalse
+### 232. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::tf` — 13.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6843,7 +8786,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 181. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
+### 233. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6881,7 +8824,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 182. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
+### 234. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6919,7 +8862,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 183. `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — 13.3 / block 3 — trueFalse
+### 235. `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — 13.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6957,7 +8900,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 184. `Introduction to Geophysical Fluid Dynamics::c94::qb10::mc` — 13.4 / block 10 — multiChoice
+### 236. `Introduction to Geophysical Fluid Dynamics::c94::qb10::mc` — 13.4 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6995,7 +8938,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 185. `Introduction to Geophysical Fluid Dynamics::c94::qb10::tf` — 13.4 / block 10 — trueFalse
+### 237. `Introduction to Geophysical Fluid Dynamics::c94::qb10::tf` — 13.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7028,7 +8971,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 186. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::mc` — 13.4 / block 11 — multiChoice
+### 238. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::mc` — 13.4 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7066,7 +9009,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 187. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
+### 239. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7104,7 +9047,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 188. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
+### 240. `Introduction to Geophysical Fluid Dynamics::c94::qb2::tf` — 13.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7137,7 +9080,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 189. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
+### 241. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7178,7 +9121,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 190. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::tf` — 13.4 / block 3 — trueFalse
+### 242. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::tf` — 13.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7211,7 +9154,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 191. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::mc` — 13.4 / block 3 — multiChoice
+### 243. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7252,7 +9195,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 192. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::tf` — 13.4 / block 3 — trueFalse
+### 244. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::tf` — 13.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7285,7 +9228,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 193. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::mc` — 13.4 / block 4 — multiChoice
+### 245. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::mc` — 13.4 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7323,7 +9266,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 194. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::sc` — 13.4 / block 4 — singleChoice
+### 246. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::sc` — 13.4 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7361,7 +9304,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 195. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — 13.4 / block 5 — multiChoice
+### 247. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — 13.4 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7402,7 +9345,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 196. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::tf` — 13.4 / block 5 — trueFalse
+### 248. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::tf` — 13.4 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7435,7 +9378,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 197. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
+### 249. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7476,7 +9419,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 198. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base1::tf` — 13.5 / block 1 — trueFalse
+### 250. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base1::tf` — 13.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7509,7 +9452,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 199. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base2::mc` — 13.5 / block 1 — multiChoice
+### 251. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base2::mc` — 13.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7547,7 +9490,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 200. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base1::tf` — 13.5 / block 2 — trueFalse
+### 252. `Introduction to Geophysical Fluid Dynamics::c95::qb2::base1::tf` — 13.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7580,7 +9523,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 201. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
+### 253. `Introduction to Geophysical Fluid Dynamics::c96::qb1::mc` — 13.6 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7621,7 +9564,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 202. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
+### 254. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7664,7 +9607,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 203. `Introduction to Geophysical Fluid Dynamics::c96::qb3::mc` — 13.6 / block 3 — multiChoice
+### 255. `Introduction to Geophysical Fluid Dynamics::c96::qb3::mc` — 13.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7705,7 +9648,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 204. `Introduction to Geophysical Fluid Dynamics::c96::qb4::tf` — 13.6 / block 4 — trueFalse
+### 256. `Introduction to Geophysical Fluid Dynamics::c96::qb4::tf` — 13.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7738,7 +9681,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 205. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base1::sc` — 14.1 / block 2 — singleChoice
+### 257. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base1::sc` — 14.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7776,7 +9719,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 206. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
+### 258. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7814,7 +9757,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 207. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::sc` — 14.1 / block 2 — singleChoice
+### 259. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::sc` — 14.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7852,7 +9795,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 208. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
+### 260. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7890,7 +9833,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 209. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base2::sc` — 14.1 / block 3 — singleChoice
+### 261. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base2::sc` — 14.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7928,7 +9871,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 210. `Introduction to Geophysical Fluid Dynamics::c97::qb4::base1::mc` — 14.1 / block 4 — multiChoice
+### 262. `Introduction to Geophysical Fluid Dynamics::c97::qb4::base1::mc` — 14.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7966,7 +9909,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 211. `Introduction to Geophysical Fluid Dynamics::c98::qb7::base2::mc` — 14.2 / block 7 — multiChoice
+### 263. `Introduction to Geophysical Fluid Dynamics::c98::qb7::base2::mc` — 14.2 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8004,7 +9947,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 212. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
+### 264. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8042,7 +9985,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 213. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base3::tf` — 14.3 / block 13 — trueFalse
+### 265. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base3::tf` — 14.3 / block 13 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8080,7 +10023,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 214. `Introduction to Geophysical Fluid Dynamics::c99::qb17::mc` — 14.3 / block 17 — multiChoice
+### 266. `Introduction to Geophysical Fluid Dynamics::c99::qb17::mc` — 14.3 / block 17 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8118,7 +10061,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 215. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base1::mc` — 14.3 / block 19 — multiChoice
+### 267. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base1::mc` — 14.3 / block 19 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8156,7 +10099,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 216. `Introduction to Geophysical Fluid Dynamics::c99::qb2::tf` — 14.3 / block 2 — trueFalse
+### 268. `Introduction to Geophysical Fluid Dynamics::c99::qb2::tf` — 14.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8192,7 +10135,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 217. `Introduction to Geophysical Fluid Dynamics::c99::qb3::mc` — 14.3 / block 3 — multiChoice
+### 269. `Introduction to Geophysical Fluid Dynamics::c99::qb3::mc` — 14.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8233,7 +10176,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 218. `Introduction to Geophysical Fluid Dynamics::c99::qb9::mc` — 14.3 / block 9 — multiChoice
+### 270. `Introduction to Geophysical Fluid Dynamics::c99::qb9::mc` — 14.3 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8271,7 +10214,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 219. `Introduction to Geophysical Fluid Dynamics::c99::qb9::sc` — 14.3 / block 9 — singleChoice
+### 271. `Introduction to Geophysical Fluid Dynamics::c99::qb9::sc` — 14.3 / block 9 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8314,7 +10257,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 220. `Introduction to Geophysical Fluid Dynamics::c99::qb9::tf` — 14.3 / block 9 — trueFalse
+### 272. `Introduction to Geophysical Fluid Dynamics::c99::qb9::tf` — 14.3 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8350,6 +10293,15 @@ The item is valid and its key is correct; the DS answer is independently incorre
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c101::qb1::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c117::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c117::qb4::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb10::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb10::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb6::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb7::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c118::qb9::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c120::qb4::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
