@@ -103,9 +103,10 @@ function detect() {
   const generated = generatedChapters();
   const evaluated = new Set(evaluatedChapters());
   // Manual overrides: generated chapters that are old legacy and should not count as new generation.
-  // Ch13 was regenerated from Lean on 2027-01-02, so it is no longer in this set; Ch14 old
-  // block-QA items remain legacy until its Lean chapter completes and it is regenerated.
-  const legacyGenerated = new Set([14, 15, 16]);
+  // Ch13 and Ch14 were regenerated from Lean on 2027-01-02, so they are no longer in
+  // this set; Ch15/16 old block-QA items remain legacy (and old Lean results) until
+  // those chapters are explicitly regenerated.
+  const legacyGenerated = new Set([15, 16]);
   const chapters = [...cov.entries()].map(([num, c]) => {
     const n = Number(num);
     const legacyOld = LEGACY_OLD.has(n);
