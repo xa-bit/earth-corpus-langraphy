@@ -188,3 +188,12 @@ At 03:50 CET the scheduled Lean tick ran: watcher reported **pendingGeneration [
 - Qwen confirmation: 286/286 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
 - Reports: `docs/ch2-11-ds-error-analysis.md`, `docs/ch2-11-qwen-wrong-answer-review.md`.
 - Three-round double-check on v6 is running (357 wrong questions; 714 retests); numbers appended when complete.
+
+### Ch2–11 v6 three-round double-check (final)
+
+- 357 wrong questions / 438 wrong cells → 714 second-pass retests + 126 third-round calls; **0 error cells**.
+- Final: **381 same-model final-wrong cells** (LLM wrong); **57 overturned cells**; **82 both-models-final-wrong questions**; 233 cross-model mixed; 42 process-review questions.
+- Per model final-wrong: DeepSeek 145, Qwen 252.
+- Model results (v6): DeepSeek 1,412/1,564 (90.3%), Qwen 1,278/1,564 (81.7%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v6); manifest/run-state records refreshed (`ch2_11Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-11-benchmark-eval-v6`, **1,564 objective questions**, chapters 2–11.
