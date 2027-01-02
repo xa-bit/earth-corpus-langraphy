@@ -154,3 +154,7 @@ At 03:19–03:20 CET `textbook-lean` reached **Ch10 76/76** (batches 1–3; comm
 - Model results (v5): DeepSeek 1,348/1,492 (90.3%), Qwen 1,224/1,492 (82.0%); errors 0.
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v5); manifest/run-state records refreshed (`ch2_10Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-10-benchmark-eval-v5`, 1,492 objective questions, chapters 2–10.
+
+## Handoff — Ch11 complete, scheduled tick will continue
+
+At 02:49 UTC the watcher detected **Ch11 34/34 complete** (`06eee94`; pendingGeneration=[11]) while the Ch2–10 v5 double-check was finishing. The active 15-minute scheduled task was updated with the current pipeline (Ch2–10 v5 active, pending 11) and will generate Ch11 and advance the benchmark when it fires. Old Ch15/16 remain excluded.
