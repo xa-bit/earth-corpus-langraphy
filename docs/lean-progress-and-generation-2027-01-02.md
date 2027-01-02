@@ -145,3 +145,12 @@ At 03:19–03:20 CET `textbook-lean` reached **Ch10 76/76** (batches 1–3; comm
 - Qwen confirmation: 268/268 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
 - Reports: `docs/ch2-10-ds-error-analysis.md`, `docs/ch2-10-qwen-wrong-answer-review.md`.
 - Three-round double-check on v5 is running (337 wrong questions; 674 retests); numbers appended when complete.
+
+### Ch2–10 v5 three-round double-check (final)
+
+- 337 wrong questions / 412 wrong cells → 674 second-pass retests + 126 third-round calls; **0 error cells**.
+- Final: **357 same-model final-wrong cells** (LLM wrong); **55 overturned cells**; **78 both-models-final-wrong questions**; 213 cross-model mixed; 46 process-review questions.
+- Per model final-wrong: DeepSeek 134, Qwen 235.
+- Model results (v5): DeepSeek 1,348/1,492 (90.3%), Qwen 1,224/1,492 (82.0%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v5); manifest/run-state records refreshed (`ch2_10Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-10-benchmark-eval-v5`, 1,492 objective questions, chapters 2–10.
