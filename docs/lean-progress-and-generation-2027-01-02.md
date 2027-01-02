@@ -164,7 +164,7 @@ At 02:49 UTC the watcher detected **Ch11 34/34 complete** (`06eee94`; pendingGen
 At 03:50 CET the scheduled Lean tick ran: watcher reported **pendingGeneration [11]** (Ch11 34/34; head `06eee94`). Fresh snapshot export 932 verified equations (Ch11 34/34).
 
 - Ch11 generation: 6 sections, 16 inner blocks → **120 items**: 24 base QA + 24 trap QA + 72 objective (24 each TF/SC/MC); base/trap answer/thinking deferred; all 16 blocks generated.
-- Minor block-logic coverage caveat: §11.6 section chain step 3 (Burger number $Bu=(NH/\Omega L)^2$) was not assigned to any of the two 11.6 blocks (`assigned 5/6` in the generation coverage note). All 16 blocks passed their small-chain coverage checks; this is a section-level coverage gap only, recorded here.
+- §11.6 coverage repair: section chain step 3 (Burger number $Bu=(NH/\Omega L)^2$) was initially not in `stepIndices` (`assigned 5/6`). The 11.6 block-2 items already cover the Burger number (qb2 base/tf/sc/mc), and block-2 small-chain step 0 is the Burger-number definition, so block-2 `stepIndices` was corrected to `[3,4,5]` and the summary coverage now reads `assigned 6/6`. No question text changed; this was a metadata-only repair.
 - Notation: **120/120 applied, 0 failed, 0 warnings** (`repair-notation.js --chapters=11 --force`, 25s).
 - Precision/source-scaffolding: 72 scanned, **0 flagged**.
 - Error ledger: raw generation hook before notation hit missing notation (72 matches) as expected; after notation repair, Ch11 check was **0 hits**; `notation-generic-or-missing` active at 1/5; source-scaffolding and option-truth-key-mismatch stay whitelisted and skipped.
