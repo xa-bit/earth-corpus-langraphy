@@ -236,23 +236,11 @@ async function pool(items, limit, fn) {
     for (let i = 0; i < j.items.length; i++) { const q = qs.find((x) => x.questionId === j.items[i].questionId); if (q && byId.has(q.questionId)) { j.items[i] = q; changed = true; } }
     if (changed) { writeJson(p, j); mirrors++; }
   }
-  // sync active evaluation rows' notation fields (so archived rows are coherent too)
-  const evalId = arg("eval-id", "section-ch2-6-benchmark-eval-v2");
-  const evalDir = path.join(ROOT, BOOK, "earth corpus graphy", "evaluations", evalId);
-  const rf = path.join(evalDir, "results.jsonl");
+  // Do NOT overwrite evaluation result rows here: their notation is the frozen
+  // snapshot the model actually saw at evaluation time. The dashboard reads the
+  // current source notation separately; audits/double-checks read the row snapshot.
   let synced = 0;
-  if (fs.existsSync(rf)) {
-    const rows = readJsonl(rf);
-    for (const row of rows) {
-      const q = qs.find((x) => x.questionId === row.questionId);
-      if (!q || !byId.has(q.questionId)) continue;
-      row.notation = q.notation;
-      row.notationSymbols = q.notationSymbols;
-      row.notationAssumptions = q.notationAssumptions;
-      synced++;
-    }
-    writeJsonlAtomic(rf, rows);
-  }
+  const evalId = arg("eval-id", "section-ch2-6-benchmark-eval-v2");
   summary.appliedTo = { questions: applied.length, mirrors, evalRowsSynced: synced, evalId };
   writeJson(path.join(step4, "notation-repair-summary.json"), summary);
   console.log(JSON.stringify({ ok: true, targets: targets.length, applied: applied.length, failed: failed.length, warnings: withWarnings.length, beforeProblemCount, examples: examples.length, mirrors, synced, seconds: Math.round((Date.now() - started) / 1000), warningItems: summary.warningItems.slice(0, 30), failedItems: failed.map((f) => ({ q: f.q.questionId, e: f.error })) }, null, 2));

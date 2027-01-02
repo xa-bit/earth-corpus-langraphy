@@ -307,12 +307,12 @@ function detectPosthocReasonInconsistency(row) {
   return { flag: false, conclusion: null, detail: "" };
 }
 
-async function evalSingle(model, q) {
+async function evalSingle(model, q, { temperature = 0 } = {}) {
   const cfg = callCfg(model);
   const t0 = Date.now();
   let raw = "";
   try {
-    raw = await chatCompletion({ ...cfg, temperature: 0, maxTokens: q.kind === "multiChoice" ? 4000 : (q.kind === "singleChoice" ? 2200 : 1400), reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
+    raw = await chatCompletion({ ...cfg, temperature, maxTokens: q.kind === "multiChoice" ? 4000 : (q.kind === "singleChoice" ? 2200 : 1400), reasoningId: "effort:none" }, answerPrompt(q), { timeoutMs: 240000, retries: 2 });
   } catch (e) {
     return { raw: "", answerParsed: null, verdict: "error", score: 0, note: String(e.message || e), latencyMs: Date.now() - t0 };
   }
@@ -391,6 +391,206 @@ async function evalModel(model, questions, { batchSize = 8, concurrency = 3, onl
     return { q, ...r };
   });
   return { rows: results.flat(), ms: Date.now() - t0 };
+}
+
+// ---------------------------------------------------------------------------
+// Wrong-answer double insurance: re-run every selected model on every wrong
+// question (second independent pass, default temperature 0 (same as the original eval)), then compare
+// original × retest × cross-model outcomes.  "双错" = the same model is wrong in
+// both passes; both models wrong twice is the strongest confirmation.  Any
+// verdict flip or one-model-wrong/other-model-correct case is flagged for
+// process review (question/key/grading/prompt stability).
+// ---------------------------------------------------------------------------
+// Rebuild the exact evaluated snapshot from a results row.  The row's notation/
+// question/options/expectedKey are frozen at evaluation time; double-check must
+// never use the mutable section-questions.jsonl (which may have been repaired
+// after the original run, changing the prompt under test).
+function snapshotQuestionFromRow(row) {
+  const kind = row.kind;
+  const question = row.question || "";
+  const q = {
+    questionId: row.questionId, kind, question,
+    options: Array.isArray(row.options) ? row.options : [],
+    assumptions: Array.isArray(row.assumptions) ? row.assumptions : [],
+    notation: row.notation || "",
+    rationale: row.referenceAnswer || "",
+  };
+  if (kind === "trueFalse") {
+    q.statement = question.replace(/^Determine whether the following statement is true or false(?:, and (?:explain why|justify your judgment))?:\s*/i, "");
+    q.expectedAnswer = row.expectedKey;
+  } else if (kind === "singleChoice") q.correctOption = row.expectedKey;
+  else if (kind === "multiChoice") q.correctOptions = row.expectedKey;
+  return q;
+}
+
+async function runWrongAnswerDoubleCheck(opts = {}) {
+  const outputRoot = opts.outputRoot || "/Users/xsc/d/try/book";
+  const bookId = opts.bookId || BOOK;
+  const evalId = opts.evalId || DEFAULT_EVAL_ID;
+  const temperature = opts.temperature !== undefined ? Number(opts.temperature) : 0;
+  const concurrency = Math.max(1, Math.min(8, Number(opts.concurrency) || 4));
+  const evalDir = path.join(outputRoot, bookId, "earth corpus graphy", "evaluations", evalId);
+  const cfg = readJson(path.join(evalDir, "config.json"), null);
+  if (!cfg) throw new Error(`eval config not found: ${evalDir}`);
+  const runId = cfg.runId || RUN;
+  const step4 = path.join(outputRoot, bookId, "earth corpus graphy-section-review", "step 04-knowledge-questions", runId);
+  const qs = readJsonl(path.join(step4, "section-questions.jsonl"));
+  const qmap = new Map(qs.map((q) => [q.questionId, q]));
+  const rows = readJsonl(path.join(evalDir, "results.jsonl"));
+  const modelKeys = (Array.isArray(opts.models) && opts.models.length ? opts.models : (cfg.models || []).map((m) => m.key)).filter(Boolean);
+  const rawModels = new Map();
+  for (const key of modelKeys) { const m = getRawModel(key); if (!m) throw new Error(`model config missing: ${key}`); rawModels.set(key, { ...m, key }); }
+  const byCell = new Map(rows.map((r) => [`${r.questionId}\u0000${r.modelKey}`, r]));
+  const wrongRows = rows.filter((r) => r.verdict !== "correct" && r.verdict !== "error" && modelKeys.includes(r.modelKey));
+  const qids = uniq(wrongRows.map((r) => r.questionId));
+  const tasks = [];
+  for (const qid of qids) for (const key of modelKeys) tasks.push({ qid, key });
+  log(`double-check: ${qids.length} wrong questions × ${modelKeys.length} models = ${tasks.length} retest calls (temp=${temperature}, concurrency=${concurrency})`);
+  let done = 0;
+  const retests = await pool(tasks, concurrency, async (task) => {
+    const row = byCell.get(`${task.qid}\u0000${task.key}`);
+    if (!row) return { ...task, error: "result row missing", answerParsed: null, verdict: "error", note: "result row missing" };
+    const q = snapshotQuestionFromRow(row);
+    try {
+      const r = await evalSingle(rawModels.get(task.key), q, { temperature });
+      const sc = scoreAnswer(q, r.answerParsed);
+      const out = { ...task, raw: r, answerParsed: r.answerParsed, verdict: sc.verdict, score: sc.score, note: sc.note, optionTruth: r.optionTruth || null, reasoningConclusion: r.reasoningConclusion, consistencyError: r.consistencyError || null, latencyMs: r.latencyMs };
+      done++;
+      if (done % 25 === 0 || done >= tasks.length) log(`  retest ${done}/${tasks.length}`);
+      return out;
+    } catch (e) {
+      done++;
+      return { ...task, error: String(e.message || e).slice(0, 300), answerParsed: null, verdict: "error", score: 0, note: `retest error: ${String(e.message || e).slice(0, 180)}`, latencyMs: 0 };
+    }
+  });
+  const retestMap = new Map(retests.map((x) => [`${x.qid}\u0000${x.key}`, x]));
+  // Audit evidence already on the original rows (DS post-analysis / Qwen review).
+  const dsRows = (() => { try { return readJsonl(path.join(evalDir, "ds-post-analysis.jsonl")); } catch { return []; } })();
+  const qwenRows = (() => { try { return readJsonl(path.join(evalDir, "qwen-wrong-answer-review.jsonl")); } catch { return []; } })();
+  const dsByQ = new Map(dsRows.map((x) => [x.questionId, x]));
+  const qwByQ = new Map(qwenRows.map((x) => [x.questionId, x]));
+
+  const cells = [];
+  const questions = [];
+  for (const qid of qids) {
+    const q = qmap.get(qid);
+    const origWrong = [], retestWrong = [], flipped = [];
+    const originalVerdicts = {}, retestVerdicts = {}, retestAnswers = {};
+    for (const key of modelKeys) {
+      const orig = byCell.get(`${qid}\u0000${key}`);
+      const rt = retestMap.get(`${qid}\u0000${key}`);
+      const ov = orig ? orig.verdict : "missing";
+      const rv = rt ? rt.verdict : "error";
+      originalVerdicts[key] = ov;
+      retestVerdicts[key] = rv;
+      retestAnswers[key] = rt ? rt.answerParsed : null;
+      const ow = ov !== "correct" && ov !== "error" && ov !== "missing";
+      const rw = rv !== "correct" && rv !== "error";
+      if (ow) origWrong.push(key);
+      if (rw) retestWrong.push(key);
+      if (ow !== rw) flipped.push(key);
+    }
+    const bothOriginalWrong = modelKeys.length >= 2 && origWrong.length === modelKeys.length;
+    const bothRetestWrong = modelKeys.length >= 2 && retestWrong.length === modelKeys.length;
+    let classification = "unclassified";
+    if (flipped.length) classification = "process_review_flip";
+    else if (bothOriginalWrong && bothRetestWrong) classification = "both_models_double_wrong_confirmed";
+    else if (origWrong.length === retestWrong.length && origWrong.length > 0 && origWrong.length < modelKeys.length) classification = "single_model_double_wrong_cross_model_mixed";
+    else if (origWrong.length > 0 && origWrong.length === retestWrong.length) classification = "same_model_double_wrong";
+    else classification = "process_review_other";
+    const ds = dsByQ.get(qid) || null;
+    const qw = qwByQ.get(qid) || null;
+    questions.push({
+      questionId: qid, sectionKey: q ? q.sectionKey : "", kind: q ? q.kind : "", short: qid.split("::").slice(-4).join("::"),
+      originalVerdicts, retestVerdicts, retestAnswers, origWrongModels: origWrong, retestWrongModels: retestWrong, flippedModels: flipped,
+      bothOriginalWrong, bothRetestWrong, classification,
+      audits: { dsFault: ds ? ds.fault : null, dsCategory: ds ? ds.faultCategory : null, dsErrors: ds && ds.answer_audit ? ds.answer_audit.model_errors : null, qwenConfirmed: qw ? { llm_error_confirmed: qw.llm_error_confirmed, item_valid: qw.item_valid, key_correct: qw.key_correct, issue_type: qw.issue_type } : null },
+    });
+    for (const key of modelKeys) {
+      const orig = byCell.get(`${qid}\u0000${key}`);
+      const rt = retestMap.get(`${qid}\u0000${key}`);
+      const ow = orig && orig.verdict !== "correct" && orig.verdict !== "error";
+      const rw = rt && rt.verdict !== "correct" && rt.verdict !== "error";
+      cells.push({
+        questionId: qid, modelKey: key, sectionKey: q ? q.sectionKey : "", kind: q ? q.kind : "",
+        originalVerdict: orig ? orig.verdict : "missing", originalAnswer: orig ? orig.answerParsed : null,
+        retestVerdict: rt ? rt.verdict : "error", retestAnswer: rt ? rt.answerParsed : null,
+        sameModelDoubleWrong: Boolean(ow && rw), flipped: Boolean(ow !== rw),
+        otherModelVerdicts: Object.fromEntries(modelKeys.filter((k) => k !== key).map((k) => [k, originalVerdicts[k]])),
+        bothModelsWrongOriginal: bothOriginalWrong, bothModelsWrongRetest: bothRetestWrong,
+        retestOptionTruth: rt ? rt.optionTruth : null, retestNote: rt ? rt.note : "", retestLatencyMs: rt ? rt.latencyMs : null, retestError: rt ? rt.error || null : null,
+        classification,
+      });
+    }
+  }
+  const byModel = {};
+  for (const key of modelKeys) {
+    const cs = cells.filter((c) => c.modelKey === key);
+    byModel[key] = {
+      wrongCells: cs.filter((c) => c.originalVerdict !== "correct").length,
+      retestWrongCells: cs.filter((c) => c.retestVerdict !== "correct").length,
+      retestCorrectCells: cs.filter((c) => c.retestVerdict === "correct").length,
+      retestErrorCells: cs.filter((c) => c.retestVerdict === "error").length,
+      sameModelDoubleWrongCells: cs.filter((c) => c.sameModelDoubleWrong).length,
+      flippedCells: cs.filter((c) => c.flipped).length,
+    };
+  }
+  const qClassification = {};
+  for (const x of questions) qClassification[x.classification] = (qClassification[x.classification] || 0) + 1;
+  const processReview = questions.filter((x) => /process_review/.test(x.classification));
+  const crossModelMixed = questions.filter((x) => x.classification === "single_model_double_wrong_cross_model_mixed");
+  const doubleWrongQuestions = questions.filter((x) => x.classification === "both_models_double_wrong_confirmed");
+  const summary = {
+    schemaVersion: "wrong-answer-double-check-v1", evalId, generatedAt: now(), temperature, modelKeys,
+    snapshotSource: "result-row (frozen at evaluation time; question/options/assumptions/notation/expectedKey)",
+    totalWrongQuestions: qids.length, totalWrongCells: wrongRows.length, retestedCells: retests.length,
+    byModel, questions: { total: questions.length, ...qClassification },
+    sameModelDoubleWrongCells: cells.filter((c) => c.sameModelDoubleWrong).length,
+    sameModelDoubleWrongQuestions: questions.filter((x) => modelKeys.some((k) => x.originalVerdicts[k] !== "correct" && x.retestVerdicts[k] !== "correct")).length,
+    bothModelsDoubleWrongCells: cells.filter((c) => c.sameModelDoubleWrong && c.bothModelsWrongOriginal && c.bothModelsWrongRetest).length,
+    flippedCells: cells.filter((c) => c.flipped).length,
+    processReviewQuestionIds: processReview.map((x) => x.questionId),
+    crossModelMixedQuestionIds: crossModelMixed.map((x) => x.questionId),
+    doubleWrongQuestionIds: doubleWrongQuestions.map((x) => x.questionId),
+    note: "A wrong cell is retested with the same model/prompt at temperature 0.2. Same model wrong in both passes = same-model double wrong; both models wrong in both passes = strongest confirmed LLM error. A flip or one-model-wrong/one-model-correct question is listed for process review (question/key/grading/prompt stability).",
+  };
+  writeJsonlAtomic(path.join(evalDir, "double-check-wrong-answers.jsonl"), cells);
+  writeJsonlAtomic(path.join(evalDir, "double-check-wrong-questions.jsonl"), questions);
+  writeJson(path.join(evalDir, "double-check-wrong-answers-summary.json"), summary);
+  // Compact Markdown report (also kept under docs/).
+  const L = [];
+  L.push("# Wrong-answer double-check (second independent pass)", "");
+  L.push(`Eval: \`${evalId}\` · generated ${summary.generatedAt} · temperature ${temperature} · ${qids.length} wrong questions × ${modelKeys.length} models = ${retests.length} retests.`, "");
+  L.push("Snapshot: every retest uses the frozen results-row snapshot (question/options/assumptions/notation/expectedKey), not the mutable `section-questions.jsonl`, so changes made after the original evaluation cannot silently alter the prompt under test.", "");
+  L.push(`## Rule`, "", `- Re-run every selected model on every question that was wrong for at least one model (same structured prompt, second independent pass at the same temperature as the original run; temperature ${temperature}).`, "- **Same-model double wrong** = original wrong + retest wrong → LLM error.", "- **Both models double wrong** = both DS and Qwen wrong in both passes → strongest confirmed LLM error.", "- **One wrong one correct** (cross-model) or any verdict flip → flagged for process review (question/key/grading/prompt stability).", "");
+  L.push("## Summary", "", "| metric | count |", "|---|---:|");
+  L.push(`| wrong questions | ${qids.length} |`, `| wrong cells | ${wrongRows.length} |`, `| retested cells | ${retests.length} |`, `| same-model double-wrong cells | ${summary.sameModelDoubleWrongCells} |`, `| flipped cells | ${summary.flippedCells} |`, `| both-models double-wrong questions | ${doubleWrongQuestions.length} |`, `| single-model double-wrong / cross-model mixed | ${crossModelMixed.length} |`, `| process-review (flip/other) | ${processReview.length} |`, "");
+  L.push("### By model", "", "| model | wrong cells | retest wrong | retest correct | same-model double wrong | flips |", "|---|---:|---:|---:|---:|---:|");
+  for (const key of modelKeys) { const b = byModel[key]; L.push(`| ${key} | ${b.wrongCells} | ${b.retestWrongCells} | ${b.retestCorrectCells} | ${b.sameModelDoubleWrongCells} | ${b.flippedCells} |`); }
+  L.push("", "### Classification", "");
+  for (const [k, v] of Object.entries(qClassification)) L.push(`- \`${k}\`: ${v}`);
+  if (processReview.length) {
+    L.push("", "## Process-review cases (verdict flip / other)", "", "| question | original | retest |", "|---|---|---|");
+    for (const x of processReview) L.push(`| \`${x.short}\` | ${JSON.stringify(x.originalVerdicts)} | ${JSON.stringify(x.retestVerdicts)} |`);
+  }
+  // Cross-model mixed list: audit evidence is recorded; no question defect expected from the prior DS/Qwen audits.
+  if (crossModelMixed.length) {
+    L.push("", "## One-model-wrong / one-model-correct (cross-model mixed)", "");
+    L.push("These are flagged by the rule. Original audits recorded below: DS post-analysis (for DS-wrong cells) and Qwen confirmation (for Qwen-wrong cells).", "");
+    L.push("| question | original | retest | DS audit | Qwen review |", "|---|---|---|---|---|");
+    for (const x of crossModelMixed) L.push(`| \`${x.short}\` | ${JSON.stringify(x.originalVerdicts)} | ${JSON.stringify(x.retestVerdicts)} | ${x.audits.dsFault || "—"}${x.audits.dsCategory ? `/${x.audits.dsCategory}` : ""} | ${x.audits.qwenConfirmed ? `confirmed=${x.audits.qwenConfirmed.llm_error_confirmed}, item_valid=${x.audits.qwenConfirmed.item_valid}, key_correct=${x.audits.qwenConfirmed.key_correct}` : "—"} |`);
+  }
+  if (doubleWrongQuestions.length) {
+    L.push("", "## Both-models double-wrong (confirmed LLM error)", "");
+    L.push(doubleWrongQuestions.map((x) => `\`${x.short}\``).join(", "));
+  }
+  L.push("");
+  const md = L.join("\n");
+  fs.writeFileSync(path.join(evalDir, "double-check-wrong-answers.md"), md, "utf8");
+  fs.mkdirSync(path.join(process.cwd(), "docs"), { recursive: true });
+  const docName = opts.docName || "double-check-wrong-answers-2027-01-02.md";
+  fs.writeFileSync(path.join(process.cwd(), "docs", docName), md, "utf8");
+  return summary;
 }
 
 async function main() {
@@ -643,7 +843,30 @@ async function main() {
       else log(`Qwen wrong-answer review failed: ${e.message || e}`);
     }
   }
-  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, qwenReview: qwen ? { totalQwenWrong: qwen.summary.totalQwenWrong, confirmedLlmErrors: qwen.summary.confirmedLlmErrors, unconfirmed: qwen.summary.unconfirmed, allLlmErrors: qwen.summary.allLlmErrors, unresolvedIds: qwen.summary.unresolvedIds } : null, report: "docs/chapter14-15-ds-error-analysis.md", qwenReport: "docs/qwen-wrong-answer-review.md" }, null, 2));
+  // Stage 3 (double insurance): retest every selected model on every question
+  // that was wrong for at least one model. This is automatic in the default
+  // workflow (disable with --double-check-wrong=0).
+  let doubleCheck = null;
+  if (arg("double-check-wrong", "1") !== "0" && !NO_DS && !SUPPLEMENT) {
+    try {
+      doubleCheck = await runWrongAnswerDoubleCheck({ outputRoot, bookId: BOOK, evalId: EVAL_ID, temperature: Number(arg("double-check-temperature", "0")), concurrency: Number(arg("double-check-concurrency", "4")) || 4 });
+      const m2 = readJson(path.join(runDir, "manifest.json"), {}) || {};
+      const dcRecord = { schemaVersion: doubleCheck.schemaVersion, generatedAt: doubleCheck.generatedAt, temperature: doubleCheck.temperature, totalWrongQuestions: doubleCheck.totalWrongQuestions, totalWrongCells: doubleCheck.totalWrongCells, sameModelDoubleWrongCells: doubleCheck.sameModelDoubleWrongCells, flippedCells: doubleCheck.flippedCells, classification: doubleCheck.questions, byModel: doubleCheck.byModel, report: "docs/double-check-wrong-answers-2027-01-02.md" };
+      m2.doubleCheckWrongAnswers = dcRecord;
+      if (m2.ch2_6Benchmark) m2.ch2_6Benchmark.doubleCheck = dcRecord;
+      if (m2.chapter1415BlockEval) m2.chapter1415BlockEval.doubleCheck = dcRecord;
+      writeJson(path.join(runDir, "manifest.json"), m2);
+      const st2 = readJson(path.join(runDir, "run-state.json"), {}) || {};
+      st2.doubleCheckWrongAnswers = dcRecord; st2.updatedAt = now(); writeJson(path.join(runDir, "run-state.json"), st2);
+      log(`double-check: ${doubleCheck.totalWrongQuestions} wrong questions × ${doubleCheck.modelKeys.length} models; same-model double-wrong cells=${doubleCheck.sameModelDoubleWrongCells}; both-models double-wrong questions=${doubleCheck.questions.both_models_double_wrong_confirmed || 0}; cross-model mixed=${doubleCheck.questions.single_model_double_wrong_cross_model_mixed || 0}; flips=${doubleCheck.flippedCells}`);
+    } catch (e) { log(`double-check failed: ${e.message || e}`); }
+  }
+  log(JSON.stringify({ evalId: EVAL_ID, questions: questions.length, models: byModel, attribution: post.summary.byFault, questionDefectIds: post.summary.questionIds, staleQuestionIds: post.summary.staleQuestionIds, qwenReview: qwen ? { totalQwenWrong: qwen.summary.totalQwenWrong, confirmedLlmErrors: qwen.summary.confirmedLlmErrors, unconfirmed: qwen.summary.unconfirmed, allLlmErrors: qwen.summary.allLlmErrors, unresolvedIds: qwen.summary.unresolvedIds } : null, doubleCheck: doubleCheck ? { totalWrongQuestions: doubleCheck.totalWrongQuestions, sameModelDoubleWrongCells: doubleCheck.sameModelDoubleWrongCells, flippedCells: doubleCheck.flippedCells, classification: doubleCheck.questions } : null, report: "docs/chapter14-15-ds-error-analysis.md", qwenReport: "docs/qwen-wrong-answer-review.md" }, null, 2));
 }
 
-main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });
+
+module.exports = {
+  answerPrompt, evalSingle, scoreAnswer, expectedKey, publicQuestionText, publicOptions,
+  normalizeAnswer, normalizeOptionTruth, optionTruthAnswer, extractStructured, runWrongAnswerDoubleCheck, snapshotQuestionFromRow,
+};

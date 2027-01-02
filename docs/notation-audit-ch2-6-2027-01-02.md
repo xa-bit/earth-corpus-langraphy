@@ -33,10 +33,10 @@ Counts before repair: **585 / 1,314** Ch2–6 block-QA items were missing at lea
 - New script `scripts/repair-notation.js`:
   - runs the LLM per item (DeepSeek V4.1 Flash, concurrency 8), validates symbol coverage deterministically, sends missing-symbol feedback on retries;
   - renders the same `Notation / Assumptions` markdown panel, writes `notationSymbols`, `notationAssumptions`, `notation`, `notationSource = "llm-notation-audit-2027-01-02"`;
-  - syncs `section-questions/` mirrors and the active eval rows;
+  - syncs `section-questions/` mirrors (it does **not** overwrite evaluation result rows: those are the frozen snapshot models were actually evaluated against; restored from the original eval for audits/double-check);
   - writes `notation-repair-summary.json`.
 - `scripts/add-ch1-6-notation.js` is now guarded: it will not overwrite an `llm-notation-audit-*` legend unless `--force` is passed.
-- `getEvaluationDashboard()` now prefers the current `section-questions.jsonl` notation over the row-stored copy, so all repaired panels show up immediately.
+- `getEvaluationDashboard()` now prefers the current `section-questions.jsonl` notation over the row-stored copy, so all repaired panels show up immediately; audits and the double-check read the frozen row snapshot instead.
 
 ## Verification
 
