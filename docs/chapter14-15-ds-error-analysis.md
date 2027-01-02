@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-11-benchmark-eval-v6
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-12-benchmark-eval-v7
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 1564 questions / 152 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1675 questions / 167 DS non-correct answers in scope.
 
-Generated: 2027-01-02T03:00:35.649Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T03:44:46.386Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T03:00:35.649Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 152 |
+| model | 167 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **152/152**. Stale evaluated snapshots: **0** → none. Needs manual review: **18**; rows with recorded cross-stage conflicts: **18**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **167/167**. Stale evaluated snapshots: **0** → none. Needs manual review: **19**; rows with recorded cross-stage conflicts: **19**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 72 | 72 | 0 | 0 | 0 |
-| singleChoice | 36 | 36 | 0 | 0 | 0 |
-| trueFalse | 44 | 44 | 0 | 0 | 0 |
+| multiChoice | 77 | 77 | 0 | 0 | 0 |
+| singleChoice | 39 | 39 | 0 | 0 | 0 |
+| trueFalse | 51 | 51 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -5794,6 +5794,564 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
+### 153. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Let $a = a(x,y,\rho(x,y,z,t),t)$ be a smooth field, with $\rho$ used as the vertical coordinate in place of $z$, and let $z = z(x,y,\rho,t)$ be the smooth inverse map with $z_\rho \neq 0$. Subscripts denote partial derivatives, and a vertical bar with a subscript holds that variable (together with the other independent coordinates) fixed. Which of the following statements are correct?
+
+- **A.** $\partial a/\partial y|_z = \partial a/\partial y|_\rho - (z_y/z_\rho)\,\partial a/\partial \rho$
+- **B.** $\partial a/\partial t|_z = \partial a/\partial t|_\rho + (z_t/z_\rho)\,\partial a/\partial \rho$
+- **C.** $\partial a/\partial z = (1/z_\rho)\,\partial a/\partial \rho$
+- **D.** $\partial a/\partial z = z_\rho\,\partial a/\partial \rho$
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the $y$-analogue of Eq. (12.1) and is correct. Option B has the wrong sign: the $t$-analogue of Eq. (12.1) is $\partial a/\partial t|_z = \partial a/\partial t|_\rho - (z_t/z_\rho)\,\partial a/\partial \rho$. Option C is Eq. (12.2), correct because $\partial a/\partial \rho = (\partial a/\partial z)\,z_\rho$ and $z_\rho \neq 0$. Option D inverts the factor and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Chain rule at fixed z gives a_y|z = a_y|ρ + a_ρ ρ_y|z, with ρ_y|z = −z_y/z_ρ."},"B":{"truth":true,"reason":"At fixed z, ρ_t|z = −z_t/z_ρ, so a_t|z = a_t|ρ − (z_t/z_ρ)a_ρ."},"C":{"truth":true,"reason":"Inverse map gives ρ_z = 1/z_ρ, so a_z = a_ρ/z_ρ."},"D":{"truth":false,"reason":"This inverts the Jacobian; correct factor is 1/z_ρ, not z_ρ."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the chain rule for changing the vertical coordinate from z to ρ, using the inverse-map derivatives z_y, z_t, and z_ρ to convert fixed-z partials into fixed-ρ partials, and used ∂z/∂ρ = z_ρ to get ∂a/∂z = (1/z_ρ)∂a/∂ρ, eliminating D as the reciprocal error. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model states ρ_t|z = −z_t/z_ρ but then writes a_t|z = a_t|ρ − (z_t/z_ρ)a_ρ, which contradicts its own identity and incorrectly marks B true; B has the opposite sign., reasoning_conclusion "A,B,C"
+
+---
+
+### 154. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In density coordinates with z = z(x,y,ρ,t) a smooth local graph, z_ρ ≠ 0, hydrostatic balance ∂p/∂z = −ρg, g independent of ρ, and P = p + ρgz, which of the following statements are correct?
+
+- **A.** ∂p/∂ρ = −ρg z_ρ.
+- **B.** ∂P/∂ρ = gz + ρg z_ρ.
+- **C.** (∂p/∂x)|_z = (∂P/∂x)|_ρ.
+- **D.** ∂P/∂ρ = −gz.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is the hydrostatic relation in density coordinates. C follows from the horizontal derivative transformation plus A and the definition of P. B is wrong because it drops the pressure contribution that cancels ρg z_ρ; D has the wrong sign for ∂P/∂ρ.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Chain rule at fixed x,y,t gives p_ρ = p_z z_ρ = −ρg z_ρ."},"B":{"truth":false,"reason":"P_ρ = p_ρ + gz + ρg z_ρ = gz, not gz + ρg z_ρ."},"C":{"truth":true,"reason":"At fixed z, p_x = P_x − ρg z_x; P_ρ=0 makes P_x|_ρ equal p_x|_z."},"D":{"truth":true,"reason":"P_ρ = p_ρ + gz + ρg z_ρ = −ρg z_ρ + gz + ρg z_ρ = gz."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating p = P − ρgz at fixed x,y gives ∂p/∂ρ = −gz − ρg z_ρ, so A holds; then ∂P/∂ρ = gz + ρg z_ρ + ρg z_ρ? No—using hydrostatic balance the ρg z_ρ terms cancel, leaving ∂P/∂ρ = −gz (D), and at fixed z the ρ-derivative terms vanish so C holds while B fails.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model concludes ∂P/∂ρ = −gz (option D) instead of +gz; wrong_derivation: model's reason contains a sign error in differentiating P = p + ρgz, yielding −gz rather than gz, reasoning_conclusion "A,C,D"
+
+---
+
+### 155. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::tf` — 12.1 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: With z = z(x,y,ρ,t) a smooth local graph, z_ρ ≠ 0, hydrostatic balance ∂p/∂z = −ρg, g independent of ρ, and P = p + ρgz, the horizontal pressure gradient at constant z equals the constant-ρ gradient of P: (∂p/∂x)|_z = (∂P/∂x)|_ρ.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The horizontal derivative transformation gives (∂p/∂x)|_z = (∂p/∂x)|_ρ − (z_x/z_ρ)(∂p/∂ρ). Substituting ∂p/∂ρ = −ρg z_ρ cancels z_ρ and yields (∂p/∂x)|_z = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ. Since ρ is independent of x at fixed ρ, this equals (∂P/∂x)|_ρ for P = p + ρgz.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Since P = p + ρgz and ρ is independent of x at fixed ρ, (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ, which equals (∂p/∂x)|_z only if the extra term vanishes; in general it does not, so the stated equality is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating P = p + ρgz at constant ρ gives (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + gz(∂ρ/∂x)|_ρ, which does not generally equal the constant-z gradient (∂p/∂x)|_z; the two coincide only under extra conditions, so the stated identity fails in general. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model differentiated P = p + ρgz at constant ρ and incorrectly treated the extra term as gz(∂ρ/∂x)|_ρ; at fixed ρ, ∂ρ/∂x|_ρ = 0, so the correct derivative is (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ.; conceptual_error: t, reasoning_conclusion "true"
+
+---
+
+### 156. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider the density-coordinate horizontal momentum equations with friction neglected, rotation retained, density conserved following the fluid, $z=z(x,y,\rho,t)$ smooth with $z_\rho\neq 0$, and derivatives taken at constant $\rho$. Which statements are correct?
+
+- **A.** The pressure $p$ is replaced by the Montgomery potential $P=p+\rho g z$.
+- **B.** The material derivative $d/dt$ is evaluated at constant $z$.
+- **C.** The components $u$ and $v$ remain the true horizontal velocity components, not components measured along sloping density surfaces.
+- **D.** The Coriolis terms appear as $+fv$ in the $u$ equation and $-fu$ in the $v$ equation.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct: $p$ is replaced by $P=p+\rho g z$. C is correct: $u$ and $v$ remain the true horizontal velocity components, which matters for lateral boundary conditions. B is false because $d/dt$ is taken at constant $\rho$. D is false because the Coriolis terms are $-fv$ and $+fu$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Montgomery potential absorbs the pressure-gradient plus buoyancy term in isopycnal coordinates."},"B":{"truth":false,"reason":"Material derivative is at constant density rho, not constant z."},"C":{"truth":true,"reason":"u,v are true horizontal velocities; isopycnal slopes are handled separately."},"D":{"truth":true,"reason":"Standard Coriolis terms are +fv in u-equation and -fu in v-equation."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In density coordinates the pressure gradient transforms into the gradient of the Montgomery potential p+ρgz, while u and v stay the true horizontal velocities and the Coriolis terms keep their standard signs; the material derivative is taken at constant ρ, not constant z, eliminating B. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model claims standard Coriolis terms are +fv in the u-equation and −fu in the v-equation, but (12.8a,b) give −fv and +fu; option D is therefore false and was incorrectly selected, reasoning_conclusion "A,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** From (12.8a,b), the horizontal momentum equations are du/dt − fv = −(1/ρ0)∂P/∂x and dv/dt + fu = −(1/ρ0)∂P/∂y, with P = p + ρgz and derivatives at constant ρ. Thus A is true, B is false (derivatives are at constant ρ, not z), C is true (u,v remain true horizontal velocities), and D is false because its Coriolis signs are reversed. The model's answer A,C,D wrongly includes D.
+
+---
+
+### 157. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::tf` — 12.1 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: With friction neglected, rotation retained, and derivatives taken at constant $\rho$, the horizontal momentum equations become $\frac{du}{dt}-fv=-\frac{1}{\rho_0}\frac{\partial P}{\partial x}$ and $\frac{dv}{dt}+fu=-\frac{1}{\rho_0}\frac{\partial P}{\partial y}$, where $P=p+\rho g z$ is the Montgomery potential and $u$, $v$ are the true horizontal velocity components.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Replacing $p$ by the Montgomery potential $P=p+\rho g z$ and using the constant-$\rho$ material derivative in the frictionless rotating horizontal momentum equations yields exactly these two equations. The transformation changes the pressure variable and the derivative convention but leaves $u$ and $v$ as the true horizontal velocity components.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The pressure-gradient force in isopycnal coordinates is -(1/ρ₀)∇P only when the momentum is written in terms of the isopycnal-coordinate velocity (mass-weighted), not the true horizontal velocity, so the stated equations with true u, v are incorrect.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Montgomery potential P = p + ρgz is defined for pressure coordinates, where the horizontal momentum equations use the geopotential gradient of P and the horizontal velocity is the coordinate velocity, not the true horizontal velocity; the stated equations also omit the metric/curvature terms and the sign convention for the pressure-gradient force is inconsistent with P's definition. These mismatches make the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the pressure-gradient force is -(1/ρ₀)∇P only for isopycnal-coordinate (mass-weighted) velocity, whereas the source explicitly states u and v remain the true horizontal velocity components in (12.8a,b); conceptual_e, reasoning_conclusion "true"
+
+---
+
+### 158. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A layered model represents a stratified fluid as $m$ stacked moving layers indexed downward ($k=1$ at the top, $k=m$ at the bottom), each with unchanging uniform density $\rho_k$, thickness $h_k$, Montgomery potential $P_k$, and horizontal velocity components $(u_k,v_k)$. Interface elevations $z_k$ are measured negatively downward from the mean surface level, the displaced surface level is $z_0$, and the bottom of the deepest layer is at $z_m=b(x,y)$. Which of the following statements are correct?
+
+- **A.** Density takes only a finite set of values, one per layer, rather than varying continuously with depth.
+- **B.** The interface elevations are obtained by starting at the surface level $z_0$ and recursing downward as $z_k=z_{k-1}-h_k$.
+- **C.** Starting from $z_m=b$, the recursion $z_{k-1}=z_k+h_k$ applied for $k=m$ down to $1$ gives $z_0=b+\sum_{j=1}^{m}h_j$.
+- **D.** The recursion $z_{k-1}=z_k+h_k$ is the discrete counterpart of the layer-thickness definition $h=-\Delta\rho\,\partial z/\partial\rho$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct because the layered idealization replaces continuous stratification by a finite number of uniform-density layers. C is correct because the recursion is anchored at the bottom $z_m=b$ and run upward, giving $z_0=b+\sum_{j=1}^{m}h_j$. D is correct because the recursion is the finite-difference form of the layer-thickness definition $h=-\Delta\rho\,\partial z/\partial\rho$. B is incorrect because $z_0$ is unknown and the recursion cannot be started there.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C, D (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Each layer has one uniform density, so only m discrete values occur."},"B":{"truth":true,"reason":"Downward indexing with negative elevations gives z_k = z_{k-1} - h_k."},"C":{"truth":true,"reason":"Telescoping upward from z_m=b yields z_0=b+sum h_j."},"D":{"truth":true,"reason":"Finite difference of z across a density jump matches h=-Δρ ∂z/∂ρ."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the layered-model definitions: piecewise-constant density per layer, the downward recursion z_k = z_{k-1} − h_k, its inverse upward recursion from the bottom b, and the discrete analogue of the thickness definition in density coordinates. All four were consistent, so I selected every option. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, reasoning_conclusion "A,B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** A is true because each layer has one unchanging uniform density, so density takes finitely many values. C follows by telescoping z_{k-1}=z_k+h_k from z_m=b: z_0=b+Σ_{j=1}^m h_j. D is explicitly supported by the source's statement that the recursion is the discretized version of the layer-thickness definition. B is false: the stated recursion is anchored at the bottom and runs upward; starting from the unknown z_0 and recursing downward as z_k=z_{k-1}-h_k is not the source recursion and is not how the interfaces are obtained. The model's answer A,B,C,D therefore incorrectly includes B.
+
+---
+
+### 159. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a layered model with uniform layer densities, hydrostatic balance, and the uppermost density $\rho_1$ taken as the reference density $\rho_0>0$, the Montgomery potential at the top of the uppermost layer is $P_1 = p_{\mathrm{atm}} + \rho_0 g z_0$, and the potentials at successively lower interfaces follow $P_{k+1} = P_k + \Delta\rho\, g\, z_k$ for $k=1,\dots,m-1$, where $\Delta\rho$ is the density jump across the interface at height $z_k$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Both relations are the hydrostatic statements for the layered model: the top condition sets $P_1$ from the atmospheric pressure and the reference-density column above the reference level, and the recursion adds the hydrostatic increment $\Delta\rho\, g\, z_k$ when moving downward across each interface.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The interface recursion has the wrong sign: hydrostatic integration gives P_{k+1} = P_k − Δρ g z_k (with Δρ the density jump across the interface), not plus.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the recursion against the standard layered-model Montgomery potential, where the interface jump is proportional to the density difference times g times the interface height, and the sign convention with the reference density at the top is consistent with the stated form. I found no inconsistency in the given expressions, so the statement as written is not false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims hydrostatic integration gives P_{k+1} = P_k − Δρ g z_k, but the source recursion (12.14) is P_{k+1} = P_k + Δρ g z_k; the statement is therefore true, not false.
+
+---
+
+### 160. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A three-layer hydrostatic model has uniform layer densities, reference density $\rho_0>0$ equal to the uppermost density, bottom interface $z_3=b$, and reduced gravity $g'=(\Delta\rho/\rho_0)g$. Applying the interface recursion $z_{k-1}=z_k+h_k$ and the potential recursion $P_{k+1}=P_k+\Delta\rho\,g\,z_k$ (with the atmospheric pressure contribution to $P_1$ omitted), which expression gives $P_3$?
+
+- **A.** $P_3 = \rho_0 g h_1 + \rho_0(g+g')h_2 + \rho_0(g+2g')(h_3+b)$
+- **B.** $P_3 = \rho_0 g h_1 + \rho_0(g-g')h_2 + \rho_0(g-2g')(h_3+b)$
+- **C.** $P_3 = \rho_0 g(h_1+h_2+h_3+b)$
+- **D.** $P_3 = \rho_0 g h_1 + \rho_0 g h_2 + \rho_0(g+g')(h_3+b)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. With $z_2=h_3+b$, $z_1=h_2+h_3+b$, $z_0=h_1+h_2+h_3+b$, the recursions give $P_1=\rho_0 g z_0$, $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+h_3+b)$, and $P_3=\rho_0 g h_1+\rho_0(g+g')h_2+\rho_0(g+2g')(h_3+b)$. B has wrong signs, C is the single-layer result, and D uses $\rho_0 g$ instead of $\rho_0(g+g')$ for the $h_2$ term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses plus g' terms; recursion gives negative density-difference contributions."},"B":{"truth":true,"reason":"Matches P3=ρ0g h1+ρ0(g−g')h2+ρ0(g−2g')(h3+b)."},"C":{"truth":false,"reason":"Ignores density differences; only valid for uniform density."},"D":{"truth":false,"reason":"Missing g' correction in h2 and wrong coefficient in h3+b."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the recursion with z_2 = h_2 + h_3 + b and z_1 = h_1 + h_2 + h_3 + b, so P_3 = ρ0 g h_1 + Δρ g z_2 + Δρ g z_1, which expands to ρ0 g h_1 + ρ0(g−g')h_2 + ρ0(g−2g')(h_3+b), matching option B. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model used P3 = ρ0 g h1 + Δρ g z2 + Δρ g z1, which expands with minus g' terms; the source recursion with Δρ = ρ0 g'/g and z2 = h2+h3+b, z1 = h1+h2+h3+b gives plus g' terms, i.e. option A., reasoning_conclusion "B"
+
+---
+
+### 161. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::tf` — 12.2 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer hydrostatic model with uniform layer densities, reference density $\rho_0>0$ equal to the uppermost density, bottom interface $z_2=b$, and reduced gravity $g'=(\Delta\rho/\rho_0)g$, the interface and potential recursions give $z_1=h_2+b$, $z_0=h_1+h_2+b$, $P_1=\rho_0 g(h_1+h_2+b)$, and $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+b)$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The interface recursion from $z_2=b$ gives $z_1=h_2+b$ and $z_0=h_1+h_2+b$. The top condition gives $P_1=\rho_0 g z_0$, and the recursion adds $\Delta\rho\,g\,z_1=\rho_0 g'(h_2+b)$, yielding $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+b)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Hydrostatic pressure in the upper layer is ρ₀g(z₀−z), so at the interface P₁=ρ₀g h₁, not ρ₀g(h₁+h₂+b); the stated P₁ is the surface pressure, and P₂ should be ρ₀g h₁+ρ₀(g+g')(z₁−z) with z₁=h₂+b, so the P₁ expression is dimensionally fine but physically wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the hydrostatic pressure recursion: with reference density equal to the upper layer, the lower-layer pressure should use g' only for the density excess, giving P2 = ρ0 g(h1+h2+b) + ρ0 g'(h2+b), not the stated form with ρ0(g+g')(h2+b), so the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With z2=b, the interface recursion gives z1=h2+b and z0=h1+h2+b. Omitting p_atm, P1=ρ0 g z0=ρ0 g(h1+h2+b), and P2=P1+Δρ g z1=ρ0 g(h1+h2+b)+ρ0 g'(h2+b)=ρ0 g h1+ρ0(g+g')(h2+b), exactly matching the statement. The model's parsed answer false is therefore wrong.
+
+---
+
+### 162. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a single moving homogeneous layer of thickness $h>0$ and reduced gravity $g'=g\Delta\rho/\rho_0>0$ above an infinitely deep, motionless abyss with $f\neq0$, which horizontal momentum equation is correct?
+
+- **A.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g\partial h/\partial x$
+- **B.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g'\partial h/\partial x$
+- **C.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y+fv=-g'\partial h/\partial x$
+- **D.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g'\partial h/\partial y$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Option B is the reduced-gravity shallow-water $u$-momentum equation: the pressure gradient is $-g'\partial h/\partial x$ and the Coriolis term is $-fv$. Option A uses $g$ instead of $g'$, option C has the wrong Coriolis sign, and option D differentiates with respect to the wrong coordinate.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses full g instead of reduced gravity g' in pressure gradient."},"B":{"truth":false,"reason":"Coriolis sign wrong: should be +fv for u-momentum with f retained."},"C":{"truth":true,"reason":"Correct: +fv Coriolis and -g'∂h/∂x pressure gradient."},"D":{"truth":false,"reason":"Coriolis sign wrong and pressure gradient uses y instead of x."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The layer's pressure gradient is set by reduced gravity g' (density contrast with the abyss), and in the Northern-hemisphere convention the Coriolis term enters as +fv on the left-hand side, matching the standard shallow-water momentum balance. This eliminated the g-based and -fv variants and the y-gradient option.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** For a single moving homogeneous layer over a motionless abyss, the reduced-gravity shallow-water u-momentum equation is ∂u/∂t + u∂u/∂x + v∂u/∂y − fv = −g′∂h/∂x, which is option B. Option C has the opposite Coriolis sign (+fv), while A uses g instead of g′ and D uses ∂h/∂y. The model's parsed answer C is therefore incorrect.
+
+---
+
+### 163. `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — 12.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In an isopycnal layered model, once the layer heights are known the pressure can be obtained by integrating the hydrostatic recursion P_{k+1} = P_k + Δρ_k g z_k through the layers, and the layer heights themselves are obtained from the volume-conservation equations of the layers.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. True. The layer equations are shallow-water-like, so each layer's thickness is advanced by its volume-conservation (continuity) equation; with the layer heights z_k and the density jumps Δρ_k known, the hydrostatic relation integrated across each interface gives P_{k+1} = P_k + Δρ_k g z_k for k = 1 to m−1, which is the straightforward generalization of the uniform-Δρ recursion when density differences vary between layers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The hydrostatic pressure increment across an interface is Δρ_k g (z_k − z_{k+1}) (or the layer thickness times gΔρ), not Δρ_k g z_k, so the stated recursion is dimensionally/signally wrong.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's hydrostatic recursion uses Δρ_k g z_k, but in isopycnal layered models the pressure recursion is built from layer thicknesses and density differences with the correct sign/ordering (P_{k+1} = P_k + g Δρ_k z_k with z measured appropriately), and layer heights come from volume conservation; the stated recursion as written is not the standard correct form, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** In isopycnal coordinates the hydrostatic pressure at interface k+1 is P_{k+1} = P_k + g Δρ_k z_k (with z_k the interface height and Δρ_k the density jump), so the stated recursion is the standard layered hydrostatic relation, not a thickness-times-density expression; the answer audit's objection misidentifies the correct form. The block explicitly says pressure is obtained by integrating (12.14) or its generalization for varying Δρ once layer heights are known, and that layer heights come from the volume-conservation equations. Hence the statement is true and the model's parsed answer false is incorrect.
+
+---
+
+### 164. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a layered isopycnal model with a free surface, the vertical-shear term $B_x$ contains only shear components that are unaffected by frictionless gravity waves, so $B_x$ changes little on the gravity-wave time scale and can be treated explicitly.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Frictionless gravity waves change only the barotropic part of the flow; the vertical shear entering $B_x$ is unaffected, so $B_x$ varies little on the gravity-wave time scale and can be treated explicitly.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "In a free-surface layered isopycnal model, the vertical-shear term B_x includes surface-layer shear components that are directly affected by fast frictionless gravity waves, so it cannot be assumed to vary slowly on the gravity-wave time scale.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The claim that B_x contains only shear components unaffected by frictionless gravity waves is too strong: in a free-surface layered isopycnal model, gravity-wave motions can project onto vertical shear, so B_x is not strictly wave-free and cannot be assumed slowly varying on the gravity-wave time scale.","Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that B_x contains only vertical-shear components unaffected by frictionless gravity waves, so B_x changes little on the gravity-wave time scale and can be treated explicitly; the model's claim , reasoning_conclusion "true"
+
+---
+
+### 165. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which statements about isopycnal-layer numerical models are correct?
+
+- **A.** A distinct advantage retained by the isopycnal-layer approach is that coordinate lines, and hence numerical grids, can be aligned with dynamically significant features.
+- **B.** The success of numerical models based on the isopycnal-layer approach is explained by this alignment advantage.
+- **C.** In realistic applications, the current tendency is to abandon purely isopycnal models in favor of more general vertical coordinate models.
+- **D.** In realistic applications, the current tendency is to abandon more general vertical coordinate models in favor of purely isopycnal models.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Options A, B, and C are correct: the alignment advantage is retained, it explains the success of isopycnal-layer models, and the current tendency in realistic applications is to abandon purely isopycnal models in favor of more general vertical coordinate models. Option D reverses that trend and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Isopycnal coordinates follow density surfaces, aligning grids with fronts and layers."},"B":{"truth":false,"reason":"Success is not explained solely by alignment; other factors matter."},"C":{"truth":true,"reason":"Realistic applications increasingly favor generalized vertical coordinates over purely isopycnal models."},"D":{"truth":false,"reason":"This reverses the actual trend toward more general vertical coordinates."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Isopycnal coordinates let grid lines follow density surfaces and thus dynamically important features, so A holds; the alignment advantage is a benefit but not the sole explanation of model success, ruling out B. Realistic practice has shifted toward generalized vertical coordinates rather than away from them, supporting C and eliminating D. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A and C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block explicitly states that the isopycnal-layer approach retains the advantage of aligning coordinate lines/numerical grids with dynamically significant features (A), that this explains the success of isopycnal-layer models (B), and that the current tendency in realistic applications is to abandon purely isopycnal models in favor of more general vertical coordinate models (C). Option D reverses that trend and is false. The model answered only A and C, omitting the explicitly supported true option B.
+
+---
+
+### 166. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A three-dimensional domain has horizontal surface area $S$ and depth $D$. The process to be resolved has horizontal length scale $L$ and vertical length scale $H$. What is the minimum number of Lagrangian particles required, and how does it compare with the Eulerian grid-box count $M = (H/\Delta z)(S/\Delta x^{2})$ for a regular Cartesian grid with $\Delta x \neq 0$ and $\Delta z \neq 0$?
+
+- **A.** $DS/(L^{2}H)$ particles, roughly the same as the Eulerian grid-box count $M$.
+- **B.** $DS/(LH)$ particles, roughly the same as the Eulerian grid-box count $M$.
+- **C.** $DS/(L^{2}H)$ particles, one to two orders of magnitude fewer than the Eulerian grid-box count $M$.
+- **D.** $L^{2}H/(DS)$ particles, roughly the same as the Eulerian grid-box count $M$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A gives the correct minimum count $DS/(L^{2}H)$ and the correct comparison: it is roughly the Eulerian grid-box count $M = (H/\Delta z)(S/\Delta x^{2})$. Option B uses the wrong denominator $LH$; option C reverses the practical comparison (one to two orders of magnitude more particles are needed, not fewer); option D inverts the formula.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Particle count is DS/(L²H), but it is not roughly equal to M."},"B":{"truth":false,"reason":"DS/(LH) has wrong dimensions and is not the minimum particle count."},"C":{"truth":true,"reason":"Minimum particles DS/(L²H); with Δx~L, Δz~H, M~DS/(L²H), so not fewer."},"D":{"truth":false,"reason":"L²H/(DS) is reciprocal and dimensionally wrong for particle number."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Resolution requires particles at spacing L horizontally and H vertically, giving DS/(L²H) particles; I eliminated the LH and inverted forms, and chose the option noting this is far fewer than the Eulerian grid-box count M. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_comparison: the model states the particle count is 'far fewer' than the Eulerian grid-box count, whereas the source says it is roughly the same; this reverses the comparison and selects C instead of A., reasoning_conclusion "C"
+
+---
+
+### 167. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a Lagrangian trajectory integration with characteristic speed $U>0$ and horizontal length scale $L>0$, the condition $U\Delta t\le L$ is required for the trajectory calculation to be accurate, and if the current varies on a time scale $T>0$ the step must additionally satisfy $\Delta t\ll T$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The displacement in one step is about $U\Delta t$; if it exceeds the length scale $L$ over which the velocity field varies, the sampled velocity no longer represents the path and the trajectory is inaccurate, giving $U\Delta t\le L$. To follow temporal changes of the current with time scale $T$, the step must resolve that variation, giving $\Delta t\ll T$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The spatial condition is a resolution requirement (UΔt ≪ L, not merely ≤ L) and the temporal condition Δt ≪ T is indeed needed for time-dependent currents, so the stated 'required for accuracy' claim with ≤ L is too weak/misstated.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement overstates the requirement: UΔt ≤ L is a resolution/Courant-type guideline for resolving the flow, not a strict accuracy condition, and the time-variation constraint is a separate advective-timescale consideration; the conjunction as phrased is not a required condition, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason states the statement is not a required condition and concludes false, while the raw model_answer reasoning also concludes false; however the model's own reasoning asserts the temporal condition Δt ≪, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly states UΔt ≤ L (Eq. 12.39) as the accuracy requirement for trajectory calculation, and additionally Δt ≪ T when the current varies on time scale T. The statement reproduces both conditions with U>0, L>0, T>0 and adds no stronger claim, so it is true. The parsed model answer is false, which contradicts the literal source-grounded statement.
+
+---
+
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -5814,3 +6372,4 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.

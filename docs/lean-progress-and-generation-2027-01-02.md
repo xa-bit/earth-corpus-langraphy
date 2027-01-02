@@ -203,3 +203,29 @@ At 03:50 CET the scheduled Lean tick ran: watcher reported **pendingGeneration [
 - `textbook-lean`: Ch12 **36/53 in progress** (DB live; coverage report lags at 18/53); pendingGeneration empty, so no generation action yet.
 - Repaired Ch11.6 section-chain coverage metadata: block2 `stepIndices` now `[3,4,5]` (its small-chain step 0 is the Burger-number definition and the qb2 items already cover Bu); summary coverage `11.6: 6/6`. No question text changed.
 - Browser suite: updated stale `tests/browser/ui.test.js` selectors (removed `#/artifacts/questions` nav link; current "all-wrong questions first" board wording). **`npm run test:browser` is now 4/4 pass** (was 3/4 with one pre-existing failure).
+
+## Ch12 generation (scheduled tick, 04:30–04:42 CET)
+
+At 04:30 CET the scheduled tick saw **Ch12 53/53 complete** (`956eb4c`, Ch12 batch 2), pendingGeneration [12]. Fresh snapshot: 985 verified equations (Ch12 53/53).
+
+- Ch12 generation: 4 sections (12.1, 12.2, 12.6, 12.7), 22 inner blocks → **185 items**: 37 base QA + 37 trap QA + **111 objective** (37 each TF/SC/MC); base/trap answer/thinking deferred.
+- `12.2#5` initially failed a trap-assumption validator ("deformation radius / amplitude must use sqrt(g'H)"); a section retry (`--sections=12.2`) generated all 6/6 blocks. All 22 blocks present.
+- Notation: 183/185 on the batch pass; 2 failed parse (`c88::qb2::base2::mc`, `c88::qb3::base1::trap`); `c88::qb2::base2::mc` passed on retry; the trap item's notation was manually completed (layered-model symbols: m,k,h_k,z_k,z_0,z_m,b,P_k,P_{k+1},Δρ,g) with source `llm-notation-audit-2027-01-02+manual-symbol-fix-2027-01-02`. Result: **185/185 have notation**, 0 empty.
+- Precision/source-scaffolding: 111 scanned, **0 flagged**.
+- Error ledger: post-notation check initially flagged the manual notation source as `unaudited_notation_source`; source suffix fixed, recheck **0 hits**; `notation-generic-or-missing` clean **1/5**; source-scaffolding & option-truth-key-mismatch remain whitelisted.
+- Ch12 evaluation: `section-ch12-benchmark-eval-v1` (111 objective × 2 models, supplement) started 04:42 CET.
+
+### Ch12 evaluation + merged Ch2–12 active benchmark
+
+- Ch12 eval (`section-ch12-benchmark-eval-v1`): 111 objective × 2 models; 0 errors; wrong reasons 36/36.
+  - DeepSeek V4.1 Flash: **96/111 (86.5%)**, 15 wrong.
+  - Qwen4: **90/111 (81.1%)**, 21 wrong.
+- Merged active eval **`section-ch2-12-benchmark-eval-v7`** (Ch2–12, **1,675 objective questions**, 3,350 rows; 558 TF / 558 SC / 559 MC; 0 errors):
+  - DeepSeek V4.1 Flash: **1,508/1,675 (90.0%)**, 167 wrong.
+  - Qwen4: **1,368/1,675 (81.7%)**, 307 wrong.
+  - Built from Ch2–11 v6 + Ch12 v1; excludes Introduction, `c31::qb4::tf`, `c38::qb7::base2::sc`.
+- DS post-analysis: 167/167 non-correct → model 167, question 0, both 0, unclassified 0; stale 0; conflictCount 19; questionIds [].
+  - byCategory: derivation/knowledge 82, derivation→correct option mapping 45, option-set incomplete/overcomplete 34, reason-answer mismatch 4, other 2.
+- Qwen confirmation: 307/307 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
+- Reports: `docs/ch2-12-ds-error-analysis.md`, `docs/ch2-12-qwen-wrong-answer-review.md`.
+- Three-round double-check v7 running; numbers appended when complete.

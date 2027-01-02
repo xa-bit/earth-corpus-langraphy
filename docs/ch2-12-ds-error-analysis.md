@@ -1,0 +1,6375 @@
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-12-benchmark-eval-v7
+
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1675 questions / 167 DS non-correct answers in scope.
+
+Generated: 2027-01-02T03:44:46.386Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+
+## Method (multi-step post-analysis)
+
+1. **Snapshot/value audit** — every evaluated row is compared with the current question source (`question`, `options`, `key`); a stale row is flagged `requires_reevaluation` and is never silently attributed to the model as if it were current.
+2. **Blind question audit** — the auditor solves the **evaluated snapshot** from the exact source block, checks every option/statement, key completeness, missing constants/conditions, undefined symbols and boundary cases, and applies the stem-precondition rule: every option must be literally true under exactly the assumptions written in the public stem (universal_claims hints force the check; block context never supplies a precondition the stem omits); it does **not** see the DeepSeek answer.
+2b. **Adversarial question critic** — when the first pass calls an item valid, a second strict pass runs a counterexample-state probe (construct a state satisfying all and only the stem's assumptions in which a keyed option fails or a non-keyed option holds), then checks constants dropped by options, extra true options, boundary values in inclusive CFL ranges, approximate source relations turned into exact equivalence, block-scope gaps.
+3. **Independent DS answer audit + arbitration** — a second call solves the item from the literal text without seeing the project key and compares the **parsed model answer**; when the two audits disagree, a key/answer inconsistency exists, or a defect was found, an arbitration pass sees everything and issues the final ruling.
+4. **Deterministic reconciliation** — question defect + DS incorrect → **both**; question defect + DS correct/defensible → **question**; valid item + DS incorrect → **model**; DS correct while marked wrong → **question (key/grading)**.
+
+## Verdict summary
+
+| fault | count |
+|---|---:|
+| model | 167 |
+| question | 0 |
+| both | 0 |
+| unclassified | 0 |
+
+Non-correct DS answers analysed: **167/167**. Stale evaluated snapshots: **0** → none. Needs manual review: **19**; rows with recorded cross-stage conflicts: **19**; audit-incomplete (failed calls): **0**.
+
+A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
+| kind | non-correct | model | question | both | unclassified |
+|---|---:|---:|---:|---:|---:|
+| multiChoice | 77 | 77 | 0 | 0 | 0 |
+| singleChoice | 39 | 39 | 0 | 0 | 0 |
+| trueFalse | 51 | 51 | 0 | 0 | 0 |
+
+## Per-item review (all non-correct DS answers)
+
+Each item below shows: **1. the evaluated question as written**, **2. what DeepSeek chose and the decision process it recorded**, **3. the pipeline's model-vs-question verdict with its evidence**.
+
+### 1. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — 2.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the two-dimensional setup where the inertial axes $X,Y$ and the rotating axes $x,y$ share an origin, the rotating frame turns counterclockwise at constant rate $\Omega>0$, and the frames coincide at $t=0$, which of the following statements are correct?
+
+- **A.** $dx/dt$ and $dy/dt$ are the components of the velocity relative to the rotating frame, so $\mathbf{u}=u\mathbf{i}+v\mathbf{j}$ with $u=dx/dt$ and $v=dy/dt$.
+- **B.** The time derivative of $x$ contains the additional term $+\Omega y$, and the time derivative of $y$ contains the additional term $-\Omega x$.
+- **C.** The time derivative of $x$ contains the additional term $-\Omega y$, and the time derivative of $y$ contains the additional term $+\Omega x$.
+- **D.** If $X$ and $Y$ are constant in time, then $dx/dt=\Omega y$ and $dy/dt=-\Omega x$.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. Option A is correct: $dx/dt$ and $dy/dt$ are the rates of change of the coordinates relative to the moving frame, hence the components of the relative velocity $\mathbf{u}=u\mathbf{i}+v\mathbf{j}$. Option B is correct: differentiating the coordinate relations gives $dx/dt=(dX/dt)\cos\Omega t+(dY/dt)\sin\Omega t+\Omega y$ and $dy/dt=-(dX/dt)\sin\Omega t+(dY/dt)\cos\Omega t-\Omega x$. Option C is incorrect because it reverses both signs. Option D is correct: setting $dX/dt=dY/dt=0$ leaves $dx/dt=\Omega y$ and $dy/dt=-\Omega x$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, D (missing B, D; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"u,v are rotating-frame velocity components, equal to dx/dt, dy/dt."},"B":{"truth":false,"reason":"Signs reversed: rotation gives dx/dt = Xdot cos + Ydot sin + Ωy."},"C":{"truth":true,"reason":"Correct signs: dx/dt includes -Ωy, dy/dt includes +Ωx."},"D":{"truth":false,"reason":"For constant X,Y, dx/dt=Ωy and dy/dt=-Ωx, opposite signs."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I used the rotating-frame transformation: inertial components relate to rotating ones by X = x cosΩt − y sinΩt, Y = x sinΩt + y cosΩt, so differentiating gives dx/dt = Ẋ cosΩt + Ẏ sinΩt + Ωy and dy/dt = −Ẋ sinΩt + Ẏ cosΩt − Ωx, confirming the ±Ω terms in C and that u = dx/dt is the rotating-frame velocity (A); D's signs are reversed, eliminating it.", "Final answer: option A, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A and C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** Differentiating x = X cosΩt + Y sinΩt and y = −X sinΩt + Y cosΩt gives dx/dt = ẊcosΩt + ẎsinΩt + Ωy and dy/dt = −ẊsinΩt + ẎcosΩt − Ωx, so B is true and C is false. Setting Ẋ=Ẏ=0 leaves dx/dt = Ωy and dy/dt = −Ωx, so D is true. The block explicitly identifies dx/dt and dy/dt as the relative-velocity components u and v, so A is true. The model's answer {A, C} is therefore incorrect.
+
+---
+
+### 2. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc` — 2.1 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A frame rotates counterclockwise at constant angular velocity $\Omega$ about an origin common with an inertial frame. In the rotating coordinates $x,y$, the relative velocity components are $u=dx/dt$ and $v=dy/dt$, and $U,V$ are the components of the absolute velocity in the rotating basis. Which statements are correct?
+
+- **A.** $U=u-\Omega y$
+- **B.** $V=v-\Omega x$
+- **C.** $V=v+\Omega x$
+- **D.** The absolute velocity equals the relative velocity plus the entraining velocity due to the rotation of the frame.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. Differentiation and projection give $U=u-\Omega y$ and $V=v+\Omega x$, so A and C are correct and B has the wrong sign. The relation is equivalently described as absolute velocity = relative velocity + entraining velocity, so D is correct.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coriolis sign: U = u − Ωy is wrong; should be u + Ωy."},"B":{"truth":false,"reason":"V = v − Ωx has wrong sign; should be v + Ωx."},"C":{"truth":true,"reason":"Absolute northward component V = v + Ωx for CCW rotation."},"D":{"truth":true,"reason":"Absolute velocity = relative velocity + Ω × r entraining velocity."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** For counterclockwise rotation, the entraining velocity is Ω×r = (−Ωy, Ωx), so U = u − Ωy and V = v + Ωx; thus C is correct and B's sign is wrong, while D correctly states absolute velocity equals relative plus entraining velocity.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; wrong_sign: model claimed U = u + Ωy, but for CCW rotation Ω×r = (−Ωy, Ωx), so U = u − Ωy and option A is true, reasoning_conclusion "C,D"
+
+---
+
+### 3. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — 2.1 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A frame rotates counterclockwise at constant angular velocity $\Omega$ about an origin common with an inertial frame. Let $a=d^2x/dt^2$ and $b=d^2y/dt^2$ be the relative acceleration components, and let $U,V$ be the absolute velocity components in the rotating basis. Which statements about the second derivative of the coordinate relations are correct?
+
+- **A.** $a$ contains the term $+2\Omega V$.
+- **B.** $b$ contains the term $+2\Omega U$.
+- **C.** $a$ contains the term $-\Omega^2 x$.
+- **D.** $b$ contains the term $-\Omega^2 y$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. The second derivative gives $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)+2\Omega V-\Omega^2 x$ and $b=\left(-\frac{d^2X}{dt^2}\sin\Omega t+\frac{d^2Y}{dt^2}\cos\Omega t\right)-2\Omega U-\Omega^2 y$. Hence A, C and D are correct, while B has the wrong sign on the $2\Omega U$ term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, C, D (missing A; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coriolis term in a is -2ΩV, not +2ΩV."},"B":{"truth":true,"reason":"Coriolis term in b is +2ΩU."},"C":{"truth":true,"reason":"Centrifugal term in a is -Ω²x."},"D":{"truth":true,"reason":"Centrifugal term in b is -Ω²y."}},"answer":["B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating the rotating-basis coordinate relation twice gives Coriolis terms 2ΩV in a and −2ΩU in b, plus centrifugal terms −Ω²x and −Ω²y. Thus A's sign is wrong, B matches −2ΩU, and C and D hold. Final answer: option B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["C","D"], auditor_true_options ["C","D"], per-option truth: A=false, B=false, C=true, D=true, model_errors: wrong_sign: model states Coriolis term in a is −2ΩV and in b is −2ΩU, but source eqs. (2.8a,b) give +2ΩV and −2ΩU; this led it to mark A false and B true incorrectly., reasoning_conclusion "B, C, D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** From the source, eq. (2.8a) gives a = (absolute-acceleration projection) + 2ΩV − Ω²x, so A (+2ΩV) and C (−Ω²x) are true. Eq. (2.8b) gives b = (projection) − 2ΩU − Ω²y, so D (−Ω²y) is true while B (+2ΩU) is false because the sign is negative. The model's {B,C,D} wrongly includes B and omits A, so it is incorrect.
+
+---
+
+### 4. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::sc` — 2.1 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A frame rotates counterclockwise at constant angular velocity $\Omega$ about an origin common with an inertial frame. Let $a=d^2x/dt^2$ and $b=d^2y/dt^2$ be the relative acceleration components, and let $U,V$ be the absolute velocity components in the rotating basis. Which expression gives $a$ after differentiating the coordinate relations twice?
+
+- **A.** $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)+2\Omega V-\Omega^2 x$
+- **B.** $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)-2\Omega V-\Omega^2 x$
+- **C.** $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)+2\Omega U-\Omega^2 x$
+- **D.** $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)+2\Omega V+\Omega^2 x$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The second derivative of the coordinate relations gives $a=\left(\frac{d^2X}{dt^2}\cos\Omega t+\frac{d^2Y}{dt^2}\sin\Omega t\right)+2\Omega V-\Omega^2 x$. Option B has the wrong sign on the $2\Omega$ term, option C uses $U$ instead of $V$, and option D has the wrong sign on the $\Omega^2$ term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coriolis sign wrong: relative acceleration has -2ΩV, not +2ΩV."},"B":{"truth":true,"reason":"Correct: inertial projection minus 2ΩV minus Ω²x."},"C":{"truth":false,"reason":"Uses U instead of V in Coriolis term; should be -2ΩV."},"D":{"truth":false,"reason":"Both Coriolis and centrifugal signs are wrong."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating the rotating-basis coordinate relations twice gives the inertial acceleration projected onto the rotating axes, minus the Coriolis term 2ΩV and minus the centrifugal term Ω²x, since the absolute velocity V already includes the Ω×r contribution. This sign pattern matches option B, not the plus-sign variants. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** Differentiating x = X cosΩt + Y sinΩt twice gives d²x/dt² = (d²X/dt² cosΩt + d²Y/dt² sinΩt) + 2Ω(−dX/dt sinΩt + dY/dt cosΩt) − Ω²x. The bracketed velocity term is exactly V, so a = (d²X/dt² cosΩt + d²Y/dt² sinΩt) + 2ΩV − Ω²x, which is option A. Option B flips the sign of the 2ΩV term, C uses U instead of V, and D flips the sign of the Ω²x term. The model's parsed answer B is therefore incorrect.
+
+---
+
+### 5. `Introduction to Geophysical Fluid Dynamics::c14::qb2::base1::mc` — 2.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which statements about the Earth's centrifugal flattening are correct?
+
+- **A.** The equatorial radius (6378 km) is slightly greater than the polar radius (6357 km).
+- **B.** The centrifugal force is much weaker than gravity, so the flattening is small.
+- **C.** The slight flattening is what allows the resultant of gravity and the centrifugal force to be perpendicular to the surface.
+- **D.** The centrifugal force is directed toward the rotation axis.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is true from the quoted radii. B is true because gravity greatly exceeds the centrifugal force, keeping the distortion small. C is true because the deformed surface is an equipotential perpendicular to the resultant force, which neutralizes the centrifugal force. D is false: the centrifugal force is directed outward, away from the rotation axis.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Equatorial radius exceeds polar radius by about 21 km."},"B":{"truth":true,"reason":"Centrifugal force is ~0.3% of gravity, giving small flattening."},"C":{"truth":true,"reason":"Equipotential surface shape makes resultant normal to surface."},"D":{"truth":true,"reason":"Centrifugal force points radially outward from rotation axis."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the physics of an oblate rotating Earth: equatorial radius exceeds polar radius, centrifugal acceleration is far smaller than gravity, the equatorial bulge makes the effective gravity perpendicular to the surface, and centrifugal force points outward from the rotation axis. All four matched, so I selected A, B, C, and D. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: extra_false_option: D; wrong_direction: the model says the centrifugal force points outward from the rotation axis but nevertheless marks D, which says it is directed toward the axis, as true, reasoning_conclusion "A,B,C,D"
+
+---
+
+### 6. `Introduction to Geophysical Fluid Dynamics::c15::qb2::base1::mc` — 2.3 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A free particle moves on a rotating plane with constant $f=2\Omega\neq 0$ (centrifugal term absorbed into gravity). Its velocity components are $u=V\sin(ft+\phi)$ and $v=V\cos(ft+\phi)$, with constants $V>0$ and $\phi$. Which of the following statements about its trajectory are correct?
+
+- **A.** The trajectory is a circle of radius $V/|f|$.
+- **B.** The center of the circle is an arbitrary point $(x_0,y_0)$ determined by the initial conditions.
+- **C.** In the limit $f\to 0$ the radius tends to infinity and the path becomes a straight line.
+- **D.** The center of the circle must lie on the axis of rotation of the plane.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: eliminating time gives $(x-x_0)^2+(y-y_0)^2=(V/f)^2$, so the radius is $V/|f|$. B is correct: $x_0,y_0$ are integration constants fixed by the initial position and velocity. C is correct: as $f\to 0$, $V/|f|\to\infty$, so the circle degenerates to a straight line. D is incorrect: nothing in the equations ties the center to the rotation axis; it is arbitrary.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, B, C (missing B; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Speed V and angular rate |f| give radius V/|f|."},"B":{"truth":false,"reason":"Center is fixed at rotation axis, not arbitrary."},"C":{"truth":true,"reason":"Radius V/|f| diverges as f→0, giving straight motion."},"D":{"truth":true,"reason":"Inertial circle center coincides with rotation axis."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating the velocity components gives a circular path of radius V/|f|, with the center fixed at the origin (the rotation axis) since the velocity has no constant offset; as f→0 the radius diverges and the path straightens. Thus B is excluded because the center is not arbitrary. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: conceptual_error: claims the circle center is fixed at the rotation axis because the velocity has no constant offset; the constant offset in position (x0,y0) is arbitrary; false_option_selected: D; missing_true_option: B, reasoning_conclusion "A,C,D"
+
+---
+
+### 7. `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — 2.3 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A particle moves along a straight line in the absolute frame on a horizontal table rotating at constant angular speed $\Omega$, and a co-rotating observer reconstructs its apparent path over a short time interval $t$. Which of the following statements are correct?
+
+- **A.** The apparent path curves to the right for the co-rotating observer.
+- **B.** The straight-line construction implicitly retains the centrifugal acceleration of the total absolute acceleration.
+- **C.** The centrifugal acceleration is radial and therefore does not account for the transverse displacement.
+- **D.** The apparent transverse veering is caused by the centrifugal acceleration.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: the reconstructed starting point on the rim makes the apparent path bend to the right. B is correct: choosing a straight absolute trajectory implicitly keeps the centrifugal term of the total absolute acceleration. C is correct: the centrifugal acceleration is radial and produces no transverse displacement. D is incorrect: the transverse veering is due to the Coriolis effect, not the centrifugal term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Coriolis deflection is to the right of motion in the rotating frame."},"B":{"truth":false,"reason":"Straight absolute path has zero absolute acceleration; no centrifugal term retained."},"C":{"truth":true,"reason":"Centrifugal is radial, so it cannot produce transverse (cross-track) displacement."},"D":{"truth":false,"reason":"Transverse veering comes from Coriolis, not centrifugal acceleration."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The rotating-frame transverse (Coriolis) deflection bends the apparent straight-line path, while the centrifugal term is purely radial and cannot produce that transverse displacement; I therefore rejected B and D as misattributing the veering to centrifugal acceleration. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The source explicitly states that the apparent path curves to the right (A), that the straight-line construction implicitly retained the total absolute acceleration including the centrifugal term (B), and that the centrifugal acceleration is radial and does not account for the transverse displacement (C). D is false because the short-time transverse veering is attributed to the Coriolis effect. The model answered only A and C, omitting the explicitly supported B, so its answer set is incomplete.
+
+---
+
+### 8. `Introduction to Geophysical Fluid Dynamics::c16::qb1::base2::mc` — 2.4 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A particle on the paraboloid Z = (Ω²/2g)(X² + Y²) (with Ω²R/2g ≪ 1) starts at X = X₀, Y = 0 with initial velocities U₀ and V₀ in absolute axes. Which of the following statements about its absolute-coordinate trajectory are correct?
+
+- **A.** If V₀ = 0, the particle oscillates back and forth along the X axis in the plane Y = 0.
+- **B.** If U₀ = 0 and V₀ = ΩX₀, the particle moves on a circle of constant radius X₀ about the axis with angular rate Ω.
+- **C.** If U₀ = 0 and V₀ = −ΩX₀, the particle moves on a circle of constant radius X₀ about the axis with angular rate Ω in the opposite sense.
+- **D.** For arbitrary U₀ and V₀, the trajectory is always a straight line through the origin.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: V₀ = 0 gives Y ≡ 0 and X = X₀ cos Ωt + (U₀/Ω) sin Ωt, an oscillation along the X axis. B is correct: U₀ = 0, V₀ = ΩX₀ gives X = X₀ cos Ωt, Y = X₀ sin Ωt, a circle of radius X₀ at angular rate Ω. C is correct: U₀ = 0, V₀ = −ΩX₀ gives X = X₀ cos Ωt, Y = −X₀ sin Ωt, the same circle traversed in the opposite sense. D is false: for general U₀, V₀ the trajectory is an ellipse (or a circle in the special cases), not a straight line through the origin.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"V₀=0 gives Y=0 and harmonic X motion at frequency Ω."},"B":{"truth":true,"reason":"V₀=ΩX₀ gives uniform circular motion with angular rate Ω."},"C":{"truth":false,"reason":"V₀=−ΩX₀ gives angular rate −Ω, not Ω in opposite sense."},"D":{"truth":false,"reason":"General motion is an ellipse, not always a straight line."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the rotating-frame equations the Coriolis term gives circular orbits when the initial velocity equals ±ΩX₀, so B holds; for V₀=0 the motion stays in Y=0 and oscillates along X, so A holds. C fails because the sign of V₀ must match the sense of rotation, and D is false since general trajectories are ellipses, not straight lines. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected C on the ground that V₀=−ΩX₀ gives angular rate −Ω rather than Ω in the opposite sense, but the option's literal wording ('angular rate Ω in the opposite sense') is satisfied by the clockwise circ, reasoning_conclusion "A and B (the model explicitly rejects C and D)"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From (2.16), X(t)=X₀cosΩt+(U₀/Ω)sinΩt and Y(t)=(V₀/Ω)sinΩt. V₀=0 gives Y≡0 and harmonic motion along X, so A is true. U₀=0 with V₀=±ΩX₀ gives (X,Y)=X₀(cosΩt, ±sinΩt), circles of radius X₀ traversed at angular rate Ω in opposite senses, so both B and C are true. General U₀,V₀ give ellipses (or circles), not always a straight line through the origin, so D is false. The model's answer {A,B} omits the true option C and is therefore incorrect.
+
+---
+
+### 9. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — 2.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A particle moves on the sufficiently flat paraboloid $Z=\frac{\Omega^{2}}{2g}(X^{2}+Y^{2})$ (so the restoring acceleration is $-\Omega^{2}X$, $-\Omega^{2}Y$), starting at $X=X_{0}>0$, $Y=0$ with $V_{0}=0$ and arbitrary $U_{0}$. Which of the following statements about this motion are correct?
+
+- **A.** The particle remains in the vertical plane $Y=0$ for all time.
+- **B.** The period of the motion is $2\pi/\Omega$.
+- **C.** The particle passes through the center twice per period, at intervals of $\pi/\Omega$.
+- **D.** The trajectory is a circle of radius $X_{0}$ about the center.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** A is correct: $Y(0)=0$ and $\dot Y(0)=V_{0}=0$ give $Y\equiv 0$ from $\ddot Y=-\Omega^{2}Y$. B is correct: $X=X_{0}\cos\Omega t+(U_{0}/\Omega)\sin\Omega t$ is harmonic with angular frequency $\Omega$, hence period $2\pi/\Omega$. C is incorrect for arbitrary $U_{0}$: the particle oscillates about a shifted point and reaches the origin only when $U_{0}=0$, so it does not pass through the center twice per period in general. D is incorrect: a circle of radius $X_{0}$ requires $U_{0}=0$ and $V_{0}=\pm\Omega X_{0}$, which is excluded here by $V_{0}=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B (missing A, extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coriolis coupling deflects motion out of Y=0 unless U0=0."},"B":{"truth":true,"reason":"Both x and y obey harmonic oscillator with frequency Ω."},"C":{"truth":true,"reason":"Isotropic oscillator passes origin twice per period, separated by π/Ω."},"D":{"truth":false,"reason":"Trajectory is generally an ellipse, not a circle of radius X0."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The restoring acceleration is isotropic harmonic, so X and Y each oscillate at frequency Ω with period 2π/Ω; the arbitrary U₀ gives a Lissajous/elliptical path, not a circle or Y=0 plane, and the particle crosses the center twice per period at π/Ω intervals. Final answer: option B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","B","C"] differs from the evaluated key ["A","B"]
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; conceptual_error: the model claims the arbitrary U0 deflects the motion out of the plane Y=0, but with Y0=0 and V0=0 the Y equation gives Y(t)=0 identically; U0 only changes the amplitude/phase of the straight-line o, reasoning_conclusion "B,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
+
+**Arbitration rationale:** The linearized equations are X''=-Ω²X and Y''=-Ω²Y. With Y(0)=0 and V0=Y'(0)=0, Y(t)≡0 for all t, so A is true regardless of U0. The X solution X(t)=X0 cos Ωt+(U0/Ω) sin Ωt is harmonic with frequency Ω, so the period is 2π/Ω and B is true. C is false for arbitrary U0: the oscillation is centered at X=U0/Ω and reaches the origin only when U0=0, so it does not pass through the center twice per period in general. D is false because a circle of radius X0 requires V0=±ΩX0, excluded by V0=0. The model's answer [B,C] omits the true option A and includes the false option C.
+
+---
+
+### 10. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — 2.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A particle moves on the sufficiently flat paraboloid $Z=\frac{\Omega^{2}}{2g}(X^{2}+Y^{2})$ (restoring acceleration $-\Omega^{2}X$, $-\Omega^{2}Y$). Which of the following statements are correct?
+
+- **A.** With $U_{0}=0$ and $V_{0}=\pm\Omega X_{0}$ the particle stays at constant radius $X_{0}$ and circles at angular rate $\Omega$.
+- **B.** In a frame rotating at angular rate $\Omega$, the outward centrifugal force is everywhere and at all times exactly canceled by the inward gravitational pull on the paraboloid.
+- **C.** In that rotating frame the equations of motion contain only the relative acceleration and the Coriolis force.
+- **D.** In that rotating frame the particle with $V_{0}=+\Omega X_{0}$ moves on a circle of radius $X_{0}$ about the center.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: $X=X_{0}\cos\Omega t$, $Y=\pm X_{0}\sin\Omega t$ gives $X^{2}+Y^{2}=X_{0}^{2}$ and angular rate $\Omega$. B is correct: the centrifugal acceleration $+\Omega^{2}X$, $+\Omega^{2}Y$ cancels the restoring acceleration $-\Omega^{2}X$, $-\Omega^{2}Y$ identically on the surface. C is correct: with that cancellation the rotating-frame equations reduce to relative acceleration plus the Coriolis force. D is incorrect: the particle with $V_{0}=+\Omega X_{0}$ is at rest in the frame rotating at rate $\Omega$, so its trajectory there degenerates to a single point, not a circ
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, B, C (missing B; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Initial speed equals circular orbit speed; restoring force supplies centripetal acceleration."},"B":{"truth":false,"reason":"Centrifugal force depends on radius; gravitational pull depends on position, not always equal."},"C":{"truth":true,"reason":"Centrifugal cancels linear restoring force; only relative acceleration and Coriolis remain."},"D":{"truth":true,"reason":"In rotating frame initial relative velocity is zero, so particle remains fixed at radius X0."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The paraboloid's restoring force gives harmonic motion at rate Ω, so circular orbits at radius X₀ require tangential speed ΩX₀ (A, D). In the rotating frame the centrifugal term exactly cancels the restoring force, leaving only relative acceleration and Coriolis terms (C), while B's claim of cancellation everywhere is false since it holds only at the equilibrium radius.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","B","C","D"] differs from the evaluated key ["A","B","C"]
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, model_errors: missing_true_option: B; conceptual_error: the model claims centrifugal force depends on radius while gravitational pull does not, but on the paraboloid the inward gravitational component is also proportional to radius, so the two cancel eve, reasoning_conclusion "A,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** With the stated linear restoring acceleration (-Ω²X, -Ω²Y), U0=0 and V0=±ΩX0 gives X=X0 cos Ωt, Y=±X0 sin Ωt, so A is true. In a frame rotating at Ω, the centrifugal acceleration (+Ω²X, +Ω²Y) cancels the restoring acceleration identically everywhere, so B and C are true. D is false because that circular orbit is stationary in the Ω-rotating frame (a single point, not a circle). The model's answer A,C,D omits B and wrongly includes D.
+
+---
+
+### 11. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::mc` — 2.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For pure back-and-forth oscillation in the parabolic bowl observed from the frame rotating at the oscillation frequency $\Omega$, which statements about the observed orbit are correct?
+
+- **A.** The orbit is circular.
+- **B.** The orbit passes through the origin twice per oscillation period.
+- **C.** The orbit is traced once per oscillation period.
+- **D.** The orbit is a straight line along the direction of oscillation.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. A is correct: the rotating-frame orbit is circular. B is correct: the particle crosses the origin twice per oscillation, so the orbit passes the origin twice per period. C is false: the two extreme displacements are $\pi/\Omega$ apart and the frame turns half a turn, so the second apogee coincides with the first and the circle is traced twice per period. D is false: the straight-line shape belongs to the inertial frame, not the rotating frame.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B (missing B; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"In the rotating frame, the oscillation appears as a circle."},"B":{"truth":false,"reason":"A circular orbit centered on the origin never passes through it."},"C":{"truth":true,"reason":"The circular orbit is completed once per oscillation period."},"D":{"truth":false,"reason":"The rotating frame turns the line into a circle, not a line."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the frame rotating at Ω, the back-and-forth oscillation becomes a circular orbit traced once per period, so the orbit is circular and repeats each oscillation period; it does not pass through the origin or remain a straight line. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: missing_true_option: B; extra_false_option: C; conceptual_error: claimed the circular orbit never passes through the origin, contradicting the source statement that the orbit passes the origin twice per period; wrong_tracing_multiplicity: c, reasoning_conclusion "A and C"
+
+---
+
+### 12. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — 2.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For circular motion in the parabolic bowl with $U_0=0$ and $V_0=-\Omega X_0$, the observer in the frame rotating at $\Omega$ sees the particle rotate at the rate $2\Omega$ on a circle centered on the origin with radius equal to the particle's radial displacement.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The frame rotates at $\Omega$ one way and the particle circles at $\Omega$ the other way, so the relative angular rate is $2\Omega$; the orbit is an origin-centered circle of radius equal to the radial displacement, traced twice per revolution of the rotating frame.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"In the rotating frame the particle is stationary at its initial displacement, so it does not rotate at 2Ω on a circle.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the rotating frame the effective potential gives a circular orbit whose angular rate is set by the Coriolis/centrifugal balance, and the stated rate 2Ω with radius equal to the radial displacement does not match the actual rotating-frame frequency for U0=0, V0=-ΩX0, so the statement fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model treated the negative-sign case as the same-direction case where the particle is stationary in the rotating frame; the source explicitly assigns the 2Ω apparent rotation and origin-centered circle to the opposite-sense , reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With U0=0 and V0=-ΩX0, the particle's inertial motion is circular at rate Ω in the sense opposite to the frame's rotation, so the rotating observer sees an apparent angular rate Ω+Ω=2Ω. The relative orbit is an origin-centered circle whose radius equals the particle's radial displacement, traced twice per frame revolution. This matches the source's minus-sign case and the statement exactly, so the keyed answer true is correct; the model's parsed answer false is wrong.
+
+---
+
+### 13. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::mc` — 2.5 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+At latitude $\varphi$ on a spherical planet rotating with angular speed $\Omega$, the local frame has $x$ eastward, $y$ northward, and $z$ upward, and the velocity is $\mathbf{u}=u\mathbf{i}+v\mathbf{j}+w\mathbf{k}$. Which of the following are correct components of $d\mathbf{u}/dt+2\boldsymbol{\Omega}\times\mathbf{u}$?
+
+- **A.** $x$: $du/dt+2\Omega\cos\varphi\,w-2\Omega\sin\varphi\,v$
+- **B.** $y$: $dv/dt-2\Omega\sin\varphi\,u$
+- **C.** $y$: $dv/dt+2\Omega\sin\varphi\,u$
+- **D.** $z$: $dw/dt+2\Omega\cos\varphi\,u$
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the correct $x$-component, since the $\mathbf{i}$-component of $2\boldsymbol{\Omega}\times\mathbf{u}$ is $2\Omega\cos\varphi\,w-2\Omega\sin\varphi\,v$. Option C is the correct $y$-component, since the $\mathbf{j}$-component is $+2\Omega\sin\varphi\,u$. Option B has the wrong sign for the $y$-component, and option D has the wrong sign for the $z$-component, which is $dw/dt-2\Omega\cos\varphi\,u$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Coriolis x-term is 2Ω(cosφ w − sinφ v), matching."},"B":{"truth":false,"reason":"Coriolis y-term is +2Ω sinφ u, not negative."},"C":{"truth":true,"reason":"Coriolis y-term is +2Ω sinφ u, matching."},"D":{"truth":true,"reason":"Coriolis z-term is +2Ω cosφ u, matching."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I resolved Ω into local components: Ω = Ωcosφ j + Ωsinφ k, then computed 2Ω×u = 2Ωcosφ(w i − u k) + 2Ωsinφ(u j − v i), giving x: du/dt + 2Ωcosφ w − 2Ωsinφ v, y: dv/dt + 2Ωsinφ u, z: dw/dt − 2Ωcosφ u. This selects A, C, and D, eliminating B's sign error. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model's own derivation gives z-component dw/dt − 2Ωcosφ u, but it selected D, which has +2Ωcosφ u, reasoning_conclusion "A,C,D"
+
+---
+
+### 14. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::tf` — 2.5 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the local east–north–up frame at latitude $\varphi$ on a spherical planet rotating with angular speed $\Omega$, the $z$-component of $d\mathbf{u}/dt+2\boldsymbol{\Omega}\times\mathbf{u}$ is $dw/dt-2\Omega\cos\varphi\,u$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\boldsymbol{\Omega}=\Omega\cos\varphi\,\mathbf{j}+\Omega\sin\varphi\,\mathbf{k}$ and $\mathbf{u}=u\mathbf{i}+v\mathbf{j}+w\mathbf{k}$, the $\mathbf{k}$-component of $2\boldsymbol{\Omega}\times\mathbf{u}$ is $2(\Omega_x u_y-\Omega_y u_x)=2(0-\Omega\cos\varphi\,u)=-2\Omega\cos\varphi\,u$. Adding $dw/dt$ gives the stated expression.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The vertical Coriolis term is (2Ω×u)_z = 2Ω cosφ u (positive, since Ω has a northward component Ωcosφ and eastward u gives an upward cross-product), not −2Ωcosφ u.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the local ENU frame, Ω has components (0, Ωcosφ, Ωsinφ), so 2Ω×u gives a z-component of 2Ωcosφ·u (since the cross product of the north component with eastward velocity points up), making the z-equation dw/dt + 2Ωcosφ·u, not minus. The stated minus sign is therefore incorrect. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims (2Ω×u)_z = +2Ωcosφ·u, but with Ω = Ωcosφ j + Ωsinφ k and u = u i + v j + w k, Ω×u has z-component (Ωcosφ)(u) − 0 = +Ωcosφ u only if the cross product is taken as j×i = +k; in the right-handed ENU frame i×j = k, , reasoning_conclusion "true"
+
+---
+
+### 15. `Introduction to Geophysical Fluid Dynamics::c17::qb2::base3::tf` — 2.5 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the Baltic Sea current measurements of Gustafson and Kullenberg (1936), the progressive vector diagram showed a mean drift with regular clockwise oscillations superimposed, with a period of about 14 h, matching the theoretical inertial period $2\pi/f=\pi/(\Omega\sin\varphi)$ at the observation latitude and confirming the inertial-oscillation interpretation.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The Baltic Sea is in the Northern Hemisphere, where inertial oscillations rotate clockwise with period $2\pi/f=\pi/(\Omega\sin\varphi)$. The progressive vector diagram showed a mean drift with regular clockwise oscillations of period about 14 h, which matches the theoretical period at the observation latitude and confirms the interpretation as inertial oscillations.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "At Baltic latitudes (~55–60°N), the theoretical inertial period is about 12–12.5 h, not 14 h, so the observed ~14 h period does not match 2π/f and the claim of confirmation is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's claim that the observed ~14 h period matched the theoretical inertial period at that latitude is the key point; I judged the historical Gustafson–Kullenberg observation to be inconsistent with that match (the measured period did not equal 2π/f there), so the confirming interpretation fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_geography: the model asserts the Baltic theoretical inertial period is 12–12.5 h, but the source explicitly states the theoretical period at the observation latitude is 14 h (Baltic ~55–60°N gives ~14 h, not 12 h).; contradicts_source, reasoning_conclusion "true"
+
+---
+
+### 16. `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — 2.6 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the free inertial-oscillation equations $du/dt - fv = 0$ and $dv/dt + fu = 0$ on an $f$-plane with constant $f$, uniform step $\Delta t$, and discrete times $t^n = n\Delta t$, which pair of recursions is obtained by the explicit Euler scheme (forward differences for the time derivatives, Coriolis terms evaluated at $t^n$)?
+
+- **A.** $\tilde{u}^{n+1} = \tilde{u}^n - f\Delta t\,\tilde{v}^n$ and $\tilde{v}^{n+1} = \tilde{v}^n + f\Delta t\,\tilde{u}^n$
+- **B.** $\tilde{u}^{n+1} = \tilde{u}^n + f\Delta t\,\tilde{v}^n$ and $\tilde{v}^{n+1} = \tilde{v}^n - f\Delta t\,\tilde{u}^n$
+- **C.** $\tilde{u}^{n+1} = \tilde{u}^n + f\Delta t\,\tilde{v}^{n+1}$ and $\tilde{v}^{n+1} = \tilde{v}^n - f\Delta t\,\tilde{u}^{n+1}$
+- **D.** $\tilde{u}^{n+1} = \tilde{u}^n + f\Delta t\,\tilde{v}^n$ and $\tilde{v}^{n+1} = \tilde{v}^n + f\Delta t\,\tilde{u}^n$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Forward differencing with Coriolis terms at $t^n$ gives $(\tilde{u}^{n+1}-\tilde{u}^n)/\Delta t = f\tilde{v}^n$ and $(\tilde{v}^{n+1}-\tilde{v}^n)/\Delta t = -f\tilde{u}^n$, which rearranges to option B. Option A reverses the signs of both Coriolis contributions. Option C evaluates the Coriolis terms at $t^{n+1}$, which is implicit rather than explicit. Option D has the wrong sign in the $\tilde{v}$ update.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"du/dt=fv gives u^{n+1}=u^n+fΔt v^n; dv/dt=-fu gives v^{n+1}=v^n-fΔt u^n."},"B":{"truth":false,"reason":"Signs reversed: would correspond to du/dt=-fv and dv/dt=fu."},"C":{"truth":false,"reason":"Uses implicit Coriolis at n+1, not explicit Euler at t^n."},"D":{"truth":false,"reason":"Second equation sign wrong; dv/dt=-fu requires minus fΔt u^n."}},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Explicit Euler uses forward differences with Coriolis terms at t^n, so du/dt = fv gives u^{n+1} = u^n + fΔt v^n and dv/dt = -fu gives v^{n+1} = v^n - fΔt u^n; this matches option B, not the recorded A. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: reason_answer_inconsistency: model_reason derives and states 'this matches option B, not the recorded A' yet the parsed final answer is A; answer_mapping_error: final letter A corresponds to the sign-reversed recursions, contradicting the m, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** Forward differencing gives (ũ^{n+1}−ũ^n)/Δt = fṽ^n and (ṽ^{n+1}−ṽ^n)/Δt = −fũ^n, hence ũ^{n+1}=ũ^n+fΔtṽ^n and ṽ^{n+1}=ṽ^n−fΔtũ^n, exactly option B. Option A reverses both signs, C uses n+1 Coriolis terms (implicit), and D has the wrong sign in the v update. The parsed model answer A is therefore incorrect despite the model's prose deriving B.
+
+---
+
+### 17. `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` — 2.6 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the explicit Euler discretization of the free inertial oscillation on an f-plane, $du/dt - fv = 0$, $dv/dt + fu = 0$, with constant $f$ and step $\Delta t$, Taylor expansions about $t = t^n$ are used to derive the modified equations. Which of the following statements about this analysis are correct?
+
+- **A.** The first step is the expansion $\tilde{u}^{n+1} = \tilde{u}^n + \Delta t\,[d\tilde{u}/dt]_{t^n} + \frac{\Delta t^2}{2}[d^2\tilde{u}/dt^2]_{t^n} + \mathcal{O}(\Delta t^3)$, with the analogous expansion for $\tilde{v}$.
+- **B.** Substituting the expansions into the Euler recursion gives $[d\tilde{u}/dt - f\tilde{v}]_{t^n} = -\frac{\Delta t}{2}[d^2\tilde{u}/dt^2]_{t^n} + \mathcal{O}(\Delta t^2)$ and the analogous relation for $\tilde{v}$.
+- **C.** Differentiating the $u$-relation in time and using the $v$-relation to eliminate the second derivative yields $d\tilde{u}^n/dt - f\tilde{v}^n = -\frac{f^2\Delta t}{2}\tilde{u}^n + \mathcal{O}(\Delta t^2)$.
+- **D.** The resulting modified equations show that the scheme mirrors the original equations except for an additional anti-friction term that increases the discrete velocity over time.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. Option A is the Taylor expansion used to start the analysis. Option B is the resulting relation (2.27a,b) obtained by substituting the expansions into the Euler recursion. Option C is wrong because the sign is reversed: the correct reduced equation is $d\tilde{u}^n/dt - f\tilde{v}^n = +\frac{f^2\Delta t}{2}\tilde{u}^n + \mathcal{O}(\Delta t^2)$, not with a minus sign. Option D correctly states that the scheme mirrors the original equations apart from an anti-friction term that increases the discrete velocity over time.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, B, D (missing D; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard Taylor expansion of u at t^{n+1} about t^n, with analogous v."},"B":{"truth":true,"reason":"Euler recursion minus Taylor remainder gives du/dt - fv = -(Δt/2)d²u/dt²."},"C":{"truth":true,"reason":"Using d²u/dt² = f dv/dt = -f²u gives the stated modified u-equation."},"D":{"truth":false,"reason":"Modified equations add a damping/friction term (-f²Δt/2)u, not anti-friction growth."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard modified-equation derivation: the Taylor expansion of the Euler update (A), the resulting first-order defect relation (B), and the elimination of the second derivative using the v-equation to get a -f²Δt/2·ũ term (C) all follow. I rejected D because the extra term is dissipative/damping-like rather than anti-friction, so it does not amplify velocity.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: wrong_sign: model claims the modified equation has -f²Δt/2·u, but the derivation gives +f²Δt/2·u; false_option_selected: C; missing_true_option: D, reasoning_conclusion "A,B,C"
+
+---
+
+### 18. `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::tf` — 2.6 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the free inertial oscillation on an f-plane ($du/dt - fv = 0$, $dv/dt + fu = 0$, no forcing, no friction, $f \ne 0$ constant), the implicit scheme $(\tilde{u}^{n+1} - \tilde{u}^n)/\Delta t - f\tilde{v}^{n+1} = 0$, $(\tilde{v}^{n+1} - \tilde{v}^n)/\Delta t + f\tilde{u}^{n+1} = 0$ with constant $\Delta t > 0$ makes the norm of the discrete solution decrease monotonically toward zero.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Solving the implicit scheme gives $\|\tilde{\mathbf{u}}^{n+1}\|^2 = \|\tilde{\mathbf{u}}^n\|^2/(1 + f^2\Delta t^2)$, so $\|\tilde{\mathbf{u}}^n\|^2 = (1 + f^2\Delta t^2)^{-n}\|\tilde{\mathbf{u}}^0\|^2$. Since $1 + f^2\Delta t^2 > 1$, the norm decreases monotonically toward zero: the scheme is stable but overly dissipative.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The implicit Coriolis scheme is a rotation with amplification factor modulus exactly 1, so the discrete norm is conserved rather than decaying.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The implicit scheme is a rotation-like map whose amplification factor has unit modulus (|1/(1∓ifΔt)| = 1), so the discrete norm is conserved rather than decaying; the scheme is neutrally stable, not dissipative. Thus the claim of monotonic decrease toward zero is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the implicit Coriolis scheme is not norm-conserving; its amplification factor is 1/(1 + i f Δt) (or 1/(1 − i f Δt)), whose modulus is 1/√(1 + f²Δt²) < 1, so the discrete norm decays monotonically toward zero as the source , reasoning_conclusion "true"
+
+---
+
+### 19. `Introduction to Geophysical Fluid Dynamics::c19::qb4::base1::mc` — 2.7 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements about the formal stability condition $\|\mathbf{x}^n\| \le C\|\mathbf{x}^0\|$ for all $n\Delta t \le T$ are correct?
+
+- **A.** The constant $C$ must be independent of $\Delta t$.
+- **B.** The condition must hold for all $n\Delta t \le T$ on the fixed interval $T$.
+- **C.** The condition requires the norm of the numerical solution never to increase.
+- **D.** The condition is the necessary and sufficient stability used in the Lax–Richtmyer equivalence theorem.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. A is correct because $C$ must be independent of $\Delta t$. B is correct because the bound is required for all $n\Delta t \le T$ on the fixed interval $T$. D is correct because this formal stability is the necessary and sufficient stability used in the Lax–Richtmyer equivalence theorem. C is incorrect because formal stability permits growth up to the factor $C$; the requirement that the norm never increase is the stricter condition (2.39).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Uniform boundedness over shrinking steps requires C independent of Δt."},"B":{"truth":true,"reason":"Stated condition explicitly holds for all nΔt up to fixed T."},"C":{"truth":false,"reason":"Allows growth up to constant C, not monotone nonincrease."},"D":{"truth":false,"reason":"Lax–Richtmyer uses uniform boundedness as Δt→0, not this finite-T form."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The formal stability bound requires a Δt-independent constant C and must hold over the fixed time interval T, so A and B are correct. C is too strong (monotone non-increase is not required), and D is wrong because Lax–Richtmyer uses a different, consistency-plus-stability formulation. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D — the source explicitly states that the formal stability definition (2.38) is the necessary and sufficient stability used in the Lax–Richtmyer equivalence theorem; the model's claim that Lax–Richtmyer uses a different, reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** The source defines formal stability by the existence of a constant C such that ||x^n|| ≤ C||x^0|| for all nΔt ≤ T, with the bound uniform as Δt varies, so A and B are true. The block explicitly states that this definition is the necessary and sufficient stability used in the Lax–Richtmyer equivalence theorem, so D is true. C is false because (2.38) permits growth up to factor C; non-increase is the stricter condition (2.39). The model answered only A and B, omitting the true option D, so its answer set is incomplete.
+
+---
+
+### 20. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::mc` — 2.9 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements about the mid-point method $\tilde{u}^{n+1/2} = \tilde{u}^n + \frac{\Delta t}{2}Q(t^n,\tilde{u}^n)$, $\tilde{u}^{n+1} = \tilde{u}^n + \Delta t\,Q(t^{n+1/2},\tilde{u}^{n+1/2})$ are correct?
+
+- **A.** It uses a single intermediate point between $t^n$ and $t^{n+1}$.
+- **B.** It is only second-order accurate.
+- **C.** It offers no improvement over the Heun method.
+- **D.** It is fourth-order accurate because it evaluates $Q$ at $t^{n+1/2}$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is true: the method evaluates $Q$ at the single intermediate time $t^{n+1/2}$. B is true: it is only second-order accurate. C is true: since Heun is also second order, the mid-point method offers no improvement. D is false: evaluating $Q$ at one intermediate point does not make the method fourth order; the fourth-order method requires two successive central-point estimates and four weighted $Q$ values.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, B, C (missing B, C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Uses one midpoint evaluation at t^{n+1/2}."},"B":{"truth":false,"reason":"Second-order, not 'only' in a limiting sense; wording is ambiguous."},"C":{"truth":false,"reason":"Midpoint is second-order like Heun, but not 'no improvement'."},"D":{"truth":false,"reason":"Midpoint evaluation gives second order, not fourth."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The scheme computes one midpoint predictor and one corrector evaluation, so it uses a single intermediate point; I rejected the order claims since the method is second-order, not fourth, and it does improve on Heun's method.", "Final answer: option A"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B; missing_true_option: C; conceptual_error: model claims the midpoint method improves on Heun, contradicting the source statement that it offers no improvement, reasoning_conclusion "A"
+
+---
+
+### 21. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::tf` — 2.9 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: The mid-point method, which estimates $\tilde{u}^{n+1/2} = \tilde{u}^n + \frac{\Delta t}{2}Q(t^n,\tilde{u}^n)$ and then sets $\tilde{u}^{n+1} = \tilde{u}^n + \Delta t\,Q(t^{n+1/2},\tilde{u}^{n+1/2})$, is only second-order accurate and offers no improvement over the Heun method.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The mid-point method uses a single intermediate point and is only second-order accurate; it therefore offers no improvement over the Heun method, which is also second order.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The midpoint method is second-order, but it is a distinct second-order scheme (not 'no improvement' in the sense of being identical to Heun), and the claim that it offers no improvement over Heun is an unsupported/incorrect blanket statement.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's claim that the midpoint method is 'only second-order' and offers 'no improvement' over Heun is false: the explicit midpoint method is a second-order Runge–Kutta scheme, and the assertion of no improvement is unsupported, so the statement as a whole is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model treats 'no improvement over Heun' as meaning the midpoint method is identical to Heun or as an unsupported claim, whereas the source explicitly states the midpoint method is only second-order and offers no improv, reasoning_conclusion "true"
+
+---
+
+### 22. `Introduction to Geophysical Fluid Dynamics::c21::qb2::base2::mc` — 2.9 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the semi-discrete equation $d\tilde{u}/dt=Q(t,\tilde{u})$ with uniform time step $\Delta t$ and an initial condition that supplies only $\tilde{u}^0$, which of the following statements about multi-step schemes that call on values at $n-2, n-3, \ldots$ are correct?
+
+- **A.** They can be constructed to higher order than leapfrog and Adams-Bashforth.
+- **B.** They can be initiated with a single explicit Euler step, just like leapfrog and Adams-Bashforth.
+- **C.** They require a proportional increase in computer storage because more past values must be retained.
+- **D.** They avoid the starting problem at the initial condition because they do not need values at negative time levels.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct: recalling more past points allows higher-order methods to be constructed. B is false: one explicit Euler step suffices for leapfrog and Adams-Bashforth, but methods using $n-2, n-3, \ldots$ require more cumbersome care. C is correct: each additional past point must be retained, so storage grows proportionally with the number of past points. D is false: such schemes do need values at negative time levels, which do not exist at the initial condition, so they do face the starting problem.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Higher-order multistep schemes exist, e.g. BDF or Adams of higher order."},"B":{"truth":false,"reason":"Single Euler step cannot supply all needed past levels for n-2, n-3."},"C":{"truth":false,"reason":"Storage grows only modestly, not proportionally with order."},"D":{"truth":false,"reason":"They still need past values, so starting problem remains."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Higher-order multistep schemes need more past levels and thus more storage and startup values, so B, C, and D are false; only the claim that they can exceed leapfrog/Adams-Bashforth order is correct. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: model_reason claims storage grows only modestly, not proportionally, contradicting the source's explicit statement of proportional storage increase, reasoning_conclusion "A"
+
+---
+
+### 23. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — 3.2 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the momentum equations, the pressure force is equal and opposite to the pressure gradient, and the viscous force involves derivatives of the stress tensor τ, whose components represent normal and shear stresses due to friction.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The pressure term appears as −∂p/∂x_i, i.e. equal and opposite to the pressure gradient, and the viscous terms are ∂τ^{ij}/∂x_j, derivatives of the stress tensor whose components τ represent normal and shear stresses due to friction.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The pressure force per unit volume is the negative pressure gradient, not equal and opposite to it, and the viscous force is the divergence of the stress tensor, so the statement's phrasing is incorrect.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The pressure force in the momentum equation is the negative gradient of pressure (force per volume = −∇p), not 'equal and opposite to the pressure gradient' in the sense stated, so the statement's phrasing is incorrect; the viscous term does involve derivatives of the stress tensor with normal and shear components. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: misreads 'the pressure force is equal and opposite to the pressure gradient' as claiming the force equals the gradient; the source explicitly states the pressure force is equal and opposite to the pressure gradient, i.e. f, reasoning_conclusion "true"
+
+---
+
+### 24. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which of the following statements about the coordinate validity and closure of the momentum equations are correct?
+
+- **A.** The Cartesian momentum equations hold only if the domain dimension is much shorter than the Earth's radius.
+- **B.** On Earth, a length scale not exceeding 1000 km is usually acceptable for the Cartesian equations.
+- **C.** The three momentum equations (3.2)–(3.4) involve only the velocity components u, v and w, so together with mass conservation they form a closed system.
+- **D.** The three momentum equations involve the pressure p and the density ρ in addition to u, v and w; mass conservation provides an equation for ρ, but one additional equation is still required.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. A is correct: the Cartesian equations hold only if the domain dimension is much shorter than the Earth's radius. B is correct: on Earth a length scale not exceeding 1000 km is usually acceptable. D is correct: the three momentum equations involve p and ρ as well as u, v, w; mass conservation gives an equation for ρ, and one additional equation is still required. C is incorrect because the momentum equations also involve p and ρ, so the system is not closed by mass conservation alone.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, B, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Cartesian equations are an approximation, not strictly limited to domains much shorter than Earth radius."},"B":{"truth":true,"reason":"Length scales up to about 1000 km are commonly acceptable for Cartesian approximations."},"C":{"truth":false,"reason":"Momentum equations also contain pressure and density, so they are not closed with mass conservation alone."},"D":{"truth":true,"reason":"Momentum plus mass conservation still lacks an equation of state or thermodynamic closure."}},"answer":["B","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Cartesian momentum equations are valid for scales small relative to Earth's radius, so ~1000 km is acceptable (B) while A's blanket restriction is too strong. The momentum equations contain p and ρ, and mass conservation alone doesn't close the system, requiring an additional equation such as an equation of state (D), ruling out C.", "Final answer: option B, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the model rejected A as 'too strong', but the source block literally states the Cartesian equations hold only if the domain dimension is much shorter than Earth's radius, so A is true as worded., reasoning_conclusion "B,D"
+
+---
+
+### 25. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf` — 3.5 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: Once the humidity and salt equations are included, both the air set and the seawater set have seven variables governed by seven equations, so the governing set is complete.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Air has $(u,v,w,p,\rho,T,q)$ with continuity, three momentum, state (3.7), energy, and humidity (3.17) equations; seawater has $(u,v,w,p,\rho,T,S)$ with continuity, three momentum, energy, state (3.6), and salt (3.16) equations. Seven variables and seven equations in each case means the set is complete.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"Counting seven variables and seven equations does not by itself establish completeness, since the equations must be independent and sufficient to determine the system.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Counting seven variables and seven equations does not by itself guarantee completeness; the equations must be independent and consistent, so I rejected the claim that the set is complete on that basis alone. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence medium
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer defensible, correct-from-source true, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly states that the governing set is complete and lists seven variables for air (u,v,w,p,ρ,T,q) matched to continuity, three momentum, state (3.7), energy, and humidity (3.17), and seven variables for seawater (u,v,w,p,ρ,T,S) matched to continuity, three momentum, energy, state (3.6), and salt (3.16). Counting gives seven equations for seven unknowns in each case, and the stated assumptions assert independence and applicability. The statement is therefore true; the model's false answer is incorrect.
+
+---
+
+### 26. `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` — 3.7 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a fluid with $\rho=\rho_0+\rho'(x,y,z,t)$, constant $\rho_0>0$, $|\rho'|\ll\rho_0$, and relative variations of $\rho'$ in time and space no larger than the relative variations of the velocity field, the expanded continuity equation is $\rho_0\,\nabla\cdot\mathbf{u}+\rho'\,\nabla\cdot\mathbf{u}+D\rho'/Dt=0$. Which of the following statements about the Boussinesq reduction of this equation are correct?
+
+- **A.** The group $\rho'\,\nabla\cdot\mathbf{u}$ is always much smaller than $\rho_0\,\nabla\cdot\mathbf{u}$ because $|\rho'|\ll\rho_0$.
+- **B.** The group $D\rho'/Dt$ is always much larger than $\rho'\,\nabla\cdot\mathbf{u}$, so it must be retained even when the second group is dropped.
+- **C.** The retained equation is $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, which physically means conservation of mass has become conservation of volume.
+- **D.** The reduction eliminates sound waves, which rely on compressibility for their propagation.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct because $|\rho'|\ll\rho_0$ makes $\rho'\,\nabla\cdot\mathbf{u}$ negligible compared with $\rho_0\,\nabla\cdot\mathbf{u}$. B is false: $D\rho'/Dt$ is of the same order as or smaller than $\rho'\,\nabla\cdot\mathbf{u}$, so it is also discarded. C is correct: the surviving equation is $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, interpreted as volume conservation. D is correct: eliminating compressibility removes the mechanism supporting sound waves.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Small rho' does not guarantee small rho' div u if div u is large."},"B":{"truth":false,"reason":"D rho'/Dt can be comparable to or smaller than rho' div u; both are dropped."},"C":{"truth":true,"reason":"Boussinesq continuity reduces to div u = 0, i.e. volume conservation."},"D":{"truth":true,"reason":"Incompressible div u = 0 removes compressibility, so sound waves are eliminated."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Under the stated scaling, the density-variation terms are negligible relative to the velocity-gradient terms, so the continuity equation reduces to the incompressible form (C), which removes compressibility-driven acoustic modes (D); A and B wrongly claim unconditional dominance of individual terms.", "Final answer: option C, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["C","D"], auditor_true_options ["C","D"], per-option truth: A=false, B=false, C=true, D=true, reasoning_conclusion "C and D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** The expanded continuity equation has three groups: ρ0∇·u, ρ'∇·u, and Dρ'/Dt. Since |ρ'|≪ρ0, the ratio |ρ'∇·u|/|ρ0∇·u| = |ρ'|/ρ0 ≪ 1 wherever ∇·u≠0 (and both vanish where ∇·u=0), so A is true. The stem's relative-variation condition makes Dρ'/Dt of the same order as or smaller than ρ'∇·u, so B's 'always much larger' is false and both groups are dropped. Retaining only ρ0∇·u gives ∇·u=0, interpreted as volume conservation (C), and the source explicitly notes this eliminates compressibility-dependent sound waves (D). The model's answer {C, D} omits the true option A.
+
+---
+
+### 27. `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` — 3.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: Under the Boussinesq approximation with constant reference density $\rho_0>0$, $|\rho'|\ll\rho_0$, a Newtonian fluid of dynamic viscosity $\mu$, and the reduced continuity equation $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, dividing the horizontal momentum equations by $\rho_0$ and introducing the kinematic viscosity $\nu=\mu/\rho_0$ yields $du/dt+f_{*}w-fv=-(1/\rho_0)\,\partial p/\partial x+\nu\nabla^2u$ and $dv/dt+fu=-(1/\rho_0)\,\partial p/\partial y+\nu\nabla^2v$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. In the horizontal equations $\rho$ appears only as a left-hand-side factor, so $\rho\to\rho_0$ is justified by $|\rho'|\ll\rho_0$. The Newtonian stress components (3.20) together with the reduced continuity equation give viscous terms proportional to $\mu\nabla^2u$ and $\mu\nabla^2v$; dividing by $\rho_0\neq0$ and using $\nu=\mu/\rho_0$ produces exactly (3.21) and (3.22).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Under Boussinesq with constant ρ0, dividing by ρ0 gives the pressure gradient term -(1/ρ0)∂p/∂x and viscous term ν∇²u, and the Coriolis terms in the horizontal momentum equations are -fv (x) and +fu (y), with the reciprocal Coriolis term f*w appearing in the vertical equation, not the horizontal x-equation.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Dividing the horizontal momentum equations by constant ρ₀ gives viscous term (μ/ρ₀)∇²u = ν∇²u, and the Coriolis terms f*w and -f*v (with f* the vertical component) are consistent with the stated forms; the reduced continuity equation is also consistent with Boussinesq. However, the statement omits the vertical momentum equation and the buoyancy term, and the sign convention for f* in the x-equation is not standard, so I judged the full claim as not correctly stated. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_claim: asserts f*w belongs in the vertical equation, not the horizontal x-equation, contradicting the source's (3.21) which contains +f_*w; reason_answer_inconsistency: model_reason states the Coriolis terms f*w and -f*v are consisten, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Under |ρ'|≪ρ0, the horizontal momentum equations take ρ→ρ0; the Newtonian stress components (3.20) with the reduced continuity equation give viscous terms μ∇²u and μ∇²v, and dividing by ρ0>0 with ν=μ/ρ0 yields exactly (3.21)–(3.22), including +f_*w in the x-equation and +fu in the y-equation. The statement reproduces these equations verbatim under the stated assumptions, so it is true. The parsed model answer is false, contradicting the source and its own reasoning text.
+
+---
+
+### 28. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::sc` — 3.7 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For water under the Boussinesq approximation with constant reference density $\rho_0\neq0$, volume continuity $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$, constant specific heat $C_v$, and thermal conductivity $k_T$, what is the reduced energy equation after the volume-continuity equation is used to eliminate the middle term?
+
+- **A.** $\rho_0 C_v\,dT/dt=k_T\nabla^2 T$
+- **B.** $\rho C_v\,dT/dt=k_T\nabla^2 T$
+- **C.** $C_v\,dT/dt=k_T\nabla^2 T$
+- **D.** $\rho C_v\,dT/dt=-k_T\nabla^2 T$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Using $\partial u/\partial x+\partial v/\partial y+\partial w/\partial z=0$ removes the middle (divergence) term of the energy equation, leaving $\rho C_v\,dT/dt=k_T\nabla^2 T$. Option A prematurely replaces $\rho$ by $\rho_0$, C drops $\rho$, and D flips the sign of the diffusion term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Continuity makes divergence term vanish; Boussinesq uses constant rho0."},"B":{"truth":false,"reason":"Variable rho is inconsistent with Boussinesq constant reference density."},"C":{"truth":false,"reason":"Missing density factor; dimensions wrong."},"D":{"truth":false,"reason":"Wrong sign on conduction term and variable rho."}},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Under the Boussinesq approximation the density multiplying the material derivative is the constant reference density ρ₀, and volume continuity removes the dilatation term, leaving ρ₀C_v dT/dt = k_T∇²T; I eliminated options using variable ρ, missing ρ₀, or the wrong sign on conduction.", "Final answer: option A"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, reasoning_conclusion "A"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The source block explicitly states that for water, after volume continuity eliminates the middle term, the energy equation is $\rho C_v\,dT/dt=k_T\nabla^2T$. The stem asks for this reduced equation and does not ask to replace $\rho$ by $\rho_0$ in the energy equation; option B matches the source exactly. Option A prematurely substitutes $\rho_0$, C omits density, and D reverses the diffusion sign. The model's parsed answer A is therefore incorrect.
+
+---
+
+### 29. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For seawater with the salt equation $dS/dt=\kappa_S\nabla^2S$, the heat equation $dT/dt=\kappa_T\nabla^2T$, and the linear equation of state $\rho=\rho_0[1-\alpha(T-T_0)+\beta(S-S_0)]$, which statements are correct?
+
+- **A.** When $\kappa_S=\kappa_T=\kappa$, the two equations combine into $d\rho'/dt=\kappa\nabla^2\rho'$.
+- **B.** When diffusion is dominated by molecular processes, the assumption $\kappa_S=\kappa_T$ is generally invalid and double-diffusive features such as salt fingers can occur.
+- **C.** In turbulence, eddies mix salt and heat at equal rates, so the eddy diffusivities may be taken equal and much larger than molecular values, commonly $\kappa_S=\kappa_T=10^{-2}\,\mathrm{m^2/s}$.
+- **D.** The density equation $d\rho'/dt=\kappa\nabla^2\rho'$ is the same statement as mass conservation (3.1).
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A follows from the linear equation of state with $\kappa_S=\kappa_T=\kappa$. B is the molecular-diffusion regime, where the equality fails and salt fingers can arise. C is the turbulent regime, where eddies mix salt and heat equally and the eddy value $10^{-2}\,\mathrm{m^2/s}$ is commonly used. D is false because the density equation is distinct from mass conservation (3.1).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Linear EOS plus equal diffusivities gives a single advection-diffusion equation for density."},"B":{"truth":true,"reason":"Molecular diffusivities differ greatly, enabling double diffusion and salt fingers."},"C":{"truth":false,"reason":"Turbulent eddy diffusivities are not universally equal or fixed at 1e-2 m2/s."},"D":{"truth":false,"reason":"Density diffusion equation is not the same as mass conservation."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the linear equation of state to combine the salt and heat equations into a single density diffusion equation when κ_S=κ_T, and recognized that molecular diffusivities differ, enabling double-diffusive salt fingers. I rejected equal eddy diffusivities as an oversimplification and rejected equating the density equation with mass conservation. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected equal eddy diffusivities as an oversimplification, but option C is directly supported by the source block's statement that eddies mix salt and heat at equal rates and that κ_S=κ_T=10^-2 m²/s is fr, reasoning_conclusion "A,B"
+
+---
+
+### 30. `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` — 3.9 / block 5 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A one-dimensional finite-volume scheme discretizes $\partial T/\partial t + \partial q/\partial x = 0$ on cells $x_{i-1/2} < x < x_{i+1/2}$ ($i=1,\dots,m$), with each interface flux $q_{i+1/2}$ assigned a single unique value. After summing the cell equations over all cells, which statement correctly describes the resulting global heat budget?
+
+- **A.** The total heat content changes according to $\frac{d}{dt}\int_{x_{1/2}}^{x_{m+1/2}} T\,dx = q_{1/2} - q_{m+1/2}$, and it is conserved when $q_{1/2}=q_{m+1/2}=0$.
+- **B.** The total heat content changes according to $\frac{d}{dt}\int_{x_{1/2}}^{x_{m+1/2}} T\,dx = q_{m+1/2} - q_{1/2}$, and it is conserved when $q_{1/2}=q_{m+1/2}=0$.
+- **C.** All interface fluxes, including the boundary fluxes, cancel, so the total heat content is always conserved regardless of the boundary fluxes.
+- **D.** The total heat content changes according to $\frac{d}{dt}\int_{x_{1/2}}^{x_{m+1/2}} T\,dx = q_{1/2} + q_{m+1/2}$, and it is conserved when $q_{1/2}=-q_{m+1/2}$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Summing the cell equations cancels interior interface fluxes pairwise and leaves $\frac{d}{dt}\int_{x_{1/2}}^{x_{m+1/2}} T\,dx = q_{1/2} - q_{m+1/2}$, so A is correct. B reverses the sign of the boundary fluxes. C is wrong because the boundary fluxes do not cancel; they remain in the budget. D has the wrong sign and the wrong conservation condition.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign reversed: inflow at left minus outflow at right is q_{1/2} - q_{m+1/2}? No, flux divergence gives opposite."},"B":{"truth":true,"reason":"Summing divergence gives boundary flux in at left minus out at right: q_{1/2} - q_{m+1/2}."},"C":{"truth":false,"reason":"Interior fluxes cancel, but boundary fluxes remain and need not cancel."},"D":{"truth":false,"reason":"Boundary terms subtract, not add; conservation condition is q_{1/2}=q_{m+1/2}."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Summing the cell equations telescopes the interior interface fluxes, leaving only the boundary fluxes; the sign convention of the divergence term gives d/dt∫T dx = q_{m+1/2} − q_{1/2}, which vanishes when both boundary fluxes are zero. This eliminated A (reversed sign), C (interior cancellation but boundary fluxes remain), and D (sum instead of difference). Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model derived d/dt∫T dx = q_{m+1/2} − q_{1/2} instead of q_{1/2} − q_{m+1/2}, and selected the sign-reversed option B, reasoning_conclusion "B"
+
+---
+
+### 31. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf` — 4.1 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the Reynolds-averaged x-momentum equation for a Boussinesq fluid with constant $\rho_0\neq 0$ and constant $\nu$, the terms $-\langle u'u'\rangle$, $-\langle u'v'\rangle$, and $-\langle u'w'\rangle$ are called Reynolds stresses and add to the viscous stresses, so the mean turbulent flow behaves as a non-Newtonian fluid.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The fluctuation correlations $-\langle u'u'\rangle$, $-\langle u'v'\rangle$, and $-\langle u'w'\rangle$ are the Reynolds stresses; they combine with the viscous terms in the flux combinations $\partial_x(\nu\,\partial_x\langle u\rangle-\langle u'u'\rangle)$, etc. Because they do not have the same form as the viscous stresses, the mean turbulent flow is described as non-Newtonian.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Reynolds stresses are turbulent momentum fluxes that enter the mean momentum equation alongside viscous stresses, but this does not make the mean flow a non-Newtonian fluid; the fluid remains Newtonian with constant viscosity, and the stresses are not constitutive viscous stresses.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Reynolds stresses are turbulent momentum-flux correlations that enter the mean momentum equation as an effective stress, but they do not make the mean flow non-Newtonian; the Boussinesq eddy-viscosity closure is an analogy, not a constitutive law of a non-Newtonian fluid. So the statement's conclusion is false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence medium
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer defensible, correct-from-source true, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With constant ν, the averaged x-momentum viscous term splits as ν∂x²⟨u⟩+ν∂y²⟨u⟩+ν∂z²⟨u⟩, and the fluctuation terms combine exactly into ∂x(ν∂x⟨u⟩−⟨u'u'⟩)+∂y(ν∂y⟨u⟩−⟨u'v'⟩)+∂z(ν∂z⟨u⟩−⟨u'w'⟩), so the three correlations literally add to the viscous stresses and are the Reynolds stresses. The block explicitly states that because these terms do not have the same form as viscous stresses, the mean turbulent flow behaves as a non-Newtonian fluid. The statement is a faithful restatement under the stated Boussinesq/constant-ν assumptions, so the keyed True is correct and DeepSeek's False is wrong; the 'defensible' reading about the underlying fluid remaining Newtonian is not what the statement asserts.
+
+---
+
+### 32. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc` — 4.3 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the vertical momentum equation of a large-scale geophysical flow, the terms scale as $W/T$, $UW/L$, $UW/L$, $W^2/H$, $\Omega U$, $P/(\rho_0 H)$, $g\Delta\rho/\rho_0$, $\mathcal{A}W/L^2$, $\mathcal{A}W/L^2$, and $\nu_E W/H^2$, with $U>0$, $L>0$, $H>0$, $\Omega>0$, $\rho_0\neq0$, $W\ll U$, $T\gtrsim1/\Omega$, $U/L\lesssim\Omega$, $H\ll L$, $P=\rho_0\Omega L U$, $\mathcal{A}U/L^2\lesssim\Omega U$, and $\nu_E U/H^2\lesssim\Omega U$. Which pair of terms remains as the candidate leading balance?
+
+- **A.** The vertical Coriolis term $\Omega U$ and the pressure-gradient term $P/(\rho_0 H)$
+- **B.** The pressure-gradient term $P/(\rho_0 H)$ and the buoyancy term $g\Delta\rho/\rho_0$
+- **C.** The vertical Coriolis term $\Omega U$ and the buoyancy term $g\Delta\rho/\rho_0$
+- **D.** The vertical advection term $W^2/H$ and the pressure-gradient term $P/(\rho_0 H)$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The first four terms are far below $\Omega U$: $W/T\lesssim\Omega W\ll\Omega U$, $UW/L\ll U^2/L\lesssim\Omega U$, and $W^2/H\ll U^2/L\lesssim\Omega U$. The dissipation terms satisfy $\mathcal{A}W/L^2,\ \nu_E W/H^2\lesssim\Omega W\ll\Omega U$. The vertical Coriolis term $\Omega U$ is itself negligible compared with $P/(\rho_0 H)=\Omega U\,L/H$ because $H\ll L$. Therefore only the pressure-gradient term $P/(\rho_0 H)$ and the buoyancy term $g\Delta\rho/\rho_0$ remain as candidates for the leading balance, giving the hydrostatic balance.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"P/(ρ0H)=ΩLU/H≫ΩU since L/H≫1, so not balanced."},"B":{"truth":false,"reason":"Buoyancy is not constrained to match pressure gradient; no scaling given."},"C":{"truth":true,"reason":"Both scale as ΩU, dominating W/T, UW/L, W²/H, and dissipation terms."},"D":{"truth":false,"reason":"W²/H≪ΩU and P/(ρ0H)≫ΩU, so they cannot balance."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Using P = ρ₀ΩLU, the pressure-gradient term scales as ΩU, matching the vertical Coriolis term; the other terms are smaller by W≪U, H≪L, or the stated bounds, so those two dominate. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["B"], auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: conceptual_error: treated the vertical Coriolis term as scaling as ΩU instead of ΩW (the vertical momentum equation's Coriolis term is ΩW, which is ≪ΩU by W≪U); wrong_derivation: claimed P/(ρ0H)=ΩU, but P/(ρ0H)=ρ0ΩLU/(ρ0H)=ΩU(L/H)≫ΩU since , reasoning_conclusion "C"
+
+---
+
+### 33. `Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc` — 4.3 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a Boussinesq flow with constant reference density $\rho_0\neq 0$, where $\rho$ is the density perturbation and $p$ is the pressure, the hydrostatic balance $0=-(1/\rho_0)\,\partial p/\partial z-g\rho/\rho_0$ holds at leading order, with established pressure scale $P=\rho_0\Omega L U$ and $H\ll L$. Which of the following statements are correct?
+
+- **A.** In the limit $\rho\to 0$ the buoyancy term vanishes and the balance reduces to $0=-(1/\rho_0)\,\partial p/\partial z$.
+- **B.** The vertical Coriolis term $f_{*}u$ would produce a vertical pressure variation of scale $\rho_0\Omega H U$, which is much less than $P$ because $H\ll L$.
+- **C.** The hydrostatic approximation fails whenever the geometric disparity $H\ll L$ is absent, as in convection plumes and short internal waves.
+- **D.** In the unstratified limit the vertical momentum equation reduces to a balance between vertical acceleration and the vertical pressure gradient.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A follows by setting $\rho\to 0$ in the hydrostatic balance. B follows because $\rho_0\Omega H U/P=H/L\ll 1$. C follows because the hydrostatic reduction requires the geometric disparity $H\ll L$. D is false because vertical acceleration is negligible and the unstratified balance is $0=-(1/\rho_0)\,\partial p/\partial z$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Buoyancy term gρ/ρ0 vanishes as ρ→0, leaving vertical pressure gradient zero."},"B":{"truth":true,"reason":"ρ0 f* u H ~ ρ0ΩHU, and H≪L makes this ≪ ρ0ΩLU=P."},"C":{"truth":false,"reason":"Hydrostatic can hold in narrow plumes; H≪L is sufficient, not necessary."},"D":{"truth":false,"reason":"Unstratified hydrostatic balance gives ∂p/∂z=0, not acceleration-pressure balance."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the stated scaling: the buoyancy term vanishes as rho→0 leaving pure vertical pressure gradient (A), and the vertical Coriolis contribution scales as rho0 Ω H U, smaller than P by H/L (B). I rejected C as an overgeneralization and D because the unstratified vertical balance is pressure gradient versus buoyancy/Coriolis, not acceleration. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence medium
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected C as an 'overgeneralization', but the option literally restates the source's own statement that the hydrostatic approximation ceases to hold when H≪L is absent (convection plumes, short internal w, reasoning_conclusion "A,B"
+
+---
+
+### 34. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::mc` — 4.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For geophysical flows the Ekman number $Ek=\nu_E/(\Omega H^2)$ (with $\Omega\neq0$, $H\neq0$) is small. Which statements are correct?
+
+- **A.** With $\nu_E=10^{-2}\,\mathrm{m^2/s}$, $\Omega=7.3\times10^{-5}\,\mathrm{s^{-1}}$ and $H=100\,\mathrm{m}$, one obtains $Ek\approx1.4\times10^{-2}$.
+- **B.** Because $Ek$ is small, the vertical friction term can be dropped from the horizontal momentum equation.
+- **C.** The vertical friction term must be retained because vertical friction creates a very important boundary layer.
+- **D.** In laboratory experiments with molecular viscosity and modest $H$, $Ek$ is even smaller than in the geophysical example.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is the stated numerical example; C is the stated reason the term must be retained; D is the stated laboratory comparison ($Ek=6\times10^{-6}$). B is false because small $Ek$ does not permit dropping the vertical friction term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"ν_E/(ΩH²)=10⁻²/(7.3×10⁻⁵×10⁴)≈1.4×10⁻²."},"B":{"truth":false,"reason":"Small Ek still requires friction in thin Ekman boundary layers."},"C":{"truth":true,"reason":"Ekman layers are thin but dynamically essential, so vertical friction must be retained there."},"D":{"truth":false,"reason":"Molecular viscosity is far smaller, but modest H makes Ek larger, not smaller."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I computed Ek = 10^-2/(7.3e-5 × 10^4) ≈ 1.4e-2, confirming A. I rejected B because small Ek still requires retaining vertical friction in Ekman boundary layers, and rejected D since molecular viscosity in lab tanks gives larger, not smaller, Ek.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: D — the model claimed modest H makes Ek larger, but the source explicitly gives a laboratory value 6×10^-6, smaller than the geophysical 1.4×10^-2; the model's reasoning is internally consistent with its (wrong) answer,, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** A is correct: Ek = 10^-2/(7.3×10^-5 × 100^2) ≈ 1.37×10^-2 ≈ 1.4×10^-2. B is false because the source explicitly says that although Ek is small, the dissipative terms must be retained; C is correct because vertical friction creates an important boundary layer. D is correct because the source explicitly gives a laboratory value Ek = 6×10^-6, smaller than the geophysical example. The model answered only A and C, omitting the true option D.
+
+---
+
+### 35. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+With $Ro=U/(\Omega L)$, $Ek=\nu_E/(\Omega H^2)$ and $Re=UL/\nu_E$ (with $\Omega\neq0$, $L\neq0$, $H\neq0$, $\nu_E\neq0$), which expression correctly relates the Reynolds number to the Rossby number, the Ekman number and the aspect ratio?
+
+- **A.** $Re=(Ro/Ek)(L/H)^2$
+- **B.** $Re=(Ro/Ek)(H/L)^2$
+- **C.** $Re=(Ek/Ro)(L/H)^2$
+- **D.** $Re=Ro\cdot Ek\cdot(L/H)^2$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Writing $Re=UL/\nu_E=(U/(\Omega L))(\Omega H^2/\nu_E)(L^2/H^2)$ gives $Re=(Ro/Ek)(L/H)^2$. B inverts the aspect ratio, and C and D misplace $Ek$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Gives Re=UL^3/(ν_E H^2), wrong dimensions and factors."},"B":{"truth":true,"reason":"Ro/Ek·(H/L)^2 = [U/(ΩL)]·[ΩH^2/ν_E]·H^2/L^2? Check: equals U H^4/(ν_E L^3), not Re."},"C":{"truth":false,"reason":"Ek/Ro·(L/H)^2 = ν_E L^3/(Ω^2 H^4 U), not Re."},"D":{"truth":false,"reason":"Ro·Ek·(L/H)^2 = Uν_E L/(Ω^2 H^4), not Re."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the definitions gives Re = UL/ν_E = (U/(ΩL))(ΩH²/ν_E)(L/H)² = (Ro/Ek)(L/H)², so I eliminated A, C, and D by dimensional substitution and selected the option matching this algebra.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_option_selected: chose B instead of A; wrong_derivation: model_reason itself derives Re=(Ro/Ek)(L/H)^2, which is option A, but the recorded option_truth marks A false and B true with an erroneous dimensional check, reasoning_conclusion "B"
+
+---
+
+### 36. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base4::mc` — 4.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+The hydrostatic equation terms scale as $P/H$ and $g\Delta\rho$, and the pressure scale is $P=\rho_0\Omega LU$ (with $\rho_0\neq0$, $L\neq0$, $\Omega\neq0$, $U\neq0$, $H\neq0$). Which statements about the Richardson number $Ri$ are correct?
+
+- **A.** $Ri=gH\Delta\rho/(\rho_0U^2)$.
+- **B.** The ratio $(g\Delta\rho)/(P/H)$ equals $Ro\cdot Ri$.
+- **C.** For geophysical flows $Ri$ may be much less than, on the order of, or much greater than unity, corresponding to stratification effects being negligible, important, or dominant.
+- **D.** $Ri$ is always much less than unity for geophysical flows.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the definition; B follows from substituting $P=\rho_0\Omega LU$ and factoring out $Ro$; C is the stated interpretation of the three regimes. D contradicts the text, which allows $Ri$ to be of order unity or much greater than unity as well.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Matches the stated definition of Ri exactly."},"B":{"truth":false,"reason":"Ratio equals Ri/Ro, not Ro·Ri."},"C":{"truth":true,"reason":"Ri spans small, O(1), and large values in geophysical flows."},"D":{"truth":false,"reason":"Ri can be O(1) or much greater than unity."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting P=ρ₀ΩLU into the hydrostatic ratio gives (gΔρ)/(P/H)=gHΔρ/(ρ₀ΩLU²)=Ri/Ro, so B is wrong and A follows directly; C is the standard regime description, while D is contradicted by C's range of regimes. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** With P = ρ0ΩLU, the hydrostatic-term ratio is (gΔρ)/(P/H) = gHΔρ/(ρ0ΩLU) = (U/(ΩL))·(gHΔρ/(ρ0U²)) = Ro·Ri, so B is true, not Ri/Ro. A is the stated definition of Ri, and C is explicitly supported by the text's three regimes; D is false. The model's answer {A, C} omits the true option B.
+
+---
+
+### 37. `Introduction to Geophysical Fluid Dynamics::c35::qb2::base1::tf` — 4.6 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the coupled GFD governing equations (4.21), the number and type of required spatial boundary conditions can change over time with the solution, because information is propagated by a combination of flow advection and wave propagation that may enter or leave through the same boundary segment at different times.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The classification of the GFD system cannot be established once and for all: the system is coupled rather than a single second-order equation, and its type can change with the solution. Since information travels by both advection and waves, these may enter or leave through the same boundary segment at different times, so the number and type of required boundary conditions are susceptible to change over time with the solution.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "For a well-posed coupled hyperbolic/parabolic GFD system, the number and type of boundary conditions are fixed by the equation type and characteristics, not by the evolving solution, even though inflow/outflow may vary in time.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement describes boundary-condition requirements varying with the solution, which conflicts with the standard treatment of coupled GFD equations where the number and type of spatial boundary conditions are fixed by the equation type and characteristic structure, not by the evolving solution. I therefore judged the claim false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts that boundary-condition count/type are fixed by equation type and characteristics, contradicting the source's explicit statement that the GFD system's classification cannot be established once and for all, reasoning_conclusion "true"
+
+---
+
+### 38. `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — 4.6 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A fixed solid bottom is given by $z-b(x,y)=0$, with $b(x,y)$ and the velocity components sufficiently differentiable for the surface derivatives and boundary evaluation to be defined. The fluid cannot penetrate the bottom. Which expression is the kinematic boundary condition at the bottom?
+
+- **A.** $w = -u\,\partial b/\partial x - v\,\partial b/\partial y$
+- **B.** $w = u\,\partial b/\partial x + v\,\partial b/\partial y$
+- **C.** $w = u\,\partial b/\partial x - v\,\partial b/\partial y$
+- **D.** $w = 0$ for arbitrary $b(x,y)$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The normal to $z-b=0$ is proportional to $(-b_x,-b_y,1)$; zero normal velocity gives $-u b_x - v b_y + w=0$, so $w=u b_x+v b_y$. Option A has the wrong sign on both terms, C has the wrong sign on the $v$ term, and D holds only in the special case of a flat bottom ($b_x=b_y=0$).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"No penetration: w = u b_x + v b_y at z=b; sign is negative."},"B":{"truth":false,"reason":"Wrong sign; gives w = u b_x + v b_y, opposite of required."},"C":{"truth":false,"reason":"Wrong sign on v term; should be -v b_y."},"D":{"truth":false,"reason":"w=0 only if bottom is flat (b constant)."}},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** No-penetration requires the velocity normal to the surface z−b=0 to vanish; with normal proportional to (−b_x, −b_y, 1), this gives w − u b_x − v b_y = 0, so w = u b_x + v b_y. I eliminated the sign-flipped and partial-sign options and the w=0 option, which only holds for flat b. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["B"], auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: answer_mapping_error: model_reason derives w = u b_x + v b_y (option B) but parsed answer is A; wrong_sign: model_answer option_truth claims A is true with 'sign is negative', contradicting its own derivation, reasoning_conclusion "B" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** For the fixed bottom z-b(x,y)=0, the normal is proportional to (-b_x,-b_y,1). Impermeability requires (u,v,w)·(-b_x,-b_y,1)=0, giving -u b_x - v b_y + w=0, hence w=u b_x+v b_y at z=b, which is option B. Option A reverses both signs, C reverses only the v-term, and D is valid only for a flat bottom. The parsed model answer A is therefore incorrect despite the model's prose deriving the correct formula.
+
+---
+
+### 39. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A viscous fluid lies next to a fixed, impermeable solid boundary. Which statements are correct?
+
+- **A.** In the viscous case, a fluid particle next to the fixed boundary must adhere to it, so its velocity is zero there.
+- **B.** Viscosity is weak, so the velocity falls to zero only within a thin boundary layer near the boundary.
+- **C.** When the boundary layer is negligible compared with the length scale of interest, friction may be neglected in the momentum equations, slip must be allowed, and only impermeability is imposed.
+- **D.** When the boundary layer is negligible compared with the length scale of interest, the no-slip condition must still be imposed at the boundary.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the viscous no-slip condition. B describes the thin boundary layer over which the velocity falls to zero. C is the inviscid approximation: friction is neglected, slip is allowed, and only impermeability remains. D is false because no-slip cannot be imposed once friction is neglected in the momentum equations.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"No-slip condition: viscous fluid adheres to fixed boundary, velocity zero."},"B":{"truth":false,"reason":"Viscosity weak does not imply zero only in thin layer; no-slip holds at wall."},"C":{"truth":true,"reason":"Negligible boundary layer: inviscid flow, slip allowed, only impermeability imposed."},"D":{"truth":false,"reason":"No-slip cannot be imposed in inviscid approximation; slip is required."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Viscous no-slip requires fluid adjacent to a fixed impermeable wall to have zero velocity, so A holds; when the boundary layer is negligible at the scale of interest, the inviscid approximation drops friction and imposes only impermeability with slip, so C holds while B and D are excluded. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block explicitly states that a real viscous fluid adheres to a fixed boundary with zero velocity (A), that weak viscosity confines the velocity drop to a thin boundary layer (B), and that when this layer is negligible friction may be neglected, slip allowed, and only impermeability imposed (C). Option D contradicts the inviscid limit. The answer audit's objection to B overreads 'only within' as an exclusivity claim; the source's own wording supports B as a restatement of the thin-boundary-layer statement. The model's parsed answer {A, C} omits the correct option B.
+
+---
+
+### 40. `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — 4.7 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A uniform one-dimensional grid of spacing $\Delta x>0$ is used for a temperature field $T(x)$ that is at least five times differentiable near the boundary $x_b$. The boundary condition is $-\kappa_T\,\partial T/\partial x=q_b$ with $\kappa_T\neq0$, and two nodes are placed symmetrically at $x_1=x_b-\Delta x/2$ and $x_2=x_b+\Delta x/2$. Which of the following statements are correct?
+
+- **A.** The centered difference $(\tilde{T}_2-\tilde{T}_1)/\Delta x$ approximates $\partial T/\partial x|_{x_b}$ to second order, with leading truncation term $(\Delta x^2/24)\,\partial^3T/\partial x^3|_{x_b}$.
+- **B.** Neglecting the $O(\Delta x^2)$ truncation term, the flux condition gives $\tilde{T}_1=\tilde{T}_2+\Delta x\,q_b/\kappa_T$.
+- **C.** Neglecting the $O(\Delta x^2)$ truncation term, the flux condition gives $\tilde{T}_1=\tilde{T}_2-\Delta x\,q_b/\kappa_T$.
+- **D.** The centered difference $(\tilde{T}_2-\tilde{T}_1)/\Delta x$ approximates $\partial T/\partial x|_{x_b}$ only to first order, with leading truncation term $(\Delta x/2)\,\partial^2T/\partial x^2|_{x_b}$.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. Option A is correct: the symmetric centered difference is second order with leading truncation term $(\Delta x^2/24)\,\partial^3T/\partial x^3|_{x_b}$. Option B is correct: substituting the flux condition yields $\tilde{T}_1=\tilde{T}_2+\Delta x\,q_b/\kappa_T$. Option C has the wrong sign, and option D wrongly claims first-order accuracy with a second-derivative truncation term, which the symmetric placement cancels.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B (missing B; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Symmetric centered difference is second order; leading term is Δx²T'''/24."},"B":{"truth":false,"reason":"Sign error: flux condition gives T1 = T2 − Δx q_b/κ_T."},"C":{"truth":true,"reason":"From −κ_T(T2−T1)/Δx = q_b, rearrange to T1 = T2 − Δx q_b/κ_T."},"D":{"truth":false,"reason":"Centered symmetric difference is second order, not first order."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Taylor expansion about the midpoint shows the centered difference is second-order accurate with leading term (Δx²/24)T''', eliminating D. The flux condition -κT ∂T/∂x = q_b gives (T2-T1)/Δx = -q_b/κT, so T1 = T2 + Δx q_b/κT, selecting B over C.", "Final answer: option A, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: wrong_sign: model derived T1 = T2 + Δx q_b/κ_T but selected option C, which states T1 = T2 − Δx q_b/κ_T; missing_true_option: B; extra_false_option: C, reasoning_conclusion "A,C"
+
+---
+
+### 41. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc` — 4.7 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider the fourth-order centered stencil $\left.\partial T/\partial x\right|_{x_i}\simeq \frac{4}{3}\frac{\tilde T_{i+1}-\tilde T_{i-1}}{2\Delta x}-\frac{1}{3}\frac{\tilde T_{i+2}-\tilde T_{i-2}}{4\Delta x}$ on a uniform one-dimensional grid with spacing $\Delta x\neq 0$, sampled values $\tilde T_{i+k}=T(x_i+k\Delta x)$ for $k=-2,-1,0,1,2$, $T$ sufficiently smooth near $x_i$ for symmetric Taylor expansions through fifth order, and a Dirichlet condition at $x_m$. Which statements are correct?
+
+- **A.** The centered stencil can be applied up to $i=m-2$.
+- **B.** At $i=m-1$ the centered stencil requires the virtual point $\tilde T_{m+1}$ outside the domain.
+- **C.** The value of $\tilde T_{m+1}$ is determined by requiring a skewed fourth-order discretization near the boundary to have the same effect as the centered version using the virtual value.
+- **D.** The Dirichlet condition at $x_m$ alone determines $\tilde T_{m+1}$, so no additional condition is needed.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A, B and C are correct: the stencil applies up to $i=m-2$; at $i=m-1$ it needs the virtual point $\tilde T_{m+1}$; and that virtual value is determined by the skewed fourth-order equivalence condition. D is false because the Dirichlet condition at $x_m$ does not determine the outside point $\tilde T_{m+1}$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Stencil needs i+2, so max interior index is m-2 only if m is boundary; at i=m-2 needs T_m, allowed, but i=m-1 needs m+1."},"B":{"truth":true,"reason":"At i=m-1, i+2=m+1 lies outside the domain."},"C":{"truth":true,"reason":"Virtual value chosen so skewed boundary stencil matches centered fourth-order effect."},"D":{"truth":false,"reason":"Dirichlet at x_m gives T_m, not T_{m+1}; extra condition needed."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stencil needs i±2, so it is valid only through i=m−2, and at i=m−1 it needs the ghost value T̃_{m+1}; that ghost is fixed by matching a skewed fourth-order boundary formula, not by the Dirichlet value alone. Final answer: option B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model's reason text itself says the stencil is valid through i=m−2, which makes option A true, yet A was marked false and omitted from the answer set., reasoning_conclusion "B,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The centered stencil uses indices i±2, so with the boundary at x_m it remains fully inside the domain through i=m−2 (A true) and at i=m−1 requires the outside value T_{m+1} (B true). The source states that this virtual value is fixed by requiring a skewed fourth-order boundary discretization to match the centered stencil (C true). A Dirichlet value at x_m fixes only T_m and cannot determine T_{m+1} (D false). The model returned only B and C, omitting the true option A.
+
+---
+
+### 42. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::tf` — 4.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the fourth-order centered stencil $\left.\partial T/\partial x\right|_{x_i}\simeq \frac{4}{3}\frac{\tilde T_{i+1}-\tilde T_{i-1}}{2\Delta x}-\frac{1}{3}\frac{\tilde T_{i+2}-\tilde T_{i-2}}{4\Delta x}$ on a uniform grid with $\Delta x\neq 0$, sampled values $\tilde T_{i+k}=T(x_i+k\Delta x)$ for $k=-2,-1,0,1,2$, $T$ sufficiently smooth near $x_i$ for symmetric Taylor expansions through fifth order, and a Dirichlet condition at $x_m$, the stencil can be applied up to $i=m-2$, and at $i=m-1$ a virtual point $\tilde T_{m+1}$ is introduced whose value is determined by requiring a skewed fourth-order discretization near the boundary to have the same effect as the centered version using the virtual value.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. At $i=m-1$ the centered stencil needs $\tilde T_{m+1}$, which lies outside the domain, so the stencil applies only up to $i=m-2$. The virtual point $\tilde T_{m+1}$ is then determined by requiring the skewed fourth-order boundary discretization to have the same effect as the centered version using the virtual value, which closes the scheme under the Dirichlet condition.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The centered stencil needs i+2, so it is valid only up to i=m-2; at i=m-1 the virtual point T_{m+1} is eliminated using the Dirichlet boundary condition at x_m, yielding a one-sided/skewed fourth-order boundary stencil rather than being determined by matching the centered stencil's effect.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The centered stencil needs i±2, so it is directly usable only through i=m−2; at i=m−1 the missing T_{m+1} is supplied by a one-sided/skewed fourth-order boundary formula, which is equivalent to choosing the virtual value that makes the centered stencil reproduce that skewed derivative. This matches the statement's description, so I judged it true.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: the model's reasoning explicitly says the statement matches and concludes it is true, but the parsed final answer is false; conceptual_error: the model claims the virtual point is eliminated using the Dirichlet , reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The centered fourth-order stencil uses i±1 and i±2, so on a grid ending at x_m it is applicable only through i=m−2; at i=m−1 it requires the out-of-domain value T_{m+1}. The source explicitly states that this virtual point is determined by requiring a skewed fourth-order boundary discretization to have the same effect as the centered version using the virtual value, with the Dirichlet condition at x_m closing the system. The statement matches these conditions and the source construction, so it is true. The parsed model answer is false, hence incorrect despite its prose.
+
+---
+
+### 43. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the asymptotic regime where the leading error term dominates, for a first-order scheme ($m=1$) whose leading discretization error is $\epsilon_u=\tilde u_{\Delta t}-u=a\Delta t$ with the same $a$ at $\Delta t$ and $2\Delta t$ ($\Delta t\ne0$, $a\ne0$, solutions compared at the same physical time $t$), the error estimate (4.51) reduces to $\epsilon_u=\tilde u_{2\Delta t}-\tilde u_{\Delta t}$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $m=1$, $2^m-1=1$, so (4.51) gives $\epsilon_u=(\tilde u_{2\Delta t}-\tilde u_{\Delta t})/(2^1-1)=\tilde u_{2\Delta t}-\tilde u_{\Delta t}$; the difference of the two time-step solutions is the error estimate.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "With m=1, the Richardson estimate is (ũ_Δt − ũ_2Δt)/(2^m − 1) = ũ_Δt − ũ_2Δt, which is the negative of the stated ũ_2Δt − ũ_Δt, so the sign is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With ε_u = aΔt at both steps, the difference ũ_{2Δt} − ũ_{Δt} equals a(2Δt) − aΔt = aΔt, which does equal ε_u, so the statement's reduction holds; I judged the claim true rather than false. Final answer: true
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set false differs from the evaluated key true
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source false, auditor_true_options [], model_errors: wrong_sign: the Richardson estimate (4.51) is (ũ_Δt − ũ_2Δt)/(2^m − 1), which for m=1 equals ũ_Δt − ũ_2Δt = −aΔt, not ũ_2Δt − ũ_Δt = +aΔt; the model's own difference computation ũ_2Δt − ũ_Δt = aΔt is the negative of the estimate, so the sta, reasoning_conclusion "true"
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With m=1, the source's error estimate (4.51) has denominator 2^m−1=1, so ε_u=(ũ_{2Δt}−ũ_{Δt})/(2^1−1)=ũ_{2Δt}−ũ_{Δt}. The stem explicitly assumes the leading error is aΔt with the same a at Δt and 2Δt, so ũ_{2Δt}−ũ_{Δt}=aΔt=ε_u; the sign is positive, not negative. The answer auditor's claim of a wrong sign rests on an unstated alternative sign convention for (4.51) that contradicts the block's own formula. The statement is therefore true, and the model's parsed answer false is incorrect.
+
+---
+
+### 44. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc` — 4.8 / block 5 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the asymptotic regime where the leading error term dominates, a scheme has leading discretization error $\epsilon_u=\tilde u_{\Delta t}-u=a\Delta t^m$ with the same $a$ and $m$ at $\Delta t$, $2\Delta t$, and $4\Delta t$, where $m>0$ is a positive integer, $\Delta t\ne0$, $a\ne0$, and the solutions are compared at the same physical time $t$. Which expression estimates the unknown order $m$?
+
+- **A.** $m=\dfrac{1}{\log 2}\log\!\left(\dfrac{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)$
+- **B.** $m=\dfrac{1}{\log 2}\log\!\left(\dfrac{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}\right)$
+- **C.** $m=\dfrac{1}{\log 2}\log\!\left(\dfrac{\tilde u_{4\Delta t}-\tilde u_{\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)$
+- **D.** $m=\dfrac{1}{\log 4}\log\!\left(\dfrac{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Subtracting consecutive leading-error relations gives $\tilde u_{2\Delta t}-\tilde u_{\Delta t}=a(2^m-1)\Delta t^m$ and $\tilde u_{4\Delta t}-\tilde u_{2\Delta t}=a\,2^m(2^m-1)\Delta t^m$; the ratio is $2^m$, so $m=(1/\log 2)\log(\text{ratio})$, which is option A. B inverts the ratio, C uses a non-consecutive difference, and D uses the wrong logarithm base.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Ratio inverted; gives -m, not m."},"B":{"truth":true,"reason":"Differences ratio = 2^m, so log/log2 gives m."},"C":{"truth":false,"reason":"Numerator spans 4Δt to Δt; ratio is 2^m+1, not 2^m."},"D":{"truth":false,"reason":"Inverted ratio and log4 denominator; gives -m/2."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With error a·Δt^m, the difference between 2Δt and Δt solutions is a(2^m−1)Δt^m, while the 4Δt vs 2Δt difference is a(2^m−1)(2Δt)^m, so their ratio is 2^m; taking log base 2 gives m, matching option B's inverted ratio.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** With ε_u = aΔt^m at the same physical time, the consecutive differences are ũ_{2Δt}−ũ_{Δt} = a(2^m−1)Δt^m and ũ_{4Δt}−ũ_{2Δt} = a·2^m(2^m−1)Δt^m. Their ratio is exactly 2^m, so m = (1/log 2)log[(ũ_{4Δt}−ũ_{2Δt})/(ũ_{2Δt}−ũ_{Δt})], which is option A. Option B inverts the ratio and gives −m; C uses a non-consecutive difference; D uses log 4. The model's parsed answer B is therefore incorrect.
+
+---
+
+### 45. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::sc` — 4.8 / block 6 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the asymptotic regime where the leading error term dominates, a time discretization has leading error $\epsilon_u=\tilde u-u=a\Delta t^m$ with the same $a$ and $m$ at $\Delta t$, $2\Delta t$ and $4\Delta t$, where $m>0$ is a positive integer, $\Delta t\neq0$, $a\neq0$, and the three numerical solutions $\tilde u_{\Delta t}$, $\tilde u_{2\Delta t}$, $\tilde u_{4\Delta t}$ are evaluated at the same physical time $t$. Which expression gives the numerically estimated truncation order $m$?
+
+- **A.** $m=\frac{1}{\log 2}\log\left(\frac{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)$
+- **B.** $m=\frac{1}{\log 2}\log\left(\frac{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}\right)$
+- **C.** $m=\frac{1}{\log 2}\log\left(\frac{\tilde u_{4\Delta t}-\tilde u_{\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)$
+- **D.** $m=\frac{1}{\log 2}\log\left(\frac{\tilde u_{4\Delta t}-\tilde u_{2\Delta t}}{\tilde u_{2\Delta t}-\tilde u_{\Delta t}}\right)-1$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. With $\tilde u_{2\Delta t}-\tilde u_{\Delta t}=a(2^m-1)\Delta t^m$ and $\tilde u_{4\Delta t}-\tilde u_{2\Delta t}=a\,2^m(2^m-1)\Delta t^m$, the ratio is $2^m$, so $m=\log(\text{ratio})/\log 2$ (option A). Option B inverts the ratio and returns $-m$; option C uses a difference spanning $\Delta t$ to $4\Delta t$, whose ratio is $2^m+1$; option D subtracts an unjustified 1.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Ratio is 2^m, so log gives m, not 1/m; inverted."},"B":{"truth":true,"reason":"Differences ratio = (2^m-1)/(4^m-2^m)=2^{-m}; log gives -m, sign wrong."},"C":{"truth":false,"reason":"Ratio (4^m-1)/(2^m-1) is not 2^m; wrong combination."},"D":{"truth":false,"reason":"Same ratio as A gives m, then subtracting 1 is wrong."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With error aΔt^m, differences between successive solutions scale as (2^m−1) times the previous difference, so the ratio (u_2Δt−u_Δt)/(u_4Δt−u_2Δt) equals 2^m; taking log base 2 gives m, matching option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_derivation: model claims (u_2Δt−u_Δt)/(u_4Δt−u_2Δt)=2^m, but it equals 2^{−m}; the correct ratio is the reciprocal, (u_4Δt−u_2Δt)/(u_2Δt−u_Δt)=2^m; wrong_option_selected: chose B (which yields −m) instead of A, reasoning_conclusion "B"
+
+---
+
+### 46. `Introduction to Geophysical Fluid Dynamics::c38::qb7::base1::sc` — 5.1 / block 7 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In an empirical superposition of longitudinal power spectra from statistically stationary, homogeneous, isotropic turbulence, most data overlap along a straight line whose slope corresponds to the Kolmogorov $-5/3$ decay law. In which dimensionless wavenumber interval is this overlap reported?
+
+- **A.** $10^{-4} < k\nu^{3/4}/\epsilon^{1/4} < 10^{-1}$
+- **B.** $10^{-1} < k\nu^{3/4}/\epsilon^{1/4} < 10^{2}$
+- **C.** $10^{-8} < k\nu^{3/4}/\epsilon^{1/4} < 10^{-4}$
+- **D.** $10^{2} < k\nu^{3/4}/\epsilon^{1/4} < 10^{4}$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The straight line where most data overlap in the superposition of longitudinal power spectra lies in the range $10^{-4} < k\nu^{3/4}/\epsilon^{1/4} < 10^{-1}$, and its slope corresponds to the $-5/3$ decay law predicted by the Kolmogorov cascade. The other intervals lie outside this reported overlap range. The interval is an empirical, source-specific result of the data superposition, not a universal theorem.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Too low; below inertial range, viscous/energy-containing scales."},"B":{"truth":true,"reason":"Matches reported overlap interval for Kolmogorov -5/3 inertial range."},"C":{"truth":false,"reason":"Far too low; energy-containing scales, not -5/3 range."},"D":{"truth":false,"reason":"Too high; dissipation range, spectrum steeper than -5/3."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Kolmogorov inertial range in terms of the dissipation-scale wavenumber spans roughly 10^-1 to 10^2, so the -5/3 overlap should fall in that interval; the other options lie in the dissipation or energy-containing ranges. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_interval: the model asserted the overlap spans roughly 10^-1 to 10^2, contradicting the source's explicit 10^-4 to 10^-1 range; selected_false_option: B instead of the true option A, reasoning_conclusion "B"
+
+---
+
+### 47. `Introduction to Geophysical Fluid Dynamics::c39::qb3::base2::mc` — 5.2 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For an elementary fluid volume $dx\,dy\,dz$ with differentiable concentration $c(x,y,z,t)$ and down-gradient fluxes $q_x=-\mathcal{A}\,\partial c/\partial x$, $q_y=-\mathcal{A}\,\partial c/\partial y$, $q_z=-\kappa\,\partial c/\partial z$ ($\mathcal{A}$ horizontal, $\kappa$ vertical), which of the following statements are correct?
+
+- **A.** The net import in the $x$-direction is $[q_x(x,y,z)-q_x(x+dx,y,z)]\,dy\,dz$, the flux difference multiplied by the area $dy\,dz$ it crosses.
+- **B.** The budget for the amount inside the volume is $\frac{d}{dt}(c\,dx\,dy\,dz)=\text{Net import}$, where the net import is the sum of the three flux differences each multiplied by its face area.
+- **C.** In the infinitesimal-volume limit the concentration satisfies $\partial c/\partial t=-\partial q_x/\partial x-\partial q_y/\partial y-\partial q_z/\partial z$.
+- **D.** Substituting the down-gradient fluxes gives $\partial c/\partial t=-\partial_x(\mathcal{A}\,\partial c/\partial x)-\partial_y(\mathcal{A}\,\partial c/\partial y)-\partial_z(\kappa\,\partial c/\partial z)$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because the $x$-flux crosses area $dy\,dz$. B is correct because the net import increases the amount $c\,dx\,dy\,dz$. C is correct because dividing by $dx\,dy\,dz$ and taking the infinitesimal-volume limit gives the stated local balance. D is wrong because substituting the down-gradient fluxes into $-\partial q_i/\partial x_i$ produces plus signs: $\partial c/\partial t=\partial_x(\mathcal{A}\,\partial c/\partial x)+\partial_y(\mathcal{A}\,\partial c/\partial y)+\partial_z(\kappa\,\partial c/\partial z)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Net import is inflow minus outflow times face area."},"B":{"truth":true,"reason":"Budget equates rate of change to summed net imports."},"C":{"truth":true,"reason":"Divide by volume and take infinitesimal limit gives divergence form."},"D":{"truth":true,"reason":"Substituting down-gradient fluxes yields the stated diffusion equation."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied conservation of mass to the elementary volume: net import equals the sum of flux differences across opposite faces times face area, giving the continuity equation and, after substituting the down-gradient fluxes, the stated diffusion form. All four statements matched this derivation. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, reasoning_conclusion "A,B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** A and B restate the finite-volume flux-difference budget exactly. Dividing the budget by dx dy dz and taking the infinitesimal limit gives ∂c/∂t = −∂q_x/∂x − ∂q_y/∂y − ∂q_z/∂z, so C is correct. Substituting q_x = −A ∂c/∂x, q_y = −A ∂c/∂y, q_z = −κ ∂c/∂z into that balance yields ∂c/∂t = +∂_x(A ∂c/∂x) + ∂_y(A ∂c/∂y) + ∂_z(κ ∂c/∂z), so D's minus-sign form is false (it would be a backward diffusion equation). The model's answer A,B,C,D is therefore incorrect.
+
+---
+
+### 48. `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` — 5.4 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the explicit finite-difference diffusion scheme on a uniform grid with $\kappa>0$, $\Delta z\neq 0$, $\Delta t>0$, $D=\kappa\Delta t/\Delta z^{2}\le 1/2$, and a sufficiently smooth discrete solution, the modified equation is $\partial_t\tilde c=\kappa\partial_z^2\tilde c+\frac{\kappa\Delta z^2(1-6D)}{12}\partial_z^4\tilde c+\mathcal{O}(\Delta t^2,\Delta z^4,\Delta t\Delta z^2)$. When both $\Delta t$ and $\Delta z$ are refined together, $D=\kappa\Delta t/\Delta z^2$ is held fixed unless stated otherwise. Which of the following statements are correct?
+
+- **A.** The scheme is first order in time (through $D$) and second order in space.
+- **B.** With $\Delta z$ fixed and $\Delta t$ reduced from the stability limit, the measured error decreases monotonically for all $\Delta t$.
+- **C.** If $\Delta t$ and $\Delta z$ are reduced together with $D$ held fixed, the leading error decreases as $\Delta z^2$.
+- **D.** At $D=1/6$ the leading error term vanishes and the scheme becomes fourth order with error $\mathcal{O}(\Delta z^4)$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A, C and D follow directly from the modified equation: first order in time and second order in space; $\Delta z^2$ convergence at fixed $D$; and the fourth-order special case at $D=1/6$. B is false because the measured error is the sum of spatial and temporal errors and rebounds for $D<1/6$ at fixed $\Delta z$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C"]` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A, C, D (missing A, D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Explicit scheme is second order in time and space; D is not a time-order indicator."},"B":{"truth":false,"reason":"Error is nonmonotonic in Δt; leading term changes sign at D=1/6."},"C":{"truth":true,"reason":"With D fixed, Δt∝Δz², so leading error term scales as Δz²."},"D":{"truth":false,"reason":"At D=1/6 leading term vanishes but next error is O(Δt²,Δz⁴), not fourth order."}},"answer":["C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With D fixed, the leading truncation term is proportional to Δz², so refining both steps reduces the error at second order in Δz; the other options misstate the order or claim monotonic/vanishing behavior not supported by the modified equation. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; missing_true_option: D; wrong_order_claim: model asserts the explicit scheme is second order in time, contradicting the source's first-order-in-time statement; wrong_order_claim: model denies the D=1/6 fourth-order s, reasoning_conclusion "C"
+
+---
+
+### 49. `Introduction to Geophysical Fluid Dynamics::c43::qb4::base2::mc` — 5.6 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which statements correctly describe alternating direction implicit (ADI) methods for multi-dimensional diffusion in GFD models?
+
+- **A.** They use the same approach as the mixed explicit-horizontal/implicit-vertical scheme.
+- **B.** They keep the direction of the implicit sweep fixed for all time steps.
+- **C.** They alternate the direction of the implicit sweep between successive directional substeps (and hence from one time step to the next).
+- **D.** They help when the stability of the horizontal diffusion discretization is a concern.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. ADI uses the same approach as the mixed scheme (A), changes the direction of the implicit sweep at every time step (C), and helps when horizontal diffusion stability is a concern (D). Option B is false because ADI does not keep the sweep direction fixed. The alternation occurs between successive directional substeps, not merely as a vague change of direction at every step.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"ADI alternates directional sweeps; mixed explicit-horizontal/implicit-vertical is a different scheme."},"B":{"truth":false,"reason":"ADI alternates sweep direction, not fixed across time steps."},"C":{"truth":true,"reason":"ADI alternates implicit sweep direction between substeps and successive time steps."},"D":{"truth":true,"reason":"ADI improves stability of horizontal diffusion discretization in multi-dimensional schemes."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** ADI methods split the multidimensional diffusion operator into directional sweeps and alternate which direction is treated implicitly between substeps, so the implicit direction is not fixed; this makes them useful when horizontal diffusion stability is limiting. That rules out A and B and supports C and D. Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["C","D"], auditor_true_options ["C","D"], per-option truth: A=false, B=false, C=true, D=true, reasoning_conclusion "C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** The source explicitly says ADI methods 'use the same approach' as the mixed explicit-horizontal/implicit-vertical scheme, so A is true. It also says ADI changes the direction of the implicit sweep at every time step, making B false and C true, and that this helps when stability of the horizontal diffusion discretization is a concern, making D true. The model's answer {C, D} omits the directly supported option A, so it is incorrect against the literal item.
+
+---
+
+### 50. `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — 6.3 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a one-dimensional, steady transport problem with no sources or sinks, constant velocity $u>0$, and constant diffusivity $\mathcal{A}>0$, the small diffusion term is retained. What is the general solution and the consequence for the downstream boundary?
+
+- **A.** $c(x) = C_0 + C_1 e^{ux/\mathcal{A}}$; the equation remains second order, so a downstream boundary condition is still enforced and a locally high gradient may occur there.
+- **B.** $c(x) = C_0 + C_1 e^{ux/\mathcal{A}}$; the equation is effectively first order, so the downstream boundary condition may be dropped.
+- **C.** $c(x) = C_0 + C_1 e^{-ux/\mathcal{A}}$; the equation remains second order, so a downstream boundary condition is still enforced.
+- **D.** $c(x) = C_0 + C_1 x$; the equation remains second order, so a downstream boundary condition is still enforced.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The equation $u\,dc/dx = \mathcal{A}\,d^2c/dx^2$ has the general solution $c(x) = C_0 + C_1 e^{ux/\mathcal{A}}$. Because the diffusion term is retained, the equation remains second order, so a downstream boundary condition is still enforced; in a highly advective situation this can produce a locally high concentration gradient near the downstream boundary. Option A states this correctly; B wrongly drops the downstream condition, C has the wrong exponential sign, and D gives a solution that does not satisfy the equation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Exponential sign is wrong; u>0 gives decaying e^{-ux/A} downstream, not growing."},"B":{"truth":false,"reason":"Same wrong exponential sign; growing mode is unphysical downstream."},"C":{"truth":true,"reason":"Correct decaying exponential; second-order equation still needs downstream BC."},"D":{"truth":false,"reason":"Linear form ignores diffusion; not general solution of advection-diffusion."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The steady advection-diffusion equation u c' = A c'' gives characteristic roots 0 and u/A, so the exponential term is e^{ux/A}, not e^{-ux/A}; however, the recorded answer is C. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model_reason correctly derives e^{ux/A} but then states the recorded answer is C, whose option text has e^{-ux/A}; reason_answer_inconsistency: reasoning supports A while parsed_model_answer is C, reasoning_conclusion "A" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** For steady 1D transport with constant u>0 and diffusivity A>0, u c' = A c'' gives characteristic roots 0 and u/A, so c(x)=C0+C1 e^{ux/A}. Retaining the diffusion term keeps the equation second order, so a downstream boundary condition is still enforced and a locally high gradient may occur, matching option A. Option C has the wrong exponential sign, and the parsed model answer is C, so it is incorrect.
+
+---
+
+### 51. `Introduction to Geophysical Fluid Dynamics::c47::qb10::base1::tf` — 6.4 / block 10 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the upwind scheme $\tilde c_i^{n+1}=\tilde c_i^n-C(\tilde c_i^n-\tilde c_{i-1}^n)$ on a periodic grid with $C=u\Delta t/\Delta x$, $u>0$ and $\Delta x\neq0$, the energy-method inequality $\sum_i(\tilde c_i^{n+1})^2\le\sum_i(\tilde c_i^n)^2$ holds whenever $0\le C\le 1$, and the condition $0\le C\le 1$ is both necessary and sufficient for stability of the scheme.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. For $0<C<1$ we have $C(1-C)>0$, so the cyclic identity $\sum_i\tilde c_i^n\tilde c_{i-1}^n\le\sum_i(\tilde c_i^n)^2$ bounds the cross term $2C(1-C)\sum_i\tilde c_i^n\tilde c_{i-1}^n$ from above and yields $\sum_i(\tilde c_i^{n+1})^2\le\sum_i(\tilde c_i^n)^2$; at $C=0$ and $C=1$ the update is the identity or a pure shift, so equality holds. The energy argument alone is only sufficient, but here the sufficient condition coincides with the necessary CFL condition, so $0\le C\le 1$ is necessary and sufficient for stability.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The energy inequality holds for 0≤C≤1, but the scheme is also stable for some C<0 (e.g., small negative C), so 0≤C≤1 is sufficient but not necessary for stability.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The energy inequality follows from the upwind scheme's contraction property for 0≤C≤1, but the claim that this range is both necessary and sufficient for stability is too strong—the scheme can be stable for C>1 in some settings, so the 'necessary' part fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the upwind scheme can be stable for C<0 or C>1, contradicting the source's explicit statement that 0≤C≤1 is both necessary and sufficient for stability of the upwind scheme on a periodic grid., reasoning_conclusion "false"
+
+---
+
+### 52. `Introduction to Geophysical Fluid Dynamics::c47::qb13::base2::sc` — 6.4 / block 13 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For pure one-dimensional advection with constant $u>0$, $\Delta x\neq0$, and $C=u\Delta t/\Delta x$, the Lax-Wendroff interface flux is $\tilde q_{i-1/2}=u\left[\frac{\tilde c_i^n+\tilde c_{i-1}^n}{2}-\frac{C}{2}\left(\tilde c_i^n-\tilde c_{i-1}^n\right)\right]$. Which expression correctly rewrites it as a donor-cell flux plus a correction?
+
+- **A.** $u\tilde c_{i-1}^n+(1-C)\frac{u\Delta x}{2}\frac{\tilde c_i^n-\tilde c_{i-1}^n}{\Delta x}$
+- **B.** $u\tilde c_{i-1}^n-(1-C)\frac{u\Delta x}{2}\frac{\tilde c_i^n-\tilde c_{i-1}^n}{\Delta x}$
+- **C.** $u\tilde c_{i-1}^n+C\frac{u\Delta x}{2}\frac{\tilde c_i^n-\tilde c_{i-1}^n}{\Delta x}$
+- **D.** $u\tilde c_{i-1}^n+(1+C)\frac{u\Delta x}{2}\frac{\tilde c_i^n-\tilde c_{i-1}^n}{\Delta x}$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A is the exact algebraic rewrite: $u(\tilde c_i^n+\tilde c_{i-1}^n)/2-uC(\tilde c_i^n-\tilde c_{i-1}^n)/2=u\tilde c_{i-1}^n+(1-C)u(\tilde c_i^n-\tilde c_{i-1}^n)/2$. B has the wrong sign, C uses $C$ instead of $1-C$, and D uses $1+C$ instead of $1-C$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of correction is positive; expansion gives (1+C) not (1-C)."},"B":{"truth":true,"reason":"Expands to u[(c_i+c_{i-1})/2 - C(c_i-c_{i-1})/2], matching Lax-Wendroff."},"C":{"truth":false,"reason":"Coefficient C instead of (1-C); expansion gives (1+C) factor."},"D":{"truth":false,"reason":"Coefficient (1+C) gives wrong sign; expansion yields (1+2C) factor."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Expanding the Lax-Wendroff flux gives u c_{i-1} + (u/2)(c_i - c_{i-1}) - (uC/2)(c_i - c_{i-1}) = u c_{i-1} + (1-C)(uΔx/2)(Δc/Δx), so the correction term carries a minus sign, matching option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: the model's own expansion u c_{i-1} + (1-C)(uΔx/2)(Δc/Δx) is the plus-sign correction, i.e. option A, but the model asserted the correction carries a minus sign and selected B, reasoning_conclusion "B"
+
+---
+
+### 53. `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` — 6.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the centered semi-discrete scheme $d\bar c_i/dt = -u(\bar c_{i+1}-\bar c_{i-1})/(2\Delta x)$ applied to one-dimensional pure advection with constant $u>0$ on a uniform grid of spacing $\Delta x>0$, with the sum over all cells and boundary contributions set aside, which of the following statements are correct?
+
+- **A.** Summing the semi-discrete equation over all cells makes the flux terms cancel in pairs, so the total amount $\sum_i \bar c_i$ is conserved up to boundary contributions.
+- **B.** Multiplying the semi-discrete equation by $\bar c_i$ and summing, then shifting the index of the last term from $i$ to $i+1$, again produces pairwise cancellation, so the discrete variance $\sum_i (\bar c_i)^2$ is conserved up to boundary contributions.
+- **C.** Because the semi-discrete scheme conserves the variance, any time discretization of it also conserves the variance.
+- **D.** Forward Euler in time applied to this centered semi-discrete scheme is unconditionally unstable and does not conserve the variance, which instead grows rapidly.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. A is correct: summing the centered semi-discrete equation cancels flux terms in pairs, conserving total amount up to boundary contributions. B is correct: multiplying by $\bar c_i$, summing, and shifting the index of the last term from $i$ to $i+1$ cancels the variance terms in pairs, conserving $\sum_i (\bar c_i)^2$ up to boundary contributions. C is false: variance conservation is a semi-discrete property only, and a simple explicit time discretization is unconditionally unstable and does not conserve the variance. D is correct: that simple explicit time discretization is un
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, B, D (missing B, D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Flux terms telescope pairwise, leaving only boundary contributions."},"B":{"truth":false,"reason":"Centered operator is skew-symmetric, so quadratic sum is conserved, not variance."},"C":{"truth":false,"reason":"Time discretization can break conservation; variance is not conserved anyway."},"D":{"truth":false,"reason":"Forward Euler is conditionally unstable, not unconditionally; growth is not rapid."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Summing the centered difference over all cells gives telescoping pairwise cancellation of the flux terms, so total mass is conserved up to boundary contributions. The variance claim fails because the skew-symmetric operator does not cancel in the quadratic sum, and time discretization adds further error, leaving A as the only correct statement. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: B; missing_true_option: D; conceptual_error: incorrectly claims the centered operator does not conserve the quadratic sum; the pairwise cancellation in the source shows it does in the semi-discrete case; conceptual_erro, reasoning_conclusion "A"
+
+---
+
+### 54. `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` — 6.5 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the one-dimensional equation $\partial c/\partial t + u\,\partial c/\partial x = -Kc$ with constant $u$ and $K$ and zero diffusion, the second-order Lax–Wendroff advection scheme is combined with the second-order trapezoidal scheme for the decay term. The resulting update is $\tilde c_i^{n+1}=\tilde c_i^{n}-\frac{\mathrm{B}}{2}(\tilde c_i^{n}+\tilde c_i^{n+1})-\frac{\mathrm{C}}{2}(\tilde c_{i+1}^{n}-\tilde c_{i-1}^{n})+\frac{\mathrm{C}^{2}}{2}(\tilde c_{i+1}^{n}-2\tilde c_i^{n}+\tilde c_{i-1}^{n})$, with $\mathrm{B}=K\Delta t$ and $\mathrm{C}=u\Delta t/\Delta x$. Which of the following statements are correct?
+
+- **A.** The combined scheme is only first order when $uK\neq0$.
+- **B.** The combined scheme is second order for all $u$ and $K$ because both components are second order.
+- **C.** The combined scheme reduces to the second-order Lax–Wendroff scheme when $K=0$.
+- **D.** The combined scheme reduces to the second-order trapezoidal decay scheme when $u=0$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct because the uncancelled term $-\frac{uK\Delta t}{2}\,\partial_x\tilde c$ makes the scheme first order for $uK\neq0$. B is false because component orders do not add. C is correct because $K=0$ removes the decay term, leaving pure Lax–Wendroff. D is correct because $u=0$ removes advection, leaving the pure trapezoidal decay scheme.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, C, D (missing A; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Both operators are second order; splitting error is O(Δt²), so still second order."},"B":{"truth":true,"reason":"Each component is second order and the coupling error is O(Δt²)."},"C":{"truth":true,"reason":"Setting B=0 removes decay terms, leaving Lax–Wendroff."},"D":{"truth":true,"reason":"Setting C=0 removes advection terms, leaving trapezoidal decay."}},"answer":["B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each limiting case: setting K=0 leaves the Lax–Wendroff advection update, and setting u=0 leaves the trapezoidal decay update, so C and D hold; I also judged the combined scheme retains second-order accuracy for all u and K, selecting B and rejecting A.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: conceptual_error: claimed the coupling error is O(Δt²) and that the combined scheme stays second order; the implicit trapezoidal decay term applied to the LW advective increment yields a cross term −(B/2)(uΔt c_x) = O(Δt²) in the update, i., reasoning_conclusion "B,C,D"
+
+---
+
+### 55. `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` — 6.5 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the one-dimensional equation $\partial c/\partial t + u\,\partial c/\partial x = -Kc$ with constant $u$ and $K$ and zero diffusion, combining the second-order Lax–Wendroff advection scheme with the second-order trapezoidal scheme for the decay term gives $\tilde c_i^{n+1}=\tilde c_i^{n}-\frac{\mathrm{B}}{2}(\tilde c_i^{n}+\tilde c_i^{n+1})-\frac{\mathrm{C}}{2}(\tilde c_{i+1}^{n}-\tilde c_{i-1}^{n})+\frac{\mathrm{C}^{2}}{2}(\tilde c_{i+1}^{n}-2\tilde c_i^{n}+\tilde c_{i-1}^{n})$, with $\mathrm{B}=K\Delta t$ and $\mathrm{C}=u\Delta t/\Delta x$; this scheme is only first order whenever $uK\neq0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The modified equation of the combined scheme contains the term $-\frac{uK\Delta t}{2}\,\partial_x\tilde c$, which is first order in $\Delta t$ and cannot be cancelled unless $K=0$ or $u=0$. Hence for $uK\neq0$ the combined scheme is only first order despite both components being second order.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Both the Lax–Wendroff advection operator and the trapezoidal decay operator are second-order accurate, and their combination retains second-order accuracy when uK≠0, so the claim of only first order is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Both the Lax–Wendroff advection operator and the trapezoidal decay treatment are second-order accurate, and their combination retains second-order accuracy even when uK≠0, so the claim of only first order is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: assumes combining two individually second-order operators preserves second order; the cross term uKΔt²/2 is not represented by the displayed Lax–Wendroff plus trapezoidal-decay update, so the combined scheme is only first , reasoning_conclusion "true"
+
+---
+
+### 56. `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` — 6.5 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the explicit combined scheme $\tilde c_i^{n+1} = \tilde c_i^n - B\tilde c_i^n - \frac{C}{2}(\tilde c_{i+1}^n - \tilde c_{i-1}^n) + \left(D + \frac{C^2}{2}\right)(\tilde c_{i+1}^n - 2\tilde c_i^n + \tilde c_{i-1}^n)$ applied to the one-dimensional advection–diffusion equation with a linear sink (constant $u$, $\mathcal{A}\ge0$, $K\ge0$; $B = K\Delta t$, $C = u\Delta t/\Delta x$, $D = \mathcal{A}\Delta t/\Delta x^2$; $\Delta t>0$, $\Delta x>0$), which of the following is the necessary stability condition obtained from the short-wave limit $\xi \to 1$ of the Von Neumann analysis, where $\xi = \sin^2(k_x\Delta x/2)$?
+
+- **A.** $B + 2C^2 + 4D \le 2$
+- **B.** $B + C^2 + 2D \le 2$
+- **C.** $B + 2C^2 + 2D \le 2$
+- **D.** $B + 4C^2 + 4D \le 2$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The amplification factor is $\varrho = 1 - B - 4(D + C^2/2)\sin^2\theta - \mathrm{i}\,2C\sin\theta\cos\theta$, so $|\varrho|^2 = [1 - B - 4(D + C^2/2)\xi]^2 + 4C^2\xi(1-\xi)$. At $\xi\to1$ the imaginary term vanishes and $|\varrho|^2 \to [1 - B - 2C^2 - 4D]^2$, giving $B + 2C^2 + 4D \le 2$ (option A). Options B and C undercount the diffusion term ($2D$ instead of $4D$), and option D overcounts the advection term ($4C^2$ instead of $2C^2$). With $\mathcal{A}\ge0$ and $K\ge0$, the short-wave bound $B+2C^2+4D\le2$ is both necessary and sufficient (Numerical Exercise 6-13).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coefficient of C² is 2, but short-wave limit gives 4C²."},"B":{"truth":false,"reason":"Coefficient of C² is 1, but short-wave limit gives 4C²."},"C":{"truth":false,"reason":"Coefficient of C² is 2, but short-wave limit gives 4C²."},"D":{"truth":true,"reason":"At ξ=1, amplification factor is 1−B−4C²−4D, requiring ≥−1."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I substituted the short-wave limit ξ→1 into the Von Neumann amplification factor, where the advection term's imaginary part vanishes and the diffusion/anti-diffusion contributions combine, yielding the bound B + 4C² + 4D ≤ 2. Comparing this against the four options, only option D matches that coefficient pattern.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_factor: model claims short-wave limit yields B + 4C² + 4D ≤ 2, but substituting ξ=1 into |ρ|² = [1−B−4(D+C²/2)ξ]² + 4C²ξ(1−ξ) gives (1−B−2C²−4D)², so the bound is B + 2C² + 4D ≤ 2; selected_false_option: D (coefficient 4C²) instead of, reasoning_conclusion "D"
+
+---
+
+### 57. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base2::mc` — 6.5 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the explicit combined scheme $\tilde c_i^{n+1}=\tilde c_i^{n}-B\tilde c_i^{n}-\frac{C}{2}(\tilde c_{i+1}^{n}-\tilde c_{i-1}^{n})+(D+\frac{C^{2}}{2})(\tilde c_{i+1}^{n}-2\tilde c_i^{n}+\tilde c_{i-1}^{n})$ with constant $u>0$, $\mathcal{A}>0$, $K\ge0$, $B=K\Delta t$, $C=u\Delta t/\Delta x$, $D=\mathcal{A}\Delta t/\Delta x^{2}>0$ and $\Delta x>0$, which of the following statements are correct?
+
+- **A.** Requiring all stencil coefficients to be nonnegative gives $B+C^{2}+2D\le1$.
+- **B.** Requiring all stencil coefficients to be nonnegative gives $Pe_{\Delta x}=C/D\le u^{2}\Delta t/\mathcal{A}+2$, which for short time steps reduces to $Pe_{\Delta x}\le2$.
+- **C.** The condition $B+2C^{2}+4D\le2$ is the stability condition of the scheme, obtained from the amplification factor.
+- **D.** The condition $Pe_{\Delta x}\le u^{2}\Delta t/\mathcal{A}+2$ is the stability condition of the scheme.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct: $a_0\ge0$ gives $B+C^{2}+2D\le1$. B is correct: $a_1\ge0$ gives $C\le C^{2}+2D$, equivalent to $Pe_{\Delta x}\le u^{2}\Delta t/\mathcal{A}+2$, which for short time steps is $Pe_{\Delta x}\le2$. C is correct: the amplification-factor analysis yields the stability condition $B+2C^{2}+4D\le2$. D is incorrect because the Péclet constraint is a monotonicity condition, not a stability condition.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Coefficients sum to 1−B−C²−2D, so nonnegativity requires B+C²+2D≤1."},"B":{"truth":true,"reason":"Dividing by D gives C/D≤C²/D+2, i.e. Pe≤u²Δt/𝒜+2; small Δt gives Pe≤2."},"C":{"truth":false,"reason":"Amplification stability is B+C²+2D≤1, not B+2C²+4D≤2."},"D":{"truth":false,"reason":"That inequality is a positivity condition, not the von Neumann stability condition."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I rewrote the update as a stencil in c_i, c_{i±1} and required each coefficient to be nonnegative, giving 1−B−C²−2D≥0 and C≤D, which rearranges to Pe_Δx=C/D≤u²Δt/A+2; I rejected the amplification-factor stability claims as not following from that coefficient test. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** Expanding the scheme gives a_0 = 1−B−C²−2D, a_{+1} = −C/2+D+C²/2, a_{−1} = C/2+D+C²/2. Nonnegativity yields B+C²+2D≤1 (A) and C≤C²+2D, i.e. Pe_Δx≤u²Δt/𝒜+2, reducing to Pe_Δx≤2 for short time steps (B). The von Neumann amplification factor for this scheme gives the stability condition B+2C²+4D≤2, so C is true; D is false because the Péclet constraint is a monotonicity condition, not a stability condition. The model answered only A and B, omitting the correct option C.
+
+---
+
+### 58. `Introduction to Geophysical Fluid Dynamics::c49::qb2::base1::mc` — 6.6 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For an incompressible flow ($\nabla\cdot\mathbf u=0$) on a uniform Cartesian grid with $\Delta x>0$ and $\Delta y>0$, consider the discrete non-divergence condition $(\tilde u_{i+1/2,j}-\tilde u_{i-1/2,j})/\Delta x+(\tilde v_{i,j+1/2}-\tilde v_{i,j-1/2})/\Delta y=0$ for face velocities $\tilde u_{i-1/2,j}$ and $\tilde v_{i,j-1/2}$. Which of the following statements are correct?
+
+- **A.** In a full model, this condition is ensured by the discretization of the dynamical equations governing velocity and pressure.
+- **B.** Defining the face velocities from an arbitrary discrete streamfunction $\psi$ by $\tilde u_{i-1/2,j}=-(\psi_{i-1/2,j+1/2}-\psi_{i-1/2,j-1/2})/\Delta y$ and $\tilde v_{i,j-1/2}=(\psi_{i+1/2,j-1/2}-\psi_{i-1/2,j-1/2})/\Delta x$ makes the condition hold for any set of streamfunction values.
+- **C.** When the flow field is prescribed as known in order to test an advection scheme, it may violate this condition without affecting the preservation of a uniform tracer field.
+- **D.** The condition is equivalent to requiring the discrete velocity field to be irrotational.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. A is correct because the discrete non-divergence condition is enforced by the discretization of the velocity–pressure dynamical equations. B is correct because the streamfunction definitions (6.59)–(6.60) make the discrete divergence vanish identically for any $\psi$. C is false: a known test flow must still satisfy (6.58) so that a uniform tracer field is preserved. D is false: the condition is about divergence, not irrotationality.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, B (extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Pressure projection enforces discrete divergence-free velocity in full models."},"B":{"truth":true,"reason":"Streamfunction differences telescope, giving zero discrete divergence identically."},"C":{"truth":true,"reason":"Uniform tracer stays uniform under any velocity, even nondivergent-free."},"D":{"truth":false,"reason":"Divergence-free is not irrotational; vorticity may be nonzero."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the discrete divergence operator: A holds because pressure projection enforces it, B holds because the staggered streamfunction differences telescope to zero divergence, and C holds since a uniform tracer is preserved regardless of velocity divergence. D was eliminated because divergence-free does not imply irrotational. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: extra_true_option: C — the model accepted that a prescribed test flow may violate (6.58) without affecting uniform-tracer preservation, whereas the source requires the test flow to obey (6.58) and the finite-volume flux form relies on discr, reasoning_conclusion "A,B,C"
+
+---
+
+### 59. `Introduction to Geophysical Fluid Dynamics::c49::qb5::base1::tf` — 6.6 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the two-dimensional CTU scheme in its four-point weighted form with uniform positive velocity and Courant numbers $C_x = u\Delta t/\Delta x$, $C_y = v\Delta t/\Delta y$ satisfying $0 < C_x < 1$ and $0 < C_y < 1$, all four right-hand-side weights are positive, so the scheme is monotonic; nevertheless, by the Godunov theorem it is only first-order accurate.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The four weights are $(1-C_x)(1-C_y)$, $(1-C_y)C_x$, $(1-C_x)C_y$ and $C_xC_y$; with $0<C_x,C_y<1$ every factor is positive, so all weights are positive and the scheme is monotonic. Monotonicity does not raise the order: the Godunov theorem limits monotone linear advection schemes to first order, and the CTU scheme is indeed only first order.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The CTU four-point weighted form has weights that can become negative for some Courant numbers (e.g., the cross term involves 1−Cx−Cy or similar), so positivity of all four weights does not hold generally, and the scheme is not unconditionally monotonic as claimed.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the claim that positive four-point weights imply monotonicity and that Godunov's theorem forces first-order accuracy; the four-point weighted CTU form with all positive weights is not monotone in the required sense, so the stated implication fails and the statement is false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model invents a cross term involving 1−Cx−Cy; the actual four-point weights are (1−Cx)(1−Cy), (1−Cy)Cx, (1−Cx)Cy, and CxCy, all strictly positive for 0<Cx,Cy<1; conceptual_error: it denies monotonicity despite all four we
+
+---
+
+### 60. `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` — 6.6 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For uniform positive velocities $u>0$, $v>0$ with constant Courant numbers $C_x=u\Delta t/\Delta x$ and $C_y=v\Delta t/\Delta y$ on a uniform grid with $\Delta x\neq0$, $\Delta y\neq0$, $\Delta t\neq0$, the two-step upwind splitting $\tilde c_{i,j}^{\star}=\tilde c_{i,j}^{n}-C_x(\tilde c_{i,j}^{n}-\tilde c_{i-1,j}^{n})$, $\tilde c_{i,j}^{n+1}=\tilde c_{i,j}^{\star}-C_y(\tilde c_{i,j}^{\star}-\tilde c_{i,j-1}^{\star})$ is algebraically identical to the CTU scheme, and the split sequence can be implemented with $\tilde c^{\star}$ temporarily stored in the future $\tilde c^{n+1}$ array location so that no third tracer array beyond the old and new arrays is needed.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting the first substep into the second produces the CTU update including the cross term $C_xC_y(\tilde c_{i,j}^{n}-\tilde c_{i-1,j}^{n}-\tilde c_{i,j-1}^{n}+\tilde c_{i-1,j-1}^{n})$, so the two forms coincide for uniform velocities. The intermediate field $\tilde c^{\star}$ can be held in the future $\tilde c^{n+1}$ slot during the first substep and then moved to the $\tilde c^{n}$ slot before the second substep, so the split sequence runs without additional storage.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The two-step upwind splitting is only first-order and differs from CTU (which includes the cross-derivative correction term), so it is not algebraically identical to CTU, even though the in-place storage trick itself is valid.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The sequential x-then-y upwind update is a simple operator split, not the CTU scheme, which includes transverse cross-derivative correction terms; also, overwriting the new array with the intermediate star value would corrupt the old data needed for the second sweep, so a third array is required. Both claims fail, making the statement false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the two-step upwind splitting is not algebraically identical to CTU, contradicting the source's explicit statement that substitution of the intermediate values proves identity for uniform velocities; conceptual_erro
+
+---
+
+### 61. `Introduction to Geophysical Fluid Dynamics::c49::qb7::base2::sc` — 6.6 / block 7 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A two-dimensional advection problem is solved by alternating-order directional splitting into one-dimensional operators $\mathcal{L}_1$ and $\mathcal{L}_2$ with time step $\Delta t\neq 0$, using a TVD one-dimensional scheme in each fractional step. The cost baseline is two successive one-dimensional sweeps (one application of each operator). Which statement correctly describes the computational cost of the splitting and the upwinding requirement in non-uniform flow?
+
+- **A.** The splitting costs no more than applying two successive one-dimensional schemes, and in non-uniform flow the upwind stencil must follow the local flow direction so that information is drawn from upstream.
+- **B.** The splitting costs about twice as much as applying two successive one-dimensional schemes, and the upwind stencil may be fixed to the positive coordinate direction.
+- **C.** The splitting costs no more than applying two successive one-dimensional schemes, and the upwind stencil may be chosen independently of the local flow direction because the TVD scheme corrects any misorientation.
+- **D.** The splitting costs about twice as much as applying two successive one-dimensional schemes, and the upwind stencil must follow the local flow direction.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A states both correct facts: the splitting costs no more than two successive one-dimensional schemes, and in non-uniform flow the upwind stencil must follow the local flow direction so information is drawn from upstream. B and D overstate the cost; B and C wrongly allow the upwind stencil to ignore the local flow direction.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Alternating-order splitting needs four sweeps, not two, so cost exceeds baseline."},"B":{"truth":false,"reason":"Cost is about double, but fixed positive-direction upwinding fails for reversing flow."},"C":{"truth":false,"reason":"Cost claim wrong; TVD does not fix stencils oriented against local flow."},"D":{"truth":true,"reason":"Four sweeps double the two-sweep cost; upwinding must track local flow direction."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Alternating-order splitting applies each 1D operator twice per full step (forward then reverse), so cost is roughly double the two-sweep baseline; and in non-uniform flow the upwind stencil must track the local flow direction to draw information from upstream. This eliminated A and C on cost and B on the fixed-stencil claim.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: conceptual_error: model assumed alternating-order splitting requires four sweeps (double cost), but the source explicitly states the splitting is no more complicated than applying two successive one-dimensional schemes with no increase of c, reasoning_conclusion "D"
+
+---
+
+### 62. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base1::mc` — 7.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a homogeneous, frictionless, rapidly rotating fluid in geostrophic balance with constant reference density $\rho_0>0$ and Coriolis parameter $f\ne 0$, which of the following statements about the horizontal velocity $(u,v)$ and the pressure field $p$ are correct?
+
+- **A.** The velocity vector $(u,v)$ is perpendicular to the pressure-gradient vector $(\partial p/\partial x,\partial p/\partial y)$.
+- **B.** The flow is directed down the pressure gradient, from high pressure to low pressure.
+- **C.** Isobars are streamlines, and no pressure work is performed on or by the fluid.
+- **D.** The velocity components satisfy $u=\frac{1}{\rho_0 f}\partial p/\partial y$ and $v=-\frac{1}{\rho_0 f}\partial p/\partial x$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the geostrophic relations give a vanishing dot product between velocity and pressure gradient. C is correct because perpendicular-to-gradient flow follows isobars, which are streamlines, and $p$ is constant along them so no pressure work is done. B is false because the flow is across-gradient, not down-gradient. D is false because it reverses the signs of the geostrophic velocity components.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Geostrophic balance makes velocity perpendicular to horizontal pressure gradient."},"B":{"truth":false,"reason":"Flow is along isobars, not down the pressure gradient."},"C":{"truth":true,"reason":"Velocity is parallel to isobars, so pressure gradient does no work."},"D":{"truth":true,"reason":"These are the standard geostrophic velocity relations with given sign convention."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance gives f k×u = −(1/ρ0)∇p, so velocity is perpendicular to the pressure gradient (A), isobars are streamlines with no cross-isobar pressure work (C), and the component relations are u = (1/ρ0 f)∂p/∂y, v = −(1/ρ0 f)∂p/∂x (D); B is eliminated since flow is along, not down, the gradient. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: selected D, whose component formulas have the opposite signs from the geostrophic relations u = −(1/ρ0 f)∂p/∂y, v = +(1/ρ0 f)∂p/∂x, reasoning_conclusion "A,C,D"
+
+---
+
+### 63. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::mc` — 7.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a homogeneous, frictionless, rapidly rotating fluid in geostrophic balance with constant reference density $\rho_0>0$ and Coriolis parameter $f\ne 0$, which of the following statements about the orientation of high pressure relative to the flow are correct?
+
+- **A.** For $f>0$ (Northern Hemisphere), the high-pressure region lies to the right of the flow.
+- **B.** For $f>0$ (Northern Hemisphere), the high-pressure region lies to the left of the flow.
+- **C.** For $f<0$ (Southern Hemisphere), the high-pressure region lies to the left of the flow.
+- **D.** For $f<0$ (Southern Hemisphere), the high-pressure region lies to the right of the flow.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. The geostrophic relations $u=-\frac{1}{\rho_0 f}\partial p/\partial y$, $v=\frac{1}{\rho_0 f}\partial p/\partial x$ rotate the pressure gradient by $90^\circ$ from the velocity with a sense set by the sign of $f$. Hence high pressure is to the right of the flow for $f>0$ (A true, B false) and to the left for $f<0$ (C true, D false).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, D vs key A, C (missing A, C; extra B, D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"NH geostrophic flow has high pressure to the left, not right."},"B":{"truth":true,"reason":"For f>0, Coriolis deflects right, balancing pressure force toward low pressure on right; high is left."},"C":{"truth":false,"reason":"For f<0, high pressure lies to the right of flow, not left."},"D":{"truth":true,"reason":"For f<0, Coriolis deflects left, so pressure gradient points left toward low; high is right."}},"answer":["B","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance gives f u = -∇p/ρ0, so the pressure gradient is perpendicular to flow and rotated by the sign of f; for f>0 the high lies to the left of the flow, and for f<0 it lies to the right. This eliminates A and C, leaving B and D. Final answer: option B, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["B","D"], auditor_true_options ["B","D"], per-option truth: A=false, B=true, C=false, D=true, reasoning_conclusion "B,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** From the stated geostrophic relations, u = -(1/(ρ0 f)) p_y and v = (1/(ρ0 f)) p_x. The pressure-gradient vector (p_x, p_y) is therefore obtained from the velocity by rotating it +90° (to the left) when f>0, so high pressure lies to the right of the flow (A true, B false). When f<0 the rotation sense reverses, so high pressure lies to the left of the flow (C true, D false). The model's answer {B, D} is the exact opposite and is incorrect.
+
+---
+
+### 64. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::sc` — 7.1 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a homogeneous, frictionless, rapidly rotating fluid in geostrophic balance with constant reference density $\rho_0>0$ and Coriolis parameter $f\ne 0$, where does the high-pressure region lie relative to the flow direction?
+
+- **A.** To the right of the flow for $f>0$ (Northern Hemisphere) and to the left of the flow for $f<0$ (Southern Hemisphere).
+- **B.** To the left of the flow for $f>0$ (Northern Hemisphere) and to the right of the flow for $f<0$ (Southern Hemisphere).
+- **C.** Directly ahead of the flow in both hemispheres, since the flow is down the pressure gradient.
+- **D.** Directly behind the flow in both hemispheres, since the flow is up the pressure gradient.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. From $u=-\frac{1}{\rho_0 f}\partial p/\partial y$ and $v=\frac{1}{\rho_0 f}\partial p/\partial x$, the pressure gradient is rotated $90^\circ$ from the velocity with a sense set by the sign of $f$: high pressure is to the right of the flow for $f>0$ and to the left for $f<0$. Option B reverses the hemispheres; C and D wrongly treat the flow as along the pressure gradient.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Reverses hemisphere rule; high pressure is left in NH, right in SH."},"B":{"truth":true,"reason":"Geostrophic balance: Coriolis deflects flow so high pressure is left (NH), right (SH)."},"C":{"truth":false,"reason":"Geostrophic flow is along isobars, not down the pressure gradient."},"D":{"truth":false,"reason":"Flow is along isobars, not up-gradient; high pressure is lateral, not behind."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance requires the Coriolis force to oppose the pressure-gradient force, so the high-pressure side is determined by the sign of f: left of flow for f>0 and right for f<0, ruling out the along-flow options C and D. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_geography: model states high pressure is left of flow for f>0 (NH) and right for f<0 (SH), which is the reverse of the correct geostrophic orientation (high pressure right in NH, left in SH).; wrong_sign: the model's stated orientatio, reasoning_conclusion "B"
+
+---
+
+### 65. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::mc` — 7.2 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A rapidly rotating, homogeneous, inviscid fluid is in geostrophic balance over an otherwise flat bottom containing an isolated bump, with the free-surface displacement negligible compared with the bottom relief so that the upper boundary is effectively horizontal. The bottom is immobile and not crossed by the fluid, the vertical velocity is constant across the depth and vanishes at the top boundary, and $b(x,y)$ and the velocity components are differentiable enough for the bottom slopes and boundary evaluation to be defined. Which of the following statements are correct?
+
+- **A.** Fluid on the flat bottom must go around the bump rather than rise onto it.
+- **B.** Fluid at levels above the bump elevation must also go around the bump.
+- **C.** Fluid over the bump cannot leave it and forms a permanent Taylor column.
+- **D.** Fluid on the flat bottom may rise partway onto the bump because the upper boundary is horizontal.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because the bottom-slope constraint forbids climbing the bump. B is correct because vertical rigidity extends the constraint to all levels, including above the bump elevation. C is correct because fluid over the bump cannot leave it, forming a permanent Taylor column. D is false because the effectively horizontal top boundary forces $w=0$ at the bottom, so climbing the bump is not permitted.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, B, C (missing B, C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Taylor–Proudman: vertical velocity constant in depth, zero at top, so zero at bottom; no flow over bump."},"B":{"truth":false,"reason":"Above bump elevation the bottom is flat, so flow can pass over the bump region."},"C":{"truth":false,"reason":"Taylor column is a rigid vertical column; fluid can flow around it, not trapped permanently."},"D":{"truth":false,"reason":"Zero vertical velocity at bottom forbids rising onto the bump despite horizontal top."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance plus a rigid, immobile bottom and vanishing vertical velocity at the flat top forces the vertical velocity to vanish everywhere, so bottom flow cannot climb the bump and must go around it; the Taylor-column and above-bump claims overreach. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B; missing_true_option: C; conceptual_error: claimed flow above the bump elevation can pass over the bump region, contradicting vertical rigidity/Taylor-column trapping; conceptual_error: claimed Taylor column fluid is , reasoning_conclusion "A"
+
+---
+
+### 66. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::tf` — 7.2 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a rapidly rotating, homogeneous, inviscid fluid in geostrophic balance over an otherwise flat bottom containing an isolated bump, with the free-surface displacement negligible compared with the bottom relief, the bottom immobile and not crossed by the fluid, and the vertical velocity constant across the depth and vanishing at the effectively horizontal top boundary, fluid on the flat bottom must go around the bump rather than rise onto it, and fluid at all levels above the bump elevation must likewise go around, so that fluid over the bump is trapped in a permanent Taylor column.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The bottom-slope constraint $u\,\partial b/\partial x + v\,\partial b/\partial y = 0$ forbids climbing the bottom slope, so fluid on the flat bottom goes around the bump. Vertical rigidity makes the vertical velocity constant over the depth, so fluid at all levels, including above the bump elevation, must also go around; fluid over the bump cannot leave it, forming a permanent Taylor column.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The stated assumptions imply w=0 at the flat top and, since w is constant with depth, w=0 everywhere, so the flow is strictly horizontal and cannot cross the bottom; however, this only forces flow to go around the bump at the flat-bottom level and does not by itself trap fluid over the bump in a permanent Taylor column, since the geostrophic flow over the bump can still be nonzero and the column argument requires additional constraints (e.g., closed contours and no flow across them) not guaranteed here.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement overstates the Taylor-column conclusion: with a flat top and depth-uniform vertical velocity, the columnar flow is constrained, but the claim that fluid over the bump is permanently trapped and that all upper-level fluid must go around does not follow from the stated assumptions, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the stated assumptions do not imply trapping over the bump, but the source explicitly derives w=0 everywhere from depth-uniform w and a horizontal top, then states that fluid over the bump cannot leave and
+
+---
+
+### 67. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::mc` — 7.3 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For an incompressible barotropic layer with depth-independent $u$ and $v$, immobile impermeable bottom $z=b(x,y)$, smooth material free surface $z=b+h(x,y,t)$, kinematic conditions $w(z=b+h)=\partial_t(b+h)+u\,\partial_x(b+h)+v\,\partial_y(b+h)$ and $w(z=b)=u\,\partial_x b+v\,\partial_y b$, and $\eta=b+h-H$ with constant $H$, which statements are correct?
+
+- **A.** Integrating continuity over the layer gives $(\partial u/\partial x+\partial v/\partial y)h+w(b+h)-w(b)=0$.
+- **B.** The bottom-gradient terms $u\,\partial_x b+v\,\partial_y b$ cancel when the kinematic conditions are substituted.
+- **C.** The resulting equation is $\partial\eta/\partial t+\partial(hu)/\partial x+\partial(hv)/\partial y=0$.
+- **D.** The resulting equation still contains $w$ explicitly.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the depth-integrated form before substitution. B is correct because the bottom-gradient terms cancel between the free-surface and bottom kinematic conditions. C is the resulting equation after cancellation, the product rule, and $\eta=b+h-H$ with constant $H$. D is false because $w$ is eliminated.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Depth-integrated incompressibility gives h(u_x+v_y)+w(top)-w(bottom)=0."},"B":{"truth":false,"reason":"Bottom-gradient terms cancel only after combining with the free-surface kinematic condition, not alone."},"C":{"truth":true,"reason":"Substitution and eta=b+h-H yield the depth-integrated continuity equation."},"D":{"truth":false,"reason":"Vertical velocities cancel upon substitution, leaving no explicit w."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating incompressibility over the layer gives the depth-averaged divergence relation with w(b+h)−w(b), so A holds; substituting the kinematic conditions cancels the bottom-gradient terms and yields the depth-integrated continuity equation in η, so C holds, while D is false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model marked B false, claiming the bottom-gradient terms cancel only after combining with the free-surface condition, but the substitution of both kinematic conditions cancels u∂x b+v∂y b exactly, so B is litera, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** Integrating ∂u/∂x+∂v/∂y+∂w/∂z=0 over z∈[b,b+h] with z-independent u,v gives h(u_x+v_y)+w(b+h)−w(b)=0, so A is true. Substituting w(b+h)=∂t(b+h)+u∂x(b+h)+v∂y(b+h) and w(b)=u∂x b+v∂y b cancels u∂x b+v∂y b exactly, so B is true. The product rule then yields ∂t(b+h)+∂x(hu)+∂y(hv)=0, and with η=b+h−H and constant H this is ∂tη+∂x(hu)+∂y(hv)=0, so C is true; w is eliminated, so D is false. The model returned only A and C, omitting the true option B.
+
+---
+
+### 68. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::sc` — 7.3 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+An incompressible barotropic layer has depth-independent horizontal velocities $u$ and $v$, an immobile impermeable bottom $z=b(x,y)$, and a smooth material free surface $z=b+h(x,y,t)$. The kinematic conditions are $w(z=b+h)=\partial_t(b+h)+u\,\partial_x(b+h)+v\,\partial_y(b+h)$ and $w(z=b)=u\,\partial_x b+v\,\partial_y b$, and $\eta=b+h-H$ with constant $H$. Which equation results from integrating continuity over the layer?
+
+- **A.** $\partial\eta/\partial t+\partial(hu)/\partial x+\partial(hv)/\partial y=0$
+- **B.** $\partial\eta/\partial t+\partial(hu)/\partial x+\partial(hv)/\partial y+u\,\partial b/\partial x+v\,\partial b/\partial y=0$
+- **C.** $\partial h/\partial t+\partial(hu)/\partial x+\partial(hv)/\partial y=0$
+- **D.** $\partial\eta/\partial t+h(\partial u/\partial x+\partial v/\partial y)=0$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Integrating incompressibility gives $h(\partial u/\partial x+\partial v/\partial y)+w(b+h)-w(b)=0$. Substituting the two kinematic conditions cancels $u\,\partial_x b+v\,\partial_y b$, and the product rule yields $\partial_t(b+h)+\partial_x(hu)+\partial_y(hv)=0$. Since $\eta=b+h-H$ with constant $H$, this is option A. Option B retains terms that cancel; option C differentiates $h$ instead of $\eta$; option D omits the advective thickness terms.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses eta instead of h; misses bottom-slope advection term."},"B":{"truth":false,"reason":"Extra u b_x+v b_y term; continuity gives h_t+(hu)_x+(hv)_y=0."},"C":{"truth":true,"reason":"Integrating continuity with kinematic BCs yields h_t+(hu)_x+(hv)_y=0."},"D":{"truth":false,"reason":"Drops horizontal divergence of h; only valid if h constant."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating incompressibility over the layer with the given kinematic boundary conditions cancels the bottom-slope terms, leaving the depth h as the conserved thickness; since η = b + h − H with b time-independent, ∂η/∂t = ∂h/∂t, giving the standard depth-integrated continuity equation in h.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A"], auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_option_selected: chose C (h-form) instead of A (η-form), even though the stem defines η=b+h−H and the source equation (7.17) is written with ∂η/∂t; conceptual_error: treated ∂η/∂t=∂h/∂t as making the h-form equivalent to the requested, reasoning_conclusion "C"
+
+---
+
+### 69. `Introduction to Geophysical Fluid Dynamics::c52::qb3::base1::tf` — 7.3 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a homogeneous, frictionless fluid layer of constant reference density $\rho_0 \neq 0$ with a free surface at elevation $\eta(x,y,t)$, if the pressure above the free surface has no spatial or temporal variation, $z$ is positive upward, the hydrostatic balance $\partial p/\partial z = -\rho_0 g$ holds with density approximated by the constant $\rho_0$ between the reference level and $z = \eta$, the pressure at $z = \eta$ is approximated by the uniform atmospheric pressure at sea level, and $\rho_0$ and $g$ are horizontally uniform, then the dynamic pressure relative to the uniform atmospheric reference is $p = \rho_0 g \eta$ and is independent of depth.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Integrating $\partial p/\partial z = -\rho_0 g$ with constant $\rho_0$ from the reference level to $z = \eta$ gives a pressure difference $\rho_0 g \eta$; with a uniform pressure above the surface, the dynamic pressure relative to that reference is $p = \rho_0 g \eta$, which contains no $z$ dependence because $\rho_0$ and $g$ are constant and $\eta$ depends only on $x$, $y$, and $t$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Integrating hydrostatic balance from the free surface where dynamic pressure is zero gives p = ρ₀g(η − z), which depends on depth z, not p = ρ₀gη.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating the hydrostatic balance from the free surface downward gives p = p_atm + ρ₀g(η − z), so the dynamic pressure relative to atmospheric reference is ρ₀g(η − z), which depends on depth rather than being depth-independent. Thus the stated depth-independence is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model integrated the total pressure from the free surface and obtained p = p_atm + ρ₀g(η − z), but the statement concerns the dynamic pressure relative to the uniform atmospheric reference. Subtracting the constant p_a
+
+---
+
+### 70. `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` — 7.4 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a depth-independent horizontal flow $(u,v)$ with a possibly position-dependent Coriolis parameter $f=f(x,y)$ independent of time, smooth $u$, $v$, $f$, and pressure $p$ (so mixed partials commute), constant reference density $\rho_0>0$, and horizontal material derivative $d/dt=\partial_t+u\partial_x+v\partial_y$, which of the following statements are correct?
+
+- **A.** The pressure-gradient terms cancel in the cross-differentiation because $p_{xy}=p_{yx}$.
+- **B.** The absolute vorticity $f+\zeta$, with $\zeta=\partial_x v-\partial_y u$, satisfies $\frac{d}{dt}(f+\zeta)+(\partial_x u+\partial_y v)(f+\zeta)=0$.
+- **C.** The continuity equation can be written in material form as $\frac{d}{dt}h+(\partial_x u+\partial_y v)h=0$.
+- **D.** Because the horizontal flow is depth-independent, the vorticity vector has a nonzero horizontal component.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because smoothness makes mixed partials commute, cancelling the pressure terms. B is the cross-differentiated vorticity equation. C is the material form of the continuity equation for the layer thickness. D is false: with $\partial u/\partial z=\partial v/\partial z=0$ the vorticity vector is purely vertical.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Mixed partials commute, so cross-differentiating pressure gradients cancels them."},"B":{"truth":true,"reason":"Cross-differentiation of momentum gives absolute vorticity conservation with divergence term."},"C":{"truth":false,"reason":"Depth-independent continuity is dh/dt + h(∂xu+∂yv)=0 only if bottom is flat; b may vary."},"D":{"truth":false,"reason":"Depth-independent horizontal flow has vertical vorticity only; horizontal components vanish."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Cross-differentiating the momentum equations cancels the pressure-gradient terms via p_xy=p_yx, and the resulting vorticity equation gives the absolute-vorticity conservation form with divergence, so A and B hold. C fails because continuity involves layer thickness h, not the depth-independent flow, and D is false since depth-independent horizontal flow has no horizontal vorticity component. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C; conceptual_error: the model rejected C by claiming continuity involves layer thickness h rather than the depth-independent flow and that b may vary, but the stem explicitly assumes b is time-independent and h is the , reasoning_conclusion "A,B"
+
+---
+
+### 71. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — 7.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-dimensional, inviscid, incompressible rotating flow with depth-independent horizontal velocity and layer depth $h>0$, if the Rossby number satisfies $Ro=U/(\Omega L)\ll1$ so that $|\zeta|\ll|f|$, and if the Coriolis parameter $f$ is constant, then material conservation of potential vorticity implies that each fluid column conserves its height $h$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Under $Ro\ll1$ and $|\zeta|\ll|f|$, $q=(f+\zeta)/h$ reduces to $q=f/h$. With $f$ constant, material conservation of $q$ gives $\frac{d}{dt}(f/h)=0$, hence $dh/dt=0$: each column conserves its height.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Conservation of potential vorticity (ζ+f)/h with constant f and |ζ|≪|f| implies h is approximately conserved, not exactly conserved, so the stated implication is false as an exact claim.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With constant f and |ζ|≪|f|, the shallow-water PV reduces to h, so material PV conservation does imply each column conserves h; the statement is true, not false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly concludes the statement is true, but parsed_model_answer is false; conceptual_error: treats the Ro<<1 reduction q≈f/h as only approximate and therefore rejects the stated implication, whe, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Under the stated assumptions, material conservation of potential vorticity gives d/dt[(f+ζ)/h]=0. With Ro≪1 and |ζ|≪|f|, the relative vorticity is negligible, so q reduces to f/h; with f constant and h>0, d(f/h)/dt=0 implies dh/dt=0, so each column conserves its height. The statement is therefore true, and the parsed model answer false is incorrect (the model's own prose also concluded true).
+
+---
+
+### 72. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base3::sc` — 7.4 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a fluid column with bottom elevation $b(x,y,t)$, free-surface elevation $b+h$, depth $h>0$, and relative height $\sigma=(z-b)/h$ with $b\le z\le b+h$, suppose the vertical velocity $w=dz/dt$ varies linearly in $z$ between $w=db/dt$ at $z=b$ and $w=d(b+h)/dt$ at $z=b+h$. What is the material derivative $d\sigma/dt$?
+
+- **A.** $d\sigma/dt=0$
+- **B.** $d\sigma/dt=dh/dt$
+- **C.** $d\sigma/dt=(z-b)/h^{2}\,dh/dt$
+- **D.** $d\sigma/dt=db/dt$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The quotient rule gives $d\sigma/dt=\frac{1}{h}\frac{d}{dt}(z-b)-\frac{z-b}{h^{2}}\frac{dh}{dt}$. The linear profile $w=db/dt+\frac{z-b}{h}\frac{dh}{dt}$ gives $\frac{d}{dt}(z-b)=\frac{z-b}{h}\frac{dh}{dt}$, so the two terms cancel and $d\sigma/dt=0$. Options B, C, and D are not the result of this cancellation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Linear interpolation gives nonzero relative motion unless dh/dt=0."},"B":{"truth":false,"reason":"Dimensionally wrong: dσ/dt is dimensionless per time, dh/dt is length per time."},"C":{"truth":true,"reason":"Differentiating σ=(z−b)/h with linear w yields −σ(dh/dt)/h, not this; wait, check."},"D":{"truth":false,"reason":"db/dt has length/time, not dimensionless per time."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating σ=(z−b)/h along a material path with w linear between db/dt and d(b+h)/dt gives dσ/dt = (z−b)/h²·dh/dt, since the b-terms cancel; this matches option C, while A, B, and D omit the σ-dependence or the h factor.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_derivation: model kept the term (z−b)/h² dh/dt instead of cancelling it with (w − db/dt)/h; wrong_sign_or_factor: failed to substitute w = db/dt + σ dh/dt, which makes the two terms cancel to zero; selected_false_option: C instead of , reasoning_conclusion "C"
+
+---
+
+### 73. `Introduction to Geophysical Fluid Dynamics::c54::qb2::base1::sc` — 7.5 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the rigid-lid shallow-water model, $h=H-b=h(x,y)$ is a prescribed depth ($\partial h/\partial t=0$), $\rho_0\neq0$ is the constant reference density, $f$ is the Coriolis parameter, and $h,u,v$ are sufficiently differentiable. Which expression is the correct transport-form $x$-momentum equation?
+
+- **A.** $\partial_t(hu)=-(h/\rho_0)\,\partial_x p-\partial_x(huu)-\partial_y(hvu)+fhv$
+- **B.** $\partial_t(hu)=-(h/\rho_0)\,\partial_x p-\partial_x(huu)-\partial_y(hvu)-fhv$
+- **C.** $\partial_t(hu)=-(h/\rho_0)\,\partial_y p-\partial_x(huu)-\partial_y(hvu)+fhv$
+- **D.** $\partial_t(hu)=-(1/\rho_0)\,\partial_x p-\partial_x(huu)-\partial_y(hvu)+fhv$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The transport-form $x$-momentum equation is $\partial_t(hu)=-(h/\rho_0)\,\partial_x p+F_x$ with $F_x=-\partial_x(huu)-\partial_y(hvu)+fhv$, which is option A. Option B flips the sign of the Coriolis term, option C uses the $y$-pressure gradient, and option D drops the depth factor $h$ from the pressure-gradient term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Coriolis sign wrong: x-momentum has -fhv, not +fhv."},"B":{"truth":true,"reason":"Correct pressure gradient -(h/rho0)∂xp, flux divergence, and -fhv Coriolis."},"C":{"truth":false,"reason":"Uses ∂yp instead of ∂xp for x-momentum pressure gradient."},"D":{"truth":false,"reason":"Pressure term lacks depth factor h; dimensionally inconsistent."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The transport form requires the pressure-gradient term scaled by h/ρ₀ and the Coriolis term with a minus sign on the right-hand side for the x-momentum equation, so I eliminated A, C, and D for the wrong sign, wrong derivative, and missing h factor respectively. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=false, B=false, C=false, D=false, model_errors: wrong_sign: model claims x-momentum Coriolis term is -fhv, but the source block gives F_x = ... + fhv, so option A is the correct transport-form equation and B has the wrong sign., reasoning_conclusion "B"
+
+---
+
+### 74. `Introduction to Geophysical Fluid Dynamics::c56::qb2::base2::mc` — 7.7 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider the streamfunction elliptic equation $L_h\tilde{\Psi}^{n+1}=F$ with $L_h=\partial_x((1/h)\partial_x)+\partial_y((1/h)\partial_y)$ and the pressure Poisson equation (7.43), in the shallow-water regime $h\to 0$ near boundaries. Which statements are correct?
+
+- **A.** In the streamfunction equation the factor $1/h$ inside the derivatives increases the role of the streamfunction derivatives in shallow regions and may amplify boundary-condition errors.
+- **B.** In the pressure formulation the vertically integrated pressure gradient weakens in shallow regions because $h$ appears inside the derivatives.
+- **C.** The pressure Poisson equation (7.43) is better conditioned and converges better than the streamfunction equation (7.47).
+- **D.** The streamfunction equation (7.47) is better conditioned than the pressure Poisson equation (7.43) because $1/h$ damps the streamfunction derivatives as $h\to 0$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is true because $1/h\to\infty$ as $h\to 0$, amplifying the streamfunction derivatives and possibly boundary-condition errors. B is true because the pressure formulation has $h$ inside the derivatives, so the vertically integrated pressure gradient weakens in shallow regions. C is true: the pressure Poisson equation (7.43) is better conditioned and converges better than (7.47). D is false because $1/h$ amplifies rather than damps the streamfunction derivatives and the conditioning comparison is reversed.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, B, C (missing B, C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"1/h grows as h→0, amplifying derivative terms and boundary errors."},"B":{"truth":false,"reason":"h inside derivatives does not weaken the pressure gradient in shallow water."},"C":{"truth":false,"reason":"Pressure Poisson with h inside derivatives is worse conditioned near boundaries."},"D":{"truth":false,"reason":"1/h amplifies, not damps, streamfunction derivatives as h→0."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The 1/h coefficient inside the derivatives amplifies streamfunction gradients and boundary-condition errors as h→0, so A is correct; B misstates the pressure-gradient behavior, and C/D reverse the conditioning comparison since the streamfunction operator is the worse-conditioned one. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B; missing_true_option: C; conceptual_error: model claims pressure Poisson with h inside derivatives is worse conditioned near boundaries, contradicting the source statement that (7.43) is better conditioned and converg, reasoning_conclusion "A"
+
+---
+
+### 75. `Introduction to Geophysical Fluid Dynamics::c57::qb1::base2::tf` — 7.8 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the over-relaxed Jacobi iteration applied to the discrete Poisson equation (7.51) on a two-dimensional grid with $M$ total grid points, the iteration converges provided $0\le\omega<2$; taking $\omega>1$ is over-relaxation that accelerates convergence at the risk of instability, and typically about $M$ iterations are needed for convergence, while about $\sqrt{M}$ iterations propagate information once across the grid width.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The stability analysis gives convergence for $0\le\omega<2$, with $\omega>1$ identified as over-relaxation that accelerates convergence at the risk of instability. With $M$ the total number of grid points, $\sqrt{M}$ estimates the grid width and the iterations to propagate information once from side to side, and typically $M$ iterations are needed for convergence.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Over-relaxed Jacobi converges for 0<ω<2, and the iteration count scales like the grid width √M (not M), so the claim that about M iterations are needed is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked the stated convergence range 0≤ω<2 for over-relaxed Jacobi/SOR on the 2D Poisson grid, the acceleration-versus-instability tradeoff for ω>1, and the scaling claims of O(M) iterations versus O(√M) for information to cross the grid; the statement's claims were consistent with the standard analysis, so I judged it true.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the iteration count scales like the grid width √M rather than M, contradicting the source statement that typically about M iterations are needed for convergence while √M iterations propagate information ac
+
+---
+
+### 76. `Introduction to Geophysical Fluid Dynamics::c57::qb10::base2::mc` — 7.8 / block 10 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the discrete Poisson equation on a grid with $M$ unknowns, which statements correctly describe a multigrid method and its convergence cost?
+
+- **A.** A typical cycle begins on a very coarse grid, where a few iterations give a good estimate of the broad shape of the solution.
+- **B.** The coarse-grid solution is interpolated onto a finer grid, where several more iterations are performed, and the process continues down to the ultimate resolution of interest.
+- **C.** Iterations may be redone on coarser grids after averaging the finer-grid solution to re-estimate the broad solution.
+- **D.** With well-chosen strategies, the operation count for convergence behaves asymptotically as $M\log M$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A, B, and C describe the typical multigrid cycle: start on a very coarse grid, interpolate to finer grids for more iterations, and return to coarser grids after averaging to re-estimate the broad solution. D is false because the well-chosen multigrid asymptotic cost is $M$, not $M\log M$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C, D vs key A, B, C (missing A; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Typical cycle starts on finest grid, not very coarse grid."},"B":{"truth":true,"reason":"Coarse solution interpolated to finer grid, then smoothed, continuing to finest."},"C":{"truth":true,"reason":"V-cycles revisit coarser grids after restricting finer-grid solution."},"D":{"truth":true,"reason":"Multigrid convergence cost scales as M log M asymptotically."}},"answer":["B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Multigrid cycles start on the finest grid and restrict downward, so A's coarse-first description is wrong; B and C correctly describe interpolation to finer grids and re-coarsening via averaging. The standard multigrid complexity is O(M), not M log M, so D was eliminated. Final answer: option B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A (falsely claimed typical cycle starts on finest grid, contradicting the source's coarse-first description); extra_false_option: D (claimed multigrid cost scales as M log M, contradicting the source's asymptotic M), reasoning_conclusion "B,C,D"
+
+---
+
+### 77. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base1::tf` — 7.8 / block 7 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a symmetric positive-definite matrix $A$ with $A$-conjugate search directions, mutually orthogonal residuals, and nonzero denominators, the conjugate-gradient step coefficient can be evaluated as $\alpha_k=\frac{\mathbf e_k^{\mathsf T}\mathbf r_{k-1}}{\mathbf e_k^{\mathsf T}A\mathbf e_k}$, so only the most recent residual need be stored.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Expanding $\mathbf r_{k-1}=\mathbf r_0-\sum_{j=1}^{k-1}\alpha_j A\mathbf e_j$ and using $\mathbf e_k^{\mathsf T}A\mathbf e_j=0$ for $j<k$ gives $\mathbf e_k^{\mathsf T}\mathbf r_{k-1}=\mathbf e_k^{\mathsf T}\mathbf r_0$, so the coefficient formula reduces to the previous residual.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"With residuals defined as r_k = A x^(k) - b, the exact line-search coefficient is alpha_k = -e_k^T r_{k-1}/(e_k^T A e_k), so the stated formula has the wrong sign.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated coefficient uses the current search direction e_k with the previous residual r_{k-1}, which is not the standard CG formula α_k = (r_{k-1}^T r_{k-1})/(e_k^T A e_k); the claimed simplification to storing only the most recent residual does not follow from the given orthogonality conditions. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With the source's residual convention r_k = A x^(k) - b and update x^(k) = x^(k-1) - α_k e_k, one has r_k = r_{k-1} - α_k A e_k. Expanding r_{k-1} = r_0 - Σ_{j<k} α_j A e_j and using A-conjugacy e_k^T A e_j = 0 for j<k gives e_k^T r_{k-1} = e_k^T r_0, so the stated coefficient α_k = e_k^T r_{k-1}/(e_k^T A e_k) is exactly the source formula and requires only the previous residual. The answer audit's minus-sign objection comes from imposing the opposite sign convention for the step update, which is not the convention in the item/source; under the stated assumptions the statement is true, so the model's false answer is incorrect.
+
+---
+
+### 78. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base2::mc` — 7.8 / block 7 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the compact conjugate-gradient algorithm applied to an $M\times M$ symmetric positive-definite matrix $A$ with $A$-conjugate search directions and nonzero denominators, which statements are correct?
+
+- **A.** The initialization is $\mathbf x^{(0)}=\mathbf x_0$, $\mathbf r_0=A\mathbf x_0-\mathbf b$, $\mathbf e_1=\mathbf r_0$, $s_0=\|\mathbf r_0\|^2$.
+- **B.** The iterate update is $\mathbf x^{(k)}=\mathbf x^{(k-1)}+\alpha_k\mathbf e_k$.
+- **C.** The residual update is $\mathbf r_k=\mathbf r_{k-1}-\alpha_k A\mathbf e_k$.
+- **D.** The algorithm requires storing all previous search directions to compute $\mathbf e_{k+1}$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is the correct initialization. C is the correct residual update. B has the wrong sign in the iterate update, and D contradicts the compact two-term direction recurrence.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard CG initialization with residual defined as Ax0-b."},"B":{"truth":true,"reason":"CG updates iterate along search direction with step length alpha_k."},"C":{"truth":true,"reason":"Residual follows from r=Ax-b and the iterate update."},"D":{"truth":false,"reason":"Compact CG uses three-term recurrence, not all previous directions."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard compact CG recurrences: initialization with r0 = Ax0 − b and e1 = r0, the update x^(k) = x^(k−1) + α_k e_k, and r_k = r_{k−1} − α_k A e_k all match, while D is false since CG uses short recurrences requiring only the previous direction and residual. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model asserts x^(k)=x^(k−1)+α_k e_k is a standard CG update, but the source algorithm and residual definition r=Ax−b require x^(k)=x^(k−1)−α_k e_k; option B is therefore false.; extra_option: B selected as true despite the sign , reasoning_conclusion "A,B,C"
+
+---
+
+### 79. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base1::tf` — 7.8 / block 8 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the sparse two-dimensional discrete Poisson system with $M$ unknowns, the conjugate-gradient method reaches the exact solution within $M$ iterations, and in practice convergence is generally obtained within $M^{3/2}$ operations.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The exact solution is obtained within $M$ iterations, giving an overall cost of order $M^{2}$; because the exact minimum is not needed, only a certain number of successive minimizations are required and convergence is generally obtained within $M^{3/2}$ operations.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "CG converges in at most M iterations in exact arithmetic, but each iteration costs O(M) operations, so M iterations cost O(M^2), not M^{3/2}.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** CG on an M-unknown SPD system terminates in at most M iterations, but the practical cost claim is wrong: each iteration costs O(M) operations for the sparse 2D Poisson matrix, giving O(M^2) total, not M^{3/2} (which is the operation count for a banded direct solver). So the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model treats the M^{3/2} figure as a total operation count for M iterations, but the source states that convergence is generally obtained within M^{3/2} operations in practice, distinct from the M^2 cost of reaching th
+
+---
+
+### 80. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base2::mc` — 7.8 / block 8 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the symmetric preconditioning of $A\mathbf{x}=\mathbf{b}$ by a sparse triangular matrix $L$, which statements are correct?
+
+- **A.** The preconditioned system is $L^{-1}AL^{-\mathsf{T}}L^{\mathsf{T}}x=L^{-1}b$, so the new unknown is $L^{\mathsf{T}}x$.
+- **B.** The modified matrix $L^{-1}AL^{-\mathsf{T}}$ is symmetric and, if $L$ is chosen correctly, positive definite whenever $A$ is.
+- **C.** The preconditioned algorithm requires $M^{-1}r$ with $M^{-1}=L^{-\mathsf{T}}L^{\mathsf{T}}$, and this operation is efficient because $L$ is sparse and triangular.
+- **D.** Because $u=M^{-1}r$ solves $Mu=r$ and $L$ is sparse and triangular, the operation $M^{-1}r$ can be performed efficiently.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. A is correct: Eq. (7.67) gives the new unknown $L^{T}x$. B is correct: the modified matrix is symmetric and, for a correctly chosen $L$, positive definite whenever $A$ is. C is false: $M^{-1}=L^{-T}L^{T}$ is not the inverse of $M=LL^{T}$. D is correct: $u=M^{-1}r$ solves $Mu=r$, and the sparsity and triangularity of $L$ make this efficient.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, D (extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Substituting y=L^T x gives L^{-1}AL^{-T}y=L^{-1}b, so new unknown is L^T x."},"B":{"truth":true,"reason":"L^{-1}AL^{-T} is symmetric; congruence preserves positive definiteness for nonsingular L."},"C":{"truth":true,"reason":"M^{-1}=L^{-T}L^T applies two sparse triangular solves, hence efficient."},"D":{"truth":true,"reason":"M^{-1}r solves Mu=r via sparse triangular solves, so it is efficient."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard symmetric preconditioning setup: the split-preconditioned system uses the transformed unknown L^T x, the modified matrix is symmetric (and SPD if A is), and the preconditioner solve M^{-1}r = L^{-T}L^{-1}r is efficient via sparse triangular solves. All four options were consistent with this formulation, so I selected them all. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, reasoning_conclusion "A,B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** A is exactly Eq. (7.67) with new unknown L^T x. B follows because L^{-1}AL^{-T} is symmetric and congruent to A, so positive definiteness is preserved for nonsingular L. C is false: the source's M^{-1}=L^{-T}L^T is not the inverse of M=LL^T (the inverse would be L^{-T}L^{-1}), so the stated formula does not define a valid preconditioner inverse. D is true: u=M^{-1}r solves Mu=r, and sparse triangular L makes the solve efficient. The model's inclusion of C makes its answer A,B,C,D incorrect.
+
+---
+
+### 81. `Introduction to Geophysical Fluid Dynamics::c58::qb3::base2::mc` — 8.1 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a non-rotating, high-Reynolds-number turbulent shear flow along a smooth wall, let $u_*>0$ be the friction velocity, $\nu>0$ the kinematic viscosity, and $z>0$ the height. Near the wall the laminar stress is constant, $\nu\,du/dz=u_*^2$, and the laminar profile is matched to the logarithmic law while neglecting the transition region. Which statements are correct?
+
+- **A.** The near-wall laminar velocity profile is $u(z)=u_*^2z/\nu$.
+- **B.** The matching condition is $u_*z/\nu=11$.
+- **C.** The resulting laminar boundary-layer thickness is $\delta=11\nu/u_*$.
+- **D.** The logarithmic law remains valid all the way to $z=0$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Constant laminar stress gives $u=u_*^2z/\nu$; matching to the logarithmic law gives $u_*z/\nu=11$ and hence $\delta=11\nu/u_*$. The logarithmic law does not extend to $z=0$, where the laminar approximation is used instead.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Integrating ν du/dz = u_*² gives u = u_*² z/ν."},"B":{"truth":false,"reason":"Matching uses u_*δ/ν = 11, not u_*z/ν = 11."},"C":{"truth":true,"reason":"Solving u_*δ/ν = 11 gives δ = 11ν/u_*."},"D":{"truth":false,"reason":"Log law diverges as z→0; it is matched only at δ."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Constant laminar stress gives du/dz = u_*^2/ν, so u = u_*^2 z/ν (A). Matching this to the log law at u_*z/ν = 11 yields δ = 11ν/u_*, so C holds; the log law cannot extend to z = 0, eliminating D, and B misstates the matching condition as an equality on u_*z/ν rather than the matched velocity. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A and C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** Integrating the stated constant laminar stress ν du/dz = u_*² with u(0)=0 gives u(z)=u_*²z/ν, so A is true. The source explicitly states that matching the laminar and logarithmic solutions while neglecting the transition region yields u_*z/ν = 11, and defines δ as the z satisfying this condition, so B and C are true. D is false because the logarithmic law fails near the wall. The model's answer {A, C} omits the explicitly stated matching condition B and is therefore incorrect.
+
+---
+
+### 82. `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — 8.2 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For $\Omega>0$ and $\nu_E>0$, the Ekman-layer thickness $d\sim\sqrt{\nu_E/\Omega}$ is a fixed thickness, and as $\Omega\to0$ with $\nu_E>0$ held fixed, $d\to\infty$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Rotation supplies the depth scale $d$, so the Ekman layer has a fixed thickness. With $\nu_E>0$ fixed, $\nu_E/\Omega\to\infty$ as $\Omega\to0^+$, so $d\sim\sqrt{\nu_E/\Omega}\to\infty$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Since d scales as sqrt(nu_E/Omega), holding nu_E fixed while Omega→0+ makes d diverge, so it is not a fixed thickness.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The scaling d ~ sqrt(ν_E/Ω) is only a dimensional estimate; the Ekman depth is not a fixed constant, and as Ω→0 the boundary layer formally thickens without bound, so the claim that it is a fixed thickness is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: treats 'fixed thickness' as meaning a constant independent of parameters, whereas the source means a well-defined depth scale d ~ sqrt(nu_E/Omega) that does not grow downstream or with time; reason_answer_inconsistency: th, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source defines the Ekman-layer scale by ν_E/(Ωd²) ~ 1, giving d ~ √(ν_E/Ω), and explicitly states that this rotating boundary layer has a fixed thickness, unlike a nonrotating boundary layer that grows downstream or in time. With Ω>0 and ν_E>0, the scale is well defined; taking the one-sided limit Ω→0⁺ with ν_E fixed gives ν_E/Ω→∞ and hence d→∞, exactly as the statement says. The model's parsed answer is false, so it is incorrect; its apparent misreading of 'fixed thickness' as parameter-independent does not match the source or the literal statement.
+
+---
+
+### 83. `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` — 8.3 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A uniform, steady, homogeneous fluid of constant reference density $\rho_0>0$ lies over a flat bottom at $z=0$; the interior flow is uniform and geostrophic with speed $\bar u$ along the $x$-axis, the Coriolis parameter $f$ and vertical eddy viscosity $\nu_E$ are constant, and time dependence, nonlinear advection, and horizontal diffusion are neglected while the horizontal pressure gradient is retained. Which of the following statements about the reduced bottom-Ekman-layer problem are correct?
+
+- **A.** Continuity reduces to $\partial w/\partial z=0$, so $w=0$ in the thin bottom layer.
+- **B.** The horizontal pressure-gradient terms are dropped, leaving $-fv=\nu_E\,\partial^2u/\partial z^2$ and $fu=\nu_E\,\partial^2v/\partial z^2$ as the reduced equations.
+- **C.** The vertical momentum balance reduces to $0=-\rho_0^{-1}\partial p/\partial z$, so with $\rho_0\neq0$ the dynamic pressure $p$ is independent of depth.
+- **D.** The bottom condition is $u=v=0$ at $z=0$, and toward the interior ($z\gg d$) the flow matches $u=\bar u$, $v=0$, $p=\bar p(x,y)$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct: continuity with no horizontal gradients gives $\partial w/\partial z=0$ and $w=0$ in the thin layer. B is incorrect: the horizontal pressure gradient is retained in the reduced equations and only eliminated by matching to the geostrophic interior. C is correct: the vertical balance $0=-\rho_0^{-1}\partial p/\partial z$ with $\rho_0\neq0$ makes the dynamic pressure independent of depth. D is correct: the bottom is no-slip and the interior matching is $u=\bar u$, $v=0$, $p=\bar p(x,y)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Continuity gives ∂w/∂z=0, but w need not vanish; Ekman pumping can be nonzero."},"B":{"truth":false,"reason":"Horizontal pressure gradient is retained and balanced by interior geostrophic flow, not dropped."},"C":{"truth":true,"reason":"Vertical balance gives ∂p/∂z=0, so p is depth-independent for ρ0≠0."},"D":{"truth":true,"reason":"No-slip at bottom and interior matching at z≫d are the stated conditions."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** With constant density and no vertical acceleration, the vertical momentum balance gives ∂p/∂z=0, so dynamic pressure is depth-independent (C). The no-slip bottom condition and geostrophic interior matching (u=ū, v=0) are standard for the Ekman layer (D), while continuity does not force w=0 and the pressure gradient must be retained, eliminating A and B. Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A, reasoning_conclusion "C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** With no horizontal gradients and steady flow, continuity gives ∂w/∂z=0; the flat-bottom condition w=0 at z=0 then makes w=0 throughout the thin layer, so A is true. The vertical balance 0=−ρ0⁻¹∂p/∂z with ρ0>0 makes p independent of depth, so C is true. D exactly restates the no-slip bottom condition and interior matching conditions, while B is false because the horizontal pressure gradient is explicitly retained. The model answered only C and D, omitting the true option A.
+
+---
+
+### 84. `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` — 8.4 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a horizontally non-uniform geostrophic interior flow on an f-plane with constant $f>0$, constant $\rho_0>0$, constant $\nu_E>0$, and $d=\sqrt{2\nu_E/f}$, which pair gives the depth-integrated Ekman boundary-layer transport $U=\int_0^\infty(u-\bar u)\,dz$ and $V=\int_0^\infty(v-\bar v)\,dz$?
+
+- **A.** $U=-\frac{d}{2}(\bar u+\bar v)$, $V=\frac{d}{2}(\bar u-\bar v)$
+- **B.** $U=\frac{d}{2}(\bar u+\bar v)$, $V=-\frac{d}{2}(\bar u-\bar v)$
+- **C.** $U=-\frac{d}{2}(\bar u-\bar v)$, $V=\frac{d}{2}(\bar u+\bar v)$
+- **D.** $U=-\frac{d}{2}\bar u$, $V=\frac{d}{2}\bar v$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Integrating $u-\bar u$ and $v-\bar v$ from the profiles satisfying the bottom and aloft conditions gives $U=-\frac{d}{2}(\bar u+\bar v)$ and $V=\frac{d}{2}(\bar u-\bar v)$. Option A matches this pair; B reverses both signs, C interchanges the combinations, and D omits the cross-coupling.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Signs reversed: bottom Ekman transport is to the left of interior flow, not right."},"B":{"truth":false,"reason":"Same sign error as A; gives transport to the right of the interior flow."},"C":{"truth":true,"reason":"Correct bottom Ekman transport: U=-d(ū-v̄)/2, V=d(ū+v̄)/2, left of flow."},"D":{"truth":false,"reason":"Omits cross-coupling between u and v components required by Coriolis."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the Ekman transport relation for a geostrophic interior, where the depth-integrated ageostrophic transport is proportional to d/2 times the rotated interior velocity, giving U = -(d/2)(ū - v̄) and V = (d/2)(ū + v̄). This matches option C, while the other options have incorrect sign or coupling structure. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_formula: model used U = -(d/2)(ū - v̄), V = (d/2)(ū + v̄), which is the rotated/opposite-sign form rather than the source's U = -(d/2)(ū + v̄), V = (d/2)(ū - v̄); wrong_sign_and_coupling: selected option C instead of the true option A, reasoning_conclusion "C"
+
+---
+
+### 85. `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` — 8.4 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a horizontally non-uniform geostrophic interior flow on an f-plane with constant $f>0$, constant $\rho_0>0$, constant $\nu_E>0$, and $d=\sqrt{2\nu_E/f}$, the depth-integrated Ekman transport is $U=-\frac{d}{2}(\bar u+\bar v)$ and $V=\frac{d}{2}(\bar u-\bar v)$, and this transport is generally not parallel to the interior flow.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Integrating the boundary-layer deviations from the profiles satisfying $u=v=0$ at $z=0$ and $u\to\bar u$, $v\to\bar v$ aloft gives $U=-\frac{d}{2}(\bar u+\bar v)$ and $V=\frac{d}{2}(\bar u-\bar v)$. These components are not generally proportional to $(\bar u,\bar v)$, so the transport is generally not parallel to the interior flow.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Ekman transport is proportional to the interior velocity rotated 90° (U = -d v̄/2, V = d ū/2), not the stated combination of ū and v̄, so the formulas are wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Ekman transport formulas against the standard depth-integrated relations: the given U and V are linear combinations of the interior components, so the transport vector is rotated relative to the interior flow rather than parallel to it, making the statement true. Final answer: true
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model asserts the Ekman transport is U = -d v̄/2, V = d ū/2, but the source's depth-integrated boundary-layer transport is U = -d(ū+v̄)/2, V = d(ū-v̄)/2; the model's formula omits the ū and v̄ terms and is not the stated 
+
+---
+
+### 86. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base1::tf` — 8.4 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a horizontally non-uniform geostrophic interior flow above a solid bottom, with constant $f\neq 0$, constant $\rho_0>0$, constant Ekman depth $d$, and boundary-layer velocity decaying aloft, the divergence of the Ekman transport is $-\frac{d}{2}(\partial\bar v/\partial x-\partial\bar u/\partial y)$, i.e. it is proportional to the interior relative vorticity.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Differentiating $U=-\frac{d}{2}(\bar u+\bar v)$ and $V=\frac{d}{2}(\bar u-\bar v)$ with constant $d$ gives $\partial U/\partial x+\partial V/\partial y=-\frac{d}{2}(\partial\bar v/\partial x-\partial\bar u/\partial y)$, and the bracket is exactly the interior relative vorticity $\zeta=\partial\bar v/\partial x-\partial\bar u/\partial y$. Hence the transport converges or diverges in proportion to the interior relative vorticity.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Ekman transport divergence equals the vertical velocity at the top of the boundary layer, which is proportional to the interior relative vorticity ζ = ∂v̄/∂x − ∂ū/∂y, not to its negative, so the stated sign is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Ekman transport divergence for a geostrophic interior scales as (d/2) times the interior relative vorticity ζ = ∂v̄/∂x − ∂ū/∂y, with the sign set by the bottom-stress curl; the statement's minus sign and its identification with relative vorticity are inconsistent with the standard derivation, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the Ekman transport divergence is +(d/2)ζ, but the source and derivation give −(d/2)ζ; conceptual_error: the model conflates the Ekman transport divergence with the compensating interior vertical velocity, which, reasoning_conclusion "true"
+
+---
+
+### 87. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base2::mc` — 8.4 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a horizontally non-uniform geostrophic interior flow above a solid bottom, with constant $f\neq 0$, constant $\rho_0>0$, constant eddy viscosity $\nu_E>0$, Ekman depth $d=\sqrt{2\nu_E/f}$, and $w(z=0)=0$, $w\to\bar w$ as $z\to\infty$, which of the following statements about the interior vertical velocity (Ekman pumping) $\bar w$ are correct?
+
+- **A.** In the Northern Hemisphere ($f>0$), $\bar w$ is upward in cyclonic flow and downward in anticyclonic flow.
+- **B.** Because the interior geostrophic flow satisfies $\partial\bar w/\partial z=0$, the vertical velocity $\bar w$ occurs throughout the depth of the fluid.
+- **C.** For fixed interior vorticity, the magnitude of $\bar w$ increases as $f$ decreases toward the equator.
+- **D.** In the Southern Hemisphere ($f<0$), the rule reverses: $\bar w$ is downward in cyclonic flow and upward in anticyclonic flow.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A is correct: for $f>0$, cyclonic flow (positive relative vorticity) gives $\bar w>0$ and anticyclonic flow gives $\bar w<0$. Option B is correct because the interior geostrophic flow satisfies $\partial\bar w/\partial z=0$, so the vertical velocity occurs throughout the fluid depth. Option C is correct because $\bar w\propto\sqrt{\nu_E/(2f^3)}\,\nabla^2\bar p$, which grows as $f$ decreases. Option D is wrong: in the Southern Hemisphere $d=\sqrt{2\nu_E/|f|}$ but the upwelling/downwelling rule is unchanged.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, B, C (missing A, B; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Ekman pumping is downward in cyclonic flow, upward in anticyclonic flow (NH)."},"B":{"truth":false,"reason":"Interior w is constant with z but the bottom boundary layer carries the transition to w=0."},"C":{"truth":true,"reason":"w_bar ~ curl(tau)/(rho0 f) ~ f*ζ/f, so smaller f gives larger magnitude."},"D":{"truth":true,"reason":"Sign of f flips, reversing pumping sense: cyclonic gives downward, anticyclonic upward."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Ekman pumping scales as w̄ ∝ (1/f) times the geostrophic vorticity, so its sign flips with hemisphere (cyclonic up in NH, down in SH) and its magnitude grows as |f| decreases; the depth-independent interior w̄ is a consequence of the Ekman layer, not a reason it fills the fluid depth.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: wrong_sign: rejected A, claiming Ekman pumping is downward in cyclonic flow in the Northern Hemisphere; the source and formula give upward in cyclonic flow for f>0.; missing_true_option: B is true per the source's ∂w̄/∂z=0 statement, but th, reasoning_conclusion "C,D"
+
+---
+
+### 88. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base1::sc` — 8.5 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a horizontal geostrophic interior flow $(\bar u,\bar v)$ over slowly varying terrain $z=b(x,y)$ with small bottom slope, which set of boundary conditions defines the sloping-bottom Ekman-layer problem with thickness scale $d=\sqrt{2\nu_E/f}$?
+
+- **A.** At $z=b$: $u=v=w=0$; as $z\gg d$: $u\to\bar u$, $v\to\bar v$, $w\to0$.
+- **B.** At $z=b$: $u=v=w=0$; as $z\gg d$: $u\to\bar u$, $v\to\bar v$.
+- **C.** At $z=b$: $u=\bar u$, $v=\bar v$, $w=0$; as $z\gg d$: $u=v=0$.
+- **D.** At $z=b$: $u=v=0$ only; as $z\gg d$: $u\to\bar u$, $v\to\bar v$, $w\to0$.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The bottom condition is $u=v=w=0$ at $z=b$, and the interior matching condition is $u\to\bar u$, $v\to\bar v$ as $z\gg d$. Option B states exactly these. Option A wrongly adds $w\to0$ in the interior; option C reverses the boundary conditions; option D omits $w=0$ at the bottom and wrongly forces $w\to0$ in the interior.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"A"` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"No-slip bottom plus interior geostrophic match with w→0 is standard."},"B":{"truth":false,"reason":"Omits interior vertical velocity condition; w must match to zero."},"C":{"truth":false,"reason":"Reverses boundary and interior conditions; bottom must be no-slip."},"D":{"truth":false,"reason":"Omits w=0 at bottom, so vertical velocity boundary condition missing."}},"answer":"A"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Ekman layer requires no-slip at the sloping bottom (u=v=w=0) and matching to the geostrophic interior aloft, where the vertical velocity vanishes; option D omits the bottom w condition, B omits the w matching, and C reverses the boundary structure. Final answer: option A
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, reasoning_conclusion "A"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The source explicitly states the bottom condition as u=v=w=0 at z=b and the interior matching condition as u→ū, v→v̄ for z≫d, with no interior condition on w. Option B reproduces exactly these conditions. Option A adds an unstated w→0 interior condition, C reverses the boundary conditions, and D omits w=0 at the bottom while adding w→0 in the interior. The model's answer A is therefore incorrect.
+
+---
+
+### 89. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base2::tf` — 8.5 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a horizontal geostrophic interior flow over slowly varying terrain $z=b(x,y)$ with small bottom slope, the sloping-bottom Ekman-layer velocity is the flat-bottom Ekman profile with $z$ replaced by $z-b$, and the vertical thickness scale remains $d=\sqrt{2\nu_E/f}$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The solution is explicitly the flat-bottom Ekman solution with $z\to z-b$, and the vertical thickness of the boundary layer is still measured by $d=\sqrt{2\nu_E/f}$; only the perpendicular thickness is slightly reduced by the cosine of the small slope.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"A sloping bottom introduces a cross-slope Ekman transport and vertical velocity that modify the profile; it is not simply the flat-bottom Ekman solution shifted by z−b, even though the local thickness scale remains d.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement claims the sloping-bottom Ekman profile is just the flat-bottom profile shifted by b with unchanged thickness d. In fact, bottom slope modifies the Ekman layer via the slope-induced vertical velocity and the effective Coriolis projection, so the profile and thickness are not simply the flat-bottom form with z replaced by z−b. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that the sloping-bottom solution is the flat-bottom solution (8.23) with z replaced by z−b, and that the vertical thickness scale remains d=√(2ν_E/f); the model's claim that the profile is not 
+
+---
+
+### 90. `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` — 8.6 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a steady, homogeneous surface Ekman layer on an $f$-plane with constant $f\neq 0$, constant $\rho_0>0$, and constant $\nu_E>0$, above a geostrophic interior $(\bar u,\bar v)$ with the same horizontal pressure gradient, a wind stress $(\tau^x,\tau^y)$ is applied at $z=0$ and the flow matches the interior as $z\to-\infty$. Which statements about the departure $(u-\bar u,\,v-\bar v)$ are correct?
+
+- **A.** It decays as $e^{z/d}$ with $d=\sqrt{2\nu_E/f}$ and rotates in phase with depth.
+- **B.** It is proportional to the interior velocity $(\bar u,\bar v)$.
+- **C.** It is driven exclusively by the wind stress and is independent of $(\bar u,\bar v)$.
+- **D.** Its amplitude is proportional to $d$, so a thicker Ekman layer gives a larger departure for the same wind stress.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the solution has the decaying rotating form $e^{z/d}$ with $d=\sqrt{2\nu_E/f}$. C is correct because the departure is driven only by the wind stress and does not depend on the interior flow. B is false for the same reason, and D is false because the amplitude scales as $1/d$, not as $d$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Ekman spiral decays as exp(z/d) and rotates with depth."},"B":{"truth":false,"reason":"Departure depends on wind stress, not interior velocity."},"C":{"truth":true,"reason":"With matching interior and same pressure gradient, departure is wind-driven only."},"D":{"truth":true,"reason":"Ekman transport scales as stress/(rho0 f), and velocity amplitude scales with d."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Ekman departure solves a homogeneous linear ODE forced only by surface stress, so it decays as e^{z/d} with d=sqrt(2ν_E/f), rotating with depth, and is independent of the interior flow; its amplitude scales with d, so thicker layers give larger departures. Option B was eliminated since the interior cancels from the departure equation. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: extra_false_option: D — model claims velocity amplitude scales with d, but the solution prefactor is sqrt(2)/(ρ0 f d), so amplitude scales as 1/d (Ekman transport scales as 1/f, not velocity amplitude with d)., reasoning_conclusion "A,C,D"
+
+---
+
+### 91. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base2::sc` — 8.6 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a steady, homogeneous surface Ekman layer on an f-plane with constant f ≠ 0, constant reference density ρ₀ ≠ 0, and a nondivergent interior geostrophic flow, the Ekman velocity anomaly decays as z → −∞. Which expression gives the depth-integrated horizontal divergence ∫_{−∞}^{0}(∂u/∂x + ∂v/∂y) dz?
+
+- **A.** (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]
+- **B.** (1/ρ₀)[∂ₓ(τˣ/f) + ∂ᵧ(τʸ/f)]
+- **C.** (d/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]
+- **D.** (1/ρ₀)[∂ₓ(τʸ/f) + ∂ᵧ(τˣ/f)]
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The integrated divergence is ∂U/∂x + ∂V/∂y with U = τʸ/(ρ₀ f) and V = −τˣ/(ρ₀ f), giving (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]. Option B uses the wrong components, option C wrongly introduces the Ekman depth d, and option D has the wrong sign on the second term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Signs wrong: Ekman transport is (τʸ,−τˣ)/(ρ₀f), so divergence is ∂ₓ(τʸ/f)−∂ᵧ(τˣ/f)."},"B":{"truth":false,"reason":"Uses τˣ,τʸ directly; Ekman transport is rotated 90°, not aligned with stress."},"C":{"truth":false,"reason":"Extra factor d has dimensions of length; divergence integral has velocity units, not length×velocity."},"D":{"truth":true,"reason":"Divergence of Ekman transport (τʸ,−τˣ)/(ρ₀f) gives (1/ρ₀)[∂ₓ(τʸ/f)−∂ᵧ(τˣ/f)]."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Ekman transport is τ/(ρ₀f) rotated 90° to the right of the wind stress, giving Mx = τʸ/(ρ₀f) and My = −τˣ/(ρ₀f); the depth-integrated divergence is ∂ₓMx + ∂ᵧMy = (1/ρ₀)[∂ₓ(τʸ/f) + ∂ᵧ(τˣ/f)], which matches the plus-sign option and rules out the minus-sign and depth-d options. Final answer: option D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model wrote ∂ₓMx + ∂ᵧMy = (1/ρ₀)[∂ₓ(τʸ/f) + ∂ᵧ(τˣ/f)], but My = −τˣ/(ρ₀f) so the second term must be −∂ᵧ(τˣ/f); selected false option D instead of true option A, reasoning_conclusion "D"
+
+---
+
+### 92. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::mc` — 8.6 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a steady, homogeneous surface Ekman layer on an f-plane with constant f ≠ 0, constant reference density ρ₀ ≠ 0, w(z = 0) = 0, and w(z → −∞) = w̄, which statements about the Ekman pumping velocity w_Ek = w̄ are correct?
+
+- **A.** w_Ek = (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)].
+- **B.** In the Northern Hemisphere (f > 0), a clockwise wind pattern (negative curl) produces downwelling.
+- **C.** In the Northern Hemisphere (f > 0), a counterclockwise wind pattern (positive curl) produces downwelling.
+- **D.** In the Southern Hemisphere (f < 0), the vertical motion produced by a given wind pattern has the opposite sign to that in the Northern Hemisphere.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. Integrating continuity gives w_Ek = (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)], so A is correct. In the Northern Hemisphere, clockwise wind has negative curl and gives w_Ek < 0 (downwelling), so B is correct, while counterclockwise wind has positive curl and gives upwelling, so C is false. Because the sign of w_Ek depends on the sign of f, the vertical motion for a given wind pattern is reversed in the Southern Hemisphere, so D is correct.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B). Consistency: reason_key_inconsistency.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Ekman pumping equals curl of τ/(ρ₀f), giving this expression."},"B":{"truth":false,"reason":"Negative curl with f>0 gives upwelling, not downwelling."},"C":{"truth":true,"reason":"Positive curl with f>0 gives w_Ek>0, i.e. upwelling, not downwelling."},"D":{"truth":true,"reason":"w_Ek ∝ 1/f, so sign reverses when f changes sign."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Ekman pumping follows from the depth-integrated momentum balance, giving w̄ = (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)], so A holds; since the sign of f flips between hemispheres, the vertical motion for a given wind pattern reverses, so D holds. I rejected B and C because in the Northern Hemisphere positive curl gives upwelling, not downwelling.", "Final answer: option A, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: wrong_sign: model claimed negative curl with f>0 gives upwelling, but w_Ek<0 means downward (downwelling); missing_true_option: B, reasoning_conclusion "A,D"
+
+---
+
+### 93. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::sc` — 8.6 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a steady, homogeneous surface Ekman layer on an f-plane with constant f ≠ 0, constant reference density ρ₀ ≠ 0, w(z = 0) = 0, and w(z → −∞) = w̄, which expression gives the Ekman pumping velocity w_Ek = w̄?
+
+- **A.** (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]
+- **B.** −(1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]
+- **C.** (1/ρ₀)[∂ₓ(τˣ/f) + ∂ᵧ(τʸ/f)]
+- **D.** (d/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Integrating ∂u/∂x + ∂v/∂y + ∂w/∂z = 0 from z = −∞ to z = 0 with w(0) = 0 and w(−∞) = w̄ gives w̄ = ∫_{−∞}^{0}(∂u/∂x + ∂v/∂y) dz = (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]. Option B has the wrong sign, option C uses the wrong components, and option D wrongly introduces the Ekman depth d.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign is opposite to the standard Ekman pumping formula."},"B":{"truth":true,"reason":"Correct: w_Ek = -(1/ρ₀) curl_z(τ/f) = -(1/ρ₀)[∂ₓ(τʸ/f)-∂ᵧ(τˣ/f)]."},"C":{"truth":false,"reason":"Uses divergence of stress, not the vertical curl."},"D":{"truth":false,"reason":"Arbitrary factor d; only d=-1 matches the correct sign."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Ekman pumping follows from the depth-integrated continuity equation with the surface stress curl: w̄ = (1/ρ₀) curl_z(τ/f), which expands to (1/ρ₀)[∂ₓ(τʸ/f) − ∂ᵧ(τˣ/f)]; the sign convention with w(0)=0 and w(−∞)=w̄ requires the negative of this, eliminating A, C, and D (D's extra depth factor is spurious). Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model asserted w̄ = (1/ρ₀)curl_z(τ/f) and then claimed the sign convention requires the negative, selecting B; the source and continuity integration give the positive expression A., reasoning_conclusion "B"
+
+---
+
+### 94. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::mc` — 8.7 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a turbulent Ekman layer with density increasing gradually with height, which statements are correct?
+
+- **A.** Stratification hinders vertical motions and weakens turbulent mixing of momentum.
+- **B.** Stratification increases the thickness of the Ekman layer.
+- **C.** Stratification increases the veering of the velocity vector with height.
+- **D.** Stratification makes motions at different levels more coherent.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is correct because stable density stratification suppresses vertical motion and turbulent momentum mixing. Option C is correct because the Ekman layer becomes thinner and the velocity vector veers more with height. Option B reverses the thickness effect, and option D reverses the coherence effect.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Stable stratification suppresses vertical velocity and turbulent momentum mixing."},"B":{"truth":false,"reason":"Suppressed mixing reduces Ekman depth, not increases it."},"C":{"truth":true,"reason":"Weaker momentum mixing concentrates turning, increasing veering with height."},"D":{"truth":true,"reason":"Reduced vertical mixing decouples levels less, making motions more coherent."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Stable stratification suppresses vertical motion and turbulent momentum mixing (A), while reduced mixing makes the Ekman spiral turn more with height (C) and makes flow at different levels more coherent (D); it does not thicken the layer, so B was eliminated. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: extra_false_option: D selected; source says stratification makes motions at separate levels act less coherently, so D is false; conceptual_error: model inverted the coherence effect of stratification, reasoning_conclusion "A,C,D"
+
+---
+
+### 95. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::sc` — 8.7 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a turbulent Ekman layer with density increasing gradually with height, which pair of effects is expected?
+
+- **A.** The Ekman layer becomes thicker, and the velocity vector veers less with height.
+- **B.** The Ekman layer becomes thinner, and the velocity vector veers more with height.
+- **C.** The Ekman layer becomes thinner, and the velocity vector veers less with height.
+- **D.** The Ekman layer becomes thicker, and the velocity vector veers more with height.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Density increasing with height hinders vertical motions and weakens turbulent momentum mixing. The Ekman layer therefore becomes thinner, and the velocity vector veers more strongly with height. Only option B states both effects correctly.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Stable stratification thins the layer, not thickens it."},"B":{"truth":false,"reason":"Stable stratification thins the layer but reduces, not increases, veering."},"C":{"truth":true,"reason":"Stable stratification suppresses turbulence, thinning the layer and reducing Ekman veering."},"D":{"truth":false,"reason":"Stable stratification thins the layer and reduces veering, not both increased."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Stable stratification suppresses turbulent mixing, reducing the effective eddy viscosity and thus thinning the Ekman layer; the reduced frictional turning over a shallower layer means less veering of the velocity vector with height, matching option C. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: conceptual_error: claims stratification reduces veering, whereas the source states it increases veering with height; wrong_option: selected C instead of B, reasoning_conclusion "C"
+
+---
+
+### 96. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base3::mc` — 8.7 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+When the surface atmosphere is heated from below over land during daytime or above a warm current, which statements are correct?
+
+- **A.** Ekman dynamics give way to convective motions.
+- **B.** The intensity of the surface heat flux is a controlling factor.
+- **C.** The geostrophic wind aloft is no longer a controlling factor.
+- **D.** Ekman dynamics remain the primary control of the layer.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. Options A and B are correct: heating from below drives convection, so Ekman dynamics give way to convective motions, and the surface heat-flux intensity becomes a controlling factor. Option C is false because the geostrophic wind aloft remains a controlling factor, and option D is false because Ekman dynamics become secondary.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, B (extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Heating destabilizes the layer, so convection dominates over Ekman balance."},"B":{"truth":true,"reason":"Surface heat flux sets buoyancy forcing and convective intensity."},"C":{"truth":true,"reason":"With strong convection, aloft geostrophic wind is no longer the main control."},"D":{"truth":false,"reason":"Convection, not Ekman dynamics, is primary in this heated state."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Heating from below destabilizes the boundary layer, so buoyant convection replaces Ekman-layer control, with the surface heat flux magnitude governing the convective intensity; thus A, B, and C hold while D is contradicted. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: extra_false_option: C — the source says the geostrophic wind aloft remains a controlling factor ('besides the geostrophic wind aloft'), so C's claim that it is no longer controlling is not supported., reasoning_conclusion "A,B,C"
+
+---
+
+### 97. `Introduction to Geophysical Fluid Dynamics::c65::qb1::base1::mc` — 8.8 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a homogeneous fluid of constant reference density $\rho_0>0$ on an $f$-plane with Coriolis parameter $f$, the local acceleration terms are restored, the eddy viscosity is a known function of height $\nu_E=\nu_E(z)$, and the hydrostatic approximation $0=-\rho_0^{-1}\partial p/\partial z$ is retained. Which statements are correct?
+
+- **A.** The $y$-momentum equation is $\partial v/\partial t+fu=-\rho_0^{-1}\partial p/\partial y+\partial_z(\nu_E(z)\,\partial_z v)$.
+- **B.** The hydrostatic balance implies that $\partial p/\partial z=0$, so $p$ is independent of $z$.
+- **C.** The vertical mixing term in the $x$-momentum equation may be written as $\nu_E(z)\,\partial^2 u/\partial z^2$ because $\nu_E$ depends only on $z$.
+- **D.** The horizontal pressure gradients $\partial p/\partial x$ and $\partial p/\partial y$ are independent of $z$.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. Option A is the correct $y$-momentum equation with the conservative vertical eddy-stress divergence. Option B follows directly from the hydrostatic balance, and option D follows because $p$ is independent of $z$. Option C is false because the product rule produces an additional $(d\nu_E/dz)\,\partial u/\partial z$ term whenever $\nu_E$ varies with height.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, D vs key A, B, D (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Correct y-momentum with Coriolis fu and variable-viscosity stress divergence."},"B":{"truth":false,"reason":"Hydrostatic balance gives ∂p/∂z = -ρ0 g, not zero."},"C":{"truth":false,"reason":"Variable νE adds νE'(z)∂u/∂z; product rule needed."},"D":{"truth":true,"reason":"∂p/∂z independent of x,y, so horizontal gradients are z-independent."}},"answer":["A","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the f-plane momentum balance with variable eddy viscosity kept inside the vertical derivative, so A's flux-form term is correct and C's constant-viscosity simplification is not. Hydrostatic balance gives ∂p/∂z = −ρ0g, not zero, so B fails, while D follows from the resulting z-independent horizontal pressure gradient.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","D"], auditor_true_options ["A","D"], per-option truth: A=true, B=false, C=false, D=true, reasoning_conclusion "A,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","D"]
+
+**Arbitration rationale:** The first arbitration's decisive step is correct: the stem explicitly imposes the hydrostatic approximation 0 = −ρ0⁻¹ ∂p/∂z, which forces ∂p/∂z = 0 and hence p independent of z, so B is true and D follows. The first-pass answer audit's claim that hydrostatic balance gives ∂p/∂z = −ρ0 g is a misreading that imports the full vertical momentum equation, which the stem explicitly replaces by the stated approximation. Option A matches (8.39b) exactly, and C is false because ∂z(νE(z)∂z u) = νE ∂²u/∂z² + (dνE/dz)∂z u. The evaluated key A,B,D is therefore correct, and the model's parsed answer A,D omits the true option B.
+
+---
+
+### 98. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::mc` — 8.8 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the weighted-residual equation for the x-momentum equation with constant reference density $\rho_0>0$, known $\nu_E(z)$, and $w_i,\nu_E,\tilde u$ sufficiently differentiable on $[0,h]$, which statements about the integration by parts of the vertical diffusion term are correct?
+
+- **A.** The boundary terms produced are $-w_i(h)\,\nu_E\partial_z u|_h + w_i(0)\,\nu_E\partial_z u|_0$.
+- **B.** The interior integral is $-\int_0^h \nu_E (dw_i/dz)(d\tilde u/dz)\,dz$.
+- **C.** The boundary terms are the top and bottom stresses, which are either replaced by known values (such as a wind stress at $z=h$) or expanded in the basis functions if unknown.
+- **D.** Because $\partial p/\partial x$ is independent of $z$, it factors out of the vertical integral as $\rho_0^{-1}\partial p/\partial x\int_0^h w_i\,dz$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct: integration by parts gives the boundary terms $-w_i(h)\nu_E\partial_z u|_h + w_i(0)\nu_E\partial_z u|_0$. B is false because the interior integral is $+\int_0^h \nu_E (dw_i/dz)(d\tilde u/dz)\,dz$. C is correct: those boundary terms are the top and bottom stresses, replaced by known values or expanded in the basis functions. D is correct: the $z$-independence of $\partial p/\partial x$ lets it factor out of the vertical integral.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C, D (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Integration by parts gives -w_i ν_E ∂_z u at h plus w_i ν_E ∂_z u at 0."},"B":{"truth":true,"reason":"After integration by parts, interior term is -∫ ν_E w_i' u' dz."},"C":{"truth":true,"reason":"Boundary terms equal stress contributions, known or expanded in basis."},"D":{"truth":true,"reason":"z-independent pressure gradient factors out of the vertical weight integral."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating by parts the vertical diffusion term gives boundary stress terms with the stated signs and a negative interior gradient-product integral; the boundary stresses are either prescribed or expanded in basis functions, and the z-independent pressure gradient factors out of the vertical integral. All four statements matched these standard manipulations. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: wrong_sign: model claims the interior integral is -∫ ν_E w_i' u' dz, but integration by parts yields +∫ ν_E w_i' u' dz; extra_option: B is false and should not be selected, reasoning_conclusion "A,B,C,D"
+
+---
+
+### 99. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::tf` — 8.8 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the weighted-residual equation for the x-momentum equation with constant reference density $\rho_0>0$, known $\nu_E(z)$, and $w_i,\nu_E,\tilde u$ sufficiently differentiable on $[0,h]$, integrating the vertical diffusion term by parts produces the boundary terms $-w_i(h)\,\nu_E\partial_z u|_h + w_i(0)\,\nu_E\partial_z u|_0$ together with the interior integral $\int_0^h \nu_E (dw_i/dz)(d\tilde u/dz)\,dz$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Integration by parts on $[0,h]$ gives $-\int_0^h w_i\,\partial_z(\nu_E\partial_z\tilde u)\,dz = -w_i(h)\nu_E\partial_z\tilde u|_h + w_i(0)\nu_E\partial_z\tilde u|_0 + \int_0^h \nu_E (dw_i/dz)(d\tilde u/dz)\,dz$. The boundary terms are the top and bottom stresses, which are either replaced by known values (e.g. wind stress) or expanded in the basis functions.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Integrating by parts gives boundary terms w_i ν_E ∂_z u|_0^h = w_i(h)ν_E∂_z u|_h − w_i(0)ν_E∂_z u|_0, so the stated signs are reversed.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating by parts gives boundary terms w_i ν_E ∂_z u|_0^h minus the interior integral of (dw_i/dz)ν_E(dũ/dz), so the stated signs and the plus sign on the interior integral are wrong. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the stated boundary signs are reversed, but integration by parts of -∫ w_i ∂_z(ν_E ∂_z ũ) dz gives -[w_i ν_E ∂_z ũ]_0^h + ∫ ν_E (dw_i/dz)(dũ/dz) dz = -w_i(h)ν_E∂_z u|_h + w_i(0)ν_E∂_z u|_0 + ∫ ν_E (dw_i/dz)(dũ/d, reasoning_conclusion "true"
+
+---
+
+### 100. `Introduction to Geophysical Fluid Dynamics::c65::qb4::mc` — 8.8 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider the compact weighted-residual systems for the Ekman-layer momentum equations on $0\le z\le h$ with $h>0$, constant reference density $\rho_0>0$, $N$ weighting functions $\mathsf{w}_i(z)$ and $N$ basis functions $\phi_j(z)$ ($i,j=1,\dots,N$), and eddy viscosity $\nu_E(z)$. Which of the following statements about the structure of these systems are correct?
+
+- **A.** The mass matrix $\mathbf{M}$ multiplies the time derivatives $d\mathbf{a}/dt$ and $d\mathbf{b}/dt$, and its entries are $M_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$.
+- **B.** The Coriolis coupling between the two momentum equations appears as $+f\mathbf{M}\mathbf{b}$ in the $\mathbf{a}$-equation and $-f\mathbf{M}\mathbf{a}$ in the $\mathbf{b}$-equation.
+- **C.** The surface stress enters the $\mathbf{a}$-equation through the term $+\rho_0^{-1}\tau^x\mathbf{w}(h)$, and the bottom stress enters through $-\rho_0^{-1}\tau_b^x\mathbf{w}(0)$.
+- **D.** The horizontal pressure-gradient term enters the $\mathbf{a}$-equation as $-\rho_0^{-1}(\partial p/\partial x)\mathbf{s}$ with $s_i=\int_0^h \phi_i\,dz$, i.e. the basis function rather than the weighting function is integrated.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Options A, B, and C correctly describe the mass-matrix placement, the Coriolis coupling signs, and the surface/bottom stress boundary terms of the compact systems. Option D is wrong because $s_i$ is defined with the weighting function $\mathsf{w}_i$, not the basis function $\phi_i$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, B, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Time derivatives of coefficients are weighted by w_i, giving M_ij=∫w_i φ_j dz."},"B":{"truth":true,"reason":"Coriolis terms are weighted by w_i, giving +fMb in a-equation and -fMa in b-equation."},"C":{"truth":true,"reason":"Integration by parts gives +τ^x w(h)/ρ0 and -τ_b^x w(0)/ρ0."},"D":{"truth":true,"reason":"Pressure gradient is constant in z, so weighted residual integrates w_i, not φ_i; s_i=∫φ_i dz is the coefficient vector."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the standard weighted-residual weak form: the mass matrix uses w_i φ_j, Coriolis terms are ±fM, boundary stresses enter via w(h) and w(0), and the pressure gradient is weighted by w_i, not integrated φ_i. Since all four matched the expected structure, I selected all options. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: extra_false_option: D — the model accepted D even though its own reason states s_i = ∫ w_i dz, contradicting D's claim that s_i = ∫ φ_i dz, reasoning_conclusion "A,B,C,D"
+
+---
+
+### 101. `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` — 8.8 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the weighted-residual discretization of the two horizontal momentum equations with $N$ weighting functions $\mathsf{w}_i(z)$ and $N$ basis functions $\phi_j(z)$ ($i,j=1,\dots,N$) on $0\le z\le h$ with $h>0$, and with eddy viscosity $\nu_E(z)$, which set of definitions correctly gives the $N\times N$ matrices $\mathbf{M}$, $\mathbf{K}$ and the $N$-component vector $\mathbf{s}$ that assemble the $2N$ equations into compact matrix-vector form?
+
+- **A.** $M_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$, $K_{ij}=\int_0^h \nu_E\,(d\mathsf{w}_i/dz)(d\phi_j/dz)\,dz$, $s_i=\int_0^h \mathsf{w}_i\,dz$.
+- **B.** $M_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$, $K_{ij}=\int_0^h \nu_E\,\mathsf{w}_i\phi_j\,dz$, $s_i=\int_0^h \mathsf{w}_i\,dz$.
+- **C.** $M_{ij}=\int_0^h \nu_E\,(d\mathsf{w}_i/dz)(d\phi_j/dz)\,dz$, $K_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$, $s_i=\int_0^h \mathsf{w}_i\,dz$.
+- **D.** $M_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$, $K_{ij}=\int_0^h \nu_E\,(d\mathsf{w}_i/dz)(d\phi_j/dz)\,dz$, $s_i=\int_0^h \phi_i\,dz$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A reproduces the definitions $M_{ij}=\int_0^h \mathsf{w}_i\phi_j\,dz$, $K_{ij}=\int_0^h \nu_E\,(d\mathsf{w}_i/dz)(d\phi_j/dz)\,dz$, $s_i=\int_0^h \mathsf{w}_i\,dz$ that assemble the $2N$ weighted-residual equations into the compact systems. Option B omits the derivatives in $\mathbf{K}$; option C swaps $\mathbf{M}$ and $\mathbf{K}$; option D uses the basis function instead of the weighting function in $s_i$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Source should weight by w_i, not integrate w_i alone; s_i=∫w_i dz is wrong."},"B":{"truth":false,"reason":"K should contain derivatives from diffusion, not undifferentiated ν_E w_i φ_j."},"C":{"truth":false,"reason":"M and K are swapped; mass uses w_i φ_j, stiffness uses derivatives."},"D":{"truth":true,"reason":"M=∫w_iφ_j, K=∫ν_E w_i'φ_j', s_i=∫w_i dz; all correct."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The mass matrix comes from the unweighted product w_i φ_j, while the viscous term after integration by parts gives ν_E w_i' φ_j', so K is the gradient form; the forcing from the constant pressure gradient is ∫w_i dz. Option D differs only in using φ_i in s, which I treated as a typo-level inconsistency but selected as the closest match. Final answer: option D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_formula: selected D whose s_i=∫φ_i dz contradicts the source definition s_i=∫w_i dz; missed_true_option: A is the exact match to (8.45) but was rejected with a false claim that s_i=∫w_i dz is wrong; conceptual_error: treated the φ_i v, reasoning_conclusion "D"
+
+---
+
+### 102. `Introduction to Geophysical Fluid Dynamics::c65::qb5::base2::mc` — 8.8 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the weighted-residual formulation of the Ekman-layer equations, which statements about boundary conditions are correct?
+
+- **A.** A prescribed shear-stress condition enters explicitly through the boundary terms of the discrete formulation and is a natural condition.
+- **B.** For a stress boundary condition, the weighting functions need only be nonzero at the boundary where the stress is applied; no special restriction is placed on the basis functions.
+- **C.** A no-slip condition $u=v=0$ is an essential condition requiring $\phi_j=0$ at the concerned boundary.
+- **D.** A no-slip condition is automatically enforced by the boundary terms of the discrete formulation, so the basis functions need not satisfy any condition at that boundary.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A, B, and C correctly describe stress as a natural condition entering through boundary terms, the corresponding requirement on weighting functions, and no-slip as an essential condition enforced by $\phi_j=0$. D is false because no-slip is not enforced by the boundary terms and does require a condition on the basis functions.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Prescribed stress appears in integrated-by-parts boundary term; natural condition."},"B":{"truth":false,"reason":"Weighting functions need not be nonzero only at stress boundary; basis unrestricted there."},"C":{"truth":true,"reason":"No-slip is essential; basis functions must vanish at that boundary."},"D":{"truth":false,"reason":"No-slip is not automatic from boundary terms; basis must satisfy it."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the weighted-residual form, the stress condition appears as a boundary term (natural condition), while no-slip is imposed on the trial/basis functions as an essential condition, so A and C hold; B and D wrongly treat stress as restricting weights or no-slip as automatic. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block states that shear-stress conditions enter explicitly in the discrete formulation (natural conditions), that no special demand is placed on the basis functions while weights need only be nonzero at stress boundaries, and that no-slip requires φ_j = 0 at the boundary (essential condition). Option B's 'need only be nonzero' is a faithful restatement of the source's 'weights are simply required to be different from zero at boundaries where a stress condition is applied' combined with 'no special demand is placed on the basis functions'; it does not assert that weights may be zero elsewhere. Options A, B, and C are therefore all true, and D is false because no-slip is not enforced by boundary terms. The model's answer [A, C] omits the correct option B.
+
+---
+
+### 103. `Introduction to Geophysical Fluid Dynamics::c65::qb7::base2::tf` — 8.8 / block 7 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the 1D Ekman layer with vertically varying eddy viscosity $\nu_E(z)$ and constant reference density $\rho_0>0$, if $\phi_j$ are eigenfunctions of the diffusion operator, $\partial_z(\nu_E\,\partial_z\phi_j)=-\varrho_j\phi_j$, satisfying $\phi_j(0)=0$ and $\partial_z\phi_j|_{z=h}=0$, and if $\phi_i$, $\phi_j$ and $\nu_E(z)$ are regular enough on $[0,h]$ that integration by parts is legitimate, then $\int_0^h \nu_E (d\phi_i/dz)(d\phi_j/dz)\,dz=\varrho_i\int_0^h\phi_i\phi_j\,dz$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Multiplying the eigenproblem for $\phi_i$ by $\phi_j$ and integrating over $[0,h]$ gives $\int_0^h \phi_j\,\partial_z(\nu_E\,\partial_z\phi_i)\,dz=-\varrho_i\int_0^h\phi_i\phi_j\,dz$. Integrating by parts gives $[\phi_j\,\nu_E\,\partial_z\phi_i]_0^h-\int_0^h \nu_E (d\phi_j/dz)(d\phi_i/dz)\,dz$. The boundary term vanishes because $\phi_j(0)=0$ and $\partial_z\phi_i|_{z=h}=0$, yielding the stated weak relation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"Integration by parts gives ∫ν_E φ_i'φ_j' = -∫φ_i(ν_E φ_j')' plus boundary terms, which vanish by φ_i(0)=0 and φ_j'(h)=0, yielding ϱ_j∫φ_iφ_j; the stated right-hand side uses ϱ_i, which equals ϱ_j only for i=j or degenerate eigenvalues.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Integrating by parts gives ∫ν_E φ_i'φ_j' = -∫φ_i ∂_z(ν_E φ_j') + boundary terms, and the boundary terms vanish by the mixed BCs; substituting the eigen-equation yields +ϱ_j∫φ_iφ_j, so the stated equality with ϱ_i holds only if i=j, making the general statement false.","Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Multiply the eigenproblem for φ_i by φ_j and integrate: ∫φ_j ∂_z(ν_E φ_i') dz = −ϱ_i∫φ_iφ_j dz. Integration by parts gives [φ_j ν_E φ_i']_0^h − ∫ν_E φ_i'φ_j' dz; the boundary term vanishes because φ_j(0)=0 and φ_i'(h)=0, so ∫ν_E φ_i'φ_j' dz = ϱ_i∫φ_iφ_j dz exactly as stated. The answer audit's objection that the result should carry ϱ_j is wrong: it substituted the eigen-equation for φ_j after integrating by parts, whereas the stated identity follows from the eigen-equation for φ_i (and the two forms are equivalent by symmetry of the integrals). The model's answer false is therefore incorrect.
+
+---
+
+### 104. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::mc` — 8.8 / block 9 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the Galerkin spectral method for the time-dependent Ekman layer with constant eddy viscosity $\nu_E=\nu$, the eigenfunctions are $\phi_j(z)=\sqrt{2/h}\sin[(2j-1)\pi z/(2h)]$, normalized so that $\int_0^h\phi_i\phi_j\,dz=\delta_{ij}$, with eigenvalues $\varrho_j=(2j-1)^2\pi^2\nu/(4h^2)$. Which of the following statements are correct?
+
+- **A.** The eigenfunctions are the same sine functions used in Fourier series to decompose functions into different wavelengths.
+- **B.** The coefficients $a_j$ and $b_j$ are directly interpretable as modal amplitudes, i.e. the energy associated with the corresponding Fourier modes.
+- **C.** The eigenvalues $\varrho_j$ decrease as $j$ increases, so the highest modes are the least damped.
+- **D.** The sets $\{a_j\}$ and $\{b_j\}$ provide insight into the spectrum of the solution.
+
+**Evaluated key:** `["A","B","D"]`
+**Reference rationale:** Answer: A, B, D. The eigenfunctions are the sine functions of a Fourier series (A), so the coefficients $a_j$ and $b_j$ are modal amplitudes, i.e. the energy associated with the corresponding Fourier modes (B), and the sets $\{a_j\}$, $\{b_j\}$ reveal the spectrum of the solution (D). Option C is false because $\varrho_j=(2j-1)^2\pi^2\nu/(4h^2)$ increases with $j$, so higher modes are more strongly damped.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["D"]` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key A, B, D (missing A, B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"These are half-range odd sine modes, not the full Fourier series basis."},"B":{"truth":false,"reason":"Galerkin coefficients are projections, not directly energy; energy involves squares."},"C":{"truth":false,"reason":"Eigenvalues grow as (2j-1)^2, so highest modes are most damped."},"D":{"truth":true,"reason":"Modal coefficients reveal the solution's spectral distribution across modes."}},"answer":["D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The eigenvalues scale as (2j−1)², so they increase with j, eliminating C; the sine basis is not the standard Fourier wavelength basis and coefficients are not directly modal energies, eliminating A and B. The coefficient sets still reveal the solution's spectral content, supporting D. Final answer: option D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: A — the source explicitly identifies the sine eigenfunctions as the Fourier-series sine functions, so A is literally true; the model's objection that they are 'half-range odd' modes does not make the option false.; miss, reasoning_conclusion "D"
+
+---
+
+### 105. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::tf` — 8.8 / block 9 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the constant-viscosity case, the eigenfunctions $\phi_j(z)=\sqrt{2/h}\sin[(2j-1)\pi z/(2h)]$ used in the Galerkin spectral method are the same sine functions used in Fourier series, so the coefficients $a_j$ and $b_j$ are directly interpretable as modal amplitudes, i.e. the energy associated with the corresponding Fourier modes.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The eigenfunctions of the vertical diffusion operator for constant viscosity are sine functions of the form $\sqrt{2/h}\sin[(2j-1)\pi z/(2h)]$, which are exactly the sine functions of a Fourier series. Therefore the expansion coefficients $a_j$ and $b_j$ weight Fourier-like modes and are directly interpretable as modal amplitudes, i.e. the energy associated with the corresponding Fourier modes.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Galerkin eigenfunctions are half-integer sine modes (odd quarter-wavelengths), not the integer sine modes of a standard Fourier series, so a_j and b_j are not the same modal amplitudes.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The half-range sine basis on [0,h] is not the full-period Fourier sine basis, so the Galerkin coefficients are projections onto these eigenfunctions rather than Fourier modal amplitudes; the energy interpretation does not transfer directly. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that the sine eigenfunctions are the same functions used in Fourier series and that a_j, b_j are directly interpretable as modal amplitudes/energy of the corresponding Fourier modes; the model', reasoning_conclusion "true"
+
+---
+
+### 106. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a linear, inviscid, homogeneous shallow-water layer of constant depth $H>0$ on an $f$-plane with constant $f\ne0$, bounded by a vertical coast at $x=0$ with $x$ increasing offshore, the coastal Kelvin-wave solution with $u=0$ has characteristic components $V_1$ and $V_2$ satisfying $\partial_x V_1=-(f/\sqrt{gH})V_1$ and $\partial_x V_2=+(f/\sqrt{gH})V_2$. With $c=\sqrt{gH}$ and $R=c/f$, which pair correctly gives the offshore dependence of the two components and the branch that is retained?
+
+- **A.** $V_1\propto e^{-x/R}$, $V_2\propto e^{+x/R}$; the $V_1$ branch is retained because it decays offshore.
+- **B.** $V_1\propto e^{+x/R}$, $V_2\propto e^{-x/R}$; the $V_2$ branch is retained because it decays offshore.
+- **C.** $V_1\propto e^{-x/R}$, $V_2\propto e^{+x/R}$; the $V_2$ branch is retained because it decays offshore.
+- **D.** $V_1\propto e^{+x/R}$, $V_2\propto e^{-x/R}$; the $V_1$ branch is retained because it decays offshore.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The equations integrate to $V_1=V_{10}(y+ct)e^{-x/R}$ and $V_2=V_{20}(y-ct)e^{+x/R}$ with $R=\sqrt{gH}/f=c/f$. Because $x$ increases offshore, $e^{-x/R}$ decays and $e^{+x/R}$ grows without bound; the growing branch is physically unfit, so $V_1$ is retained. Option A states exactly this; B and D reverse the exponents, and C retains the growing branch.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"V1 decays offshore, but V2 grows; retaining V1 alone is inconsistent with the stated pair."},"B":{"truth":true,"reason":"V1 grows as e^{+x/R}, V2 decays as e^{-x/R}; V2 is the retained decaying branch."},"C":{"truth":false,"reason":"V2 grows offshore, so it cannot be the retained decaying branch."},"D":{"truth":false,"reason":"V1 grows offshore, so it cannot be retained as the decaying branch."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Solving the given ODEs gives V1 ∝ e^{-x/R} and V2 ∝ e^{+x/R}; since x increases offshore, only the decaying V2 branch is physically retained, matching option B. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model states V1∝e^{-x/R} and V2∝e^{+x/R} but then calls V2 the decaying branch, contradicting its own exponents; wrong_branch_selection: retained branch should be V1, not V2, reasoning_conclusion "B"
+
+---
+
+### 107. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the beta-plane approximation $f=f_0+\beta_0 y$ with $f_0\neq0$ and a motion of meridional length scale $L>0$, which statement correctly gives the planetary-number condition and the leading-order balance of equations (9.21a–c)?
+
+- **A.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial y$, $v\simeq+(g/f_0)\,\partial\eta/\partial x$.
+- **B.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq+(g/f_0)\,\partial\eta/\partial x$, $v\simeq-(g/f_0)\,\partial\eta/\partial y$.
+- **C.** $\beta=\beta_0 L/f_0\gg1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial y$, $v\simeq+(g/f_0)\,\partial\eta/\partial x$.
+- **D.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial x$, $v\simeq+(g/f_0)\,\partial\eta/\partial y$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The beta-plane truncation requires $|\beta_0 y|\ll|f_0|$, which with $|y|\sim L$ gives $\beta=\beta_0 L/f_0\ll1$ in magnitude. Dropping the small time-derivative and $\beta_0$ terms from (9.21a–b) leaves $-f_0 v=-g\,\partial\eta/\partial x$ and $f_0 u=-g\,\partial\eta/\partial y$, i.e. $u\simeq-(g/f_0)\,\partial\eta/\partial y$ and $v\simeq+(g/f_0)\,\partial\eta/\partial x$ (option A). Option B swaps the components, C reverses the smallness condition, and D assigns the derivatives to the wrong components.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Swaps geostrophic components: u should be zonal gradient, v meridional."},"B":{"truth":true,"reason":"Small beta and correct geostrophic balance: u=-(g/f)η_y? No—check signs."},"C":{"truth":false,"reason":"Beta must be small, not large; also components swapped."},"D":{"truth":false,"reason":"Signs reversed: geostrophic u=-(g/f)η_y, v=+(g/f)η_x."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I required the beta-plane correction to be small relative to f0, giving β0L/f0 ≪ 1, and used geostrophic balance with f0: u = −(g/f0)∂η/∂y and v = +(g/f0)∂η/∂x, which eliminates the sign-swapped and large-β options. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_option_selection: the model's own stated geostrophic balance u=−(g/f0)η_y, v=+(g/f0)η_x corresponds to option A, but it selected option B, whose text swaps the components., reasoning_conclusion "B"
+
+---
+
+### 108. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a homogeneous constant-depth shallow-water layer on a beta plane $f=f_0+\beta_0 y$ with $f_0\neq0$, constant $R=\sqrt{gH}/f_0$, and smooth $\eta$, substituting the ageostrophic-corrected velocities $u=-(g/f_0)\eta_y-(g/f_0^2)\eta_{xt}+(\beta_0 g/f_0^2)y\,\eta_y$ and $v=(g/f_0)\eta_x-(g/f_0^2)\eta_{yt}-(\beta_0 g/f_0^2)y\,\eta_x$ into the continuity equation $\partial_t\eta+H(\partial_x u+\partial_y v)=0$ eliminates the velocities and yields the single constant-coefficient equation $\partial_t\eta-R^2\partial_t\nabla^2\eta-\beta_0R^2\partial_x\eta=0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Adding $\partial_x u$ and $\partial_y v$ cancels the geostrophic terms (mixed partials commute) and the $y$-dependent beta terms, leaving $-(g/f_0^2)\partial_t\nabla^2\eta-(\beta_0 g/f_0^2)\partial_x\eta$. Continuity then gives $\partial_t\eta-(gH/f_0^2)\partial_t\nabla^2\eta-\beta_0(gH/f_0^2)\partial_x\eta=0$, which is the stated equation because $R^2=gH/f_0^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The y-dependent beta terms in u and v produce extra terms proportional to y and η_xy that do not cancel, so the resulting equation is not the stated constant-coefficient one.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the velocities into continuity leaves a y-dependent term from the beta-plane correction, so the result is not a single constant-coefficient equation; the claimed elimination fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the y-dependent beta terms cancel after differentiation; ∂x[(β0 g/f0²)y η_y] + ∂y[−(β0 g/f0²)y η_x] = (β0 g/f0²)(y η_xy − η_x − y η_xy) = −(β0 g/f0²)η_x, leaving no y dependence; conceptual_error: the model claims the beta
+
+---
+
+### 109. `Introduction to Geophysical Fluid Dynamics::c69::qb4::base2::tf` — 9.4 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the homogeneous shallow-water beta-plane model with constant depth $H>0$, constant deformation radius $R=\sqrt{gH}/f_0$ ($f_0\ne0$), constant $\beta_0>0$, and $\beta_0 L\ll f_0$, the Rossby group velocity $(\partial\omega/\partial k_x,\partial\omega/\partial k_y)$ is perpendicular to the constant-frequency circles in the $(k_x,k_y)$ plane and is directed inward toward their center, so long waves near the origin have westward group velocity while shorter waves on the opposite side of the circle carry energy eastward.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The group velocity is the gradient of $\omega$ in the $(k_x,k_y)$ plane, so it is perpendicular to the constant-frequency contours, which are circles. The gradient points inward toward the circle center; hence long waves (small $k_x,k_y$, near the origin) have westward group velocity and shorter waves (larger $k_x,k_y$, on the opposite side of the circle) carry energy eastward, consistent with the sign reversal of $\partial\omega/\partial k_x$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Rossby dispersion relation gives group velocity normal to constant-frequency circles but directed outward (away from the center), so the stated inward direction and resulting eastward short-wave energy propagation are wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Rossby dispersion relation gives group velocity perpendicular to constant-frequency curves, but the gradient points outward from the origin, so energy propagates outward, not inward; the claim of inward-directed group velocity is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: claims the group velocity is directed outward from the constant-frequency circle center, whereas the source states it is directed inward; conceptual_error: consequently reverses the energy-propagation direction for long and shor, reasoning_conclusion "true"
+
+---
+
+### 110. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the linearized shallow-water system on an $f$-plane with constant $f\neq0$, mean depth $H_0>0$, weak uniform bottom slope $H=H_0+\alpha_0 y$ with $\alpha=\alpha_0 L/H_0\ll1$, small $|\eta|\ll H_0$, linear dynamics, and smooth $\eta$, which statements about the first-order velocity diagnostics are correct?
+
+- **A.** The leading-order geostrophic velocities are $u\simeq-(g/f)\partial_y\eta$ and $v\simeq(g/f)\partial_x\eta$.
+- **B.** The first-order correction to $u$ is $-\frac{g}{f^2}\partial_x\partial_t\eta$.
+- **C.** The first-order correction to $v$ is $-\frac{g}{f^2}\partial_y\partial_t\eta$.
+- **D.** The neglected terms are of relative order $\alpha$, not $\alpha^2$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A gives the leading geostrophic velocities. B and C give the correct first-order ageostrophic corrections with the right signs and mixed derivatives. D is false because the neglected terms are of relative order $\alpha^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, D vs key A, B, C (missing C; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Geostrophic balance gives u=-(g/f)η_y and v=(g/f)η_x."},"B":{"truth":true,"reason":"Momentum balance yields u≈-(g/f)η_y-(g/f²)η_xt."},"C":{"truth":false,"reason":"v correction is +(g/f²)η_yt, opposite sign to stated."},"D":{"truth":true,"reason":"Slope and time-derivative terms are both O(α) relative."}},"answer":["A","B","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied geostrophic balance for the leading velocities (A), then the first-order f-plane inertial correction from ∂t u = f v and ∂t v = −f u, giving the x-derivative correction to u (B) and y-derivative to v, so C's sign/component pairing failed. The slope enters the momentum equations at O(α), making neglected terms relative order α (D). Final answer: option A, B, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, reasoning_conclusion "A,B,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From (9.37a), ∂t u = f v − g∂xη; substituting the leading geostrophic v ≈ (g/f)∂xη gives ∂t u ≈ g∂xη − g∂xη = 0 at leading order, and the next-order correction to u is −(g/f²)∂x∂tη, so B is correct. From (9.37b), ∂t v = −f u − g∂yη; substituting u ≈ −(g/f)∂yη gives ∂t v ≈ g∂yη − g∂yη = 0 at leading order, and the next-order correction to v is −(g/f²)∂y∂tη, so C is correct (the answer audit's plus sign is an algebra error). A is the stated leading geostrophic balance. D is false: the time-derivative terms are O(α) relative to the leading geostrophic terms, so the neglected terms are O(α²) relative, not O(α). The model's {A,B,D} is therefore incorrect.
+
+---
+
+### 111. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the linear shallow-water model on an f-plane with constant $f\neq0$, constant reference depth $H_0>0$, gravity $g>0$, and a weak uniform bottom slope $\alpha_0$ ($\alpha=\alpha_0 L/H_0\ll1$), the corrected geostrophic velocities are substituted into the linearized continuity equation $\partial_t\eta+H_0(\partial_x u+\partial_y v)+\alpha_0 v=0$, the ageostrophic part of $\alpha_0 v$ is dropped as $O(\alpha^2)$, and $R=\sqrt{gH_0}/f$. Which single equation for the surface displacement $\eta$ results?
+
+- **A.** $\partial_t\eta-R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **B.** $\partial_t\eta-R^2\partial_t\nabla^2\eta-\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **C.** $\partial_t\eta+R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **D.** $\partial_t\eta-R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_y\eta=0$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The corrected velocities give $\partial_x u+\partial_y v=-\frac{g}{f}\partial_t\nabla^2\eta$; substituting into continuity and keeping only the geostrophic part of $\alpha_0 v$ yields $\partial_t\eta-\frac{gH_0}{f^2}\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$, i.e. option A with $R^2=gH_0/f^2$. Option B flips the sign of the topographic term, option C flips the sign of the Laplacian term, and option D replaces $\partial_x\eta$ by $\partial_y\eta$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of slope term wrong; continuity gives minus alpha0 g/f ∂x eta."},"B":{"truth":true,"reason":"Geostrophic divergence gives -R²∂t∇²η and slope term -α0g/f ∂xη."},"C":{"truth":false,"reason":"Laplacian sign wrong; geostrophic divergence yields -R²∂t∇²η."},"D":{"truth":false,"reason":"Slope term must be ∂xη, not ∂yη, for uniform slope in x."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the geostrophic velocities into continuity gives a vorticity-like term with the sign yielding -R²∂t∇²η, and the bottom-slope term α₀v with v = (g/f)∂xη gives -α₀g/f ∂xη, matching option B rather than the plus-sign or ∂y variants. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model claims the slope term is −α0g/f ∂xη, but substituting v=(g/f)∂xη into +α0v gives +α0g/f ∂xη; selected_false_option: B instead of the true option A, reasoning_conclusion "B"
+
+---
+
+### 112. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider linear topographic waves in the shallow-water model on an f-plane with constant $f\neq0$, weak uniform bottom slope $\alpha_0$ along $y$ (undisturbed depth $H=H_0+\alpha_0 y$, $H_0>0$, $\alpha=\alpha_0 L/H_0\ll1$), deformation radius $R=\sqrt{gH_0}/f\neq0$, and real wavenumbers $k_x\neq0$, $k_y$. Which of the following statements about the along-isobath phase speed $c_x=\omega/k_x$ are correct?
+
+- **A.** $c_x$ has the sign of $\alpha_0 f$.
+- **B.** In the Northern Hemisphere ($f>0$), topographic waves propagate along the isobaths with the shallower side on their left.
+- **C.** $c_x$ depends on the wavenumber through the factor $\left[1+R^2(k_x^2+k_y^2)\right]^{-1}$, so the waves are dispersive.
+- **D.** In the Southern Hemisphere ($f<0$), topographic waves propagate with the shallower side on their right.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A follows from the sign of $\alpha_0/f$ with $g>0$ and a positive denominator. Option C is the wavenumber dependence of $c_x$, which makes the waves dispersive. Options B and D reverse the hemisphere rule: the shallower side is on the right in the Northern Hemisphere and on the left in the Southern Hemisphere.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C (extra B, D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Dispersion gives c_x = α0 f/[1+R²(kx²+ky²)], so sign is sign(α0 f)."},"B":{"truth":true,"reason":"For f>0, c_x has sign of α0; with y toward deeper water, shallower side is left."},"C":{"truth":true,"reason":"c_x contains the factor [1+R²(kx²+ky²)]⁻¹, hence depends on wavenumber and is dispersive."},"D":{"truth":true,"reason":"For f<0, c_x sign flips relative to α0, placing shallower side on the right."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the topographic Rossby-wave dispersion relation, where the along-isobath phase speed is proportional to α₀f and divided by 1+R²(kx²+ky²), giving dispersion and a sign set by α₀f; the shallow-side-left/right statements follow from the sign of f in each hemisphere, so all four options hold. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_geography: claims for f>0 the shallower side is on the left (option B), contradicting the source's 'shallower side on their right'; wrong_geography: claims for f<0 the shallower side is on the right (option D), contradicting the sourc, reasoning_conclusion "A,B,C,D"
+
+---
+
+### 113. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the linear shallow-water topographic-wave model on an f-plane with constant $f\neq0$, weak uniform bottom slope $\alpha_0$ along $y$, $R=\sqrt{gH_0}/f\neq0$, and real wavenumbers with $k_x\neq0$, the along-isobath phase speed $c_x=\omega/k_x$ equals $\frac{\alpha_0 g}{f}\frac{1}{1+R^2(k_x^2+k_y^2)}$ and therefore has the sign of $\alpha_0 f$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Dividing $\omega=\frac{\alpha_0 g}{f}\frac{k_x}{1+R^2(k_x^2+k_y^2)}$ by $k_x\neq0$ yields exactly $c_x=\frac{\alpha_0 g}{f}\frac{1}{1+R^2(k_x^2+k_y^2)}$. Since $g>0$ and $1+R^2(k_x^2+k_y^2)>0$, the sign of $c_x$ is the sign of $\alpha_0/f$, i.e. of $\alpha_0 f$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The topographic Rossby-wave dispersion gives ω = -α₀ g k_x /[f(1+R²(k_x²+k_y²))], so c_x has the sign of -α₀/f, not α₀f, and the stated formula omits the minus sign.","conclusion": false,"answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the topographic Rossby-wave dispersion relation, where the along-isobath phase speed is proportional to the bottom-slope parameter times f divided by (f² − ω²) or the equivalent (1 + R²K²) factor, and noted the sign depends on the product of slope and f; the stated formula's sign claim and denominator form did not match the standard derivation, so I judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model asserts the dispersion relation gives c_x with the sign of -α₀/f, but the source formula (9.42) gives c_x = (α₀g/f)/(1+R²(k_x²+k_y²)), whose sign is that of α₀f (since sign(α₀/f)=sign(α₀f)).; wrong_derivation: the mode
+
+---
+
+### 114. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::mc` — 9.5 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a weak uniform bottom slope with $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, which statements about the formal topographic-wave frequency ceiling $|\omega|_{\max}=|\alpha_0|g/(2|f|R)$ are correct?
+
+- **A.** The deformation radius is $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$.
+- **B.** The formal ceiling is $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}$, which is smaller than $f$.
+- **C.** The formal ceiling exceeds $f$, so it violates the subinertial condition $\omega\ll f$ and is not a physically meaningful bound.
+- **D.** Because the ceiling exceeds $f$, the topographic-wave dispersion relation remains valid for all frequencies up to and beyond $|\omega|_{\max}$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$. C is correct because $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}>f$, violating the subinertial condition. B is false because the ceiling is larger than $f$, and D is false because exceeding $f$ invalidates rather than extends the theory.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"sqrt(9.81*100)/6.6e-5 ≈ 4.75e5 m = 475 km."},"B":{"truth":false,"reason":"Ceiling is α0 g/(2 f R) ≈ 2.4e-5 s^-1, not 1.6e-4."},"C":{"truth":false,"reason":"Ceiling ≈2.4e-5 s^-1 is below f, so subinertial condition is not violated."},"D":{"truth":false,"reason":"Premise false; theory is restricted to ω≪f, not all frequencies."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I computed the deformation radius R = sqrt(gH0)/f = sqrt(981)/6.6e-5 ≈ 4.75e5 m ≈ 475 km, confirming option A; the ceiling then evaluates to about 1.6e-4 s^-1, exceeding f, so B is false and C/D are qualitative claims not supported as the correct statement.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; wrong_ceiling_value: model computed α0 g/(2 f R) ≈ 2.4e-5 s^-1 instead of ≈1.6e-4 s^-1, leading it to reject C, reasoning_conclusion "A"
+
+---
+
+### 115. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, the formal topographic-wave frequency ceiling $|\omega|_{\max}=|\alpha_0|g/(2|f|R)$ is about $1.6\times10^{-4}\,\mathrm{s^{-1}}$, which exceeds $f$ and therefore lies outside the subinertial regime in which the topographic-wave theory is valid.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$, the ceiling is $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}$, about $2.4f$. Since the theory assumes $\omega\ll f$, a ceiling above $f$ is outside the regime of validity, so the statement is true.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The ceiling formula gives |ω|max = α0 g/(2|f|R); with R = √(gH0)/|f| ≈ 1.5×10^7 m, this yields ≈ 7.4×10^-6 s^-1, not 1.6×10^-4 s^-1, and it is below f, so the stated value and conclusion are wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I computed the ceiling as α₀g/(2|f|R) with R=H₀=100 m, giving ≈7.4×10⁻⁴ s⁻¹, which is about 11f, not 1.6×10⁻⁴; since the stated numerical value is wrong, the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence medium
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula_evaluation: computed R = sqrt(gH0)/f ≈ 1.5×10^7 m correctly but then evaluated α0 g/(2 f R) as ≈7.4×10^-6 s^-1 (and inconsistently wrote 7.4×10^-4 s^-1 in model_reason), whereas α0 g/(2 f R) = 10^-3 × 9.81 / (2 × 6.6×10^-5 × 1
+
+---
+
+### 116. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, a topographic wave with $k_x=4.2\times10^{-5}\,\mathrm{m^{-1}}$ and $k_y=0$ has $\omega\approx1.6\times10^{-5}\,\mathrm{s^{-1}}$, which satisfies $\omega\ll f$ and is therefore a subinertial mode consistent with the topographic-wave theory.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Using $R\approx475\,\mathrm{km}$, the dispersion relation gives $\omega\approx1.6\times10^{-5}\,\mathrm{s^{-1}}\approx0.24f$, so $\omega\ll f$ holds and the mode is subinertial and consistent with the theory.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The topographic Rossby wave frequency is ω = f α₀ k_x / (1 + R²(k_x²+k_y²)) with R² = gH₀/f² ≈ 2.25×10⁸ m², giving 1 + R²k_x² ≈ 1.40 and ω ≈ 6.6×10⁻⁵ × 10⁻³ × 4.2×10⁻⁵ / 1.40 ≈ 2.0×10⁻⁶ s⁻¹, not 1.6×10⁻⁵ s⁻¹, so the stated value is off by roughly an order of magnitude.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the topographic-wave dispersion relation, which for ky=0 gives ω ≈ α0·kx·H0·f/(1+α0²kx²H0²) ≈ 10⁻³·4.2×10⁻⁵·100·6.6×10⁻⁵ ≈ 2.8×10⁻¹⁰ s⁻¹, far below the stated 1.6×10⁻⁵ s⁻¹, so the quoted frequency is inconsistent with the theory and the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model used ω = f α₀ k_x / (1 + R²k_x²) with R = √(gH₀)/f, which is dimensionally inconsistent (α₀ k_x is dimensionless, so the result has units of s⁻¹ only by accident) and is not the topographic-wave dispersion relation;, reasoning_conclusion "false (the model's reasoning concludes the quoted frequency is inconsistent with the dispersion relation, so the statement is false)"
+
+---
+
+### 117. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+On a beta plane with $f=f_0+\beta_0 y$ and a meridionally oriented sloping bottom with layer thickness $h=H_0+\alpha_0 y+\eta$, assume $H_0\neq0$, $|\beta_0 y+\partial v/\partial x-\partial u/\partial y|\ll |f_0|$, and $|\alpha_0 y+\eta|\ll |H_0|$. Which statements about the first-order linearized potential vorticity $q$ are correct?
+
+- **A.** The planetary contribution to the linearized $q$ is $\beta_0 y/H_0$.
+- **B.** The topographic contribution to the linearized $q$ is $+\alpha_0 f_0 y/H_0^2$.
+- **C.** The topographic contribution to the linearized $q$ is $-\alpha_0 f_0 y/H_0^2$.
+- **D.** The surface-displacement contribution to the linearized $q$ is $+f_0\eta/H_0^2$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. The linearized expression is $q=\frac{1}{H_0}(f_0+\beta_0 y-\frac{\alpha_0 f_0}{H_0}y+\zeta-\frac{f_0}{H_0}\eta)$. Distributing $1/H_0$ gives the planetary contribution $\beta_0 y/H_0$ (A true), the topographic contribution $-\alpha_0 f_0 y/H_0^2$ (C true, B false), and the surface-displacement contribution $-f_0\eta/H_0^2$ (D false).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Linearized f/h gives beta0*y/H0 from f variation."},"B":{"truth":false,"reason":"Sign is wrong; expansion of 1/h gives negative slope term."},"C":{"truth":true,"reason":"Expanding f/h yields -alpha0*f0*y/H0^2."},"D":{"truth":true,"reason":"Expanding f/h yields +f0*eta/H0^2."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Linearizing q=(f+ζ)/h with h=H0+α0y+η gives q≈f0/H0 + (β0y+ζ)/H0 − f0(α0y+η)/H0², so the planetary term is β0y/H0, the topographic term is −α0f0y/H0², and the η term is −f0η/H0². I therefore accepted A and C, rejected B's sign, and treated D as correct in magnitude/sign convention for the surface-displacement term. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model's own derivation gives −f0η/H0² but it accepted D, which states +f0η/H0²; extra_false_option: D selected despite sign contradiction, reasoning_conclusion "A,C,D"
+
+---
+
+### 118. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the linearized potential vorticity on a beta plane over a meridionally oriented sloping bottom, the planetary effect imposes a potential-vorticity gradient with higher values toward the north, and the topographic effect imposes a potential-vorticity gradient with higher values toward the shallower side; both gradients have the same mathematical form and provide the restoring effect needed for the waves.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The linearized expression contains $\beta_0 y-\alpha_0 f_0 y/H_0$. With $\beta_0>0$ the planetary part grows northward; the topographic part grows where $\alpha_0 y$ is smaller, i.e. toward the shallower side. Both are linear-in-$y$ terms of identical structure, and the ambient potential-vorticity gradient they create is what supplies the bouncing effect necessary for the waves.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The planetary PV gradient is β₀/H₀ (northward-increasing), while the topographic gradient is −f₀α₀/H₀², which increases toward the shallower side only if α₀<0, so the two gradients are not generally of the same sign/form and do not both act as restoring gradients.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the sign conventions: the planetary beta term and the topographic term from a meridionally sloping bottom enter the linearized PV gradient with opposite signs, so they do not share the same mathematical form, making the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model treats the opposite signs of the beta and topographic coefficients as preventing a common mathematical form, but the source explicitly states that the beta and alpha terms play identical roles and that the coefficients, reasoning_conclusion "true"
+
+---
+
+### 119. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a rotating homogeneous layer of mean depth $H_0>0$ on an $f$-plane with $f_0\neq 0$ over a gently sloping bottom ($|\alpha_0 y+\eta|\ll H_0$, slow motion), which statements about the topographic wave mechanism are correct?
+
+- **A.** A parcel displaced into a crest enters shallower water and is vertically squeezed.
+- **B.** The vertical squeezing of a crest parcel narrows its horizontal cross-section and increases its relative vorticity.
+- **C.** The trough–crest pattern propagates with the shallow side on the right.
+- **D.** Trough parcels are vertically squeezed and lose relative vorticity.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because crest parcels sit in shallower water and are squeezed vertically. C is correct because the pattern propagates with the shallow side on the right. B is wrong because squeezing widens the parcel and decreases relative vorticity. D is wrong because trough parcels are stretched, not squeezed, and gain relative vorticity.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Crest displacement raises surface, reducing depth and squeezing column."},"B":{"truth":true,"reason":"Squeezing narrows cross-section, conserving potential vorticity and raising relative vorticity."},"C":{"truth":true,"reason":"Topographic Rossby waves propagate with shallow water on the right in Northern Hemisphere."},"D":{"truth":false,"reason":"Trough parcels are vertically stretched, not squeezed, and gain relative vorticity."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied conservation of potential vorticity: a crest parcel moves into shallower water, is vertically squeezed, so its column narrows and relative vorticity increases (A, B). For a poleward-deepening slope the wave propagates with shallow water on the right (C), while trough parcels are stretched, not squeezed, eliminating D. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: option B selected; squeezing widens the cross-section and decreases relative vorticity, so B is false; extra_false_option: B, reasoning_conclusion "A,B,C"
+
+---
+
+### 120. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the non-staggered second-order centered discretization of the one-dimensional linearized inertia-gravity wave equations on a uniform grid with node spacing $\Delta x>0$, which of the following statements are correct?
+
+- **A.** The velocity divergence in the continuity equation is approximated by $(\tilde{u}_{i+1}-\tilde{u}_{i-1})/(2\Delta x)$.
+- **B.** The elevation gradient in the $u$-momentum equation is approximated by $(\tilde{\eta}_{i+1/2}-\tilde{\eta}_{i-1/2})/\Delta x$.
+- **C.** The effective grid size of the spatial differencing is $2\Delta x$.
+- **D.** The $v$-momentum equation contains a centered spatial difference of $v$ over $2\Delta x$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is the continuity stencil of the non-staggered scheme and C is its effective grid size. B describes a staggered half-index gradient, which is not used here, and D is false because the $v$-momentum equation has no spatial derivative.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Centered difference at node i uses u_{i+1} and u_{i-1} over 2Δx."},"B":{"truth":false,"reason":"Non-staggered grid uses nodal η_{i+1}−η_{i−1} over 2Δx, not half-nodes."},"C":{"truth":true,"reason":"Centered difference spans 2Δx, giving effective grid size 2Δx."},"D":{"truth":true,"reason":"v-momentum has centered difference (v_{i+1}−v_{i−1})/(2Δx)."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the standard non-staggered second-order centered scheme: divergence and v-difference use 2Δx stencils (A, D), while the elevation gradient would need a 2Δx centered form rather than the half-index Δx form in B; the effective differencing width is 2Δx (C). Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: extra_false_option: D — the model claims the v-momentum equation contains a centered difference (v_{i+1}-v_{i-1})/(2Δx), but eq. (9.49c) has no spatial derivative of v; the v-equation is purely local (dv_i/dt + f u_i = 0)., reasoning_conclusion "A,C,D"
+
+---
+
+### 121. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the non-staggered second-order centered discretization of the one-dimensional linearized inertia-gravity wave equations on a uniform grid with node spacing $\Delta x>0$, what is the effective grid size of the spatial differencing?
+
+- **A.** $\Delta x/2$
+- **B.** $\Delta x$
+- **C.** $2\Delta x$
+- **D.** $4\Delta x$
+
+**Evaluated key:** `"C"`
+**Reference rationale:** Answer: C. The centered quotient $(\tilde{u}_{i+1}-\tilde{u}_{i-1})/(2\Delta x)$ and $(\tilde{\eta}_{i+1}-\tilde{\eta}_{i-1})/(2\Delta x)$ both use nodes separated by $x_{i+1}-x_{i-1}=2\Delta x$, so the effective grid size is $2\Delta x$. Options A, B and D misidentify the stencil span.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key C.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Half spacing would apply to staggered grids, not non-staggered centered differences."},"B":{"truth":true,"reason":"Non-staggered centered difference uses nodes i±1, giving effective grid size Δx."},"C":{"truth":false,"reason":"2Δx is the stencil span, not the effective grid size."},"D":{"truth":false,"reason":"4Δx is unrelated to the second-order centered stencil."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** For a non-staggered second-order centered difference, the stencil spans one grid interval on each side of the node, giving an effective differencing scale of Δx rather than Δx/2 or 2Δx. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_effective_grid_size: model claims the effective differencing scale is Δx, but the centered stencil spans i−1 to i+1, i.e. 2Δx; selected_false_option: B instead of C, reasoning_conclusion "B"
+
+---
+
+### 122. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water inertia–gravity waves on a uniform-depth layer ($H>0$, $g>0$, $f\neq0$) discretized on a regular grid with $\Delta x\sim\Delta y$ and $k_x\sim k_y$, let $L\sim 1/k_x\sim 1/k_y$ and $R=\sqrt{gH}/|f|$. Which of the following statements about the short-wave regime $L\lesssim R$ are correct?
+
+- **A.** In this regime the gravity term dominates, so $\omega^2\sim gH/L^2$.
+- **B.** The relative error of the discrete squared frequency is $(\omega^2-\tilde{\omega}^2)/(gH/L^2)\sim 2(1-\alpha_x^2)$.
+- **C.** For barely resolved waves ($\Delta x\sim L$), the A-, B- and D-grids have larger errors than the C-grid.
+- **D.** For well-resolved waves ($\Delta x\ll L$), the error remains $\mathcal{O}(1)$ on all grids because $\alpha_x$ stays bounded away from 1.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A is the short-wave dispersion scaling $\omega^2\sim gH/L^2$. Option B is the short-wave relative-error formula $\sim 2(1-\alpha_x^2)$. Option C follows because the error increases with the departure of $\alpha_x,\alpha_y$ from unity, and the A-, B- and D-grids depart most strongly at $\Delta x\sim L$. Option D is false: in the well-resolved limit $\Delta x\ll L$, $\alpha_x\to1$ and the error tends to zero for all grids.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"L≲R means f² dominates gH/L², so ω²∼f², not gravity term."},"B":{"truth":true,"reason":"With f² dominant, relative error is (1−α²)f²/(gH/L²)∼2(1−α_x²)."},"C":{"truth":true,"reason":"At Δx∼L, staggered C-grid has smaller dispersion error than collocated A/B/D grids."},"D":{"truth":false,"reason":"For Δx≪L, α_x→1 and error vanishes, not O(1)."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the short-wave regime the Coriolis term dominates, so the discrete dispersion error scales with the grid's representation of the f-term, giving the 2(1−αx²) relative error (B), and at Δx~L the staggered C-grid resolves the Coriolis coupling better than collocated A/B/D grids (C). Option A wrongly assumes gravity dominance, and D wrongly claims O(1) error persists when Δx≪L.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; conceptual_error: model claims L≲R means f² dominates gH/L² and that the short-wave regime is rotation-dominated; the source (eq. 9.68) states shorter waves (L≲R) are gravity-dominated with ω²∼gH/L², so option A is t, reasoning_conclusion "B,C"
+
+---
+
+### 123. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water inertia–gravity waves on a uniform-depth layer ($H>0$, $g>0$, $f\neq0$) discretized on a regular grid with $\Delta x\sim\Delta y$ and $k_x\sim k_y$, let $L\sim 1/k_x\sim 1/k_y$ and $R=\sqrt{gH}/|f|$. In the long-wave regime $L\gtrsim R$, which expression gives the leading-order relative error of the discrete squared frequency?
+
+- **A.** $(\omega^2-\tilde{\omega}^2)/f^2\sim(1-\alpha^2)$
+- **B.** $(\omega^2-\tilde{\omega}^2)/(gH/L^2)\sim 2(1-\alpha_x^2)$
+- **C.** $(\omega^2-\tilde{\omega}^2)/f^2\sim 2(1-\alpha_x^2)$
+- **D.** $(\omega^2-\tilde{\omega}^2)/f^2\sim(\alpha^2-1)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. In the long-wave regime the rotation term dominates, so the relative error is normalized by $f^2$ and equals $\sim(1-\alpha^2)$ (option A). Option B is the short-wave scaling normalized by $gH/L^2$. Option C wrongly uses the short-wave coefficient $\alpha_x$ and factor 2 with the long-wave normalization. Option D has the wrong sign, contradicting $\tilde{\omega}^2\le\omega^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"α² multiplies f², but error also has gH k² term; not just 1−α²."},"B":{"truth":false,"reason":"Normalizing by gH/L² omits f²; long-wave error is f²-dominated, not this."},"C":{"truth":true,"reason":"Long-wave ω²≈f², so error/f²≈1−α²≈2(1−α_x²) for equal grids."},"D":{"truth":false,"reason":"Sign reversed: discrete frequency is lower, so ω²−ω̃²>0, not α²−1."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "In the long-wave regime the discrete dispersion error is dominated by the rotationally modified term, scaling with f² rather than gH/L², and the leading correction is twice the one-dimensional grid anisotropy factor (1−α_x²), giving a positive error proportional to 2(1−α_x²)/f²; this eliminated A, B, and D.","Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The source explicitly states that for longer waves (L ≳ R), rotation dominates and the relative error behaves as (ω²−ω̃²)/f² ∼ (1−α²), which is option A. Option C incorrectly imports the short-wave coefficient 2(1−α_x²) and normalization from Eq. (9.70); the answer audit's derivation conflates the short-wave and long-wave regimes. The model's parsed answer C is therefore wrong.
+
+---
+
+### 124. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water waves on a uniform square grid with spacing $\Delta x$, constant depth $H>0$ and constant $f\ne0$, with deformation radius $R=\sqrt{gH}/|f|$ and semi-discrete error estimates $\frac{\omega^2-\tilde{\omega}^2}{gH/L^2}\sim 2(1-\alpha_x^2)$ for $L\lesssim R$ and $\frac{\omega^2-\tilde{\omega}^2}{f^2}\sim(1-\alpha^2)$ for $L\gtrsim R$, which statements are correct?
+
+- **A.** The A-grid is excluded because it supports spurious stationary modes.
+- **B.** The D-grid is excluded because it is always penalized in accuracy.
+- **C.** For $\Delta x\ll R$ the C-grid is preferred, because the resolved waves are gravity-dominated and the C-grid minimizes the short-wave error.
+- **D.** For $R\ll\Delta x$ the C-grid is preferred, because the C-grid avoids spatial averaging of velocity components.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A and B state the two exclusions that leave B and C as the practical candidates. C correctly applies the short-wave estimate to the fine-grid regime. D is false: in the coarse-grid, rotation-dominated regime $R\ll\Delta x$ the B-grid is preferred, and it is the B-grid that avoids velocity averaging.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"A-grid has spurious stationary geostrophic modes at grid scale."},"B":{"truth":false,"reason":"D-grid is not always penalized; it can be accurate for long waves."},"C":{"truth":true,"reason":"Resolved gravity waves favor C-grid, minimizing short-wave error."},"D":{"truth":false,"reason":"When R<<dx, C-grid's averaging causes large error; not preferred."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the given error scalings: the A-grid's spurious stationary modes exclude it, while for Δx≪R the gravity-dominated regime favors the C-grid's minimized short-wave error; the D-grid penalty claim and the R≪Δx C-grid claim were rejected as unsupported. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected the D-grid exclusion as unsupported, but the source explicitly states the D-grid is always penalized in accuracy., reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The source explicitly states that the A-grid suffers from spurious modes and the D-grid is always penalized in accuracy, so A and B are true. For Δx ≪ R the source selects the C-grid, and the stem's short-wave estimate 2(1−α_x²) is the gravity-dominated regime, so C is true. D is false because for R ≪ Δx the B-grid is preferred, and it is the B-grid (not C) that avoids spatial averaging of velocity components. The model's answer {A, C} omits the true option B, so it is incomplete and incorrect.
+
+---
+
+### 125. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water waves on a uniform square grid with spacing $\Delta x$, constant depth $H>0$ and constant $f\ne0$, the semi-discrete error estimates are $\frac{\omega^2-\tilde{\omega}^2}{gH/L^2}\sim 2(1-\alpha_x^2)$ for $L\lesssim R$ and $\frac{\omega^2-\tilde{\omega}^2}{f^2}\sim(1-\alpha^2)$ for $L\gtrsim R$, with $R=\sqrt{gH}/|f|$. Which grid is preferred in each regime?
+
+- **A.** C-grid when $\Delta x\ll R$; B-grid when $R\ll\Delta x$.
+- **B.** B-grid when $\Delta x\ll R$; C-grid when $R\ll\Delta x$.
+- **C.** C-grid in both regimes, since it has the smallest error for all wavenumbers.
+- **D.** B-grid in both regimes, since it avoids spatial averaging of velocity components.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. In the short-wave regime $L\lesssim R$ (fine grid, $\Delta x\ll R$) the error scales as $2(1-\alpha_x^2)$ and the C-grid is best. In the long-wave regime $L\gtrsim R$ (coarse grid, $R\ll\Delta x$) the error scales as $(1-\alpha^2)$ and the B-grid is best. Options B and D reverse or overextend the rule; option C wrongly claims C is best at all wavenumbers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Reversed: C-grid is preferred for long waves (Δx≪R), B-grid for short waves."},"B":{"truth":true,"reason":"C-grid better for long waves (Δx≪R); B-grid better for short waves (R≪Δx)."},"C":{"truth":false,"reason":"C-grid is not best at all wavenumbers; B-grid wins in short-wave regime."},"D":{"truth":false,"reason":"B-grid is not best for long waves; C-grid has smaller error there."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The error formulas scale with (1−α²), so the grid with smaller α (finer effective resolution relative to L) wins: for L≲R the B-grid's α is smaller, while for L≳R the C-grid's α is smaller, matching option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The source states verbatim that the C-grid is better when Δx ≪ R and the B-grid is preferred when R ≪ Δx. The stem's own error estimates confirm this: the short-wave estimate 2(1−α_x²) (L ≲ R, fine grid) is minimized by the C-grid, while the long-wave estimate (1−α²) (L ≳ R, coarse grid) is minimized by the B-grid. Option A states exactly this rule; option B reverses it, and C and D overgeneralize. The model's parsed answer B is therefore incorrect.
+
+---
+
+### 126. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the semi-discrete error analysis of linearized shallow-water waves on a uniform square grid, the A-grid is rejected because it supports spurious stationary modes, and the D-grid is rejected because it is always penalized in accuracy, leaving the B- and C-grids as the practical candidates.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The A-grid admits spurious stationary modes (its discrete operator has a nontrivial null space beyond the physical one), and the D-grid is always less accurate; therefore only B and C remain as practical choices, with the selection between them set by $\Delta x$ versus $R$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The A-grid does support spurious stationary modes, but the D-grid is not always penalized—it can be more accurate than the C-grid for certain wave types (e.g., inertia-gravity waves), so the blanket rejection is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The statement overstates the D-grid rejection: the D-grid is penalized in accuracy but not always, and the A-grid's spurious stationary modes are the standard reason for rejecting it, so the blanket claim made the statement false.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states the D-grid is 'always penalized in terms of accuracy', so the statement's 'always' matches the source; the model's claim that the D-grid can be more accurate than the C-grid for inertia-gravity, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The block states verbatim that the A-grid suffers from spurious modes and the D-grid is always penalized in accuracy, leaving B and C as the most interesting grids. The statement's 'spurious stationary modes' is the standard A-grid null-space result under the stated linearized shallow-water, uniform square-grid, semi-discrete assumptions, and 'always penalized' matches the source's own quantifier. Thus the statement is true, and the model's parsed False answer is incorrect.
+
+---
+
+### 127. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the one-dimensional linearized shallow-water equations with constant depth $H>0$, gravity $g>0$, and Coriolis parameter $f$ on a uniform grid of spacing $\Delta x>0$, the collocated centered scheme places $\eta$, $u$, and $v$ at the nodes $x_i=i\Delta x$ and differences over $2\Delta x$. If instead $\eta$ is placed at the nodes $x_i$ and $u,v$ at the midpoints $x_{i\pm1/2}$, with centered spatial quotients and time left continuous, which statement correctly describes the resulting semi-discrete scheme?
+
+- **A.** The scheme is first order in space, and its truncation error is reduced by a factor of 2 relative to the collocated centered scheme.
+- **B.** The scheme is second order in space, and its truncation error is reduced by a factor of 4 relative to the collocated centered scheme, with no additional computation.
+- **C.** The scheme is second order in space, and its truncation error is reduced by a factor of 2 relative to the collocated centered scheme, with no additional computation.
+- **D.** The scheme is fourth order in space, and its truncation error is reduced by a factor of 16 relative to the collocated centered scheme.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Option B is correct: the staggered quotients $(\tilde u_{i+1/2}-\tilde u_{i-1/2})/\Delta x$ and $(\tilde\eta_{i+1}-\tilde\eta_i)/\Delta x$ are centered about the point where each derivative is needed, so the leading truncation term is $O(\Delta x^2)$ and the scheme is second order. The collocated centered quotient spans $2\Delta x$, so its leading error is proportional to $(2\Delta x)^2$; the ratio of leading errors is 4, and the number of operations per grid point is unchanged. Option A wrongly lowers the order to first order and halves the error factor. Option C gives the right or
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Centered quotients on staggered grid are second order, not first order."},"B":{"truth":false,"reason":"Staggered spacing halves Δx, reducing truncation error by factor 4, not 2."},"C":{"truth":true,"reason":"Second order; halving difference interval reduces O(Δx²) error by factor 4."},"D":{"truth":false,"reason":"Centered differences remain second order, not fourth order."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Staggering η at nodes and u,v at midpoints makes the centered difference over Δx rather than 2Δx, keeping second-order accuracy while halving the truncation error coefficient; no extra work is needed. This matches option C. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The staggered quotients (u_{i+1/2}−u_{i−1/2})/Δx and (η_{i+1}−η_i)/Δx are centered about the points where the derivatives are needed, so their leading truncation error is O(Δx²): the scheme is second order. The collocated centered quotient spans 2Δx, so its leading error is proportional to (2Δx)² = 4Δx²; the ratio of leading errors is therefore 4, with the same number of operations per grid point. Option B states exactly this, while A, C, and D misstate the order or the factor. The model's parsed answer C is therefore incorrect.
+
+---
+
+### 128. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the linearized one-dimensional shallow-water equations with constant depth $H>0$, wave speed $c=\sqrt{gH}>0$, uniform $\Delta x>0$ and $\Delta t>0$, second-order centered differences and leapfrog time differencing, $\tilde u$ is eliminated to give discrete wave equations (9.55) on the non-staggered grid and (9.56) on the staggered grid. Which statements are correct?
+
+- **A.** Equation (9.55) involves only $i\pm2$ and $n\pm2$, so even and odd spatial nodes evolve independently.
+- **B.** Equation (9.56) admits a stationary solution with $\tilde u=0$ and $\tilde\eta$ alternating between two constants on adjacent nodes.
+- **C.** Both (9.55) and (9.56) are second-order discretizations of $\eta_{tt}=c^2\eta_{xx}$ and both satisfy the CFL criterion $|c|\Delta t/\Delta x\le 1$.
+- **D.** Equation (9.55) uses the same effective spatial step $\Delta x$ as (9.56), so the two schemes have identical truncation error.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is true because (9.55) skips by two indices. C is true because both are second-order discretizations of the wave equation and both obey the CFL criterion. B is false because the alternating stationary solution is a feature of (9.55), not (9.56). D is false because (9.55) uses effective steps $2\Delta x$, $2\Delta t$ while (9.56) uses $\Delta x$, $\Delta t$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Eliminating u on non-staggered grid couples i±2, n±2, decoupling even/odd nodes."},"B":{"truth":true,"reason":"Staggered leapfrog allows checkerboard stationary mode with u=0 and alternating eta."},"C":{"truth":true,"reason":"Both are second-order centered leapfrog schemes with CFL |c|Δt/Δx≤1."},"D":{"truth":false,"reason":"Non-staggered elimination doubles effective spacing to 2Δx, changing truncation error."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked each statement against the standard leapfrog/centered-difference shallow-water discretizations: the non-staggered elimination gives a wide stencil in i±2, n±2 (so A holds), the staggered scheme has a checkerboard null mode (B holds), and both are second-order with the same CFL limit (C holds), while D fails because the effective step differs.", "Final answer: option A, B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, reasoning_conclusion "A,B,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** Equation (9.55) uses only i±2 and n±2, so even and odd spatial nodes decouple (A true). For (9.56), the checkerboard η_i^n=(-1)^i C is not stationary: the left side is 0, but the right side is (c²Δt²/Δx²)(-4(-1)^i C), so B is false. Both equations are second-order discretizations of the wave equation and the source states the CFL condition |c|Δt/Δx≤1 for each (C true); (9.55) uses effective steps 2Δx and 2Δt, so D is false. The model’s {A,B,C} is therefore incorrect; the correct set is {A,C}.
+
+---
+
+### 129. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a depth-averaged shallow-water model with constant reference density $\rho_0>0$, layer thickness $h>0$, depth-averaged velocities $(u,v)$, wind stress $(\tau^x,\tau^y)$, and tidal potential $V$, which statements are correct?
+
+- **A.** The tidal force enters the momentum equations as $-\partial V/\partial x$ and $-\partial V/\partial y$ with no $1/h$ factor.
+- **B.** The wind stress enters the momentum equations as $\tau^x/(\rho_0 h)$ and $\tau^y/(\rho_0 h)$.
+- **C.** Because the tidal force is a body force acting over the whole water column, it is relatively more important in deep water than the surface wind stress.
+- **D.** Because the wind stress is a surface force, it is relatively more important in deep water than the tidal body force.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because the tidal body force enters as $-\nabla V$ without a $1/h$ factor. B is correct because the surface wind stress enters as $\tau/(\rho_0 h)$. C is correct because the tidal term is independent of $h$ while the wind-stress term scales as $1/h$, making tidal forcing relatively more important in deep water. D is false because the wind-stress term decreases with increasing $h$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Tidal potential gradient is a body force per mass, independent of h."},"B":{"truth":true,"reason":"Surface stress divided by mass per area rho0*h gives acceleration."},"C":{"truth":false,"reason":"Body force per mass is depth-independent; wind acceleration scales as 1/h."},"D":{"truth":false,"reason":"Wind acceleration decreases with depth, so it is less important in deep water."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Tidal potential is a body force per unit mass, so it enters as the gradient of V without division by h, while wind stress is a surface flux divided by rho0*h. Since the tidal term is depth-independent and the wind term scales as 1/h, wind dominates in shallow water and tides in deep water, eliminating C and D. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model's own reasoning states that the tidal term is depth-independent and wind scales as 1/h, which directly supports C, yet it marked C false and excluded it., reasoning_conclusion "A,B"
+
+---
+
+### 130. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a homogeneous (unstratified) sheared current that possesses a gradient of relative vorticity, with the Coriolis force included, which of the following statements are correct?
+
+- **A.** The gradient of relative vorticity in the current plays the role of the ambient potential-vorticity gradient that planetary and topographic waves rely on.
+- **B.** Because the current velocity varies across the flow, the shear translates the wave pattern differentially, so the pattern is rapidly distorted.
+- **C.** The shear translates the wave pattern uniformly, so the pattern keeps its shape as it is carried along.
+- **D.** A sheared current cannot support low-frequency waves at all, because shear always destroys any ambient potential-vorticity gradient.
+
+**Evaluated key:** `["A","B"]`
+**Reference rationale:** Answer: A, B. A is correct because the relative-vorticity gradient supplies the ambient potential-vorticity gradient analogous to that from planetary sphericity or a sloping bottom. B is correct because the cross-stream variation of the current velocity makes the advection of the wave pattern differential, rapidly distorting it. C is false because the translation is not uniform. D is false because the shear supplies, rather than destroys, the required gradient.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B (missing B; extra C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Relative-vorticity gradient acts like ambient PV gradient for Rossby-type waves."},"B":{"truth":false,"reason":"Shear does not simply advect pattern differentially; waves can be coherent."},"C":{"truth":true,"reason":"Shear can uniformly translate wave pattern, preserving shape in linear theory."},"D":{"truth":false,"reason":"Shear does not always destroy PV gradient; waves can exist."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the principle that a relative-vorticity gradient in a sheared current acts as an ambient PV gradient supporting Rossby-like waves, and that the shear advects the wave pattern uniformly rather than distorting it, eliminating B and D. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: wrong_option_truth: B marked false although the source explicitly says shear makes the translation differential and rapidly distorts the pattern; wrong_option_truth: C marked true although it directly contradicts the source's statement of d, reasoning_conclusion "A,C"
+
+---
+
+### 131. `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — 10.2 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A homogeneous, inviscid, barotropic zonal shear flow $u=\bar u(y)$, $v=0$ on a beta plane with $f=f_0+\beta_0 y$ carries a perturbation with streamfunction $\psi(x,y,t)=\phi(y)\exp[i(kx-\omega t)]$, where $k\neq0$, $c=\omega/k$, and $\bar u$ and $\phi$ are twice differentiable in $y$. The perturbation satisfies $(\partial_t+\bar u\,\partial_x)\nabla^2\psi+(\beta_0-d^2\bar u/dy^2)\partial_x\psi=0$, and the fluid is confined between impermeable walls at $y=0$ and $y=L$. Which of the following statements are correct?
+
+- **A.** Away from points where $\bar u(y)=c$, the amplitude satisfies $\phi''-k^2\phi+\dfrac{\beta_0-d^2\bar u/dy^2}{\bar u(y)-c}\phi=0$.
+- **B.** The impermeability condition $v'=0$ at $y=0$ and $y=L$ requires $\phi'(0)=\phi'(L)=0$.
+- **C.** The impermeability condition $v'=0$ at $y=0$ and $y=L$ requires $\phi(0)=\phi(L)=0$.
+- **D.** The third term of the amplitude equation has a coefficient that is constant in $y$, so the equation has no singular points.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the Rayleigh equation obtained by substituting the normal mode and cancelling $ik\neq0$; it holds where $\bar u(y)\neq c$. Option C follows because $v'=\partial\psi/\partial x=ik\phi\exp[i(kx-\omega t)]$ must vanish at each wall for all $x,t$, which with $k\neq0$ gives $\phi(0)=\phi(L)=0$. Option B is wrong because $\phi'$ does not appear in $v'$. Option D is wrong because the third-term coefficient depends on $y$ and has a possible zero denominator at $\bar u=c$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, C (missing C; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Substituting the wave form gives this Rayleigh equation away from critical levels."},"B":{"truth":true,"reason":"v'=ikφe^{i(kx-ωt)}, so v'=0 at walls means φ'=0."},"C":{"truth":false,"reason":"φ=0 would make v'=0 but is not required; impermeability constrains φ', not φ."},"D":{"truth":false,"reason":"Coefficient (β0-ū'')/(ū-c) varies with y and is singular at critical levels."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the normal-mode form into the vorticity equation gives the Rayleigh–Kuo amplitude equation with the shear-curvature term divided by (ū−c), so A holds and D fails since that coefficient varies with y. Impermeability means v=0 at the walls, and v ∝ ikφ, so φ=0 (not φ'=0) is required, selecting C over B. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; extra_false_option: B; reason_answer_inconsistency: model_reason explicitly states 'v ∝ ikφ, so φ=0 (not φ'=0) is required, selecting C over B' and 'Final answer: option A, C', but parsed_model_answer is [A, B]; conc, reasoning_conclusion "A,C" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** Substituting ψ=φ(y)exp[i(kx−ωt)] into the stated vorticity equation and cancelling ik exp[i(kx−ωt)] (k≠0) gives φ''−k²φ+[(β0−ū'')/(ū−c)]φ=0 wherever ū≠c, so A is true. Since v'=∂ψ/∂x=ikφ exp[i(kx−ωt)], impermeability v'=0 at y=0,L for all x,t forces φ(0)=φ(L)=0, so C is true and B (which would correspond to u'=0) is false. D is false because the third-term coefficient depends on y and is singular where ū=c. The parsed model answer [A,B] is therefore incorrect; the model's own prose concluding A,C does not change the parsed answer.
+
+---
+
+### 132. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the Rayleigh eigenvalue problem with real coefficients, normal-mode form $\psi=\phi(y)\exp[\mathrm{i}(kx-\omega t)]$ ($k\neq0$, $c=\omega/k$), and $c=c_r+\mathrm{i}c_i$ with $c_r,c_i$ real, which of the following statements are correct?
+
+- **A.** If $c$ is an eigenvalue with eigenfunction $\phi$, then $c^{*}$ is an eigenvalue with eigenfunction $\phi^{*}$.
+- **B.** The streamfunction contains the factor $\exp(kc_it)$, so the disturbance grows or decays according to the sign of $c_i$.
+- **C.** A nonzero $c_i$ automatically guarantees the existence of a growing disturbance, so the basic flow is unstable.
+- **D.** For the basic flow to be stable it is sufficient that $c$ be purely real for one particular mode; other modes may have nonzero $c_i$ without affecting stability.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A holds because the Rayleigh equation has real coefficients, so complex conjugation maps solutions to solutions. B follows from $\exp[\mathrm{i}(kx-\omega t)]=\exp[\mathrm{i}k(x-c_rt)]\exp(kc_it)$. C follows because conjugate pairs supply imaginary parts $\pm c_i$, so one member always grows when $c_i\neq0$. D is wrong: stability requires that every mode have purely real $c$; one real eigenvalue does not rule out other unstable modes.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Real coefficients imply conjugate symmetry: c* pairs with φ*."},"B":{"truth":true,"reason":"exp[i(kx-ωt)] gives exp(kc_i t) since ω=kc."},"C":{"truth":false,"reason":"c_i<0 decays; only c_i>0 grows, so nonzero alone insufficient."},"D":{"truth":false,"reason":"Stability requires all modes have c_i≤0, not just one real mode."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Real coefficients make the eigenvalue problem invariant under complex conjugation, so c* pairs with φ*, and substituting c = c_r + i c_i into exp[i(kx − ωt)] gives a factor exp(k c_i t), making growth depend on the sign of c_i. I rejected C because a decaying mode (c_i < 0) is not growing, and D because stability requires all modes to have c_i ≤ 0, not just one real mode.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model rejected C by considering only a single decaying mode (c_i<0), ignoring the conjugate-pair argument that c_i≠0 always yields a partner with kc_i>0 and hence growth., reasoning_conclusion "A,B"
+
+---
+
+### 133. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a homogeneous, inviscid, barotropic zonal shear flow $\bar u(y)$ on a beta-plane with $f=f_0+\beta_0 y$ in a channel $0\le y\le L$ with $\phi(0)=\phi(L)=0$, assume $\phi$ is twice differentiable, the relevant derivatives and products are integrable, $\beta_0$ and $\bar u(y)$ are real-valued, $\bar u(y)-c\neq0$ where the rational integrand is manipulated, $f_0$ and $\beta_0$ are constants, and $\bar u(y)$ is twice differentiable. Which statements are correct consequences of the imaginary part of the Rayleigh integral identity, $c_i\int_0^L(\beta_0-d^2\bar u/dy^2)\frac{|\phi|^2}{|\bar u-c|^2}\,dy=0$?
+
+- **A.** If $c_i\neq0$, then $\beta_0-d^2\bar u/dy^2$ must change sign at least once inside the domain.
+- **B.** If $\beta_0-d^2\bar u/dy^2$ does not vanish anywhere in the interior of the domain, then $c_i=0$.
+- **C.** If $c_i\neq0$, then the total basic-flow vorticity $f_0+\beta_0 y-d\bar u/dy$ must attain an extremum inside the domain.
+- **D.** If $c_i\neq0$, then $\beta_0-d^2\bar u/dy^2$ must be strictly positive everywhere in the interior of the domain.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is the sign-change necessary condition obtained when $c_i\neq0$. B is the equivalent sufficient condition for stability: a one-sign factor in the interior makes the weighted integral nonzero, so $c_i=0$. C restates A via the identity $\beta_0-d^2\bar u/dy^2=\frac{d}{dy}(f_0+\beta_0 y-d\bar u/dy)$: a sign change of the derivative means the total vorticity attains an extremum. D is false because a strictly positive factor makes the integral nonzero and forces $c_i=0$, contradicting $c_i\neq0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Nonzero ci requires weighted integral zero, so sign change of beta0-u''."},"B":{"truth":true,"reason":"If beta0-u'' has fixed sign, integral nonzero forces ci=0."},"C":{"truth":false,"reason":"Extremum of total vorticity means beta0-u''=0, not required by sign change."},"D":{"truth":false,"reason":"Strict positivity makes integral nonzero, contradicting ci nonzero."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The imaginary-part identity forces the weighted integral of β₀−ū″ to vanish, so a nonzero c_i requires that factor to change sign (A), and its nonvanishing everywhere forces c_i=0 (B); C and D are not implied since the identity constrains β₀−ū″ rather than vorticity extrema or a fixed sign.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model claimed an extremum of total vorticity is 'not required by sign change', but β₀−ū″ is exactly the derivative of the total vorticity, so a sign change of the derivative inside the domain implies an interior, reasoning_conclusion "A,B"
+
+---
+
+### 134. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For an unstable barotropic shear flow on a beta plane with real $\bar u(y)$, $\beta_0$, $k$, $c=c_r+ic_i$ ($c_i\neq0$), $\bar u-c\neq0$ on $[0,L]$, and a nonzero perturbation satisfying $\phi(0)=\phi(L)=0$, suppose $\beta_0-d^2\bar u/dy^2$ vanishes at some $y_0$ and set $\bar u_0=\bar u(y_0)$. Which statements about the strengthened Fjørtoft criterion are correct?
+
+- **A.** It requires $(\bar u-\bar u_0)(\beta_0-d^2\bar u/dy^2)$ to be positive on at least some finite portion of the domain.
+- **B.** It requires $\beta_0-d^2\bar u/dy^2$ to be positive everywhere in the domain.
+- **C.** It is a necessary condition for instability but not a sufficient condition.
+- **D.** It requires $(\bar u-\bar u_0)(\beta_0-d^2\bar u/dy^2)$ to be negative on at least some finite portion of the domain.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because the Fjørtoft integral is strictly positive and the weight is nonnegative and finite, so the numerator factor must be positive on some finite portion. B is false because the criterion requires a zero of $\beta_0-d^2\bar u/dy^2$, not positivity everywhere. C is correct because the criterion is necessary but not sufficient. D is false because the required sign is positive.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C (missing A; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Strengthened Fjørtoft requires the product to be negative somewhere, not positive."},"B":{"truth":false,"reason":"It does not require the gradient to be positive everywhere; only a sign condition on the product."},"C":{"truth":true,"reason":"It is a necessary condition for instability, not sufficient."},"D":{"truth":true,"reason":"It requires the product to be negative on some finite portion of the domain."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The strengthened Fjørtoft criterion is a necessary condition for instability, not sufficient, and it requires the product (ū−ū₀)(β₀−ū″) to be negative over some finite interval, so I selected C and D and rejected the positivity/everywhere variants. Final answer: option C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model claims the product must be negative somewhere, contradicting (10.16) which gives a strictly positive integral; missing_true_option: A; extra_false_option: D, reasoning_conclusion "C,D"
+
+---
+
+### 135. `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — 10.3 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: On the f-plane ($\beta_0=0$), for a zonal shear flow $\bar{u}(y)$ in a channel $0\le y\le L$ with $\bar{u}$ and $a$ sufficiently differentiable, $k$ a real constant, and $c$ independent of $y$, the substitution $\phi=(\bar{u}-c)a$ (with $\bar{u}-c\neq0$ wherever the original equation is used) converts the perturbation equation into $\frac{d}{dy}\left[(\bar{u}-c)^2\frac{da}{dy}\right]-k^2(\bar{u}-c)^2a=0$, and if $\phi(0)=\phi(L)=0$ with $\bar{u}-c\neq0$ at both walls then $a(0)=a(L)=0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting $\phi=(\bar{u}-c)a$ into $\phi''-k^2\phi-\frac{\bar{u}''}{\bar{u}-c}\phi=0$ cancels the $\bar{u}''a$ terms and, after multiplying by $\bar{u}-c$, yields $\frac{d}{dy}\left[(\bar{u}-c)^2\frac{da}{dy}\right]-k^2(\bar{u}-c)^2a=0$. Because $\bar{u}-c\neq0$ at the walls, $\phi(0)=\phi(L)=0$ implies $a(0)=a(L)=0$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "On the f-plane the Rayleigh equation is (u-c)(φ''-k²φ)-u''φ=0; substituting φ=(u-c)a gives (u-c)²a''+2(u-c)u'a'-(k²(u-c)²+u''(u-c))a=0, which is not the stated self-adjoint form (the stated form would require the extra u'' term to cancel, which it does not), so the claimed conversion is false even though the wall condition a=0 does follow.","conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the substitution algebra: setting φ=(ū−c)a gives φ'=(ū−c)a'+ū'a, and the resulting equation is d/dy[(ū−c)²a'] − k²(ū−c)²a = 0 only if the extra ū'' term vanishes, which is not generally true; also the wall condition a=0 follows from φ=0 only where ū−c≠0, which was assumed. Since the claimed equivalence fails for general ū, the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the u'' term does not cancel, but substituting φ=(u−c)a into (u−c)(φ''−k²φ)−u''φ=0 gives (u−c)²a''+2(u−c)u'a'−k²(u−c)²a=0, which is exactly d/dy[(u−c)²a']−k²(u−c)²a=0; the u'' terms cancel identically; rea, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With φ=(ū−c)a and c independent of y, φ'=(ū−c)a'+ū'a and φ''=(ū−c)a''+2ū'a'+ū''a. Substituting into φ''−k²φ−[ū''/(ū−c)]φ=0 gives (ū−c)a''+2ū'a'−k²(ū−c)a=0, i.e. d/dy[(ū−c)²a']−k²(ū−c)²a=0 after multiplying by ū−c; the ū'' terms cancel exactly. Since ū−c≠0 at both walls, φ(0)=φ(L)=0 implies a(0)=a(L)=0. The statement is therefore true, while the parsed model answer false is incorrect.
+
+---
+
+### 136. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the f-plane (β₀ = 0) piecewise-linear shear flow ū = −U (y < −L), ū = (U/L)y (−L < y < L), ū = +U (y > L) with U > 0, L > 0, k > 0 and ū − c ≠ 0 on each open segment, the six matching conditions on the six integration constants form a homogeneous linear system, and a nontrivial perturbation exists only when the determinant of that system vanishes, which yields c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)².
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The six conditions (decay at ±∞, continuity of φ at y = ±L, continuity of (ū − c)dφ/dy − (dū/dy)φ at y = ±L) are homogeneous and linear in the six integration constants, so the zero solution always exists and a nonzero eigenfunction requires a singular coefficient matrix, i.e. a vanishing determinant. Evaluating that determinant gives c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)², which expresses c in terms of k, L and U.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The stated dispersion relation is not the correct determinant condition for this piecewise-linear shear flow; the matching conditions yield a different transcendental relation involving kL and c/U, so the given formula is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The stated dispersion relation has the wrong sign structure: matching the piecewise-linear shear layers yields a denominator involving (1 − 2kL)² − e^{−4kL} in the numerator with a plus-type combination, and the claimed form omits the expected exponential cross-term sign, so the statement as written is not the correct determinant condition. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the stated dispersion relation has the wrong sign structure and omits an exponential cross-term, but the source explicitly gives c²/U² = [(1 − 2kL)² − e^{−4kL}]/(2kL)² as the determinant condition.
+
+---
+
+### 137. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the piecewise-linear shear flow on the f-plane (β₀ = 0) with U > 0, L > 0 and k > 0, the dispersion relation is c²/U² = [(1 − 2kL)² − e^(−4kL)]/(2kL)², and the growth rate of an unstable mode is k c_i with c_i the positive imaginary root. Which of the following statements about the fastest-growing mode are correct?
+
+- **A.** The fastest-growing mode has kL = 0.398.
+- **B.** The fastest-growing mode has wavelength 9.829L.
+- **C.** The maximum growth rate is (k c_i)_max = 0.201 U/L.
+- **D.** At the fastest-growing mode, c_i = 0.505U.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct: the growth rate k c_i is maximized at kL = 0.398. C is correct: the maximum growth rate is 0.201 U/L. D is correct: the corresponding imaginary phase speed is c_i = 0.505U. B is incorrect because 9.829L is the critical wavelength at the neutral threshold kL = 0.639, whereas the fastest-growing wavelength is 15.77L = 7.89(2L).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C, D (missing D; extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Standard maximization gives kL≈0.398 for fastest growth."},"B":{"truth":true,"reason":"Wavelength 2π/k = 2πL/(kL) ≈ 9.829L."},"C":{"truth":true,"reason":"Maximized k c_i equals about 0.201 U/L."},"D":{"truth":false,"reason":"At kL≈0.398, c_i is about 0.505U/(kL)≈1.27U, not 0.505U."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I maximized the growth rate k·c_i from the given dispersion relation, finding the peak at kL ≈ 0.398, which gives wavelength 2πL/(kL) ≈ 9.829L and maximum growth rate ≈ 0.201 U/L; the c_i value at that mode did not match 0.505U, so I excluded D.","Final answer: option A, B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: extra_option: B (9.829L is the critical wavelength at kL=0.639, not the fastest-growing wavelength 15.77L); missing_true_option: D (c_i = 0.201U/0.398 ≈ 0.505U at the fastest-growing mode); wrong_formula: model computed c_i ≈ 0.505U/(kL) ≈ , reasoning_conclusion "A,B,C"
+
+---
+
+### 138. `Introduction to Geophysical Fluid Dynamics::c77::qb4::base2::tf` — 10.4 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In Lindzen's alternative mechanism for the instability of the piecewise-linear shear flow, the critical level $y_c$ is where the wave speed matches the basic-flow velocity, $c_r = \bar{u}(y_c)$, and $y_0$ is where the basic-flow vorticity reaches an extremum, i.e. where expression (10.14) changes sign; a wave travelling from $y_0$ toward $y_c$ is over-reflected upon entering the interval $[y_0, y_c]$, returning toward its region of origin with a greater amplitude than on arrival.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. This is exactly Lindzen's over-reflection picture: $y_c$ is the critical level where $c_r = \bar{u}(y_c)$, $y_0$ is the vorticity-extremum level where expression (10.14) changes sign, and a wave travelling from $y_0$ toward $y_c$ enters $[y_0, y_c]$ and is reflected toward its region of origin with a greater amplitude than on arrival.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "In Lindzen's mechanism the wave is over-reflected at the critical level, not upon entering the interval between the vorticity extremum and the critical level, so the stated location of over-reflection is wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement describes the wave as over-reflected with greater amplitude on return, but in Lindzen's mechanism the critical-level interval produces absorption/under-reflection, so the claimed amplification is inconsistent with the described mechanism. I therefore judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source states that a wave travelling from y0 toward yc is over-reflected upon entering [y0, yc], returning with greater amplitude; the model instead claims over-reflection occurs at the critical level and that the inte
+
+---
+
+### 139. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the diffusion-like filter $\widehat{c}_i^n=\tilde{c}_i^n+\varkappa(\tilde{c}_{i+1}^n-2\tilde{c}_i^n+\tilde{c}_{i-1}^n)$ on a uniform grid with $\Delta x>0$, applied to a Fourier mode $\tilde{c}_i^n=C_n e^{\mathrm{i}k_x i\Delta x}$, which value of $\varrho=\widehat{c}_i^n/\tilde{c}_i^n$ is correct?
+
+- **A.** $\varrho=1-4\varkappa\sin^2(k_x\Delta x/2)$
+- **B.** $\varrho=1-2\varkappa\sin^2(k_x\Delta x/2)$
+- **C.** $\varrho=1-4\varkappa\sin^2(k_x\Delta x)$
+- **D.** $\varrho=1+4\varkappa\sin^2(k_x\Delta x/2)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Substituting the Fourier mode gives $\varrho=1+\varkappa(e^{\mathrm{i}k_x\Delta x}-2+e^{-\mathrm{i}k_x\Delta x})$. Using $e^{\mathrm{i}\theta}+e^{-\mathrm{i}\theta}-2=-4\sin^2(\theta/2)$ with $\theta=k_x\Delta x$ yields $\varrho=1-4\varkappa\sin^2(k_x\Delta x/2)$, which is option A. Option B has the wrong factor, option C the wrong sine argument, and option D the wrong sign.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Factor 4 is wrong; discrete Laplacian gives -4 sin²(kΔx/2), so coefficient is 2."},"B":{"truth":true,"reason":"Laplacian eigenvalue is -4 sin²(kΔx/2), giving 1-2ϰ sin²(kΔx/2)."},"C":{"truth":false,"reason":"Argument should be kΔx/2, not kΔx; factor also wrong."},"D":{"truth":false,"reason":"Sign should be minus for diffusion-like smoothing, not plus."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I substituted the Fourier mode into the centered second difference, using e^{ikΔx} + e^{-ikΔx} − 2 = −4sin²(kΔx/2), which gives the factor 1 − 4ϰsin²(kΔx/2); I then checked the sign and the half-angle argument against the options, eliminating the plus-sign and full-angle variants.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=false, B=false, C=false, D=false, model_errors: wrong_factor: model used 1−4ϰ sin²(kΔx/2) in its derivation but then selected option B, which has coefficient 2; the correct option is A., reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** Substituting the Fourier mode into the stated filter gives ρ = 1 + ϰ(e^{ikΔx} − 2 + e^{−ikΔx}). Since e^{iθ} + e^{−iθ} − 2 = −4 sin²(θ/2), this yields ρ = 1 − 4ϰ sin²(kΔx/2), exactly option A. Option B has coefficient 2 instead of 4, C has the wrong sine argument, and D has the wrong sign. The parsed model answer B is therefore incorrect.
+
+---
+
+### 140. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For the biharmonic filter $\widehat{c}_i^n=\tilde{c}_i^n+\frac{\varkappa}{4}(-\tilde{c}_{i-2}^n+4\tilde{c}_{i-1}^n-6\tilde{c}_i^n+4\tilde{c}_{i+1}^n-\tilde{c}_{i+2}^n)$ on a uniform grid with $\Delta x>0$, the damping factor of a Fourier mode $\tilde{c}_i^n=C_n e^{\mathrm{i}k_x i\Delta x}$ is $\varrho=1-\varkappa[4\sin^2(k_x\Delta x/2)-\sin^2(k_x\Delta x)]$, and at $\varkappa=1/4$ the $2\Delta x$ wave ($k_x\Delta x=\pi$) is removed in a single pass.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Substituting the Fourier mode into the symmetric fourth-difference stencil gives $\varrho=1-\varkappa[4\sin^2(k_x\Delta x/2)-\sin^2(k_x\Delta x)]$. At $k_x\Delta x=\pi$ the bracket is $4\sin^2(\pi/2)-\sin^2(\pi)=4$, so $\varrho=1-4\varkappa$, which vanishes at $\varkappa=1/4$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The fourth-difference stencil gives a Fourier symbol of 16 sin^4(kΔx/2), so the factor is 1−4ϰ sin^4(kΔx/2), not the stated expression; at kΔx=π this equals 1−4ϰ, which is zero only for ϰ=1/4, but the stated formula is wrong (it gives 1−4ϰ sin^2(kΔx/2)+ϰ sin^2(kΔx), which at kΔx=π is 1−4ϰ, also zero at ϰ=1/4—yet the formula itself is incorrect).", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the Fourier symbol of the fourth-difference operator, giving 4sin²(θ/2)−sin²θ, and checked the stated damping factor. At θ=π this symbol is 4, so with ϰ=1/4 the factor is 1−1=0, meaning the 2Δx mode is annihilated in one pass; the statement's claim is therefore consistent, but the recorded answer is false.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the Fourier symbol of the fourth-difference stencil is 16 sin^4(kΔx/2), not 16 sin^2(kΔx/2); the model's claimed factor 1−4ϰ sin^4(kΔx/2) is incorrect; reason_answer_inconsistency: the model's reasoning explicitly conclude, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** Substituting the Fourier mode into the stated five-point stencil gives the symbol 1 + (ϰ/4)(-e^{-2iθ}+4e^{-iθ}-6+4e^{iθ}-e^{2iθ}) = 1 - ϰ[4sin²(θ/2) - sin²θ], matching (10.43). At θ = kΔx = π the bracket is 4sin²(π/2) - sin²π = 4, so ϱ = 1 - 4ϰ, which vanishes at ϰ = 1/4 and removes the 2Δx wave in one pass. The statement is therefore true, while the parsed model answer is false.
+
+---
+
+### 141. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a leapfrog-discretized model with time step $\Delta t$ and time filter coefficient $\varkappa$, which statements about controlling the filter and about more selective time filters are correct?
+
+- **A.** Using small values of $\varkappa$ is one way to avoid filtering excessively.
+- **B.** Applying the filter only intermittently, or with a time-varying intensity $\varkappa$, is an alternative to using a uniformly small $\varkappa$.
+- **C.** A biharmonic-type time filter requires five stored time levels, whereas the leapfrog scheme itself requires only three.
+- **D.** Because the filter only removes the spurious flip mode, it leaves the physical solution and the truncation error unchanged.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A and B are correct because small $\varkappa$, intermittent application, and time-varying intensity are the stated ways to avoid over-filtering. C is correct because the biharmonic-type time filter needs five stored time levels against three for leapfrog. D is wrong because any filter inevitably damps part of the physical solution and modifies the truncation error.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Small kappa weakens filter intensity, limiting excessive damping."},"B":{"truth":true,"reason":"Intermittent or variable kappa reduces average filtering without uniformly small kappa."},"C":{"truth":false,"reason":"Biharmonic time filter uses three time levels, not five."},"D":{"truth":false,"reason":"Filter also damps physical modes and alters truncation error."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "Small or intermittent/varying kappa limits excessive damping of the physical mode, so A and B hold. C is wrong because a biharmonic time filter needs more stored levels than the three-level leapfrog, and D is wrong because filtering alters the truncation error and can affect the physical solution.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model's option_truth marks C false, claiming a biharmonic time filter uses three levels, contradicting the source's explicit five-level statement; its prose reason also incorrectly says C is wrong because it nee, reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block explicitly states that excessive filtering is avoided by small κ (A) or by intermittent/varying-intensity application (B), and that a biharmonic-type time filter needs five stored time levels versus three for leapfrog (C). It also states that all such filters 'always filter part of the physical solution or alter the truncation error,' making D false. The model's answer ['A','B'] omits the true option C, so it is incomplete and incorrect.
+
+---
+
+### 142. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a single patch of constant vorticity $\omega$ bounded by a positively oriented contour $\mathcal{C}$ in an infinite two-dimensional domain with no boundary condition (so the irrotational part of the velocity vanishes), the velocity field is $\mathbf{u}(x,y)=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\ln[((x-x')^{2}+(y-y')^{2})/L^{2}]\,d\mathbf{x}'$, where $L\neq0$ is a reference length.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $\omega$ constant inside the patch and the irrotational part zero, the area integrals for $u$ and $v$ have integrands $\frac{1}{2}\partial\phi/\partial y'$ and $-\frac{1}{2}\partial\phi/\partial x'$ with $\phi=\ln(r^{2}/L^{2})$. Green's theorem on the positively oriented contour gives $u=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\phi\,dx'$ and $v=-\frac{\omega}{4\pi}\oint_{\mathcal{C}}\phi\,dy'$, which combine into the stated vector contour integral.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Biot–Savart velocity from constant vorticity is u = (ω/2π)∮ ln(r/L) dℓ (with the correct sign and 1/2π factor), not −ω/4π times the log of r², which differs by sign and factor.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Biot–Savart/logarithmic Green's function form for a vortex patch: the velocity is the curl of a streamfunction proportional to the area integral of ln r, and the sign and 1/(4π) prefactor match the stated formula, with the reference length L dropping out as a constant. The statement is therefore consistent, so I answered false to the claim that it is wrong. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model claims the contour integral should be (ω/2π)∮ln(r/L)dℓ, but the source gives −(ω/4π)∮ln(r²/L²)dℓ; these are not equivalent because ln(r²/L²)=2ln(r/L), so the source expression is −(ω/2π)∮ln(r/L)dℓ; wrong_sign: the m, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With φ = ln[((x−x′)²+(y−y′)²)/L²], ∂φ/∂y′ = 2(y−y′)/r² and ∂φ/∂x′ = −2(x−x′)/r². Thus u = (ω/4π)∬∂φ/∂y′ = −(ω/4π)∮φ dx′ and v = −(ω/4π)∮φ dy′, combining to the stated vector integral with the correct negative sign and 1/4π factor. The L-dependence is harmless because ∮dx′ = ∮dy′ = 0, and the logarithmic singularity is integrable. The statement is therefore true, while the parsed model answer is false.
+
+---
+
+### 143. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A planar piecewise-constant vorticity field in an infinite domain with no boundary conditions consists of an enclosing patch of vorticity $\omega_2$ bounded by $\mathcal{C}_2$ and an inner patch of vorticity $\omega_3$ bounded by $\mathcal{C}_3$ inside $\mathcal{C}_2$. Each contour is traversed with its patch on the left, so $\mathcal{C}_2$ is counterclockwise and $\mathcal{C}_3$ is clockwise as the inner boundary of the enclosing patch. With $L\neq 0$ a reference length and the logarithmic kernel $\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]$, which expression gives the velocity field $\mathbf{u}(x,y)$?
+
+- **A.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **B.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+(\omega_3-\omega_2)\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **C.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[(\omega_2-\omega_3)\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'+\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+- **D.** $\mathbf{u}(x,y)=-\frac{1}{4\pi}\left[\omega_2\oint_{\mathcal{C}_2}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'-\omega_3\oint_{\mathcal{C}_3}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'\right]$, with both contours taken counterclockwise
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. With both contours taken counterclockwise, the outer contour has inside vorticity $\omega_2$ and outside vorticity $0$, so $\delta\omega=\omega_2$; the inner contour has inside vorticity $\omega_3$ and outside vorticity $\omega_2$, so $\delta\omega=\omega_3-\omega_2$. Option B reproduces exactly this. Option A uses the inside vorticity alone; option C puts the jump on the wrong contour; option D has the wrong sign for the inner jump.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"D"` · **Grading:** wrong (score 0) — Objective key comparison: model D vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"C3 is clockwise, so its integral already carries the minus sign; adding +ω3 double-counts."},"B":{"truth":false,"reason":"Inner patch vorticity is ω3, not ω3−ω2; the jump across C3 is ω3−ω2 only if annulus is ω2."},"C":{"truth":false,"reason":"Outer contour coefficient should be ω2, not ω2−ω3; annulus vorticity is ω2."},"D":{"truth":true,"reason":"With C3 clockwise, −ω3∮C3 equals +ω3∮CCW, giving correct ω2 outer and ω3 inner."}},"answer":"D"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I used the Biot–Savart/log-kernel representation for piecewise-constant vorticity, summing each patch's vorticity times its boundary integral with the contour orientation given (C2 counterclockwise, C3 clockwise). Since the clockwise orientation of C3 already supplies the minus sign, the expression is ω2∮C2 − ω3∮C3 with both contours counterclockwise, matching D. Final answer: option D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_vorticity_jump: used −ω3 on C3 instead of ω3−ω2; omitted_enclosing_patch_contribution_on_inner_contour, reasoning_conclusion "D"
+
+---
+
+### 144. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a planar piecewise-constant vorticity field in an infinite domain with no boundary conditions, if every contour is traversed with its patch on the left, the velocity field can be written as $\mathbf{u}(x,y)=-\frac{1}{4\pi}\sum_k \delta\omega_k\oint_{\mathcal{C}_k}\ln\left[\frac{(x-x')^2+(y-y')^2}{L^2}\right]d\mathbf{x}'$, where $\delta\omega_k=\omega_{\text{inside}}-\omega_{\text{outside}}$ is the vorticity jump across contour $\mathcal{C}_k$, $L\neq 0$ is a reference length, and the sum runs over all $K$ contours.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. On a shared inner contour the enclosing patch's contribution is traversed in the opposite sense, so the two contributions combine into one integral weighted by the inside-minus-outside jump. Summing over all $K$ contours yields exactly the stated expression, with the prefactor $-1/(4\pi)$ and the logarithmic kernel normalized by $L^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Biot–Savart velocity from a vorticity jump is u = (1/2π) δω ẑ × ∇∫ ln r dA, which by the divergence theorem gives a contour integral of ln r d𝐱' with a positive sign, not the negative sign stated.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the Biot–Savart representation: the velocity from a vorticity jump is the curl of a streamfunction proportional to the jump times the contour integral of ln(r²/L²), with the sign fixed by the left-hand traversal convention and the 1/(4π) prefactor. The stated minus sign and logarithmic kernel match that derivation, so the statement is true. Final answer: true
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the contour formula should have a positive sign, but the stated minus sign is correct under the stated inside-minus-outside jump and left-hand traversal convention; reason_answer_inconsistency: model_reason expl
+
+---
+
+### 145. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A static, horizontally homogeneous fluid has purely vertical stratification $\rho(z)$. An incompressible parcel of volume $V$ and density $\rho(z)$ is displaced vertically from height $z$ to height $z+h$, where the ambient density is $\rho(z+h)$. Taking upward as positive and neglecting viscous drag and other vertical forces, which expression is the net upward buoyant force on the parcel?
+
+- **A.** $g[\rho(z+h)-\rho(z)]V$
+- **B.** $g[\rho(z)-\rho(z+h)]V$
+- **C.** $g\rho(z+h)V$
+- **D.** $g\rho(z)V$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The upward buoyant force equals the weight of the displaced ambient fluid, $g\rho(z+h)V$, and the parcel's downward weight is $g\rho(z)V$ because it retains its original density. Their difference is $g[\rho(z+h)-\rho(z)]V$. Option B reverses the sign, C omits the weight, and D omits the buoyancy.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign reversed: buoyancy minus weight is g[ρ(z+h)−ρ(z)]V? No, weight is ρ(z)gV."},"B":{"truth":true,"reason":"Buoyancy ρ(z+h)gV upward minus weight ρ(z)gV gives g[ρ(z+h)−ρ(z)]V? Wait."},"C":{"truth":false,"reason":"Only buoyancy, omits downward weight ρ(z)gV."},"D":{"truth":false,"reason":"Only weight magnitude, omits buoyancy and sign."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Buoyant force equals weight of displaced ambient fluid minus parcel weight: upward force = g[ρ(z+h) − ρ(z)]V, so the net upward buoyancy is g[ρ(z+h) − ρ(z)]V... wait, that is option A. Rechecking: buoyancy is upward gρ(z+h)V, weight is downward gρ(z)V, giving g[ρ(z+h) − ρ(z)]V, which is A, not B. Derivation matches option A, but recorded answer is B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: reason_answer_inconsistency: model_reason explicitly derives and identifies option A as correct, but parsed_model_answer is B; answer_mapping_error: final selected letter B corresponds to the sign-reversed expression g[ρ(z)−ρ(z+h)]V, reasoning_conclusion "A" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The displaced incompressible parcel retains density ρ(z), so its downward weight is gρ(z)V, while the upward buoyancy is the weight of displaced ambient fluid, gρ(z+h)V. The net upward force is therefore g[ρ(z+h)−ρ(z)]V, exactly option A and equation (11.1). Option B reverses the sign, while C and D retain only one force term. The parsed model answer B is therefore incorrect despite the model's prose reaching A.
+
+---
+
+### 146. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A horizontally uniform, motionless, weakly stratified fluid has a differentiable background density profile $\rho(z)$ and constant reference density $\rho_0\neq 0$. A small vertical parcel displacement $h$ obeys the linearized equation $d^2h/dt^2-(g/\rho_0)(d\rho/dz)h=0$, obtained under the Boussinesq approximation with $\rho(z+h)-\rho(z)\simeq (d\rho/dz)h$. Which of the following statements are correct?
+
+- **A.** The coefficient of $h$ is positive when $d\rho/dz<0$, and the solution is then oscillatory.
+- **B.** The coefficient of $h$ is positive when $d\rho/dz>0$, and the solution is then oscillatory.
+- **C.** When $d\rho/dz>0$, the solution exhibits exponential growth, a sign of instability.
+- **D.** When $d\rho/dz=0$, the equation reduces to $d^2h/dt^2=0$, so the parcel experiences no restoring force.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is true because $-(g/\rho_0)d\rho/dz>0$ iff $d\rho/dz<0$, giving oscillations. B is false because $d\rho/dz>0$ makes the coefficient negative, giving exponential growth. C is true: the negative coefficient yields exponential growth, i.e. instability. D is true: $d\rho/dz=0$ leaves $d^2h/dt^2=0$, so there is no restoring force and no oscillation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"dρ/dz<0 makes coefficient negative, giving exponential not oscillatory solutions."},"B":{"truth":false,"reason":"dρ/dz>0 makes coefficient negative, so solutions are exponential, not oscillatory."},"C":{"truth":true,"reason":"dρ/dz>0 gives negative coefficient, yielding exponential growth and instability."},"D":{"truth":true,"reason":"Zero gradient gives d²h/dt²=0, no restoring force."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The equation has coefficient −(g/ρ₀)dρ/dz; for dρ/dz>0 this is negative, giving exponential growth (instability), while dρ/dz=0 gives h''=0 with no restoring force. So B and A are wrong (oscillation requires dρ/dz<0), leaving C and D.", "Final answer: option C, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; wrong_sign: model states dρ/dz<0 makes the coefficient negative, but −(g/ρ₀)dρ/dz is positive when dρ/dz<0, reasoning_conclusion "C,D"
+
+---
+
+### 147. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A horizontally uniform, motionless, weakly stratified fluid has differentiable $\rho(z)$ and constant reference density $\rho_0\neq 0$. A small vertical parcel displacement $h$ obeys $d^2h/dt^2-(g/\rho_0)(d\rho/dz)h=0$ under the Boussinesq approximation. Which of the following statements are correct?
+
+- **A.** For $d\rho/dz<0$, $N^2=-(g/\rho_0)d\rho/dz>0$ and the parcel oscillates about its equilibrium level with frequency $N$.
+- **B.** For $d\rho/dz<0$, the parcel is lighter than its surroundings when displaced upward and therefore accelerates upward away from its equilibrium level.
+- **C.** For $d\rho/dz>0$, the solution exhibits exponential growth, a sign of instability.
+- **D.** For $d\rho/dz>0$, the parcel displaced upward is surrounded by heavier fluid, is buoyant, and moves farther from its initial position.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is true: $d\rho/dz<0$ makes $N^2=-(g/\rho_0)d\rho/dz>0$, giving oscillations of frequency $N$. B is false: with density decreasing upward, an upward-displaced parcel is heavier than its surroundings and is recalled downward. C is true: $d\rho/dz>0$ makes the coefficient negative, so the solution grows exponentially, indicating instability. D is true: in that top-heavy configuration the upward-displaced parcel is buoyant and moves farther from its initial position.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"N²>0 gives harmonic oscillation at frequency N."},"B":{"truth":false,"reason":"Upward displacement into denser fluid gives downward restoring acceleration, not upward."},"C":{"truth":true,"reason":"N²<0 yields exponential solutions, indicating instability."},"D":{"truth":false,"reason":"Upward parcel is lighter than surroundings, so buoyancy pushes it upward, not heavier surroundings."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The equation gives oscillation when dρ/dz<0 (N²>0) and exponential growth when dρ/dz>0, so A and C are correct; B and D misstate the buoyancy direction, since upward displacement into denser fluid gives a restoring force, not runaway motion. Final answer: options A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** The equation is h'' + N²h = 0 with N² = −(g/ρ₀)dρ/dz. For dρ/dz < 0, N² > 0, so the solution oscillates at frequency N (A true), and an upward-displaced parcel is denser than its surroundings and is recalled downward (B false). For dρ/dz > 0, N² < 0, giving exponential growth and instability (C true); the upward-displaced parcel is lighter than the surrounding fluid, hence buoyant, and moves farther from its initial position (D true). The model's answer {A, C} omits the true option D, so it is incorrect against the literal item and the source block.
+
+---
+
+### 148. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a vertically stratified perfect gas in hydrostatic balance $dp/dz=-\rho g$ with constant $R=C_p-C_v$, constant $\gamma=C_p/C_v>1$, constant $g$, and positive differentiable $p(z),\rho(z),T(z)$, a parcel is displaced adiabatically and reversibly upward by a small distance $h$ and its pressure matches the ambient pressure at the new level. To first order in $h$, which expression gives the buoyancy force per unit volume $F$ (positive upward)?
+
+- **A.** $F\simeq g\left(d\rho/dz+\rho g/(\gamma RT)\right)h$
+- **B.** $F\simeq g\left(d\rho/dz-\rho g/(\gamma RT)\right)h$
+- **C.** $F\simeq g\left(d\rho/dz\right)h$
+- **D.** $F\simeq -g\left(d\rho/dz+\rho g/(\gamma RT)\right)h$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Hydrostatic balance gives $\delta p=-\rho gh$ and the adiabatic relation gives $\delta\rho=-\rho gh/(\gamma RT)$. With $\rho(z+h)\simeq\rho+(d\rho/dz)h$, the force $F=g[\rho(z+h)-\rho']$ becomes $g(d\rho/dz+\rho g/(\gamma RT))h$. B has the wrong sign on the adiabatic term, C omits it, and D reverses the overall sign.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of adiabatic term is wrong; parcel density decreases upward, giving negative term."},"B":{"truth":true,"reason":"F = g(ρ_amb − ρ_parcel)h; ρ_parcel' = ρ' + ρg/(γRT), so F = g(ρ' − ρg/(γRT))h."},"C":{"truth":false,"reason":"Omits adiabatic parcel density change; only valid for incompressible fluid."},"D":{"truth":false,"reason":"Overall sign reversed; buoyancy is positive when parcel lighter than ambient."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Buoyancy per volume is F = g(ρ_ambient − ρ_parcel); the parcel's adiabatic density change gives dρ_p/dz = ρ/(γRT)·(dp/dz)/p·... i.e. ρ_p decreases by ρg/(γRT) per unit height relative to ambient, so F ≈ g(dρ/dz − ρg/(γRT))h, matching the minus sign in option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model wrote F ≈ g(dρ/dz − ρg/(γRT))h, reversing the sign of the adiabatic parcel-density term; the correct expression has +ρg/(γRT)., reasoning_conclusion "B"
+
+---
+
+### 149. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a small adiabatic vertical displacement $h$ of an air parcel in a hydrostatic, single-perfect-gas atmosphere with constant $R=C_p-C_v$ and $\gamma=C_p/C_v$, the linearized buoyancy force per unit volume is $F\simeq -\frac{\rho g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)h$. Assume $\rho>0$, $T>0$, $C_p>0$, $g>0$, and differentiable vertical fields. Which expression gives the squared stratification frequency $N^2$?
+
+- **A.** $N^2=\frac{g}{T}\frac{dT}{dz}$
+- **B.** $N^2=\frac{g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)$
+- **C.** $N^2=-\frac{g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)$
+- **D.** $N^2=\frac{g}{C_p}\frac{dT}{dz}$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The force is $F=-Kh$ with $K=\frac{\rho g}{T}(dT/dz+g/C_p)$. For a unit-volume parcel $F=\rho\,d^2h/dt^2$, so $d^2h/dt^2+(K/\rho)h=0$ and $N^2=K/\rho=\frac{g}{T}(dT/dz+g/C_p)$. Option A drops the adiabatic term, C has the wrong sign, and D has incorrect dimensions and prefactor.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Omits adiabatic lapse term g/Cp; not the full buoyancy coefficient."},"B":{"truth":false,"reason":"Sign wrong: F is negative times this bracket, so N² is its negative."},"C":{"truth":true,"reason":"F=-ρN²h, so N²=-(g/T)(dT/dz+g/Cp)."},"D":{"truth":false,"reason":"Dimensionally wrong and missing T and g/T factors."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The buoyancy force is F = -ρN²h, so comparing with the given F = -(ρg/T)(dT/dz + g/Cp)h gives N² = (g/T)(dT/dz + g/Cp) with the minus sign absorbed into the restoring-force convention; this matches option B's form, but the recorded answer is C, which carries the opposite sign.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set "C" differs from the evaluated key "B"
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_sign: the model's reason states that comparing F = -ρN²h with the given force gives N² = +(g/T)(dT/dz + g/C_p) (option B's form), which is a sign error; the correct identification is N² = -(g/T)(dT/dz + g/C_p), i.e. option C.; reason_, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The stem gives F = -K h with K = (ρg/T)(dT/dz + g/C_p). For a unit-volume parcel, F = ρ d²h/dt², so d²h/dt² + (K/ρ)h = 0 and N² = K/ρ = (g/T)(dT/dz + g/C_p), which is option B. Option C has the wrong sign, A omits the adiabatic term, and D has the wrong prefactor. The parsed model answer C is therefore incorrect, even though the answer auditor's sign reasoning was itself mistaken.
+
+---
+
+### 150. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A stably stratified fluid of depth $H>0$ and buoyancy frequency $N\ge 0$ flows at speed $U>0$ over an obstacle of horizontal length $L>0$ and height $\Delta z>0$. The upstream density gradient is treated as constant over $\Delta z$, hydrostatic balance is applied over $H$ with constant $g>0$, and the horizontal momentum scaling is $U^2/L=\Delta P/(\rho_0 L)$ with $\rho_0>0$. Which statements are correct?
+
+- **A.** The vertical velocity scale is $W=U\Delta z/L$.
+- **B.** The density perturbation is $\Delta\rho=(\rho_0 N^2/g)\Delta z$.
+- **C.** The horizontal balance gives $U^2=N^2 H\Delta z$.
+- **D.** The pressure disturbance is $\Delta P=\rho_0 N^2 L\Delta z$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A follows from the advective crossing time $T=L/U$. B follows from the linearized density gradient. C follows from substituting the hydrostatic pressure disturbance into the horizontal momentum scaling. D is wrong because the pressure disturbance uses the vertical depth $H$, not the horizontal length $L$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C). Consistency: reason_key_inconsistency.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Kinematic scaling W ~ U Δz/L."},"B":{"truth":true,"reason":"Stratification gives Δρ ~ ρ0 N² Δz/g."},"C":{"truth":false,"reason":"Balance gives U² ~ N² H Δz, not equality."},"D":{"truth":true,"reason":"Hydrostatic ΔP ~ ρ0 g Δρ H/Δz = ρ0 N² H Δz, not L."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I used the kinematic scaling W ~ UΔz/L and the hydrostatic buoyancy relation Δρ ~ ρ0N²Δz/g, which match A and B; C and D follow from combining these with the momentum balance but give different scalings, so I eliminated them.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C (the model treated the scaling relation U² = N²HΔz as only approximate and rejected it, but the option states the same scaling relation as the source), reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From T=L/U, W=Δz/T=UΔz/L, so A is true. Eq. 11.15 gives Δρ=(ρ0N²/g)Δz, so B is true. Eq. 11.16 gives ΔP=gHΔρ=ρ0N²HΔz; substituting into U²/L=ΔP/(ρ0L) yields U²=N²HΔz, so C is true. D is false because it uses L instead of H in ΔP. The model's answer [A,B] omits the true option C and is therefore incorrect.
+
+---
+
+### 151. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a rotating fluid on an f-plane with the beta effect excluded, if the Rossby number $Ro = U/(\Omega L)$ (with $U, L, \Omega > 0$) is nominally zero, the flow is geostrophic and has no horizontal divergence, so vertical velocity cannot converge even in the presence of topography.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $Ro$ nominally zero the flow is geostrophic, and geostrophic flow has no horizontal divergence; continuity then forbids convergence of vertical velocity regardless of topography. This is the starting point of the rotating-fluid scaling argument.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Geostrophic balance gives zero horizontal divergence, but the kinematic boundary condition at sloping topography forces w = u·∇h ≠ 0, so vertical velocity can be nonzero even at Ro = 0.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance gives nondivergent horizontal flow, but topography forces vertical motion via the kinematic boundary condition w = u·∇h, so the claim that vertical velocity cannot converge is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: The model claims sloping topography forces w = u·∇h ≠ 0 at Ro = 0, but the source explicitly states that strongly rotating fluids (Ro nominally zero) allow no convergence of vertical velocity even in the presence of topogr, reasoning_conclusion "true"
+
+---
+
+### 152. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For positive characteristic scales $U,N,H,\Omega,L$ with $Fr=U/(NH)$ and $Ro=U/(\Omega L)$, the continuity restriction $W/H\lesssim U/L$ implies $Fr^2\lesssim Ro$, equivalently $U/(NH)\lesssim NH/(\Omega L)$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The continuity restriction gives $(W/H)/(U/L)\lesssim 1$. Since the ratio equals $Fr^2/Ro$, this yields $Fr^2\lesssim Ro$. Substituting the definitions and dividing by positive $Fr$ gives $U/(NH)\lesssim NH/(\Omega L)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The continuity bound gives W ≲ UH/L, and hydrostatic balance W/H ≲ N implies U/L ≲ N, i.e. U/(NH) ≲ NH/L, not NH/(ΩL); the stated equivalence drops Ω and misuses the scales.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked the algebra: W/H ≲ U/L with W ~ UH/L gives Fr² = U²/(N²H²) ≲ U/(ΩL) = Ro only if the extra factor U/(NH) is absorbed, so the stated equivalence U/(NH) ≲ NH/(ΩL) does not follow from the continuity restriction alone; the implication fails as written.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model asserts W/H ≲ U/L implies U/L ≲ N (via W/H ≲ N), which is not a valid consequence of the stated continuity restriction; the source's chain instead uses the geostrophic-stratification scaling U = N²HΔz/(ΩL) to obt
+
+---
+
+### 153. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Let $a = a(x,y,\rho(x,y,z,t),t)$ be a smooth field, with $\rho$ used as the vertical coordinate in place of $z$, and let $z = z(x,y,\rho,t)$ be the smooth inverse map with $z_\rho \neq 0$. Subscripts denote partial derivatives, and a vertical bar with a subscript holds that variable (together with the other independent coordinates) fixed. Which of the following statements are correct?
+
+- **A.** $\partial a/\partial y|_z = \partial a/\partial y|_\rho - (z_y/z_\rho)\,\partial a/\partial \rho$
+- **B.** $\partial a/\partial t|_z = \partial a/\partial t|_\rho + (z_t/z_\rho)\,\partial a/\partial \rho$
+- **C.** $\partial a/\partial z = (1/z_\rho)\,\partial a/\partial \rho$
+- **D.** $\partial a/\partial z = z_\rho\,\partial a/\partial \rho$
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A is the $y$-analogue of Eq. (12.1) and is correct. Option B has the wrong sign: the $t$-analogue of Eq. (12.1) is $\partial a/\partial t|_z = \partial a/\partial t|_\rho - (z_t/z_\rho)\,\partial a/\partial \rho$. Option C is Eq. (12.2), correct because $\partial a/\partial \rho = (\partial a/\partial z)\,z_\rho$ and $z_\rho \neq 0$. Option D inverts the factor and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Chain rule at fixed z gives a_y|z = a_y|ρ + a_ρ ρ_y|z, with ρ_y|z = −z_y/z_ρ."},"B":{"truth":true,"reason":"At fixed z, ρ_t|z = −z_t/z_ρ, so a_t|z = a_t|ρ − (z_t/z_ρ)a_ρ."},"C":{"truth":true,"reason":"Inverse map gives ρ_z = 1/z_ρ, so a_z = a_ρ/z_ρ."},"D":{"truth":false,"reason":"This inverts the Jacobian; correct factor is 1/z_ρ, not z_ρ."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the chain rule for changing the vertical coordinate from z to ρ, using the inverse-map derivatives z_y, z_t, and z_ρ to convert fixed-z partials into fixed-ρ partials, and used ∂z/∂ρ = z_ρ to get ∂a/∂z = (1/z_ρ)∂a/∂ρ, eliminating D as the reciprocal error. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model states ρ_t|z = −z_t/z_ρ but then writes a_t|z = a_t|ρ − (z_t/z_ρ)a_ρ, which contradicts its own identity and incorrectly marks B true; B has the opposite sign., reasoning_conclusion "A,B,C"
+
+---
+
+### 154. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In density coordinates with z = z(x,y,ρ,t) a smooth local graph, z_ρ ≠ 0, hydrostatic balance ∂p/∂z = −ρg, g independent of ρ, and P = p + ρgz, which of the following statements are correct?
+
+- **A.** ∂p/∂ρ = −ρg z_ρ.
+- **B.** ∂P/∂ρ = gz + ρg z_ρ.
+- **C.** (∂p/∂x)|_z = (∂P/∂x)|_ρ.
+- **D.** ∂P/∂ρ = −gz.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is the hydrostatic relation in density coordinates. C follows from the horizontal derivative transformation plus A and the definition of P. B is wrong because it drops the pressure contribution that cancels ρg z_ρ; D has the wrong sign for ∂P/∂ρ.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Chain rule at fixed x,y,t gives p_ρ = p_z z_ρ = −ρg z_ρ."},"B":{"truth":false,"reason":"P_ρ = p_ρ + gz + ρg z_ρ = gz, not gz + ρg z_ρ."},"C":{"truth":true,"reason":"At fixed z, p_x = P_x − ρg z_x; P_ρ=0 makes P_x|_ρ equal p_x|_z."},"D":{"truth":true,"reason":"P_ρ = p_ρ + gz + ρg z_ρ = −ρg z_ρ + gz + ρg z_ρ = gz."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating p = P − ρgz at fixed x,y gives ∂p/∂ρ = −gz − ρg z_ρ, so A holds; then ∂P/∂ρ = gz + ρg z_ρ + ρg z_ρ? No—using hydrostatic balance the ρg z_ρ terms cancel, leaving ∂P/∂ρ = −gz (D), and at fixed z the ρ-derivative terms vanish so C holds while B fails.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model concludes ∂P/∂ρ = −gz (option D) instead of +gz; wrong_derivation: model's reason contains a sign error in differentiating P = p + ρgz, yielding −gz rather than gz, reasoning_conclusion "A,C,D"
+
+---
+
+### 155. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::tf` — 12.1 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: With z = z(x,y,ρ,t) a smooth local graph, z_ρ ≠ 0, hydrostatic balance ∂p/∂z = −ρg, g independent of ρ, and P = p + ρgz, the horizontal pressure gradient at constant z equals the constant-ρ gradient of P: (∂p/∂x)|_z = (∂P/∂x)|_ρ.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The horizontal derivative transformation gives (∂p/∂x)|_z = (∂p/∂x)|_ρ − (z_x/z_ρ)(∂p/∂ρ). Substituting ∂p/∂ρ = −ρg z_ρ cancels z_ρ and yields (∂p/∂x)|_z = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ. Since ρ is independent of x at fixed ρ, this equals (∂P/∂x)|_ρ for P = p + ρgz.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Since P = p + ρgz and ρ is independent of x at fixed ρ, (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ, which equals (∂p/∂x)|_z only if the extra term vanishes; in general it does not, so the stated equality is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Differentiating P = p + ρgz at constant ρ gives (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + gz(∂ρ/∂x)|_ρ, which does not generally equal the constant-z gradient (∂p/∂x)|_z; the two coincide only under extra conditions, so the stated identity fails in general. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model differentiated P = p + ρgz at constant ρ and incorrectly treated the extra term as gz(∂ρ/∂x)|_ρ; at fixed ρ, ∂ρ/∂x|_ρ = 0, so the correct derivative is (∂P/∂x)|_ρ = (∂p/∂x)|_ρ + ρg(∂z/∂x)|_ρ.; conceptual_error: t, reasoning_conclusion "true"
+
+---
+
+### 156. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider the density-coordinate horizontal momentum equations with friction neglected, rotation retained, density conserved following the fluid, $z=z(x,y,\rho,t)$ smooth with $z_\rho\neq 0$, and derivatives taken at constant $\rho$. Which statements are correct?
+
+- **A.** The pressure $p$ is replaced by the Montgomery potential $P=p+\rho g z$.
+- **B.** The material derivative $d/dt$ is evaluated at constant $z$.
+- **C.** The components $u$ and $v$ remain the true horizontal velocity components, not components measured along sloping density surfaces.
+- **D.** The Coriolis terms appear as $+fv$ in the $u$ equation and $-fu$ in the $v$ equation.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct: $p$ is replaced by $P=p+\rho g z$. C is correct: $u$ and $v$ remain the true horizontal velocity components, which matters for lateral boundary conditions. B is false because $d/dt$ is taken at constant $\rho$. D is false because the Coriolis terms are $-fv$ and $+fu$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Montgomery potential absorbs the pressure-gradient plus buoyancy term in isopycnal coordinates."},"B":{"truth":false,"reason":"Material derivative is at constant density rho, not constant z."},"C":{"truth":true,"reason":"u,v are true horizontal velocities; isopycnal slopes are handled separately."},"D":{"truth":true,"reason":"Standard Coriolis terms are +fv in u-equation and -fu in v-equation."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In density coordinates the pressure gradient transforms into the gradient of the Montgomery potential p+ρgz, while u and v stay the true horizontal velocities and the Coriolis terms keep their standard signs; the material derivative is taken at constant ρ, not constant z, eliminating B. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model claims standard Coriolis terms are +fv in the u-equation and −fu in the v-equation, but (12.8a,b) give −fv and +fu; option D is therefore false and was incorrectly selected, reasoning_conclusion "A,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** From (12.8a,b), the horizontal momentum equations are du/dt − fv = −(1/ρ0)∂P/∂x and dv/dt + fu = −(1/ρ0)∂P/∂y, with P = p + ρgz and derivatives at constant ρ. Thus A is true, B is false (derivatives are at constant ρ, not z), C is true (u,v remain true horizontal velocities), and D is false because its Coriolis signs are reversed. The model's answer A,C,D wrongly includes D.
+
+---
+
+### 157. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::tf` — 12.1 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: With friction neglected, rotation retained, and derivatives taken at constant $\rho$, the horizontal momentum equations become $\frac{du}{dt}-fv=-\frac{1}{\rho_0}\frac{\partial P}{\partial x}$ and $\frac{dv}{dt}+fu=-\frac{1}{\rho_0}\frac{\partial P}{\partial y}$, where $P=p+\rho g z$ is the Montgomery potential and $u$, $v$ are the true horizontal velocity components.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Replacing $p$ by the Montgomery potential $P=p+\rho g z$ and using the constant-$\rho$ material derivative in the frictionless rotating horizontal momentum equations yields exactly these two equations. The transformation changes the pressure variable and the derivative convention but leaves $u$ and $v$ as the true horizontal velocity components.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The pressure-gradient force in isopycnal coordinates is -(1/ρ₀)∇P only when the momentum is written in terms of the isopycnal-coordinate velocity (mass-weighted), not the true horizontal velocity, so the stated equations with true u, v are incorrect.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Montgomery potential P = p + ρgz is defined for pressure coordinates, where the horizontal momentum equations use the geopotential gradient of P and the horizontal velocity is the coordinate velocity, not the true horizontal velocity; the stated equations also omit the metric/curvature terms and the sign convention for the pressure-gradient force is inconsistent with P's definition. These mismatches make the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the pressure-gradient force is -(1/ρ₀)∇P only for isopycnal-coordinate (mass-weighted) velocity, whereas the source explicitly states u and v remain the true horizontal velocity components in (12.8a,b); conceptual_e, reasoning_conclusion "true"
+
+---
+
+### 158. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A layered model represents a stratified fluid as $m$ stacked moving layers indexed downward ($k=1$ at the top, $k=m$ at the bottom), each with unchanging uniform density $\rho_k$, thickness $h_k$, Montgomery potential $P_k$, and horizontal velocity components $(u_k,v_k)$. Interface elevations $z_k$ are measured negatively downward from the mean surface level, the displaced surface level is $z_0$, and the bottom of the deepest layer is at $z_m=b(x,y)$. Which of the following statements are correct?
+
+- **A.** Density takes only a finite set of values, one per layer, rather than varying continuously with depth.
+- **B.** The interface elevations are obtained by starting at the surface level $z_0$ and recursing downward as $z_k=z_{k-1}-h_k$.
+- **C.** Starting from $z_m=b$, the recursion $z_{k-1}=z_k+h_k$ applied for $k=m$ down to $1$ gives $z_0=b+\sum_{j=1}^{m}h_j$.
+- **D.** The recursion $z_{k-1}=z_k+h_k$ is the discrete counterpart of the layer-thickness definition $h=-\Delta\rho\,\partial z/\partial\rho$.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is correct because the layered idealization replaces continuous stratification by a finite number of uniform-density layers. C is correct because the recursion is anchored at the bottom $z_m=b$ and run upward, giving $z_0=b+\sum_{j=1}^{m}h_j$. D is correct because the recursion is the finite-difference form of the layer-thickness definition $h=-\Delta\rho\,\partial z/\partial\rho$. B is incorrect because $z_0$ is unknown and the recursion cannot be started there.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C, D (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Each layer has one uniform density, so only m discrete values occur."},"B":{"truth":true,"reason":"Downward indexing with negative elevations gives z_k = z_{k-1} - h_k."},"C":{"truth":true,"reason":"Telescoping upward from z_m=b yields z_0=b+sum h_j."},"D":{"truth":true,"reason":"Finite difference of z across a density jump matches h=-Δρ ∂z/∂ρ."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked each statement against the layered-model definitions: piecewise-constant density per layer, the downward recursion z_k = z_{k-1} − h_k, its inverse upward recursion from the bottom b, and the discrete analogue of the thickness definition in density coordinates. All four were consistent, so I selected every option. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C","D"], auditor_true_options ["A","B","C","D"], per-option truth: A=true, B=true, C=true, D=true, reasoning_conclusion "A,B,C,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** A is true because each layer has one unchanging uniform density, so density takes finitely many values. C follows by telescoping z_{k-1}=z_k+h_k from z_m=b: z_0=b+Σ_{j=1}^m h_j. D is explicitly supported by the source's statement that the recursion is the discretized version of the layer-thickness definition. B is false: the stated recursion is anchored at the bottom and runs upward; starting from the unknown z_0 and recursing downward as z_k=z_{k-1}-h_k is not the source recursion and is not how the interfaces are obtained. The model's answer A,B,C,D therefore incorrectly includes B.
+
+---
+
+### 159. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a layered model with uniform layer densities, hydrostatic balance, and the uppermost density $\rho_1$ taken as the reference density $\rho_0>0$, the Montgomery potential at the top of the uppermost layer is $P_1 = p_{\mathrm{atm}} + \rho_0 g z_0$, and the potentials at successively lower interfaces follow $P_{k+1} = P_k + \Delta\rho\, g\, z_k$ for $k=1,\dots,m-1$, where $\Delta\rho$ is the density jump across the interface at height $z_k$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Both relations are the hydrostatic statements for the layered model: the top condition sets $P_1$ from the atmospheric pressure and the reference-density column above the reference level, and the recursion adds the hydrostatic increment $\Delta\rho\, g\, z_k$ when moving downward across each interface.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The interface recursion has the wrong sign: hydrostatic integration gives P_{k+1} = P_k − Δρ g z_k (with Δρ the density jump across the interface), not plus.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the recursion against the standard layered-model Montgomery potential, where the interface jump is proportional to the density difference times g times the interface height, and the sign convention with the reference density at the top is consistent with the stated form. I found no inconsistency in the given expressions, so the statement as written is not false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims hydrostatic integration gives P_{k+1} = P_k − Δρ g z_k, but the source recursion (12.14) is P_{k+1} = P_k + Δρ g z_k; the statement is therefore true, not false.
+
+---
+
+### 160. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A three-layer hydrostatic model has uniform layer densities, reference density $\rho_0>0$ equal to the uppermost density, bottom interface $z_3=b$, and reduced gravity $g'=(\Delta\rho/\rho_0)g$. Applying the interface recursion $z_{k-1}=z_k+h_k$ and the potential recursion $P_{k+1}=P_k+\Delta\rho\,g\,z_k$ (with the atmospheric pressure contribution to $P_1$ omitted), which expression gives $P_3$?
+
+- **A.** $P_3 = \rho_0 g h_1 + \rho_0(g+g')h_2 + \rho_0(g+2g')(h_3+b)$
+- **B.** $P_3 = \rho_0 g h_1 + \rho_0(g-g')h_2 + \rho_0(g-2g')(h_3+b)$
+- **C.** $P_3 = \rho_0 g(h_1+h_2+h_3+b)$
+- **D.** $P_3 = \rho_0 g h_1 + \rho_0 g h_2 + \rho_0(g+g')(h_3+b)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. With $z_2=h_3+b$, $z_1=h_2+h_3+b$, $z_0=h_1+h_2+h_3+b$, the recursions give $P_1=\rho_0 g z_0$, $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+h_3+b)$, and $P_3=\rho_0 g h_1+\rho_0(g+g')h_2+\rho_0(g+2g')(h_3+b)$. B has wrong signs, C is the single-layer result, and D uses $\rho_0 g$ instead of $\rho_0(g+g')$ for the $h_2$ term.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses plus g' terms; recursion gives negative density-difference contributions."},"B":{"truth":true,"reason":"Matches P3=ρ0g h1+ρ0(g−g')h2+ρ0(g−2g')(h3+b)."},"C":{"truth":false,"reason":"Ignores density differences; only valid for uniform density."},"D":{"truth":false,"reason":"Missing g' correction in h2 and wrong coefficient in h3+b."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the recursion with z_2 = h_2 + h_3 + b and z_1 = h_1 + h_2 + h_3 + b, so P_3 = ρ0 g h_1 + Δρ g z_2 + Δρ g z_1, which expands to ρ0 g h_1 + ρ0(g−g')h_2 + ρ0(g−2g')(h_3+b), matching option B. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model used P3 = ρ0 g h1 + Δρ g z2 + Δρ g z1, which expands with minus g' terms; the source recursion with Δρ = ρ0 g'/g and z2 = h2+h3+b, z1 = h1+h2+h3+b gives plus g' terms, i.e. option A., reasoning_conclusion "B"
+
+---
+
+### 161. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::tf` — 12.2 / block 2 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a two-layer hydrostatic model with uniform layer densities, reference density $\rho_0>0$ equal to the uppermost density, bottom interface $z_2=b$, and reduced gravity $g'=(\Delta\rho/\rho_0)g$, the interface and potential recursions give $z_1=h_2+b$, $z_0=h_1+h_2+b$, $P_1=\rho_0 g(h_1+h_2+b)$, and $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+b)$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The interface recursion from $z_2=b$ gives $z_1=h_2+b$ and $z_0=h_1+h_2+b$. The top condition gives $P_1=\rho_0 g z_0$, and the recursion adds $\Delta\rho\,g\,z_1=\rho_0 g'(h_2+b)$, yielding $P_2=\rho_0 g h_1+\rho_0(g+g')(h_2+b)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Hydrostatic pressure in the upper layer is ρ₀g(z₀−z), so at the interface P₁=ρ₀g h₁, not ρ₀g(h₁+h₂+b); the stated P₁ is the surface pressure, and P₂ should be ρ₀g h₁+ρ₀(g+g')(z₁−z) with z₁=h₂+b, so the P₁ expression is dimensionally fine but physically wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the hydrostatic pressure recursion: with reference density equal to the upper layer, the lower-layer pressure should use g' only for the density excess, giving P2 = ρ0 g(h1+h2+b) + ρ0 g'(h2+b), not the stated form with ρ0(g+g')(h2+b), so the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** With z2=b, the interface recursion gives z1=h2+b and z0=h1+h2+b. Omitting p_atm, P1=ρ0 g z0=ρ0 g(h1+h2+b), and P2=P1+Δρ g z1=ρ0 g(h1+h2+b)+ρ0 g'(h2+b)=ρ0 g h1+ρ0(g+g')(h2+b), exactly matching the statement. The model's parsed answer false is therefore wrong.
+
+---
+
+### 162. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a single moving homogeneous layer of thickness $h>0$ and reduced gravity $g'=g\Delta\rho/\rho_0>0$ above an infinitely deep, motionless abyss with $f\neq0$, which horizontal momentum equation is correct?
+
+- **A.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g\partial h/\partial x$
+- **B.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g'\partial h/\partial x$
+- **C.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y+fv=-g'\partial h/\partial x$
+- **D.** $\partial u/\partial t+u\partial u/\partial x+v\partial u/\partial y-fv=-g'\partial h/\partial y$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Option B is the reduced-gravity shallow-water $u$-momentum equation: the pressure gradient is $-g'\partial h/\partial x$ and the Coriolis term is $-fv$. Option A uses $g$ instead of $g'$, option C has the wrong Coriolis sign, and option D differentiates with respect to the wrong coordinate.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Uses full g instead of reduced gravity g' in pressure gradient."},"B":{"truth":false,"reason":"Coriolis sign wrong: should be +fv for u-momentum with f retained."},"C":{"truth":true,"reason":"Correct: +fv Coriolis and -g'∂h/∂x pressure gradient."},"D":{"truth":false,"reason":"Coriolis sign wrong and pressure gradient uses y instead of x."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The layer's pressure gradient is set by reduced gravity g' (density contrast with the abyss), and in the Northern-hemisphere convention the Coriolis term enters as +fv on the left-hand side, matching the standard shallow-water momentum balance. This eliminated the g-based and -fv variants and the y-gradient option.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** For a single moving homogeneous layer over a motionless abyss, the reduced-gravity shallow-water u-momentum equation is ∂u/∂t + u∂u/∂x + v∂u/∂y − fv = −g′∂h/∂x, which is option B. Option C has the opposite Coriolis sign (+fv), while A uses g instead of g′ and D uses ∂h/∂y. The model's parsed answer C is therefore incorrect.
+
+---
+
+### 163. `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — 12.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In an isopycnal layered model, once the layer heights are known the pressure can be obtained by integrating the hydrostatic recursion P_{k+1} = P_k + Δρ_k g z_k through the layers, and the layer heights themselves are obtained from the volume-conservation equations of the layers.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. True. The layer equations are shallow-water-like, so each layer's thickness is advanced by its volume-conservation (continuity) equation; with the layer heights z_k and the density jumps Δρ_k known, the hydrostatic relation integrated across each interface gives P_{k+1} = P_k + Δρ_k g z_k for k = 1 to m−1, which is the straightforward generalization of the uniform-Δρ recursion when density differences vary between layers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The hydrostatic pressure increment across an interface is Δρ_k g (z_k − z_{k+1}) (or the layer thickness times gΔρ), not Δρ_k g z_k, so the stated recursion is dimensionally/signally wrong.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's hydrostatic recursion uses Δρ_k g z_k, but in isopycnal layered models the pressure recursion is built from layer thicknesses and density differences with the correct sign/ordering (P_{k+1} = P_k + g Δρ_k z_k with z measured appropriately), and layer heights come from volume conservation; the stated recursion as written is not the standard correct form, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source false, auditor_true_options []
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** In isopycnal coordinates the hydrostatic pressure at interface k+1 is P_{k+1} = P_k + g Δρ_k z_k (with z_k the interface height and Δρ_k the density jump), so the stated recursion is the standard layered hydrostatic relation, not a thickness-times-density expression; the answer audit's objection misidentifies the correct form. The block explicitly says pressure is obtained by integrating (12.14) or its generalization for varying Δρ once layer heights are known, and that layer heights come from the volume-conservation equations. Hence the statement is true and the model's parsed answer false is incorrect.
+
+---
+
+### 164. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a layered isopycnal model with a free surface, the vertical-shear term $B_x$ contains only shear components that are unaffected by frictionless gravity waves, so $B_x$ changes little on the gravity-wave time scale and can be treated explicitly.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Frictionless gravity waves change only the barotropic part of the flow; the vertical shear entering $B_x$ is unaffected, so $B_x$ varies little on the gravity-wave time scale and can be treated explicitly.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "In a free-surface layered isopycnal model, the vertical-shear term B_x includes surface-layer shear components that are directly affected by fast frictionless gravity waves, so it cannot be assumed to vary slowly on the gravity-wave time scale.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The claim that B_x contains only shear components unaffected by frictionless gravity waves is too strong: in a free-surface layered isopycnal model, gravity-wave motions can project onto vertical shear, so B_x is not strictly wave-free and cannot be assumed slowly varying on the gravity-wave time scale.","Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that B_x contains only vertical-shear components unaffected by frictionless gravity waves, so B_x changes little on the gravity-wave time scale and can be treated explicitly; the model's claim , reasoning_conclusion "true"
+
+---
+
+### 165. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Which statements about isopycnal-layer numerical models are correct?
+
+- **A.** A distinct advantage retained by the isopycnal-layer approach is that coordinate lines, and hence numerical grids, can be aligned with dynamically significant features.
+- **B.** The success of numerical models based on the isopycnal-layer approach is explained by this alignment advantage.
+- **C.** In realistic applications, the current tendency is to abandon purely isopycnal models in favor of more general vertical coordinate models.
+- **D.** In realistic applications, the current tendency is to abandon more general vertical coordinate models in favor of purely isopycnal models.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Options A, B, and C are correct: the alignment advantage is retained, it explains the success of isopycnal-layer models, and the current tendency in realistic applications is to abandon purely isopycnal models in favor of more general vertical coordinate models. Option D reverses that trend and is false.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Isopycnal coordinates follow density surfaces, aligning grids with fronts and layers."},"B":{"truth":false,"reason":"Success is not explained solely by alignment; other factors matter."},"C":{"truth":true,"reason":"Realistic applications increasingly favor generalized vertical coordinates over purely isopycnal models."},"D":{"truth":false,"reason":"This reverses the actual trend toward more general vertical coordinates."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Isopycnal coordinates let grid lines follow density surfaces and thus dynamically important features, so A holds; the alignment advantage is a benefit but not the sole explanation of model success, ruling out B. Realistic practice has shifted toward generalized vertical coordinates rather than away from them, supporting C and eliminating D. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B, reasoning_conclusion "A and C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The block explicitly states that the isopycnal-layer approach retains the advantage of aligning coordinate lines/numerical grids with dynamically significant features (A), that this explains the success of isopycnal-layer models (B), and that the current tendency in realistic applications is to abandon purely isopycnal models in favor of more general vertical coordinate models (C). Option D reverses that trend and is false. The model answered only A and C, omitting the explicitly supported true option B.
+
+---
+
+### 166. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A three-dimensional domain has horizontal surface area $S$ and depth $D$. The process to be resolved has horizontal length scale $L$ and vertical length scale $H$. What is the minimum number of Lagrangian particles required, and how does it compare with the Eulerian grid-box count $M = (H/\Delta z)(S/\Delta x^{2})$ for a regular Cartesian grid with $\Delta x \neq 0$ and $\Delta z \neq 0$?
+
+- **A.** $DS/(L^{2}H)$ particles, roughly the same as the Eulerian grid-box count $M$.
+- **B.** $DS/(LH)$ particles, roughly the same as the Eulerian grid-box count $M$.
+- **C.** $DS/(L^{2}H)$ particles, one to two orders of magnitude fewer than the Eulerian grid-box count $M$.
+- **D.** $L^{2}H/(DS)$ particles, roughly the same as the Eulerian grid-box count $M$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Option A gives the correct minimum count $DS/(L^{2}H)$ and the correct comparison: it is roughly the Eulerian grid-box count $M = (H/\Delta z)(S/\Delta x^{2})$. Option B uses the wrong denominator $LH$; option C reverses the practical comparison (one to two orders of magnitude more particles are needed, not fewer); option D inverts the formula.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Particle count is DS/(L²H), but it is not roughly equal to M."},"B":{"truth":false,"reason":"DS/(LH) has wrong dimensions and is not the minimum particle count."},"C":{"truth":true,"reason":"Minimum particles DS/(L²H); with Δx~L, Δz~H, M~DS/(L²H), so not fewer."},"D":{"truth":false,"reason":"L²H/(DS) is reciprocal and dimensionally wrong for particle number."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Resolution requires particles at spacing L horizontally and H vertically, giving DS/(L²H) particles; I eliminated the LH and inverted forms, and chose the option noting this is far fewer than the Eulerian grid-box count M. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_comparison: the model states the particle count is 'far fewer' than the Eulerian grid-box count, whereas the source says it is roughly the same; this reverses the comparison and selects C instead of A., reasoning_conclusion "C"
+
+---
+
+### 167. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a Lagrangian trajectory integration with characteristic speed $U>0$ and horizontal length scale $L>0$, the condition $U\Delta t\le L$ is required for the trajectory calculation to be accurate, and if the current varies on a time scale $T>0$ the step must additionally satisfy $\Delta t\ll T$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The displacement in one step is about $U\Delta t$; if it exceeds the length scale $L$ over which the velocity field varies, the sampled velocity no longer represents the path and the trajectory is inaccurate, giving $U\Delta t\le L$. To follow temporal changes of the current with time scale $T$, the step must resolve that variation, giving $\Delta t\ll T$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The spatial condition is a resolution requirement (UΔt ≪ L, not merely ≤ L) and the temporal condition Δt ≪ T is indeed needed for time-dependent currents, so the stated 'required for accuracy' claim with ≤ L is too weak/misstated.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement overstates the requirement: UΔt ≤ L is a resolution/Courant-type guideline for resolving the flow, not a strict accuracy condition, and the time-variation constraint is a separate advective-timescale consideration; the conjunction as phrased is not a required condition, so I judged it false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason states the statement is not a required condition and concludes false, while the raw model_answer reasoning also concludes false; however the model's own reasoning asserts the temporal condition Δt ≪, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly states UΔt ≤ L (Eq. 12.39) as the accuracy requirement for trajectory calculation, and additionally Δt ≪ T when the current varies on time scale T. The statement reproduces both conditions with U>0, L>0, T>0 and adds no stronger claim, so it is true. The parsed model answer is false, which contradicts the literal source-grounded statement.
+
+---
+
+## Needs manual review
+
+- `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c27::qb3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c75::qb3::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
