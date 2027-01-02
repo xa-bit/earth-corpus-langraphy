@@ -273,3 +273,28 @@ At 05:30 CET the scheduled tick saw **Ch13 73/73 complete** (`530bdd3` batch 3),
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v8); manifest/run-state records refreshed (`ch2_13Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-13-benchmark-eval-v8`, **1,807 objective questions**, chapters 2–13.
 - Watcher metadata fix: Ch13 is no longer listed in `legacyGenerated` (it has been regenerated from Lean); Ch14 old block-QA items remain legacy until Ch14 Lean completes.
+
+## Ch14 generation (scheduled tick, 06:15–06:28 CET)
+
+At 06:15 CET the scheduled tick saw **Ch14 75/75 complete** (`54a241a` batch 3; live DB/report), pendingGeneration [14]. Fresh snapshot: 1,133 verified equations (Ch14 75/75). Old Ch14 block-QA items exist in the run (legacy from before Lean) and were replaced for the 14.x chunks by this generation; Ch14 is no longer in `legacyGenerated` once generated.
+
+- Ch14 generation: 6 sections, **41 inner blocks** → **330 items**: 66 base QA + 66 trap QA + **198 objective** (66 each TF/SC/MC); base/trap answer/thinking deferred; all 41 blocks generated with no failures.
+- Notation: **330/330 applied, 0 failed, 0 warnings** (`repair-notation.js --chapters=14 --force`, 85s).
+- Precision/source-scaffolding scan initially flagged 1 item: `c100::qb2::base1::sc` had the benign phrase `multiplying P_s in the source term` in option A (false-positive source_scaffolding match on "in the source"). Option A was reworded to `multiplying the production term P_s`; rescan of 198 objective items → **0 flagged**.
+- Error ledger: post-notation Ch14 checks were **0 hits** (twice; second after the wording fix) → `notation-generic-or-missing` clean **2/5**; source-scaffolding & option-truth-key-mismatch remain whitelisted/skipped.
+- Ch14 evaluation: `section-ch14-benchmark-eval-v1` (198 objective × 2 models, supplement) started 06:28 CET.
+
+### Ch14 evaluation + merged Ch2–14 active benchmark
+
+- Ch14 eval (`section-ch14-benchmark-eval-v1`): 198 objective × 2 models; 0 errors; wrong reasons 72/72.
+  - DeepSeek V4.1 Flash: **171/198 (86.4%)**, 27 wrong.
+  - Qwen4: **153/198 (77.3%)**, 45 wrong.
+- Merged active eval **`section-ch2-14-benchmark-eval-v9`** (Ch2–14, **2,005 objective questions**, 4,010 rows; 668 TF / 668 SC / 669 MC; 0 errors):
+  - DeepSeek V4.1 Flash: **1,785/2,005 (89.0%)**, 220 wrong.
+  - Qwen4: **1,624/2,005 (81.0%)**, 381 wrong.
+  - Built from Ch2–13 v8 + Ch14 v1; excludes Introduction, `c31::qb4::tf`, `c38::qb7::base2::sc`.
+- DS post-analysis: 220/220 non-correct → model 220, question 0, both 0, unclassified 0; stale 0; conflictCount 24; questionIds [].
+  - byCategory: derivation/knowledge 108, derivation→correct option mapping 59, option-set incomplete/overcomplete 46, reason-answer mismatch 5, other 2.
+- Qwen confirmation: 381/381 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
+- Reports: `docs/ch2-14-ds-error-analysis.md`, `docs/ch2-14-qwen-wrong-answer-review.md`.
+- Three-round double-check on v9: running; appended when complete.
