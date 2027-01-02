@@ -1,26 +1,26 @@
 # Stage 2 — Qwen4 wrong-answer confirmation (after DS clean gate)
 
-> Scope: chapter(s) 1 (Introduction) excluded from this review; 2176 questions in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this review; 2491 questions in scope.
 
-Eval: `section-ch2-17-benchmark-eval-v10` · model under review: `qwen4` · independent auditor: `deepseek-v4.1-flash` · generated: 2027-01-02T09:04:56.130Z
+Eval: `section-ch2-19-benchmark-eval-v11` · model under review: `qwen4` · independent auditor: `deepseek-v4.1-flash` · generated: 2027-01-02T10:01:07.562Z
 
-**Gate:** DS clean = **yes** (question=0, both=0, unclassified=0, stale=0; DS conflicts arbitrated to model: 33).
+**Gate:** DS clean = **yes** (question=0, both=0, unclassified=0, stale=0; DS conflicts arbitrated to model: 40).
 
 ## Result
 
-- Qwen wrong answers: **447** (error rows: 0)
-- Confirmed LLM errors: **447** (reused from DS clean audit: 151; independently reviewed: 296)
+- Qwen wrong answers: **518** (error rows: 0)
+- Confirmed LLM errors: **518** (reused from DS clean audit: 178; independently reviewed: 340)
 - Not confirmed / returned to DS loop: **0**
 - All Qwen wrong answers are LLM errors: **yes**
 
 ## Confirmed LLM errors (first 8)
 
-- `Introduction to Geophysical Fluid Dynamics::c13::qb2::base1::sc` — llm_wrong_answer · independent_review · parsed `"A"` vs key `"B"` — From the source, i = I cosΩt + J sinΩt and j = −I sinΩt + J cosΩt; inverting this rotation by +Ωt gives I = i cosΩt − j sinΩt and J = i sinΩt + j cosΩt, exactly option B, so the key is correct and unique. Qwen's parsed answer A is the forward rotation (express
+- `Introduction to Geophysical Fluid Dynamics::c13::qb2::base1::sc` — llm_wrong_answer · independent_review · parsed `"A"` vs key `"B"` — Solving from the source block: i = I cosΩt + J sinΩt and j = −I sinΩt + J cosΩt, so inverting the rotation gives I = i cosΩt − j sinΩt and J = i sinΩt + j cosΩt, which is exactly option B (Eq. 2.2a–b). The key B is correct and unique; A is the forward rotation
 - `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","C","D"]` vs key `["A","B","D"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
-- `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::sc` — llm_wrong_answer · independent_review · parsed `"A"` vs key `"B"` — Solving from the source block: U = u - Ωy and V = v + Ωx (eq. 2.7), i.e. absolute velocity = relative velocity + Ω×r with Ω×r = (-Ωy, Ωx) for counterclockwise rotation, so option B is the unique correct key. Qwen's own reasoning text correctly derives (-Ωy, Ωx
+- `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::sc` — llm_wrong_answer · independent_review · parsed `"A"` vs key `"B"` — For counterclockwise rotation, Ω×r = (-Ωy, Ωx), so the absolute velocity in the rotating basis is U = u - Ωy and V = v + Ωx, i.e. option B, matching the source Eq. (2.7) and the key. Qwen's own reasoning correctly derived (-Ωy, Ωx) but then mislabeled it as op
 - `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::mc` — llm_wrong_answer · ds_clean_audit · parsed `["C","D"]` vs key `["A","C","D"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
 - `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — llm_wrong_answer · ds_clean_audit · parsed `["A","B"]` vs key `["A","C","D"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
-- `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` — llm_wrong_answer · independent_review · parsed `false` vs key `true` — Solving from the source: differentiating the rotating-basis relations twice gives a = A + 2ΩV − Ω²x and b = B − 2ΩU − Ω²y; substituting U = u − Ωy, V = v + Ωx and solving for A, B yields exactly A = a − 2Ωv − Ω²x and B = b + 2Ωu − Ω²y, so the statement is true
-- `Introduction to Geophysical Fluid Dynamics::c15::qb2::base2::mc` — llm_wrong_answer · independent_review · parsed `["A","D"]` vs key `["A","B","D"]` — The source block explicitly gives T_p = 2π/f = π/Ω, which is half the ambient period T_a = 2π/Ω, so B is true; A and D are also directly supported, and C is false. The key {A, B, D} is therefore correct. Qwen's parsed answer {A, D} omits the true option B, and
+- `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` — llm_wrong_answer · independent_review · parsed `false` vs key `true` — Solving from the source: differentiating the rotating-frame coordinate relations twice gives a = A + 2ΩV − Ω²x and b = B − 2ΩU − Ω²y; substituting U = u − Ωy and V = v + Ωx and solving for A, B yields exactly A = a − 2Ωv − Ω²x and B = b + 2Ωu − Ω²y, so the sta
+- `Introduction to Geophysical Fluid Dynamics::c15::qb2::base2::mc` — llm_wrong_answer · independent_review · parsed `["A","D"]` vs key `["A","B","D"]` — Solving from the source: the velocity solution gives clockwise turning for f>0 and counterclockwise for f<0 (A true); the inertial period is T_p=2π/f=π/Ω, exactly half the ambient period T_a=2π/Ω (B true); the orbit center (x0,y0) is an arbitrary integration c
 - `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — llm_wrong_answer · ds_clean_audit · parsed `["C"]` vs key `["A","B","C"]` — DS clean audit already established this item is valid and its key is correct; the deterministic comparison shows Qwen's parsed answer differs from the key, so this Qwen wrong answer is an LLM error.
 

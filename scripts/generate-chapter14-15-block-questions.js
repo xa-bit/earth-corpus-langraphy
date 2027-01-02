@@ -56,6 +56,10 @@ const DEFER_QA_ANSWER_THINKING = arg("defer-qa-answer-thinking", "0") === "1";
 // after all attempts: accept the best output but log the missing steps (used for
 // Ch9 block 9.6#1 on 2027-01-02; recorded in docs). Default remains strict.
 const ALLOW_STEP_COVERAGE_GAP = arg("allow-step-coverage-gap", "0") === "1";
+// Emergency option for a model that keeps emitting a chain step one index beyond
+// a block small chain (e.g. 19.5#1 asking for [2,3] with valid 0..2): clamp the
+// out-of-range index to the final valid step and log a warning. Default strict.
+const ALLOW_CHAIN_STEP_CLAMP = arg("allow-chain-step-clamp", "0") === "1";
 const BASE_QA_MIN = 1;
 
 function arg(name, fallback = "") {
@@ -231,7 +235,12 @@ function validateOneBaseSet(raw, { blockText, sectionKey, smallChainStepCount, t
   if (baseQuestion.length < 20) throw new Error("base_qa.question is too short");
   const n = Number(smallChainStepCount);
   const allSteps = Array.from({ length: n }, (_, i) => i);
-  const baseSteps = unique(list(b.chain_step_ids || b.chainStepIds).map(Number)).sort((x, y) => x - y);
+  let baseSteps = unique(list(b.chain_step_ids || b.chainStepIds).map(Number)).sort((x, y) => x - y);
+  const outOfRange = baseSteps.filter((x) => !allSteps.includes(x));
+  if (outOfRange.length && ALLOW_CHAIN_STEP_CLAMP) {
+    console.warn(`clamped out-of-range base_qa.chain_step_ids ${JSON.stringify(outOfRange)} to ${n - 1} in block ${blockIndex} (--allow-chain-step-clamp=1)`);
+    baseSteps = unique(baseSteps.map((x) => Math.max(0, Math.min(n - 1, x)))).sort((x, y) => x - y);
+  }
   if (!baseSteps.length || baseSteps.some((x) => !allSteps.includes(x))) throw new Error(`base_qa.chain_step_ids must be valid small-chain step indices 0..${n - 1} (got ${JSON.stringify(baseSteps)})`);
   // Each base QA covers a coherent non-empty subset of the block small chain.
   // COLLECTIVE coverage of all steps is enforced by validateQuestionSet across base QAs.

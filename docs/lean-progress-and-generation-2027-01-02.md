@@ -339,3 +339,32 @@ Both items were rewritten unambiguously:
 - Model results (v10, after phase-item repair): DeepSeek 1,904/2,176 (87.5%), Qwen 1,729/2,176 (79.5%); errors 0.
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v10); manifest/run-state records refreshed (`ch2_17Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-17-benchmark-eval-v10`, **2,176 objective questions**, chapters 2–14 and 17 (Ch15/16 legacy excluded).
+
+## Ch18 + Ch19 generation (scheduled tick, 10:24–10:47 CET)
+
+At 10:24 CET the tick saw **Ch18 56/56 and Ch19 37/37 complete**, pendingGeneration [18,19] (Ch20 0/60, Ch21 15/23 in progress). Snapshot export 1,452 verified equations; Ch18 56/56, Ch19 37/37.
+
+- Ch18+19 generation together: 4 + 7 = 11 sections, **34 + 29 = 63 inner blocks** → **525 items**:
+  - Ch18: 285 items (57 base, 57 trap, **171 objective**)
+  - Ch19: 240 items (48 base, 48 trap, **144 objective**)
+  - objective breakdown 105 TF / 105 SC / 105 MC; base/trap answer/thinking deferred.
+- `19.5#1` repeatedly emitted `chain_step_ids [2,3]` for a 3-step small chain (0..2); retried twice, then accepted with new explicit `--allow-chain-step-clamp=1` flag (invalid index clamped to final valid step; warning logged; block covers the final result step). All 63 blocks present.
+- Notation: 524/525 on batch pass; `c132::qb2::base1::tf` passed on retry; c127 warnings were missing units W/K plus missing F in one base item; added `F` definition to `c127::qb1::base` (manual source suffix). **525/525 have notation**.
+- Precision/source-scaffolding: 315 scanned, **0 flagged**.
+- Error ledger: post-notation Ch18 and Ch19 checks each **0 hits**; `notation-generic-or-missing` clean **2/5**; other two detector families whitelisted.
+- Evaluation: `section-ch18-19-benchmark-eval-v1` (315 objective × 2 models, supplement) started 10:47 CET.
+
+### Ch18–19 evaluation + merged active benchmark v11
+
+- `section-ch18-19-benchmark-eval-v1`: 315 objective × 2 models; 0 errors; wrong reasons 122/122.
+  - DeepSeek: 264/315 (83.8%), 51 wrong — Ch18 142/171 (83.0%), Ch19 122/144 (84.7%).
+  - Qwen4: 244/315 (77.5%), 71 wrong — Ch18 125/171 (73.1%), Ch19 119/144 (82.6%).
+- Merged active eval **`section-ch2-19-benchmark-eval-v11`** (Ch2–14 and 17–19; **2,491 objective questions**, 4,982 rows; 830 TF / 830 SC / 831 MC; 0 errors):
+  - DeepSeek: **2,168/2,491 (87.0%)**, 323 wrong.
+  - Qwen4: **1,973/2,491 (79.2%)**, 518 wrong.
+  - Ch15/16 remain legacy excluded; built from Ch2-14+17 v10 + Ch18-19 eval.
+- DS post-analysis: 323/323 non-correct → model 323, question 0, both 0, unclassified 0; stale 0; conflictCount 39; questionIds [].
+  - byCategory: derivation/knowledge 162, derivation→correct option mapping 84, option-set incomplete/overcomplete 63, reason-answer mismatch 10, other 4.
+- Qwen confirmation: 518/518 wrong confirmed LLM errors; allLlmErrors=true.
+- Reports: `docs/ch2-19-ds-error-analysis.md`, `docs/ch2-19-qwen-wrong-answer-review.md`.
+- Three-round double-check on v11: running; appended when complete.
