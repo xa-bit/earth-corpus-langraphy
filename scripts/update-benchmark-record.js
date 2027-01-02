@@ -22,6 +22,7 @@ const summary = readJson(path.join(evalDir, "summary.json"), {});
 const ds = readJson(path.join(evalDir, "ds-error-analysis-summary.json"), {});
 const qwen = readJson(path.join(evalDir, "qwen-wrong-answer-review-summary.json"), {});
 const dc = readJson(path.join(evalDir, "double-check-wrong-answers-summary.json"), {});
+const allCell = readJson(path.join(evalDir, "all-cell-check-summary.json"), {});
 const modelKeys = (cfg.models || []).map((m) => m.key);
 const firstModel = modelKeys[0];
 const qids = [...new Set(rows.filter((r) => r.modelKey === firstModel).map((r) => r.questionId))];
@@ -53,6 +54,7 @@ const rec = {
   sourceScaffoldingGate: arg("source-gate", ""),
   reports: { ds: DS_REPORT, qwen: QWEN_REPORT },
   doubleCheck: dc && dc.schemaVersion ? dc : undefined,
+  allCellCheck: allCell && allCell.schemaVersion ? allCell : undefined,
   completedAt: summary.completedAt || cfg.completedAt || new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
@@ -77,4 +79,4 @@ rs[KEY] = rec;
 rs.chapter1415BlockEval = manifest.chapter1415BlockEval;
 rs.updatedAt = new Date().toISOString();
 writeJson(sPath, rs);
-console.log(JSON.stringify({ recordKey: KEY, evalId: EVAL, objectiveQuestions: rec.objectiveQuestions, byChapter, models, ds: rec.dsAnalysis.byFault, qwen: rec.qwenReview, doubleCheck: dc ? { wrongQuestions: dc.totalWrongQuestions, wrongCells: dc.totalWrongCells, finalWrongCells: dc.sameModelFinalWrongCells, bothFinalWrongQuestions: dc.bothModelsFinalWrongQuestions } : null }, null, 2));
+console.log(JSON.stringify({ recordKey: KEY, evalId: EVAL, objectiveQuestions: rec.objectiveQuestions, byChapter, models, ds: rec.dsAnalysis.byFault, qwen: rec.qwenReview, allCellCheck: allCell && allCell.schemaVersion ? { finalByModel: allCell.byModel, cells: allCell.cells, questions: allCell.questions } : undefined, doubleCheck: dc ? { wrongQuestions: dc.totalWrongQuestions, wrongCells: dc.totalWrongCells, finalWrongCells: dc.sameModelFinalWrongCells, bothFinalWrongQuestions: dc.bothModelsFinalWrongQuestions } : null }, null, 2));

@@ -378,3 +378,23 @@ At 10:24 CET the tick saw **Ch18 56/56 and Ch19 37/37 complete**, pendingGenerat
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v11); manifest/run-state records refreshed (`ch2_19Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-19-benchmark-eval-v11`, **2,491 objective questions**, chapters 2–14 and 17–19 (Ch15/16 legacy excluded; Ch18–19 included per user instruction).
 - The scheduled Lean task remains **paused**; Ch21 (detected complete) was not generated.
+
+## Ch4 v2 Lean gate re-run + two sign defects fixed (2027-01-02, after report review)
+
+At the user's request, the **v2 Ch4** data (`section-chunks-review-v2`, 295 items / 59 each kind / 177 objective) was re-gated with `ch4-v2-lean-gate-v1` rather than relying on the Ch4 pilot/v1 record.
+
+- **Initial v2 gate**: 64 pass / 205 pass_with_gaps / **23 fail** / 3 needs_lean_formalization / 0 error; `gateOk=false`. The gate independently confirmed the two known wrong_expression items (`c37::qb5::base2` QA and `::mc`) — verified 4.50 gives **positive** `a=(ũ_{2Δt}−ũ_{Δt})/((2^m−1)Δt^m)` under `ε_u=ũ−u`.
+- **Fix** (`scripts/repair-ch4-v2-sign-defects.js`):
+  - `c37::qb5::base2` (`referenceAnswer`/`answer`): `a=-…` → `a=+…`, sign-convention note corrected.
+  - `c37::qb5::base2::mc`: option B `a=-…` → `a=+…`; rationale/optionTruth/assessmentMeta synced. Key remains **A,B,C** (A ratio, B positive coefficient, C asymptotic reliability; D false).
+- **Re-evaluation**: both models now answer `c37::qb5::base2::mc` correctly; merged into v11 → Qwen 1,974/2,491, DS 2,168/2,491.
+- **Post-fix gate**: 66 pass / 207 pass_with_gaps / **21 fail** / 1 needs_lean_formalization; both fixed items now `pass_with_gaps` with `defects=[]`.
+  - Remaining 21 fail (10 objective + 11 non-objective): mostly `missing_premise` (public stems lack Lean-required hypotheses; 64 material missing-premise findings), plus 4 `cited_equation_unknown` (c37 qb3 cites 2.23/2.28/2.24 not in snapshot), 1 `other` (c34 qb1 trap is a pseudo-trap); 1 needs = `c35::qb3::base2::tf` (leapfrog not formalized). These are **not fixed in this step** and are recorded in [lean-verification-ch4-v2.md](lean-verification-ch4-v2.md).
+
+## All-cell model eval append (2027-01-02 12:30–13:20 CET)
+
+- Ch4 v2 Lean gate re-run + 2 sign fixes: see "Ch4 v2 Lean gate re-run" section; after fixes gate 66 pass / 207 gaps / 21 fail / 1 needs.
+- All-cell check on v11 (after Ch4 fix): 4,982 cells; pass2 = 1,324 reused + 3,658 new; 387 disagreements → 149 new third + 238 reused; 0 error.
+- Final adjudicated **v12**: DS 2,173/2,491 (87.2%, 318 wrong), Qwen 1,992/2,491 (80.0%, 499 wrong); both models final correct 1,854 questions; both final wrong 180; single-model final wrong 457; all-cells final correct 4,165 / wrong 817.
+- Details: `docs/all-cell-model-eval-check-2027-01-02.md`; scripts `all-cell-model-check.js`, `materialize-all-cell-final-eval.js`.
+- **Open issue**: DS audit on v12 final wrongs flags 3 question defects (`c89::qb1::base1::tf`, `c94::qb5::base1::mc`, `c128::qb7::base2::tf`), stale 0, and blocks Qwen review; needs manual repair before v12 can be considered DS-clean. v11 remains the last DS/Qwen-clean baseline (first round).
