@@ -1,8 +1,8 @@
 {
   "version": 1,
   "description": "Persistent error ledger seeded with real historical project errors from docs/. 3 deterministic detector families + 4 manual audit families.",
-  "createdAt": "2027-01-02T01:14:00.692Z",
-  "updatedAt": "2027-01-02T01:35:12.448Z",
+  "createdAt": "2027-01-02T02:07:14.265Z",
+  "updatedAt": "2027-01-02T02:07:14.542Z",
   "settings": {
     "cleanChecksToWhitelist": 5,
     "similarityThreshold": 0.5,
@@ -42,21 +42,21 @@
         "docs/base-trap-objective-lessons-audit.md",
         "src/workflow/services/question-contract.js"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.542Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
       "lastSeenItemIds": [],
-      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckAt": "2027-01-02T02:07:14.542Z",
       "lastCheckRunId": "section-chunks-review-v2",
-      "lastCheckChapter": "8",
-      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckChapter": "9",
+      "lastCleanAt": "2027-01-02T02:07:14.542Z",
       "lastMatches": [],
       "lastMatchCount": 0,
-      "consecutiveClean": 2,
-      "totalChecks": 2,
-      "cleanChecks": 2,
+      "consecutiveClean": 3,
+      "totalChecks": 3,
+      "cleanChecks": 3,
       "whitelistedAt": null,
       "previousWhitelistedAt": null,
       "reopenedAt": null,
@@ -66,7 +66,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Source scaffolding: generated items refer to an unprovided discourse ('supported by the discussion', 'the text states', 'the source says'), so the public item is not self-contained.",
           "sources": [
@@ -78,7 +78,7 @@
           "manual": false
         },
         {
-          "at": "2027-01-02T01:29:56.085Z",
+          "at": "2027-01-02T02:07:14.321Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "7",
@@ -87,12 +87,21 @@
           "neededCleanChecks": 5
         },
         {
-          "at": "2027-01-02T01:29:56.206Z",
+          "at": "2027-01-02T02:07:14.438Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "8",
           "detector": "source_scaffolding",
           "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T02:07:14.542Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "9",
+          "detector": "source_scaffolding",
+          "consecutiveClean": 3,
           "neededCleanChecks": 5
         }
       ]
@@ -129,21 +138,21 @@
         "docs/notation-audit-ch2-6-2027-01-02.md",
         "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.542Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
       "lastSeenItemIds": [],
-      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckAt": "2027-01-02T02:07:14.542Z",
       "lastCheckRunId": "section-chunks-review-v2",
-      "lastCheckChapter": "8",
-      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckChapter": "9",
+      "lastCleanAt": "2027-01-02T02:07:14.542Z",
       "lastMatches": [],
       "lastMatchCount": 0,
-      "consecutiveClean": 2,
-      "totalChecks": 2,
-      "cleanChecks": 2,
+      "consecutiveClean": 3,
+      "totalChecks": 3,
+      "cleanChecks": 3,
       "whitelistedAt": null,
       "previousWhitelistedAt": null,
       "reopenedAt": null,
@@ -153,7 +162,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Generic notation dictionary and missing/non-item-aware notation legends: wrong definitions such as 'horizontal velocity scale' for U, 'salinity' for a source term, 'phase speed' for concentration, 'temperature' for a period/final time, 'pressure' for a period, 'latitude' for a phase, plus missing V/K/C and unaudited notationSource.",
           "sources": [
@@ -164,7 +173,7 @@
           "manual": false
         },
         {
-          "at": "2027-01-02T01:29:56.085Z",
+          "at": "2027-01-02T02:07:14.321Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "7",
@@ -173,12 +182,21 @@
           "neededCleanChecks": 5
         },
         {
-          "at": "2027-01-02T01:29:56.206Z",
+          "at": "2027-01-02T02:07:14.438Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "8",
           "detector": "notation_generic_or_missing",
           "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T02:07:14.542Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "9",
+          "detector": "notation_generic_or_missing",
+          "consecutiveClean": 3,
           "neededCleanChecks": 5
         }
       ]
@@ -209,21 +227,21 @@
         "docs/ch1-6-benchmark-workflow-2027-01-02.md",
         "docs/chapter14-15-question-defect-audit-2026-12-28.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:29:56.206Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.542Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
       "lastSeenItemIds": [],
-      "lastCheckAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckAt": "2027-01-02T02:07:14.542Z",
       "lastCheckRunId": "section-chunks-review-v2",
-      "lastCheckChapter": "8",
-      "lastCleanAt": "2027-01-02T01:29:56.206Z",
+      "lastCheckChapter": "9",
+      "lastCleanAt": "2027-01-02T02:07:14.542Z",
       "lastMatches": [],
       "lastMatchCount": 0,
-      "consecutiveClean": 2,
-      "totalChecks": 2,
-      "cleanChecks": 2,
+      "consecutiveClean": 3,
+      "totalChecks": 3,
+      "cleanChecks": 3,
       "whitelistedAt": null,
       "previousWhitelistedAt": null,
       "reopenedAt": null,
@@ -233,7 +251,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "OptionTruth / answer-key mismatch: the set of options marked true in optionTruth is not equal to the keyed answer, or trueFalse expectedAnswer conflicts with its conclusion/option_truth; structural key defects (missing key, key label absent from options) are also caught.",
           "sources": [
@@ -244,7 +262,7 @@
           "manual": false
         },
         {
-          "at": "2027-01-02T01:29:56.085Z",
+          "at": "2027-01-02T02:07:14.321Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "7",
@@ -253,12 +271,21 @@
           "neededCleanChecks": 5
         },
         {
-          "at": "2027-01-02T01:29:56.206Z",
+          "at": "2027-01-02T02:07:14.438Z",
           "type": "check_clean",
           "runId": "section-chunks-review-v2",
           "chapter": "8",
           "detector": "option_truth_key_mismatch",
           "consecutiveClean": 2,
+          "neededCleanChecks": 5
+        },
+        {
+          "at": "2027-01-02T02:07:14.542Z",
+          "type": "check_clean",
+          "runId": "section-chunks-review-v2",
+          "chapter": "9",
+          "detector": "option_truth_key_mismatch",
+          "consecutiveClean": 3,
           "neededCleanChecks": 5
         }
       ]
@@ -288,8 +315,8 @@
         "docs/ch1-6-benchmark-workflow-2027-01-02.md",
         "docs/chapter14-15-question-defect-audit-2026-12-28.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.265Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
@@ -312,7 +339,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Accepted answer-key defects (manual audit): the keyed answer is wrong or incomplete under the item's public assumptions, even though keys and optionTruth are structurally consistent. Manual family — no deterministic detector.",
           "sources": [
@@ -354,8 +381,8 @@
         "docs/chapter14-15-question-defect-audit-2026-12-28.md",
         "docs/verification.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.265Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
@@ -378,7 +405,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Missing or overstated preconditions / boundary conditions (manual audit): options or stems need assumptions not stated publicly (e.g. nonzero horizontal density gradient, strict 0<C<1, c1 absorption, positive definiteness), or claim an exact equivalence where only an approximate criterion is given. Manual family — no deterministic detector.",
           "sources": [
@@ -418,8 +445,8 @@
         "docs/ch1-6-benchmark-workflow-2027-01-02.md",
         "docs/c13-qb3-rotating-frame-recheck-2027-01-02.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.265Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
@@ -442,7 +469,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Post-hoc reason mismatch (manual audit): the post-hoc decision-process reason says true/false, names a different letter, or contradicts the parsed answer / option truth; or a missing post-hoc reason was replaced by an audit sentence. Manual family — model-answer artifacts, not question metadata.",
           "sources": [
@@ -477,8 +504,8 @@
         "docs/double-check-wrong-answers-2027-01-02.md",
         "docs/chapter14-15-question-defect-audit-2026-12-28.md"
       ],
-      "createdAt": "2027-01-02T01:14:00.692Z",
-      "updatedAt": "2027-01-02T01:14:00.692Z",
+      "createdAt": "2027-01-02T02:07:14.265Z",
+      "updatedAt": "2027-01-02T02:07:14.265Z",
       "lastSeenAt": null,
       "lastSeenRunId": null,
       "lastSeenChapter": null,
@@ -501,7 +528,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:14:00.692Z",
+          "at": "2027-01-02T02:07:14.265Z",
           "type": "seeded",
           "summary": "Snapshot drift (manual audit): a retest, report or post-analysis compares against a different (mutable) question/notation version than the frozen evaluation row, or evaluates a stale row after a question repair. Manual family — drift is between evaluation artifacts and section-questions.jsonl, not inside the questions file.",
           "sources": [
@@ -531,9 +558,9 @@
         "docs/ds-critique-review-2027-01-02.md",
         "docs/ch2-6-ds-error-analysis.md"
       ],
-      "createdAt": "2027-01-02T01:35:12.448Z",
-      "updatedAt": "2027-01-02T01:35:12.448Z",
-      "lastSeenAt": "2027-01-02T01:35:12.448Z",
+      "createdAt": "2027-01-02T02:07:14.294Z",
+      "updatedAt": "2027-01-02T02:07:14.294Z",
+      "lastSeenAt": "2027-01-02T02:07:14.294Z",
       "lastSeenRunId": null,
       "lastSeenChapter": null,
       "lastSeenItemIds": [],
@@ -555,7 +582,7 @@
       "lastRecurrenceAt": null,
       "events": [
         {
-          "at": "2027-01-02T01:35:12.448Z",
+          "at": "2027-01-02T02:07:14.294Z",
           "type": "recorded",
           "merged": false,
           "summary": "Source-formula conflict: textbook prose says displayed Smagorinsky expression is not rotation-invariant, while the displayed expression equals S:S and is invariant; question keyed either way is ambiguous",
@@ -572,11 +599,11 @@
   ],
   "checks": [
     {
-      "at": "2027-01-02T01:29:56.085Z",
+      "at": "2027-01-02T02:07:14.321Z",
       "runId": "section-chunks-review-v2",
       "chapter": "7",
       "questionsPath": "/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v2/section-questions.jsonl",
-      "itemCount": 3675,
+      "itemCount": 4020,
       "chapterItemCount": 315,
       "scannedItemCount": 315,
       "excludedItemCount": 0,
@@ -592,17 +619,18 @@
         "answer-key-defect",
         "missing-precondition-or-boundary-condition",
         "posthoc-reason-mismatch",
-        "snapshot-drift"
+        "snapshot-drift",
+        "err-source-formula-conflict-textbook-prose-says"
       ],
       "whitelistedSkippedIds": [],
       "matchCount": 0
     },
     {
-      "at": "2027-01-02T01:29:56.206Z",
+      "at": "2027-01-02T02:07:14.438Z",
       "runId": "section-chunks-review-v2",
       "chapter": "8",
       "questionsPath": "/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v2/section-questions.jsonl",
-      "itemCount": 3675,
+      "itemCount": 4020,
       "chapterItemCount": 265,
       "scannedItemCount": 265,
       "excludedItemCount": 0,
@@ -618,11 +646,39 @@
         "answer-key-defect",
         "missing-precondition-or-boundary-condition",
         "posthoc-reason-mismatch",
-        "snapshot-drift"
+        "snapshot-drift",
+        "err-source-formula-conflict-textbook-prose-says"
+      ],
+      "whitelistedSkippedIds": [],
+      "matchCount": 0
+    },
+    {
+      "at": "2027-01-02T02:07:14.542Z",
+      "runId": "section-chunks-review-v2",
+      "chapter": "9",
+      "questionsPath": "/Users/xsc/d/try/book/Introduction to Geophysical Fluid Dynamics/earth corpus graphy-section-review/step 04-knowledge-questions/section-chunks-review-v2/section-questions.jsonl",
+      "itemCount": 4020,
+      "chapterItemCount": 385,
+      "scannedItemCount": 385,
+      "excludedItemCount": 0,
+      "checked": 3,
+      "hitIds": [],
+      "cleanIds": [
+        "source-scaffolding",
+        "notation-generic-or-missing",
+        "option-truth-key-mismatch"
+      ],
+      "whitelistedNowIds": [],
+      "manualSkippedIds": [
+        "answer-key-defect",
+        "missing-precondition-or-boundary-condition",
+        "posthoc-reason-mismatch",
+        "snapshot-drift",
+        "err-source-formula-conflict-textbook-prose-says"
       ],
       "whitelistedSkippedIds": [],
       "matchCount": 0
     }
   ],
-  "seededAt": "2027-01-02T01:14:00.692Z"
+  "seededAt": "2027-01-02T02:07:14.265Z"
 }

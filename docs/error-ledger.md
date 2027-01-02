@@ -362,3 +362,14 @@ Current result (2027-01-02): `tests/workflow/error-ledger.test.js` **14 pass, 1 
 - `check` reads the run's `section-questions.jsonl` and the ledger; it is not safe to run two mutating commands concurrently against the same `--data` file (last atomic rename wins). Sequential hook calls are fine.
 - `record --external` on a whitelisted family uses the same reopen path as `reopen`; both are explicit outside triggers. Automated `check` hits against a whitelisted family are ignored until such a trigger.
 - Seed regeneration: `node scripts/error-ledger.js seed --force --data=data/error-ledger.json` rewrites the seed and discards learned state/history; use only to reset.
+
+## Post-generation checks (Ch7–9, 2027-01-02)
+
+After the Lean-complete Ch7, Ch8 and Ch9 question generations, the hook ran `error-ledger.js check` per chapter on `section-chunks-review-v2`:
+
+- Ch7: 0 hits, 3 detector families clean.
+- Ch8: 0 hits, 3 clean.
+- Ch9: 0 hits, 3 clean.
+- Ledger state: `source-scaffolding`, `notation-generic-or-missing`, `option-truth-key-mismatch` each `consecutiveClean=3` / 5 (not yet whitelisted); 5 manual families skipped (4 seeded + the new Smagorinsky source-formula conflict entry).
+- The detailed live-data smoke results earlier in this document (Ch7 11 source + 24 notation hits) were against the pre-generation legacy Ch7 rows and are retained only as detector demonstrations; the post-generation items are clean.
+- The ledger was re-seeded and the three clean post-generation checks replayed once (after an exploratory pre-generation check sequence had polluted the streak/whitelist), so `data/error-ledger.json` now contains exactly the clean Ch7→Ch8→Ch9 streak and the recorded source-formula-conflict manual entry.

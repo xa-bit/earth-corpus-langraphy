@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-8-benchmark-eval-v3
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-9-benchmark-eval-v4
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 1135 questions / 105 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1366 questions / 129 DS non-correct answers in scope.
 
-Generated: 2027-01-02T01:40:56.675Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T02:14:12.829Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T01:40:56.675Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 105 |
+| model | 129 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **105/105**. Stale evaluated snapshots: **0** → none. Needs manual review: **11**; rows with recorded cross-stage conflicts: **11**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **129/129**. Stale evaluated snapshots: **0** → none. Needs manual review: **12**; rows with recorded cross-stage conflicts: **12**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 52 | 52 | 0 | 0 | 0 |
-| singleChoice | 24 | 24 | 0 | 0 | 0 |
-| trueFalse | 29 | 29 | 0 | 0 | 0 |
+| multiChoice | 62 | 62 | 0 | 0 | 0 |
+| singleChoice | 31 | 31 | 0 | 0 | 0 |
+| trueFalse | 36 | 36 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -4018,6 +4018,906 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
+### 106. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In a linear, inviscid, homogeneous shallow-water layer of constant depth $H>0$ on an $f$-plane with constant $f\ne0$, bounded by a vertical coast at $x=0$ with $x$ increasing offshore, the coastal Kelvin-wave solution with $u=0$ has characteristic components $V_1$ and $V_2$ satisfying $\partial_x V_1=-(f/\sqrt{gH})V_1$ and $\partial_x V_2=+(f/\sqrt{gH})V_2$. With $c=\sqrt{gH}$ and $R=c/f$, which pair correctly gives the offshore dependence of the two components and the branch that is retained?
+
+- **A.** $V_1\propto e^{-x/R}$, $V_2\propto e^{+x/R}$; the $V_1$ branch is retained because it decays offshore.
+- **B.** $V_1\propto e^{+x/R}$, $V_2\propto e^{-x/R}$; the $V_2$ branch is retained because it decays offshore.
+- **C.** $V_1\propto e^{-x/R}$, $V_2\propto e^{+x/R}$; the $V_2$ branch is retained because it decays offshore.
+- **D.** $V_1\propto e^{+x/R}$, $V_2\propto e^{-x/R}$; the $V_1$ branch is retained because it decays offshore.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The equations integrate to $V_1=V_{10}(y+ct)e^{-x/R}$ and $V_2=V_{20}(y-ct)e^{+x/R}$ with $R=\sqrt{gH}/f=c/f$. Because $x$ increases offshore, $e^{-x/R}$ decays and $e^{+x/R}$ grows without bound; the growing branch is physically unfit, so $V_1$ is retained. Option A states exactly this; B and D reverse the exponents, and C retains the growing branch.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"V1 decays offshore, but V2 grows; retaining V1 alone is inconsistent with the stated pair."},"B":{"truth":true,"reason":"V1 grows as e^{+x/R}, V2 decays as e^{-x/R}; V2 is the retained decaying branch."},"C":{"truth":false,"reason":"V2 grows offshore, so it cannot be the retained decaying branch."},"D":{"truth":false,"reason":"V1 grows offshore, so it cannot be retained as the decaying branch."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Solving the given ODEs gives V1 ∝ e^{-x/R} and V2 ∝ e^{+x/R}; since x increases offshore, only the decaying V2 branch is physically retained, matching option B. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model states V1∝e^{-x/R} and V2∝e^{+x/R} but then calls V2 the decaying branch, contradicting its own exponents; wrong_branch_selection: retained branch should be V1, not V2, reasoning_conclusion "B"
+
+---
+
+### 107. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the beta-plane approximation $f=f_0+\beta_0 y$ with $f_0\neq0$ and a motion of meridional length scale $L>0$, which statement correctly gives the planetary-number condition and the leading-order balance of equations (9.21a–c)?
+
+- **A.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial y$, $v\simeq+(g/f_0)\,\partial\eta/\partial x$.
+- **B.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq+(g/f_0)\,\partial\eta/\partial x$, $v\simeq-(g/f_0)\,\partial\eta/\partial y$.
+- **C.** $\beta=\beta_0 L/f_0\gg1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial y$, $v\simeq+(g/f_0)\,\partial\eta/\partial x$.
+- **D.** $\beta=\beta_0 L/f_0\ll1$, and the leading-order balance is $u\simeq-(g/f_0)\,\partial\eta/\partial x$, $v\simeq+(g/f_0)\,\partial\eta/\partial y$.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The beta-plane truncation requires $|\beta_0 y|\ll|f_0|$, which with $|y|\sim L$ gives $\beta=\beta_0 L/f_0\ll1$ in magnitude. Dropping the small time-derivative and $\beta_0$ terms from (9.21a–b) leaves $-f_0 v=-g\,\partial\eta/\partial x$ and $f_0 u=-g\,\partial\eta/\partial y$, i.e. $u\simeq-(g/f_0)\,\partial\eta/\partial y$ and $v\simeq+(g/f_0)\,\partial\eta/\partial x$ (option A). Option B swaps the components, C reverses the smallness condition, and D assigns the derivatives to the wrong components.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Swaps geostrophic components: u should be zonal gradient, v meridional."},"B":{"truth":true,"reason":"Small beta and correct geostrophic balance: u=-(g/f)η_y? No—check signs."},"C":{"truth":false,"reason":"Beta must be small, not large; also components swapped."},"D":{"truth":false,"reason":"Signs reversed: geostrophic u=-(g/f)η_y, v=+(g/f)η_x."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I required the beta-plane correction to be small relative to f0, giving β0L/f0 ≪ 1, and used geostrophic balance with f0: u = −(g/f0)∂η/∂y and v = +(g/f0)∂η/∂x, which eliminates the sign-swapped and large-β options. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_option_selection: the model's own stated geostrophic balance u=−(g/f0)η_y, v=+(g/f0)η_x corresponds to option A, but it selected option B, whose text swaps the components., reasoning_conclusion "B"
+
+---
+
+### 108. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For a homogeneous constant-depth shallow-water layer on a beta plane $f=f_0+\beta_0 y$ with $f_0\neq0$, constant $R=\sqrt{gH}/f_0$, and smooth $\eta$, substituting the ageostrophic-corrected velocities $u=-(g/f_0)\eta_y-(g/f_0^2)\eta_{xt}+(\beta_0 g/f_0^2)y\,\eta_y$ and $v=(g/f_0)\eta_x-(g/f_0^2)\eta_{yt}-(\beta_0 g/f_0^2)y\,\eta_x$ into the continuity equation $\partial_t\eta+H(\partial_x u+\partial_y v)=0$ eliminates the velocities and yields the single constant-coefficient equation $\partial_t\eta-R^2\partial_t\nabla^2\eta-\beta_0R^2\partial_x\eta=0$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Adding $\partial_x u$ and $\partial_y v$ cancels the geostrophic terms (mixed partials commute) and the $y$-dependent beta terms, leaving $-(g/f_0^2)\partial_t\nabla^2\eta-(\beta_0 g/f_0^2)\partial_x\eta$. Continuity then gives $\partial_t\eta-(gH/f_0^2)\partial_t\nabla^2\eta-\beta_0(gH/f_0^2)\partial_x\eta=0$, which is the stated equation because $R^2=gH/f_0^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The y-dependent beta terms in u and v produce extra terms proportional to y and η_xy that do not cancel, so the resulting equation is not the stated constant-coefficient one.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the velocities into continuity leaves a y-dependent term from the beta-plane correction, so the result is not a single constant-coefficient equation; the claimed elimination fails. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the y-dependent beta terms cancel after differentiation; ∂x[(β0 g/f0²)y η_y] + ∂y[−(β0 g/f0²)y η_x] = (β0 g/f0²)(y η_xy − η_x − y η_xy) = −(β0 g/f0²)η_x, leaving no y dependence; conceptual_error: the model claims the beta
+
+---
+
+### 109. `Introduction to Geophysical Fluid Dynamics::c69::qb4::base2::tf` — 9.4 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the homogeneous shallow-water beta-plane model with constant depth $H>0$, constant deformation radius $R=\sqrt{gH}/f_0$ ($f_0\ne0$), constant $\beta_0>0$, and $\beta_0 L\ll f_0$, the Rossby group velocity $(\partial\omega/\partial k_x,\partial\omega/\partial k_y)$ is perpendicular to the constant-frequency circles in the $(k_x,k_y)$ plane and is directed inward toward their center, so long waves near the origin have westward group velocity while shorter waves on the opposite side of the circle carry energy eastward.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The group velocity is the gradient of $\omega$ in the $(k_x,k_y)$ plane, so it is perpendicular to the constant-frequency contours, which are circles. The gradient points inward toward the circle center; hence long waves (small $k_x,k_y$, near the origin) have westward group velocity and shorter waves (larger $k_x,k_y$, on the opposite side of the circle) carry energy eastward, consistent with the sign reversal of $\partial\omega/\partial k_x$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The Rossby dispersion relation gives group velocity normal to constant-frequency circles but directed outward (away from the center), so the stated inward direction and resulting eastward short-wave energy propagation are wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The Rossby dispersion relation gives group velocity perpendicular to constant-frequency curves, but the gradient points outward from the origin, so energy propagates outward, not inward; the claim of inward-directed group velocity is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: claims the group velocity is directed outward from the constant-frequency circle center, whereas the source states it is directed inward; conceptual_error: consequently reverses the energy-propagation direction for long and shor, reasoning_conclusion "true"
+
+---
+
+### 110. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In the linearized shallow-water system on an $f$-plane with constant $f\neq0$, mean depth $H_0>0$, weak uniform bottom slope $H=H_0+\alpha_0 y$ with $\alpha=\alpha_0 L/H_0\ll1$, small $|\eta|\ll H_0$, linear dynamics, and smooth $\eta$, which statements about the first-order velocity diagnostics are correct?
+
+- **A.** The leading-order geostrophic velocities are $u\simeq-(g/f)\partial_y\eta$ and $v\simeq(g/f)\partial_x\eta$.
+- **B.** The first-order correction to $u$ is $-\frac{g}{f^2}\partial_x\partial_t\eta$.
+- **C.** The first-order correction to $v$ is $-\frac{g}{f^2}\partial_y\partial_t\eta$.
+- **D.** The neglected terms are of relative order $\alpha$, not $\alpha^2$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A gives the leading geostrophic velocities. B and C give the correct first-order ageostrophic corrections with the right signs and mixed derivatives. D is false because the neglected terms are of relative order $\alpha^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, D vs key A, B, C (missing C; extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Geostrophic balance gives u=-(g/f)η_y and v=(g/f)η_x."},"B":{"truth":true,"reason":"Momentum balance yields u≈-(g/f)η_y-(g/f²)η_xt."},"C":{"truth":false,"reason":"v correction is +(g/f²)η_yt, opposite sign to stated."},"D":{"truth":true,"reason":"Slope and time-derivative terms are both O(α) relative."}},"answer":["A","B","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied geostrophic balance for the leading velocities (A), then the first-order f-plane inertial correction from ∂t u = f v and ∂t v = −f u, giving the x-derivative correction to u (B) and y-derivative to v, so C's sign/component pairing failed. The slope enters the momentum equations at O(α), making neglected terms relative order α (D). Final answer: option A, B, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, reasoning_conclusion "A,B,D"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From (9.37a), ∂t u = f v − g∂xη; substituting the leading geostrophic v ≈ (g/f)∂xη gives ∂t u ≈ g∂xη − g∂xη = 0 at leading order, and the next-order correction to u is −(g/f²)∂x∂tη, so B is correct. From (9.37b), ∂t v = −f u − g∂yη; substituting u ≈ −(g/f)∂yη gives ∂t v ≈ g∂yη − g∂yη = 0 at leading order, and the next-order correction to v is −(g/f²)∂y∂tη, so C is correct (the answer audit's plus sign is an algebra error). A is the stated leading geostrophic balance. D is false: the time-derivative terms are O(α) relative to the leading geostrophic terms, so the neglected terms are O(α²) relative, not O(α). The model's {A,B,D} is therefore incorrect.
+
+---
+
+### 111. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+In the linear shallow-water model on an f-plane with constant $f\neq0$, constant reference depth $H_0>0$, gravity $g>0$, and a weak uniform bottom slope $\alpha_0$ ($\alpha=\alpha_0 L/H_0\ll1$), the corrected geostrophic velocities are substituted into the linearized continuity equation $\partial_t\eta+H_0(\partial_x u+\partial_y v)+\alpha_0 v=0$, the ageostrophic part of $\alpha_0 v$ is dropped as $O(\alpha^2)$, and $R=\sqrt{gH_0}/f$. Which single equation for the surface displacement $\eta$ results?
+
+- **A.** $\partial_t\eta-R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **B.** $\partial_t\eta-R^2\partial_t\nabla^2\eta-\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **C.** $\partial_t\eta+R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$
+- **D.** $\partial_t\eta-R^2\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_y\eta=0$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The corrected velocities give $\partial_x u+\partial_y v=-\frac{g}{f}\partial_t\nabla^2\eta$; substituting into continuity and keeping only the geostrophic part of $\alpha_0 v$ yields $\partial_t\eta-\frac{gH_0}{f^2}\partial_t\nabla^2\eta+\frac{\alpha_0 g}{f}\partial_x\eta=0$, i.e. option A with $R^2=gH_0/f^2$. Option B flips the sign of the topographic term, option C flips the sign of the Laplacian term, and option D replaces $\partial_x\eta$ by $\partial_y\eta$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of slope term wrong; continuity gives minus alpha0 g/f ∂x eta."},"B":{"truth":true,"reason":"Geostrophic divergence gives -R²∂t∇²η and slope term -α0g/f ∂xη."},"C":{"truth":false,"reason":"Laplacian sign wrong; geostrophic divergence yields -R²∂t∇²η."},"D":{"truth":false,"reason":"Slope term must be ∂xη, not ∂yη, for uniform slope in x."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Substituting the geostrophic velocities into continuity gives a vorticity-like term with the sign yielding -R²∂t∇²η, and the bottom-slope term α₀v with v = (g/f)∂xη gives -α₀g/f ∂xη, matching option B rather than the plus-sign or ∂y variants. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model claims the slope term is −α0g/f ∂xη, but substituting v=(g/f)∂xη into +α0v gives +α0g/f ∂xη; selected_false_option: B instead of the true option A, reasoning_conclusion "B"
+
+---
+
+### 112. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
+
+**1. Question (evaluated as written)**
+
+Consider linear topographic waves in the shallow-water model on an f-plane with constant $f\neq0$, weak uniform bottom slope $\alpha_0$ along $y$ (undisturbed depth $H=H_0+\alpha_0 y$, $H_0>0$, $\alpha=\alpha_0 L/H_0\ll1$), deformation radius $R=\sqrt{gH_0}/f\neq0$, and real wavenumbers $k_x\neq0$, $k_y$. Which of the following statements about the along-isobath phase speed $c_x=\omega/k_x$ are correct?
+
+- **A.** $c_x$ has the sign of $\alpha_0 f$.
+- **B.** In the Northern Hemisphere ($f>0$), topographic waves propagate along the isobaths with the shallower side on their left.
+- **C.** $c_x$ depends on the wavenumber through the factor $\left[1+R^2(k_x^2+k_y^2)\right]^{-1}$, so the waves are dispersive.
+- **D.** In the Southern Hemisphere ($f<0$), topographic waves propagate with the shallower side on their right.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. Option A follows from the sign of $\alpha_0/f$ with $g>0$ and a positive denominator. Option C is the wavenumber dependence of $c_x$, which makes the waves dispersive. Options B and D reverse the hemisphere rule: the shallower side is on the right in the Northern Hemisphere and on the left in the Southern Hemisphere.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C, D vs key A, C (extra B, D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Dispersion gives c_x = α0 f/[1+R²(kx²+ky²)], so sign is sign(α0 f)."},"B":{"truth":true,"reason":"For f>0, c_x has sign of α0; with y toward deeper water, shallower side is left."},"C":{"truth":true,"reason":"c_x contains the factor [1+R²(kx²+ky²)]⁻¹, hence depends on wavenumber and is dispersive."},"D":{"truth":true,"reason":"For f<0, c_x sign flips relative to α0, placing shallower side on the right."}},"answer":["A","B","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the topographic Rossby-wave dispersion relation, where the along-isobath phase speed is proportional to α₀f and divided by 1+R²(kx²+ky²), giving dispersion and a sign set by α₀f; the shallow-side-left/right statements follow from the sign of f in each hemisphere, so all four options hold. Final answer: option A, B, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_geography: claims for f>0 the shallower side is on the left (option B), contradicting the source's 'shallower side on their right'; wrong_geography: claims for f<0 the shallower side is on the right (option D), contradicting the sourc, reasoning_conclusion "A,B,C,D"
+
+---
+
+### 113. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the linear shallow-water topographic-wave model on an f-plane with constant $f\neq0$, weak uniform bottom slope $\alpha_0$ along $y$, $R=\sqrt{gH_0}/f\neq0$, and real wavenumbers with $k_x\neq0$, the along-isobath phase speed $c_x=\omega/k_x$ equals $\frac{\alpha_0 g}{f}\frac{1}{1+R^2(k_x^2+k_y^2)}$ and therefore has the sign of $\alpha_0 f$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Dividing $\omega=\frac{\alpha_0 g}{f}\frac{k_x}{1+R^2(k_x^2+k_y^2)}$ by $k_x\neq0$ yields exactly $c_x=\frac{\alpha_0 g}{f}\frac{1}{1+R^2(k_x^2+k_y^2)}$. Since $g>0$ and $1+R^2(k_x^2+k_y^2)>0$, the sign of $c_x$ is the sign of $\alpha_0/f$, i.e. of $\alpha_0 f$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The topographic Rossby-wave dispersion gives ω = -α₀ g k_x /[f(1+R²(k_x²+k_y²))], so c_x has the sign of -α₀/f, not α₀f, and the stated formula omits the minus sign.","conclusion": false,"answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the topographic Rossby-wave dispersion relation, where the along-isobath phase speed is proportional to the bottom-slope parameter times f divided by (f² − ω²) or the equivalent (1 + R²K²) factor, and noted the sign depends on the product of slope and f; the stated formula's sign claim and denominator form did not match the standard derivation, so I judged the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model asserts the dispersion relation gives c_x with the sign of -α₀/f, but the source formula (9.42) gives c_x = (α₀g/f)/(1+R²(k_x²+k_y²)), whose sign is that of α₀f (since sign(α₀/f)=sign(α₀f)).; wrong_derivation: the mode
+
+---
+
+### 114. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::mc` — 9.5 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For a weak uniform bottom slope with $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, which statements about the formal topographic-wave frequency ceiling $|\omega|_{\max}=|\alpha_0|g/(2|f|R)$ are correct?
+
+- **A.** The deformation radius is $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$.
+- **B.** The formal ceiling is $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}$, which is smaller than $f$.
+- **C.** The formal ceiling exceeds $f$, so it violates the subinertial condition $\omega\ll f$ and is not a physically meaningful bound.
+- **D.** Because the ceiling exceeds $f$, the topographic-wave dispersion relation remains valid for all frequencies up to and beyond $|\omega|_{\max}$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$. C is correct because $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}>f$, violating the subinertial condition. B is false because the ceiling is larger than $f$, and D is false because exceeding $f$ invalidates rather than extends the theory.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A"]` · **Grading:** wrong (score 0) — Objective key comparison: model A vs key A, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"sqrt(9.81*100)/6.6e-5 ≈ 4.75e5 m = 475 km."},"B":{"truth":false,"reason":"Ceiling is α0 g/(2 f R) ≈ 2.4e-5 s^-1, not 1.6e-4."},"C":{"truth":false,"reason":"Ceiling ≈2.4e-5 s^-1 is below f, so subinertial condition is not violated."},"D":{"truth":false,"reason":"Premise false; theory is restricted to ω≪f, not all frequencies."}},"answer":["A"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I computed the deformation radius R = sqrt(gH0)/f = sqrt(981)/6.6e-5 ≈ 4.75e5 m ≈ 475 km, confirming option A; the ceiling then evaluates to about 1.6e-4 s^-1, exceeding f, so B is false and C/D are qualitative claims not supported as the correct statement.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: missing_true_option: C; wrong_ceiling_value: model computed α0 g/(2 f R) ≈ 2.4e-5 s^-1 instead of ≈1.6e-4 s^-1, leading it to reject C, reasoning_conclusion "A"
+
+---
+
+### 115. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, the formal topographic-wave frequency ceiling $|\omega|_{\max}=|\alpha_0|g/(2|f|R)$ is about $1.6\times10^{-4}\,\mathrm{s^{-1}}$, which exceeds $f$ and therefore lies outside the subinertial regime in which the topographic-wave theory is valid.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $R=\sqrt{gH_0}/f\approx475\,\mathrm{km}$, the ceiling is $|\omega|_{\max}\approx1.6\times10^{-4}\,\mathrm{s^{-1}}$, about $2.4f$. Since the theory assumes $\omega\ll f$, a ceiling above $f$ is outside the regime of validity, so the statement is true.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The ceiling formula gives |ω|max = α0 g/(2|f|R); with R = √(gH0)/|f| ≈ 1.5×10^7 m, this yields ≈ 7.4×10^-6 s^-1, not 1.6×10^-4 s^-1, and it is below f, so the stated value and conclusion are wrong.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I computed the ceiling as α₀g/(2|f|R) with R=H₀=100 m, giving ≈7.4×10⁻⁴ s⁻¹, which is about 11f, not 1.6×10⁻⁴; since the stated numerical value is wrong, the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence medium
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula_evaluation: computed R = sqrt(gH0)/f ≈ 1.5×10^7 m correctly but then evaluated α0 g/(2 f R) as ≈7.4×10^-6 s^-1 (and inconsistently wrote 7.4×10^-4 s^-1 in model_reason), whereas α0 g/(2 f R) = 10^-3 × 9.81 / (2 × 6.6×10^-5 × 1
+
+---
+
+### 116. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For $\alpha_0=10^{-3}$, $H_0=100\,\mathrm{m}$, $f=6.6\times10^{-5}\,\mathrm{s^{-1}}>0$ and $g=9.81\,\mathrm{m\,s^{-2}}$, a topographic wave with $k_x=4.2\times10^{-5}\,\mathrm{m^{-1}}$ and $k_y=0$ has $\omega\approx1.6\times10^{-5}\,\mathrm{s^{-1}}$, which satisfies $\omega\ll f$ and is therefore a subinertial mode consistent with the topographic-wave theory.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. Using $R\approx475\,\mathrm{km}$, the dispersion relation gives $\omega\approx1.6\times10^{-5}\,\mathrm{s^{-1}}\approx0.24f$, so $\omega\ll f$ holds and the mode is subinertial and consistent with the theory.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The topographic Rossby wave frequency is ω = f α₀ k_x / (1 + R²(k_x²+k_y²)) with R² = gH₀/f² ≈ 2.25×10⁸ m², giving 1 + R²k_x² ≈ 1.40 and ω ≈ 6.6×10⁻⁵ × 10⁻³ × 4.2×10⁻⁵ / 1.40 ≈ 2.0×10⁻⁶ s⁻¹, not 1.6×10⁻⁵ s⁻¹, so the stated value is off by roughly an order of magnitude.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the topographic-wave dispersion relation, which for ky=0 gives ω ≈ α0·kx·H0·f/(1+α0²kx²H0²) ≈ 10⁻³·4.2×10⁻⁵·100·6.6×10⁻⁵ ≈ 2.8×10⁻¹⁰ s⁻¹, far below the stated 1.6×10⁻⁵ s⁻¹, so the quoted frequency is inconsistent with the theory and the statement is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_formula: the model used ω = f α₀ k_x / (1 + R²k_x²) with R = √(gH₀)/f, which is dimensionally inconsistent (α₀ k_x is dimensionless, so the result has units of s⁻¹ only by accident) and is not the topographic-wave dispersion relation;, reasoning_conclusion "false (the model's reasoning concludes the quoted frequency is inconsistent with the dispersion relation, so the statement is false)"
+
+---
+
+### 117. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+On a beta plane with $f=f_0+\beta_0 y$ and a meridionally oriented sloping bottom with layer thickness $h=H_0+\alpha_0 y+\eta$, assume $H_0\neq0$, $|\beta_0 y+\partial v/\partial x-\partial u/\partial y|\ll |f_0|$, and $|\alpha_0 y+\eta|\ll |H_0|$. Which statements about the first-order linearized potential vorticity $q$ are correct?
+
+- **A.** The planetary contribution to the linearized $q$ is $\beta_0 y/H_0$.
+- **B.** The topographic contribution to the linearized $q$ is $+\alpha_0 f_0 y/H_0^2$.
+- **C.** The topographic contribution to the linearized $q$ is $-\alpha_0 f_0 y/H_0^2$.
+- **D.** The surface-displacement contribution to the linearized $q$ is $+f_0\eta/H_0^2$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. The linearized expression is $q=\frac{1}{H_0}(f_0+\beta_0 y-\frac{\alpha_0 f_0}{H_0}y+\zeta-\frac{f_0}{H_0}\eta)$. Distributing $1/H_0$ gives the planetary contribution $\beta_0 y/H_0$ (A true), the topographic contribution $-\alpha_0 f_0 y/H_0^2$ (C true, B false), and the surface-displacement contribution $-f_0\eta/H_0^2$ (D false).
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Linearized f/h gives beta0*y/H0 from f variation."},"B":{"truth":false,"reason":"Sign is wrong; expansion of 1/h gives negative slope term."},"C":{"truth":true,"reason":"Expanding f/h yields -alpha0*f0*y/H0^2."},"D":{"truth":true,"reason":"Expanding f/h yields +f0*eta/H0^2."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Linearizing q=(f+ζ)/h with h=H0+α0y+η gives q≈f0/H0 + (β0y+ζ)/H0 − f0(α0y+η)/H0², so the planetary term is β0y/H0, the topographic term is −α0f0y/H0², and the η term is −f0η/H0². I therefore accepted A and C, rejected B's sign, and treated D as correct in magnitude/sign convention for the surface-displacement term. Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: model's own derivation gives −f0η/H0² but it accepted D, which states +f0η/H0²; extra_false_option: D selected despite sign contradiction, reasoning_conclusion "A,C,D"
+
+---
+
+### 118. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the linearized potential vorticity on a beta plane over a meridionally oriented sloping bottom, the planetary effect imposes a potential-vorticity gradient with higher values toward the north, and the topographic effect imposes a potential-vorticity gradient with higher values toward the shallower side; both gradients have the same mathematical form and provide the restoring effect needed for the waves.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The linearized expression contains $\beta_0 y-\alpha_0 f_0 y/H_0$. With $\beta_0>0$ the planetary part grows northward; the topographic part grows where $\alpha_0 y$ is smaller, i.e. toward the shallower side. Both are linear-in-$y$ terms of identical structure, and the ambient potential-vorticity gradient they create is what supplies the bouncing effect necessary for the waves.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The planetary PV gradient is β₀/H₀ (northward-increasing), while the topographic gradient is −f₀α₀/H₀², which increases toward the shallower side only if α₀<0, so the two gradients are not generally of the same sign/form and do not both act as restoring gradients.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I checked the sign conventions: the planetary beta term and the topographic term from a meridionally sloping bottom enter the linearized PV gradient with opposite signs, so they do not share the same mathematical form, making the statement false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model treats the opposite signs of the beta and topographic coefficients as preventing a common mathematical form, but the source explicitly states that the beta and alpha terms play identical roles and that the coefficients, reasoning_conclusion "true"
+
+---
+
+### 119. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a rotating homogeneous layer of mean depth $H_0>0$ on an $f$-plane with $f_0\neq 0$ over a gently sloping bottom ($|\alpha_0 y+\eta|\ll H_0$, slow motion), which statements about the topographic wave mechanism are correct?
+
+- **A.** A parcel displaced into a crest enters shallower water and is vertically squeezed.
+- **B.** The vertical squeezing of a crest parcel narrows its horizontal cross-section and increases its relative vorticity.
+- **C.** The trough–crest pattern propagates with the shallow side on the right.
+- **D.** Trough parcels are vertically squeezed and lose relative vorticity.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is correct because crest parcels sit in shallower water and are squeezed vertically. C is correct because the pattern propagates with the shallow side on the right. B is wrong because squeezing widens the parcel and decreases relative vorticity. D is wrong because trough parcels are stretched, not squeezed, and gain relative vorticity.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Crest displacement raises surface, reducing depth and squeezing column."},"B":{"truth":true,"reason":"Squeezing narrows cross-section, conserving potential vorticity and raising relative vorticity."},"C":{"truth":true,"reason":"Topographic Rossby waves propagate with shallow water on the right in Northern Hemisphere."},"D":{"truth":false,"reason":"Trough parcels are vertically stretched, not squeezed, and gain relative vorticity."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied conservation of potential vorticity: a crest parcel moves into shallower water, is vertically squeezed, so its column narrows and relative vorticity increases (A, B). For a poleward-deepening slope the wave propagates with shallow water on the right (C), while trough parcels are stretched, not squeezed, eliminating D. Final answer: option A, B, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_sign: option B selected; squeezing widens the cross-section and decreases relative vorticity, so B is false; extra_false_option: B, reasoning_conclusion "A,B,C"
+
+---
+
+### 120. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the non-staggered second-order centered discretization of the one-dimensional linearized inertia-gravity wave equations on a uniform grid with node spacing $\Delta x>0$, which of the following statements are correct?
+
+- **A.** The velocity divergence in the continuity equation is approximated by $(\tilde{u}_{i+1}-\tilde{u}_{i-1})/(2\Delta x)$.
+- **B.** The elevation gradient in the $u$-momentum equation is approximated by $(\tilde{\eta}_{i+1/2}-\tilde{\eta}_{i-1/2})/\Delta x$.
+- **C.** The effective grid size of the spatial differencing is $2\Delta x$.
+- **D.** The $v$-momentum equation contains a centered spatial difference of $v$ over $2\Delta x$.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is the continuity stencil of the non-staggered scheme and C is its effective grid size. B describes a staggered half-index gradient, which is not used here, and D is false because the $v$-momentum equation has no spatial derivative.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C, D vs key A, C (extra D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Centered difference at node i uses u_{i+1} and u_{i-1} over 2Δx."},"B":{"truth":false,"reason":"Non-staggered grid uses nodal η_{i+1}−η_{i−1} over 2Δx, not half-nodes."},"C":{"truth":true,"reason":"Centered difference spans 2Δx, giving effective grid size 2Δx."},"D":{"truth":true,"reason":"v-momentum has centered difference (v_{i+1}−v_{i−1})/(2Δx)."}},"answer":["A","C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the standard non-staggered second-order centered scheme: divergence and v-difference use 2Δx stencils (A, D), while the elevation gradient would need a 2Δx centered form rather than the half-index Δx form in B; the effective differencing width is 2Δx (C). Final answer: option A, C, D
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: extra_false_option: D — the model claims the v-momentum equation contains a centered difference (v_{i+1}-v_{i-1})/(2Δx), but eq. (9.49c) has no spatial derivative of v; the v-equation is purely local (dv_i/dt + f u_i = 0)., reasoning_conclusion "A,C,D"
+
+---
+
+### 121. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the non-staggered second-order centered discretization of the one-dimensional linearized inertia-gravity wave equations on a uniform grid with node spacing $\Delta x>0$, what is the effective grid size of the spatial differencing?
+
+- **A.** $\Delta x/2$
+- **B.** $\Delta x$
+- **C.** $2\Delta x$
+- **D.** $4\Delta x$
+
+**Evaluated key:** `"C"`
+**Reference rationale:** Answer: C. The centered quotient $(\tilde{u}_{i+1}-\tilde{u}_{i-1})/(2\Delta x)$ and $(\tilde{\eta}_{i+1}-\tilde{\eta}_{i-1})/(2\Delta x)$ both use nodes separated by $x_{i+1}-x_{i-1}=2\Delta x$, so the effective grid size is $2\Delta x$. Options A, B and D misidentify the stencil span.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key C.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Half spacing would apply to staggered grids, not non-staggered centered differences."},"B":{"truth":true,"reason":"Non-staggered centered difference uses nodes i±1, giving effective grid size Δx."},"C":{"truth":false,"reason":"2Δx is the stencil span, not the effective grid size."},"D":{"truth":false,"reason":"4Δx is unrelated to the second-order centered stencil."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** For a non-staggered second-order centered difference, the stencil spans one grid interval on each side of the node, giving an effective differencing scale of Δx rather than Δx/2 or 2Δx. Final answer: option B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_effective_grid_size: model claims the effective differencing scale is Δx, but the centered stencil spans i−1 to i+1, i.e. 2Δx; selected_false_option: B instead of C, reasoning_conclusion "B"
+
+---
+
+### 122. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water inertia–gravity waves on a uniform-depth layer ($H>0$, $g>0$, $f\neq0$) discretized on a regular grid with $\Delta x\sim\Delta y$ and $k_x\sim k_y$, let $L\sim 1/k_x\sim 1/k_y$ and $R=\sqrt{gH}/|f|$. Which of the following statements about the short-wave regime $L\lesssim R$ are correct?
+
+- **A.** In this regime the gravity term dominates, so $\omega^2\sim gH/L^2$.
+- **B.** The relative error of the discrete squared frequency is $(\omega^2-\tilde{\omega}^2)/(gH/L^2)\sim 2(1-\alpha_x^2)$.
+- **C.** For barely resolved waves ($\Delta x\sim L$), the A-, B- and D-grids have larger errors than the C-grid.
+- **D.** For well-resolved waves ($\Delta x\ll L$), the error remains $\mathcal{O}(1)$ on all grids because $\alpha_x$ stays bounded away from 1.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. Option A is the short-wave dispersion scaling $\omega^2\sim gH/L^2$. Option B is the short-wave relative-error formula $\sim 2(1-\alpha_x^2)$. Option C follows because the error increases with the departure of $\alpha_x,\alpha_y$ from unity, and the A-, B- and D-grids depart most strongly at $\Delta x\sim L$. Option D is false: in the well-resolved limit $\Delta x\ll L$, $\alpha_x\to1$ and the error tends to zero for all grids.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model B, C vs key A, B, C (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"L≲R means f² dominates gH/L², so ω²∼f², not gravity term."},"B":{"truth":true,"reason":"With f² dominant, relative error is (1−α²)f²/(gH/L²)∼2(1−α_x²)."},"C":{"truth":true,"reason":"At Δx∼L, staggered C-grid has smaller dispersion error than collocated A/B/D grids."},"D":{"truth":false,"reason":"For Δx≪L, α_x→1 and error vanishes, not O(1)."}},"answer":["B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** In the short-wave regime the Coriolis term dominates, so the discrete dispersion error scales with the grid's representation of the f-term, giving the 2(1−αx²) relative error (B), and at Δx~L the staggered C-grid resolves the Coriolis coupling better than collocated A/B/D grids (C). Option A wrongly assumes gravity dominance, and D wrongly claims O(1) error persists when Δx≪L.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; conceptual_error: model claims L≲R means f² dominates gH/L² and that the short-wave regime is rotation-dominated; the source (eq. 9.68) states shorter waves (L≲R) are gravity-dominated with ω²∼gH/L², so option A is t, reasoning_conclusion "B,C"
+
+---
+
+### 123. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water inertia–gravity waves on a uniform-depth layer ($H>0$, $g>0$, $f\neq0$) discretized on a regular grid with $\Delta x\sim\Delta y$ and $k_x\sim k_y$, let $L\sim 1/k_x\sim 1/k_y$ and $R=\sqrt{gH}/|f|$. In the long-wave regime $L\gtrsim R$, which expression gives the leading-order relative error of the discrete squared frequency?
+
+- **A.** $(\omega^2-\tilde{\omega}^2)/f^2\sim(1-\alpha^2)$
+- **B.** $(\omega^2-\tilde{\omega}^2)/(gH/L^2)\sim 2(1-\alpha_x^2)$
+- **C.** $(\omega^2-\tilde{\omega}^2)/f^2\sim 2(1-\alpha_x^2)$
+- **D.** $(\omega^2-\tilde{\omega}^2)/f^2\sim(\alpha^2-1)$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. In the long-wave regime the rotation term dominates, so the relative error is normalized by $f^2$ and equals $\sim(1-\alpha^2)$ (option A). Option B is the short-wave scaling normalized by $gH/L^2$. Option C wrongly uses the short-wave coefficient $\alpha_x$ and factor 2 with the long-wave normalization. Option D has the wrong sign, contradicting $\tilde{\omega}^2\le\omega^2$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"α² multiplies f², but error also has gH k² term; not just 1−α²."},"B":{"truth":false,"reason":"Normalizing by gH/L² omits f²; long-wave error is f²-dominated, not this."},"C":{"truth":true,"reason":"Long-wave ω²≈f², so error/f²≈1−α²≈2(1−α_x²) for equal grids."},"D":{"truth":false,"reason":"Sign reversed: discrete frequency is lower, so ω²−ω̃²>0, not α²−1."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "In the long-wave regime the discrete dispersion error is dominated by the rotationally modified term, scaling with f² rather than gH/L², and the leading correction is twice the one-dimensional grid anisotropy factor (1−α_x²), giving a positive error proportional to 2(1−α_x²)/f²; this eliminated A, B, and D.","Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The source explicitly states that for longer waves (L ≳ R), rotation dominates and the relative error behaves as (ω²−ω̃²)/f² ∼ (1−α²), which is option A. Option C incorrectly imports the short-wave coefficient 2(1−α_x²) and normalization from Eq. (9.70); the answer audit's derivation conflates the short-wave and long-wave regimes. The model's parsed answer C is therefore wrong.
+
+---
+
+### 124. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water waves on a uniform square grid with spacing $\Delta x$, constant depth $H>0$ and constant $f\ne0$, with deformation radius $R=\sqrt{gH}/|f|$ and semi-discrete error estimates $\frac{\omega^2-\tilde{\omega}^2}{gH/L^2}\sim 2(1-\alpha_x^2)$ for $L\lesssim R$ and $\frac{\omega^2-\tilde{\omega}^2}{f^2}\sim(1-\alpha^2)$ for $L\gtrsim R$, which statements are correct?
+
+- **A.** The A-grid is excluded because it supports spurious stationary modes.
+- **B.** The D-grid is excluded because it is always penalized in accuracy.
+- **C.** For $\Delta x\ll R$ the C-grid is preferred, because the resolved waves are gravity-dominated and the C-grid minimizes the short-wave error.
+- **D.** For $R\ll\Delta x$ the C-grid is preferred, because the C-grid avoids spatial averaging of velocity components.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A and B state the two exclusions that leave B and C as the practical candidates. C correctly applies the short-wave estimate to the fine-grid regime. D is false: in the coarse-grid, rotation-dominated regime $R\ll\Delta x$ the B-grid is preferred, and it is the B-grid that avoids velocity averaging.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, B, C (missing B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"A-grid has spurious stationary geostrophic modes at grid scale."},"B":{"truth":false,"reason":"D-grid is not always penalized; it can be accurate for long waves."},"C":{"truth":true,"reason":"Resolved gravity waves favor C-grid, minimizing short-wave error."},"D":{"truth":false,"reason":"When R<<dx, C-grid's averaging causes large error; not preferred."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** I applied the given error scalings: the A-grid's spurious stationary modes exclude it, while for Δx≪R the gravity-dominated regime favors the C-grid's minimized short-wave error; the D-grid penalty claim and the R≪Δx C-grid claim were rejected as unsupported. Final answer: option A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model rejected the D-grid exclusion as unsupported, but the source explicitly states the D-grid is always penalized in accuracy., reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** The source explicitly states that the A-grid suffers from spurious modes and the D-grid is always penalized in accuracy, so A and B are true. For Δx ≪ R the source selects the C-grid, and the stem's short-wave estimate 2(1−α_x²) is the gravity-dominated regime, so C is true. D is false because for R ≪ Δx the B-grid is preferred, and it is the B-grid (not C) that avoids spatial averaging of velocity components. The model's answer {A, C} omits the true option B, so it is incomplete and incorrect.
+
+---
+
+### 125. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For linearized shallow-water waves on a uniform square grid with spacing $\Delta x$, constant depth $H>0$ and constant $f\ne0$, the semi-discrete error estimates are $\frac{\omega^2-\tilde{\omega}^2}{gH/L^2}\sim 2(1-\alpha_x^2)$ for $L\lesssim R$ and $\frac{\omega^2-\tilde{\omega}^2}{f^2}\sim(1-\alpha^2)$ for $L\gtrsim R$, with $R=\sqrt{gH}/|f|$. Which grid is preferred in each regime?
+
+- **A.** C-grid when $\Delta x\ll R$; B-grid when $R\ll\Delta x$.
+- **B.** B-grid when $\Delta x\ll R$; C-grid when $R\ll\Delta x$.
+- **C.** C-grid in both regimes, since it has the smallest error for all wavenumbers.
+- **D.** B-grid in both regimes, since it avoids spatial averaging of velocity components.
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. In the short-wave regime $L\lesssim R$ (fine grid, $\Delta x\ll R$) the error scales as $2(1-\alpha_x^2)$ and the C-grid is best. In the long-wave regime $L\gtrsim R$ (coarse grid, $R\ll\Delta x$) the error scales as $(1-\alpha^2)$ and the B-grid is best. Options B and D reverse or overextend the rule; option C wrongly claims C is best at all wavenumbers.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Reversed: C-grid is preferred for long waves (Δx≪R), B-grid for short waves."},"B":{"truth":true,"reason":"C-grid better for long waves (Δx≪R); B-grid better for short waves (R≪Δx)."},"C":{"truth":false,"reason":"C-grid is not best at all wavenumbers; B-grid wins in short-wave regime."},"D":{"truth":false,"reason":"B-grid is not best for long waves; C-grid has smaller error there."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The error formulas scale with (1−α²), so the grid with smaller α (finer effective resolution relative to L) wins: for L≲R the B-grid's α is smaller, while for L≳R the C-grid's α is smaller, matching option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The source states verbatim that the C-grid is better when Δx ≪ R and the B-grid is preferred when R ≪ Δx. The stem's own error estimates confirm this: the short-wave estimate 2(1−α_x²) (L ≲ R, fine grid) is minimized by the C-grid, while the long-wave estimate (1−α²) (L ≳ R, coarse grid) is minimized by the B-grid. Option A states exactly this rule; option B reverses it, and C and D overgeneralize. The model's parsed answer B is therefore incorrect.
+
+---
+
+### 126. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In the semi-discrete error analysis of linearized shallow-water waves on a uniform square grid, the A-grid is rejected because it supports spurious stationary modes, and the D-grid is rejected because it is always penalized in accuracy, leaving the B- and C-grids as the practical candidates.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The A-grid admits spurious stationary modes (its discrete operator has a nontrivial null space beyond the physical one), and the D-grid is always less accurate; therefore only B and C remain as practical choices, with the selection between them set by $\Delta x$ versus $R$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "The A-grid does support spurious stationary modes, but the D-grid is not always penalized—it can be more accurate than the C-grid for certain wave types (e.g., inertia-gravity waves), so the blanket rejection is false.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The statement overstates the D-grid rejection: the D-grid is penalized in accuracy but not always, and the A-grid's spurious stationary modes are the standard reason for rejecting it, so the blanket claim made the statement false.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states the D-grid is 'always penalized in terms of accuracy', so the statement's 'always' matches the source; the model's claim that the D-grid can be more accurate than the C-grid for inertia-gravity, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The block states verbatim that the A-grid suffers from spurious modes and the D-grid is always penalized in accuracy, leaving B and C as the most interesting grids. The statement's 'spurious stationary modes' is the standard A-grid null-space result under the stated linearized shallow-water, uniform square-grid, semi-discrete assumptions, and 'always penalized' matches the source's own quantifier. Thus the statement is true, and the model's parsed False answer is incorrect.
+
+---
+
+### 127. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For the one-dimensional linearized shallow-water equations with constant depth $H>0$, gravity $g>0$, and Coriolis parameter $f$ on a uniform grid of spacing $\Delta x>0$, the collocated centered scheme places $\eta$, $u$, and $v$ at the nodes $x_i=i\Delta x$ and differences over $2\Delta x$. If instead $\eta$ is placed at the nodes $x_i$ and $u,v$ at the midpoints $x_{i\pm1/2}$, with centered spatial quotients and time left continuous, which statement correctly describes the resulting semi-discrete scheme?
+
+- **A.** The scheme is first order in space, and its truncation error is reduced by a factor of 2 relative to the collocated centered scheme.
+- **B.** The scheme is second order in space, and its truncation error is reduced by a factor of 4 relative to the collocated centered scheme, with no additional computation.
+- **C.** The scheme is second order in space, and its truncation error is reduced by a factor of 2 relative to the collocated centered scheme, with no additional computation.
+- **D.** The scheme is fourth order in space, and its truncation error is reduced by a factor of 16 relative to the collocated centered scheme.
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. Option B is correct: the staggered quotients $(\tilde u_{i+1/2}-\tilde u_{i-1/2})/\Delta x$ and $(\tilde\eta_{i+1}-\tilde\eta_i)/\Delta x$ are centered about the point where each derivative is needed, so the leading truncation term is $O(\Delta x^2)$ and the scheme is second order. The collocated centered quotient spans $2\Delta x$, so its leading error is proportional to $(2\Delta x)^2$; the ratio of leading errors is 4, and the number of operations per grid point is unchanged. Option A wrongly lowers the order to first order and halves the error factor. Option C gives the right or
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Centered quotients on staggered grid are second order, not first order."},"B":{"truth":false,"reason":"Staggered spacing halves Δx, reducing truncation error by factor 4, not 2."},"C":{"truth":true,"reason":"Second order; halving difference interval reduces O(Δx²) error by factor 4."},"D":{"truth":false,"reason":"Centered differences remain second order, not fourth order."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Staggering η at nodes and u,v at midpoints makes the centered difference over Δx rather than 2Δx, keeping second-order accuracy while halving the truncation error coefficient; no extra work is needed. This matches option C. Final answer: option C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The staggered quotients (u_{i+1/2}−u_{i−1/2})/Δx and (η_{i+1}−η_i)/Δx are centered about the points where the derivatives are needed, so their leading truncation error is O(Δx²): the scheme is second order. The collocated centered quotient spans 2Δx, so its leading error is proportional to (2Δx)² = 4Δx²; the ratio of leading errors is therefore 4, with the same number of operations per grid point. Option B states exactly this, while A, C, and D misstate the order or the factor. The model's parsed answer C is therefore incorrect.
+
+---
+
+### 128. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
+
+**1. Question (evaluated as written)**
+
+For the linearized one-dimensional shallow-water equations with constant depth $H>0$, wave speed $c=\sqrt{gH}>0$, uniform $\Delta x>0$ and $\Delta t>0$, second-order centered differences and leapfrog time differencing, $\tilde u$ is eliminated to give discrete wave equations (9.55) on the non-staggered grid and (9.56) on the staggered grid. Which statements are correct?
+
+- **A.** Equation (9.55) involves only $i\pm2$ and $n\pm2$, so even and odd spatial nodes evolve independently.
+- **B.** Equation (9.56) admits a stationary solution with $\tilde u=0$ and $\tilde\eta$ alternating between two constants on adjacent nodes.
+- **C.** Both (9.55) and (9.56) are second-order discretizations of $\eta_{tt}=c^2\eta_{xx}$ and both satisfy the CFL criterion $|c|\Delta t/\Delta x\le 1$.
+- **D.** Equation (9.55) uses the same effective spatial step $\Delta x$ as (9.56), so the two schemes have identical truncation error.
+
+**Evaluated key:** `["A","C"]`
+**Reference rationale:** Answer: A, C. A is true because (9.55) skips by two indices. C is true because both are second-order discretizations of the wave equation and both obey the CFL criterion. B is false because the alternating stationary solution is a feature of (9.55), not (9.56). D is false because (9.55) uses effective steps $2\Delta x$, $2\Delta t$ while (9.56) uses $\Delta x$, $\Delta t$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B, C vs key A, C (extra B).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Eliminating u on non-staggered grid couples i±2, n±2, decoupling even/odd nodes."},"B":{"truth":true,"reason":"Staggered leapfrog allows checkerboard stationary mode with u=0 and alternating eta."},"C":{"truth":true,"reason":"Both are second-order centered leapfrog schemes with CFL |c|Δt/Δx≤1."},"D":{"truth":false,"reason":"Non-staggered elimination doubles effective spacing to 2Δx, changing truncation error."}},"answer":["A","B","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked each statement against the standard leapfrog/centered-difference shallow-water discretizations: the non-staggered elimination gives a wide stencil in i±2, n±2 (so A holds), the staggered scheme has a checkerboard null mode (B holds), and both are second-order with the same CFL limit (C holds), while D fails because the effective step differs.", "Final answer: option A, B, C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, reasoning_conclusion "A,B,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
+
+**Arbitration rationale:** Equation (9.55) uses only i±2 and n±2, so even and odd spatial nodes decouple (A true). For (9.56), the checkerboard η_i^n=(-1)^i C is not stationary: the left side is 0, but the right side is (c²Δt²/Δx²)(-4(-1)^i C), so B is false. Both equations are second-order discretizations of the wave equation and the source states the CFL condition |c|Δt/Δx≤1 for each (C true); (9.55) uses effective steps 2Δx and 2Δt, so D is false. The model’s {A,B,C} is therefore incorrect; the correct set is {A,C}.
+
+---
+
+### 129. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
+
+**1. Question (evaluated as written)**
+
+In a depth-averaged shallow-water model with constant reference density $\rho_0>0$, layer thickness $h>0$, depth-averaged velocities $(u,v)$, wind stress $(\tau^x,\tau^y)$, and tidal potential $V$, which statements are correct?
+
+- **A.** The tidal force enters the momentum equations as $-\partial V/\partial x$ and $-\partial V/\partial y$ with no $1/h$ factor.
+- **B.** The wind stress enters the momentum equations as $\tau^x/(\rho_0 h)$ and $\tau^y/(\rho_0 h)$.
+- **C.** Because the tidal force is a body force acting over the whole water column, it is relatively more important in deep water than the surface wind stress.
+- **D.** Because the wind stress is a surface force, it is relatively more important in deep water than the tidal body force.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A is correct because the tidal body force enters as $-\nabla V$ without a $1/h$ factor. B is correct because the surface wind stress enters as $\tau/(\rho_0 h)$. C is correct because the tidal term is independent of $h$ while the wind-stress term scales as $1/h$, making tidal forcing relatively more important in deep water. D is false because the wind-stress term decreases with increasing $h$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Tidal potential gradient is a body force per mass, independent of h."},"B":{"truth":true,"reason":"Surface stress divided by mass per area rho0*h gives acceleration."},"C":{"truth":false,"reason":"Body force per mass is depth-independent; wind acceleration scales as 1/h."},"D":{"truth":false,"reason":"Wind acceleration decreases with depth, so it is less important in deep water."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Tidal potential is a body force per unit mass, so it enters as the gradient of V without division by h, while wind stress is a surface flux divided by rho0*h. Since the tidal term is depth-independent and the wind term scales as 1/h, wind dominates in shallow water and tides in deep water, eliminating C and D. Final answer: option A, B
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C — the model's own reasoning states that the tidal term is depth-independent and wind scales as 1/h, which directly supports C, yet it marked C false and excluded it., reasoning_conclusion "A,B"
+
+---
+
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -4031,3 +4931,4 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
