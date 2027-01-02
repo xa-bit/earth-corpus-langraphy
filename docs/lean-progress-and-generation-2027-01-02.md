@@ -330,3 +330,12 @@ Both items were rewritten unambiguously:
 - The two items were re-evaluated with both models (`section-ch2-17-phasefix-v2`), replaced in v10, and DS/Qwen analyses rerun. DS: 1904/2176 (87.5%), 272 wrong, all 272 model errors; stale 0, question defect 0, conflictCount 33. Qwen: 1729/2176 (79.5%), 447 wrong, all confirmed LLM errors. No DS gate blockers remain.
 - Ch17 final: DS 119/171 (69.6%, 52 wrong); Qwen 105/171 (61.4%, 66 wrong).
 - v10 three-round double-check is running; final numbers appended when complete.
+
+### Ch2–17 v10 three-round double-check (final)
+
+- 568 wrong questions / 719 wrong cells → 1,136 second-pass retests + 215 third-round calls; **0 error cells**.
+- Final: **631 same-model final-wrong cells** (LLM wrong); **88 overturned cells**; **154 both-models-final-wrong questions**; 347 cross-model mixed; 67 process-review questions.
+- Per model final-wrong: DeepSeek 257, Qwen 398.
+- Model results (v10, after phase-item repair): DeepSeek 1,904/2,176 (87.5%), Qwen 1,729/2,176 (79.5%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v10); manifest/run-state records refreshed (`ch2_17Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-17-benchmark-eval-v10`, **2,176 objective questions**, chapters 2–14 and 17 (Ch15/16 legacy excluded).
