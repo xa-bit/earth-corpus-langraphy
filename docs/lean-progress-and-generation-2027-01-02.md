@@ -197,3 +197,9 @@ At 03:50 CET the scheduled Lean tick ran: watcher reported **pendingGeneration [
 - Model results (v6): DeepSeek 1,412/1,564 (90.3%), Qwen 1,278/1,564 (81.7%); errors 0.
 - Report: `docs/double-check-wrong-answers-2027-01-02.md` (v6); manifest/run-state records refreshed (`ch2_11Benchmark`, `chapter1415BlockEval`).
 - Active dashboard scope: `section-ch2-11-benchmark-eval-v6`, **1,564 objective questions**, chapters 2–11.
+
+## Latest status (04:19 CET, round 1 follow-up)
+
+- `textbook-lean`: Ch12 **36/53 in progress** (DB live; coverage report lags at 18/53); pendingGeneration empty, so no generation action yet.
+- Repaired Ch11.6 section-chain coverage metadata: block2 `stepIndices` now `[3,4,5]` (its small-chain step 0 is the Burger-number definition and the qb2 items already cover Bu); summary coverage `11.6: 6/6`. No question text changed.
+- Browser suite: updated stale `tests/browser/ui.test.js` selectors (removed `#/artifacts/questions` nav link; current "all-wrong questions first" board wording). **`npm run test:browser` is now 4/4 pass** (was 3/4 with one pre-existing failure).
