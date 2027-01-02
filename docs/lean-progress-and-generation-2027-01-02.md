@@ -229,3 +229,12 @@ At 04:30 CET the scheduled tick saw **Ch12 53/53 complete** (`956eb4c`, Ch12 bat
 - Qwen confirmation: 307/307 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
 - Reports: `docs/ch2-12-ds-error-analysis.md`, `docs/ch2-12-qwen-wrong-answer-review.md`.
 - Three-round double-check v7 running; numbers appended when complete.
+
+### Ch2–12 v7 three-round double-check (final)
+
+- 385 wrong questions / 474 wrong cells → 770 second-pass retests + 138 third-round calls; **0 error cells**.
+- Final: **408 same-model final-wrong cells** (LLM wrong); **66 overturned cells**; **92 both-models-final-wrong questions**; 240 cross-model mixed; 53 process-review questions.
+- Per model final-wrong: DeepSeek 159, Qwen 265.
+- Model results (v7): DeepSeek 1,508/1,675 (90.0%), Qwen 1,368/1,675 (81.7%); errors 0.
+- Report: `docs/double-check-wrong-answers-2027-01-02.md` (v7); manifest/run-state records refreshed (`ch2_12Benchmark`, `chapter1415BlockEval`).
+- Active dashboard scope: `section-ch2-12-benchmark-eval-v7`, **1,675 objective questions**, chapters 2–12.
