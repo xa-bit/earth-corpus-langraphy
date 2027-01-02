@@ -398,3 +398,17 @@ At the user's request, the **v2 Ch4** data (`section-chunks-review-v2`, 295 item
 - Final adjudicated **v12**: DS 2,173/2,491 (87.2%, 318 wrong), Qwen 1,992/2,491 (80.0%, 499 wrong); both models final correct 1,854 questions; both final wrong 180; single-model final wrong 457; all-cells final correct 4,165 / wrong 817.
 - Details: `docs/all-cell-model-eval-check-2027-01-02.md`; scripts `all-cell-model-check.js`, `materialize-all-cell-final-eval.js`.
 - **Open issue**: DS audit on v12 final wrongs flags 3 question defects (`c89::qb1::base1::tf`, `c94::qb5::base1::mc`, `c128::qb7::base2::tf`), stale 0, and blocks Qwen review; needs manual repair before v12 can be considered DS-clean. v11 remains the last DS/Qwen-clean baseline (first round).
+
+## v12 DS-flagged items repaired → v13 final (2027-01-02 13:20–13:43 CET)
+
+At the user's request, the 3 questions flagged as DS defects in v12 were individually reviewed and repaired where defective. One further item surfaced during the v13 DS re-audit and was also repaired.
+
+- **c89::qb1::base1::tf (Ch12)**: independent check showed the statement is **not defective** — textbook (12.14) uses Montgomery potential $P_k$; with $P_{k+1}-P_k=(ρ_{k+1}-ρ_k)gz_k$ the variable-Δρ_k generalization is correct. Key **True unchanged**; added explicit public definitions (P is Montgomery potential, Δρ_k=ρ_{k+1}−ρ_k, z_k same datum) and derivation rationale. Re-eval: DS/Qwen both correct.
+- **c94::qb5::base1::mc (Ch13)**: genuine defect — option D's inclusive range $f²≤ω²≤N_max²$ contradicts stem $ω²≠f²$ and the non-identically-zero condition; D fixed to strict $f²<ω²<N_max²$. Key remains A,C,D. Re-eval: DS/Qwen both correct.
+- **c128::qb7::base2::tf (Ch19)**: genuine defect — public stem lacked midlatitude eddy conditions/definitions. Statement made explicitly conditional on $\partial²\overline{v'T'}/\partial y²<0$, $\partial²\overline{u'v'}/\partial y∂z<0$ and eddy weakening beyond ~60°; (19.16)/notation/rationale clarified; ambiguous "ω>0" assertion removed. Key **True**. Re-eval: DS/Qwen both correct.
+- **c123::qb9::base2::tf (Ch18)** (newly surfaced in v13 DS audit): stem said "single-layer" but relied on other layers/Margules; fixed to "layered shallow-water model". Key **True**. Re-eval DS correct / Qwen wrong; all-cell pass2 flipped both; third round final both wrong, DS audit now question 0 (model fault).
+- After repairs: v11 base updated; all-cell check re-run (3,665 new pass2 + 1,317 reused; 387 third: 151 new + 236 reused) → **v13** active:
+  - DeepSeek **2,176/2,491 (87.4%)**, 315 wrong
+  - Qwen4 **1,995/2,491 (80.1%)**, 496 wrong
+  - DS: 315/315 model fault; question 0, both 0, stale 0; Qwen: 496/496 confirmed LLM errors; 0 error
+- Final v13 reports: `docs/ch2-19-v13-ds-error-analysis.md`, `docs/ch2-19-v13-qwen-wrong-answer-review.md`; all-cell report updated: `docs/all-cell-model-eval-check-2027-01-02.md`.

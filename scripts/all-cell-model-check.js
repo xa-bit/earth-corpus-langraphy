@@ -124,7 +124,7 @@ async function main() {
       const prior = !invalid && reuseWrongCheck ? priorByKey.get(`${qid}\u0000${key}`) : null;
       const priorValid = Boolean(prior && prior.originalVerdict === originalVerdict && (prior.retestVerdict === "correct" || prior.retestVerdict === "wrong" || prior.retestVerdict === "error"));
       const prog = retestProg.get(`${qid}\u0000${key}`) || null;
-      const progValid = Boolean(prog && (prog.originalVerdict === originalVerdict) && (prog.retestVerdict === "correct" || prog.retestVerdict === "wrong" || prog.retestVerdict === "error"));
+      const progValid = Boolean(!invalid && prog && (prog.originalVerdict == null || prog.originalVerdict === originalVerdict) && (prog.retestVerdict === "correct" || prog.retestVerdict === "wrong" || prog.retestVerdict === "error"));
       const cell = { questionId: qid, modelKey: key, sectionKey: row ? row.sectionKey : "", kind: row ? row.kind : "",
         originalVerdict, originalAnswer: origAnswer, originalRowPresent: Boolean(row),
         retestSource: null, retestVerdict: null, retestAnswer: null, retestRaw: null, retestOptionTruth: null,
@@ -192,9 +192,10 @@ async function main() {
       const msg = rr && rr.__error ? String(rr.__error.message || rr.__error).slice(0, 300) : "unexpected pass2 worker failure";
       Object.assign(cell, { retestSource: "new", retestVerdict: "error", retestError: msg, retestErrorKind: "unexpected", retestNote: msg, retestAttempts: 1, retestLatencyMs: 0 });
     } else {
+      const progRec = { ...rr, originalVerdict: cell.originalVerdict };
       Object.assign(cell, rr);
-      appendProgress(retestProgressPath, rr);
-      retestProg.set(`${rr.questionId}\u0000${rr.modelKey}`, rr);
+      appendProgress(retestProgressPath, progRec);
+      retestProg.set(`${rr.questionId}\u0000${rr.modelKey}`, progRec);
     }
   }
 

@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-19-benchmark-eval-v12
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-19-benchmark-eval-v13
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 2491 questions / 318 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 2491 questions / 315 DS non-correct answers in scope.
 
-Generated: 2027-01-02T12:15:55.435Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T12:38:28.677Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -17,24 +17,18 @@ Generated: 2027-01-02T12:15:55.435Z · DS model: `deepseek-v4.1-flash` · schema
 | fault | count |
 |---|---:|
 | model | 315 |
-| question | 3 |
+| question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **318/318**. Stale evaluated snapshots: **0** → none. Needs manual review: **35**; rows with recorded cross-stage conflicts: **35**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **315/315**. Stale evaluated snapshots: **0** → none. Needs manual review: **33**; rows with recorded cross-stage conflicts: **33**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
 | singleChoice | 77 | 77 | 0 | 0 | 0 |
-| multiChoice | 135 | 134 | 1 | 0 | 0 |
-| trueFalse | 106 | 104 | 2 | 0 | 0 |
-
-## Items flagged as question/key faults (quick index)
-
-- `Introduction to Geophysical Fluid Dynamics::c128::qb7::base2::tf` — **question** (key_or_question_defect)
-- `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — **question** (key_or_question_defect)
-- `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — **question** (key_or_question_defect)
+| multiChoice | 134 | 134 | 0 | 0 | 0 |
+| trueFalse | 104 | 104 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -74,7 +68,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; extra_false_option: D; conceptual_error: incorrectly claims k–ε corresponds to a=1,b=1 rather than the source's explicit a=0,b=1; conceptual_error: incorrectly claims an additional prescribed l_m distribution is requ, reasoning_conclusion "B,C,D"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A (the source explicitly assigns a=0, b=1 to the k–ε model; the model wrongly claimed k–ε is a=1, b=1); extra_false_option: D (the source says no further prescribed spatial functions beyond l_z are needed), reasoning_conclusion "B,C,D"
 
 ---
 
@@ -145,7 +139,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that in the absence of spatial variations (14.83) and (14.85) are equivalent via (14.51); wrong_derivation: the model claims the algebraic relation does not make the equations equivalent, contr, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the algebraic relation does not make the equations equivalent, contradicting the source's explicit statement that (14.83) and (14.85) are equivalent in the absence of spatial variations; conceptual_error: , reasoning_conclusion "true"
 
 ---
 
@@ -656,10 +650,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: reason_answer_inconsistency: model_reason explicitly concludes option B, but parsed_model_answer is A; option_mapping_error: the correct derivation S_momentum>S_density was mapped to A instead of B, reasoning_conclusion "B" (mapping conflict)
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: answer_mapping_error: model_reason explicitly concludes option B ('Final answer: option B') but parsed_model_answer is A; reason_answer_inconsistency: option_truth table marks A true and B false, contradicting the model's own stated derivat, reasoning_conclusion "B" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** With S_momentum = F^2/G^2 and S_density = G^2/N^2, the ratio S_momentum/S_density = F^2N^2/G^4. Under the stated assumptions F^2>0, N^2>0, and G^2≠0, the condition F^2N^2>G^4 gives a ratio greater than 1, so S_momentum>S_density and the momentum lines are steeper. This matches option B; A reverses the inequality, C is the marginal threshold, and D contradicts G^2≠0. The parsed model answer A is therefore incorrect, despite the model's prose concluding B.
+**Arbitration rationale:** The stem defines S_momentum = F^2/G^2 and S_density = G^2/N^2, so S_momentum/S_density = F^2N^2/G^4. With F^2>0, N^2>0, and G^2≠0, the condition F^2N^2>G^4 gives a ratio greater than 1, hence S_momentum>S_density, i.e. momentum lines are steeper. This matches option B; A reverses the inequality, C is the marginal equality case, and D contradicts G^2≠0. The parsed model answer A is therefore incorrect, regardless of the model's prose.
 
 ---
 
@@ -1029,10 +1023,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C — the model's reason claims 'L≪R makes stretching dominate, not relative vorticity; layers couple,' which is the reverse of the source and of the scaling Ψ/L² ≫ Ψ/R² when L≪R., reasoning_conclusion "A and D only; the model explicitly rejects C as false."
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C, reasoning_conclusion "A and D"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** Dimensional analysis gives [R]=[N][H]/[f]=(T^-1·L)/(T^-1)=L, so A is true. Comparing the stated scales, Ψ/L² divided by Ψ/R² is (R/L)²: for L≫R this is ≪1, so relative vorticity does not exceed stretching and B is false; for L≪R it is ≫1, so relative vorticity dominates, the layers decouple, and C is true; comparability occurs at L∼R, making D true. The exact correct set is {A,C,D}, whereas the model answered only {A,D}.
+**Arbitration rationale:** A is correct because N and f have dimensions of inverse time and H of length, so NH/f is a length. Comparing the stated scales, Ψ/L² versus Ψ/R² gives ratio (R/L)²: for L≫R this is ≪1, so B is false (stretching dominates and layers move in phase), while for L≪R it is ≫1, so C is true (relative vorticity dominates, layers decouple, insufficient potential energy). The scales are comparable only when L∼R, making D true. The model's exact answer {A,D} omits the true option C and is therefore incorrect.
 
 ---
 
@@ -1105,10 +1099,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason states the phase-locking relation and the resulting c1=c2=ΔU/2 and common speed (U1+U2)/2 follow, yet concludes the statement is false; conceptual_error: model asserts the matched-speed configuratio, reasoning_conclusion "true" (mapping conflict)
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason states the phase-locking relation and the resulting c1=c2=ΔU/2 and common speed (U1+U2)/2 follow, yet concludes the statement is false without identifying any actual contradiction; conceptual_error:, reasoning_conclusion "true" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** The matched-speed condition U1−c1=U2+c2 is required for a coherent two-layer wave pattern. With identical layer depths and a pure sloping-interface wave, symmetry gives c1=c2, so U1−c1=U2+c1 yields c1=c2=(U1−U2)/2=ΔU/2, and the common speed is U1−c1=U2+c2=(U1+U2)/2. The statement is therefore true under its stated assumptions, and the parsed model answer false is incorrect.
+**Arbitration rationale:** The statement is true under its stated assumptions. The matched-speed condition U1−c1=U2+c2, together with symmetry c1=c2 for identical layer depths and a pure sloping-interface wave, gives U1−c1=U2+c1, hence c1=c2=(U1−U2)/2=ΔU/2 and common speed U1−c1=U2+c2=(U1+U2)/2. The parsed model answer is false, so it is incorrect; the audit conflict is only an option-mapping mismatch, not a defect in the item.
 
 ---
 
@@ -1212,7 +1206,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts the beta effect is generally destabilizing, contradicting the source's explicit statement that the beta effect is a stabilizing influence; wrong_sign: the model reverses the stabilizing/destabilizing role, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts the beta effect is generally destabilizing in Charney's analysis, contradicting the source's explicit statement that the beta effect is a stabilizing influence; the model's final answer (false) follows fr, reasoning_conclusion "true"
 
 ---
 
@@ -1641,7 +1635,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A,C,D"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
 
-**Arbitration rationale:** Setting B=0 in the coupled two-layer QG system leaves a baroclinic equation containing a term proportional to ΔU·A, so A≠0 requires ΔU=0; thus A is true and B is false. In that limit U₁=U₂=U and the barotropic dispersion relation gives c=U−β₀/k², so C is true. Option D is not a distinct true statement: it asserts the speed is (U₁+U₂)/2−β₀/k², which is only numerically equal to C after imposing ΔU=0, and the option is phrased as an alternative identification of the barotropic speed rather than as a conditional equivalence; the source explicitly gives c=U−β₀/k². The model's inclusion of D therefore makes its exact answer set {A,C,D} incorrect.
+**Arbitration rationale:** Setting B=0 in the coupled barotropic/baroclinic system leaves a term proportional to ΔU multiplying A, so A≠0 requires ΔU=0 (A true, B false). In that limit U₁=U₂=U and the dispersion relation gives c=U−β₀/k² (C true). Option D is not a distinct true statement: it is offered as an alternative expression for the barotropic-mode speed, and the source's barotropic speed is U−β₀/k², not the mean-flow form; the fact that (U₁+U₂)/2 happens to equal U when ΔU=0 does not make D a correct characterization of the mode, since D is framed as a separate formula rather than as a consequence of A. The model's inclusion of D is therefore incorrect; the key A, C is correct.
 
 ---
 
@@ -1831,10 +1825,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A,C,D"
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, reasoning_conclusion "A, C, D"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
 
-**Arbitration rationale:** With F(κ)=√(1−κ²)/(1+κ), k c_i ∝ κF(κ)=κ√(1−κ²)/(1+κ). Differentiating gives the condition 1−2κ²−κ³=0, whose unique root in (0,1) is κ=√(√2−1)≈0.644, so A is true and B (κ≈0.841) is false. At κ=√(1/2), F=√2−1 and φ_1/φ_2=(1+iF)/(1−iF) has phase 2 arctan F=+45°, so C is true. However, D_1/D_2=−(φ_1/φ_2)² has phase 180°−90°=−90°, not +90°, so D is false. The model's answer {A,C,D} therefore incorrectly includes D.
+**Arbitration rationale:** Maximizing k c_i is equivalent to maximizing κF(κ)=√(1−κ²)/(1+κ), whose derivative vanishes at κ²=√2−1, so A is true and B is false. At κ=√(1/2), F=√2−1 and φ₁/φ₂=(1+iF)/(1−iF) has phase 2 arctan F=+45°, so C is true. D₁/D₂=−(φ₁/φ₂)² has phase 180°−90°=−90° (equivalently 270°), not +90°, so D is false. The model's inclusion of D is therefore incorrect.
 
 ---
 
@@ -1861,18 +1855,16 @@ Determine whether the following statement is true or false: In the two-layer qua
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set false differs from the evaluated key true
-
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source false, auditor_true_options [], model_errors: wrong_phase_claim: the model asserts that the +45° and −90° phase shifts are inconsistent with the eigenvector relations, but with F = √2 − 1, (1+iF)/(1−iF) = i, so φ1/φ2 has phase +90° and D1/D2 = −[(1+iF)/(1−iF)]² has phase −180°; the blo, reasoning_conclusion "The model's reasoning explicitly concludes that the compound statement is false, matching its parsed answer False."
+- answer audit: model answer correct, correct-from-source false, auditor_true_options [], reasoning_conclusion "false"
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Maximizing k c_i is equivalent to maximizing √κ F(κ) = √(1−κ²)/(1+κ), whose derivative vanishes at κ² = √2 − 1, so the stated maximizer is correct. At κ = √(1/2), F = √2 − 1, and (1+iF)/(1−iF) = i, which has phase +90°, not +45°; its negative square is −1, with phase −180°, not −90°. Thus the phase-shift clause is false, making the compound statement false; the model’s parsed answer False is correct, even though the answer auditor’s stated phase arithmetic was itself wrong.
+**Arbitration rationale:** Maximizing k c_i is equivalent to maximizing √κ F(κ) = √(1−κ²)/(1+κ). Its derivative vanishes when κ² = √2 − 1, which lies in (0,1), so the stated maximizer is correct. At κ = √(1/2), F = √(1−1/2)/(√(1/2)(1+√(1/2))) = √2 − 1, giving (1+iF)/(1−iF) = i, i.e. +45°, and −[(1+iF)/(1−iF)]² = +1, i.e. −90° (270°). Every clause of the statement is therefore true, so the model's false answer is incorrect.
 
 ---
 
@@ -1907,10 +1899,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: the model's reason states that the statement's structure holds and that the real part of c is the mean flow minus a westward planetary-wave term, which supports True, yet the parsed final answer is False; concep, reasoning_conclusion "true" (mapping conflict)
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason says the statement's structure holds and the real part is mean flow minus a westward planetary-wave term, which supports True, but the parsed answer is False; conceptual_error: model_reason claims t, reasoning_conclusion "true" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** From (17.56), for complex c the real part is Re(c) = (U1+U2)/2 − [β0/(2k²)]·(1+2R²k²)/(1+R²k²), with k²≠0 making the term finite. The block explicitly identifies this as the mean basic-flow velocity minus a westward planetary-wave speed, and the stem supplies all required conditions (two-layer QG, complex c, k≠0, β0 retained). The statement is therefore true, and the parsed model answer False is incorrect; the model's own prose affirming the structure does not change the exact parsed answer.
+**Arbitration rationale:** For complex c, the real part of the two-layer dispersion relation is Re(c) = (U1+U2)/2 − [β0/(2k²)]·(1+2R²k²)/(1+R²k²), with k²≠0. The subtracted term is positive for β0>0 and is explicitly identified in the source as a westward planetary-wave speed, so the zonal propagation speed is the mean flow minus that speed. The baroclinic shear term affects the imaginary part (growth rate), not Re(c). The statement is therefore true, and the parsed model answer False is incorrect.
 
 ---
 
@@ -2083,7 +2075,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_truth_value: the statement is true, but the model answered false, reasoning_conclusion "true"
+- answer audit: model answer correct, correct-from-source true, auditor_true_options [], reasoning_conclusion "false"
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The statement reproduces (17.69) exactly, including the factor 1/(ū−c), the −k_x² term, and the explicit restriction ū−c≠0. At the sidewalls, v′=∂ψ′/∂x = Re[ik_x φ e^{ik_x(x−ct)}] = 0 for real k_x≠0 requires φ=0 at y=0,L, matching (17.71). The stated assumptions (f-plane, f_0≠0, uniform N>0, ū(y,z), real k_x) are consistent with the equation, so the statement is true; the model's answer false is incorrect.
 
 ---
 
@@ -2299,7 +2294,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the perturbation PV equations must be linearized about the base current, but the source explicitly states that the Jacobian is computed with the total streamfunction (base plus perturbation) and total pote, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model incorrectly insists the perturbation PV equations must be linearized about the base current, whereas the source explicitly gives the fully nonlinear perturbation equations with the Jacobian evaluated using total , reasoning_conclusion "true"
 
 ---
 
@@ -2785,7 +2780,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source false, auditor_true_options []
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Integrating the single-layer perturbation momentum equations over the plane gives d²X/dt² = f dY/dt − f v̄ + g' ∂h̄/∂x and d²Y/dt² = −f dX/dt + f ū + g' ∂h̄/∂y. Averaging out the inertial oscillation yields c_x = ū + (g'/f)∂h̄/∂y and c_y = v̄ − (g'/f)∂h̄/∂x, exactly as stated. The cross-gradient drift is (g'/f)(∂h̄/∂y, −∂h̄/∂x), which is 90° to the right of the thickness gradient for f>0, so the thin-layer side lies on the vortex's right. The statement is therefore true, and the model's parsed answer false is incorrect.
+**Arbitration rationale:** Integrating the single-layer perturbation momentum equations over the plane with decaying anomalies gives d²X/dt² = f dY/dt − f v̄ + g′∂h̄/∂x and d²Y/dt² = −f dX/dt + f ū + g′∂h̄/∂y. Averaging out the inertial oscillation yields c_x = ū + (g′/f)∂h̄/∂y and c_y = v̄ − (g′/f)∂h̄/∂x, exactly as stated. The cross-gradient drift is perpendicular to the thickness gradient with the thin-layer side on the right for f>0, so the statement is true and the model's False answer is incorrect.
 
 ---
 
@@ -2857,7 +2852,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_boolean: the statement is directly supported by the source (Northern Hemisphere cyclones migrate toward decreasing layer thickness/northward, anticyclones opposite, net relative-vorticity magnitude decreases and vortex spins down), bu, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_boolean: statement is true per source, model answered false, reasoning_conclusion "true"
 
 ---
 
@@ -3097,10 +3092,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 **1. Question (evaluated as written)**
 
-Determine whether the following statement is true or false: In a single-layer shallow-water model on an $f$-plane with constant $f\ne0$, reduced gravity $g'>0$, and constant reference density $\rho_0>0$, a layer-thickness gradient in the vortex-containing layer can be produced either by a thermal wind when other layers flow at speeds different from the vortex layer (via the Margules relation, which requires sloping density surfaces) or by bottom topography beneath the lower layer; in both cases the vortex drifts with the shallower region on its right in the Northern Hemisphere and on its left in the Southern Hemisphere.
+Determine whether the following statement is true or false: In a layered shallow-water model on an $f$-plane with constant $f\ne0$, reduced gravity $g'>0$, and constant reference density $\rho_0>0$, a layer-thickness gradient in the vortex-containing layer can be produced either by a thermal wind when other layers flow at speeds different from the vortex layer (via the Margules relation, which requires sloping density surfaces) or by bottom topography beneath the lower layer; in both cases the vortex drifts with the shallower region on its right in the Northern Hemisphere and on its left in the Southern Hemisphere.
 
 **Evaluated key:** `true`
-**Reference rationale:** True. The two mechanisms are exactly the two sources of layer-thickness gradients: differential flow in other layers produces a thermal wind, which by the Margules relation requires sloping density surfaces and hence varying layer thicknesses; and a sloping bottom beneath the lower layer makes parcels move up or down the slope and adjust their vorticity. In both cases the resulting drift follows the general rule that the vortex translates with the thin-layer side on its right in the Northern Hemisphere and on its left in the Southern Hemisphere.
+**Reference rationale:** True. In a layered model, the two mechanisms are exactly the two sources of layer-thickness gradients: differential flow in other layers produces a thermal wind, which by the Margules relation requires sloping density surfaces and hence varying layer thicknesses; and a sloping bottom beneath the lower layer makes parcels move up or down the slope and adjust their vorticity. In both cases the resulting drift follows the general rule that the vortex translates with the thin-layer side on its right in the Northern Hemisphere and on its left in the Southern Hemisphere.
 
 **2. DeepSeek choice and recorded decision process**
 
@@ -3109,7 +3104,7 @@ Determine whether the following statement is true or false: In a single-layer sh
 **Raw model answer:**
 
 ```
-{"answer":false}
+{"reasoning": "The drift direction depends on the sign of the thickness gradient, which is set by the sign of f and the shear/topographic slope, so it is not universally right in the NH and left in the SH for both mechanisms.", "conclusion": false, "answer": false}
 ```
 
 **3. Program verdict**
@@ -3120,7 +3115,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_truth_value: the statement is true, but the model answered false, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the drift direction is not universally right in the NH / left in the SH for both mechanisms, but the source states the general rule that the vortex translates with the thin-layer side on its right in the N
 
 ---
 
@@ -3429,7 +3424,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
 - arbitration: question_valid=true, DS answer incorrect, correct answer "A"
 
-**Arbitration rationale:** With ρ = −ρ₀αT, hydrostatic balance gives ∂p/∂z = −ρg = +ρ₀αgT, so the sign in A is correct and B's negative sign is wrong. The temperature equation retains +Q/(ρ₀Cp) with no diffusion, matching A; C reverses the source sign and D adds a neglected κ∇²T term. Thus A is the unique correct option, while the model's parsed answer B is incorrect.
+**Arbitration rationale:** With ρ = −ρ₀αT, hydrostatic balance ∂p/∂z = −ρg gives ∂p/∂z = +ρ₀αgT, so the sign in A is correct and B's negative sign is wrong. The temperature equation with a retained volumetric source and no diffusivity is ∂tT + u·∇T = +Q/(ρ₀C_p), matching A; C negates Q and D adds a neglected κ∇²T term. The Coriolis signs (−fv, +fu) and incompressibility in A also match (19.7a–e). The model's parsed answer B is therefore incorrect.
 
 ---
 
@@ -3464,10 +3459,10 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly concludes 'the statement holds' and 'Final answer: true', but parsed_model_answer is false, reasoning_conclusion "true" (mapping conflict)
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: reason_answer_inconsistency: model_reason explicitly concludes 'the statement holds. Final answer: true', but parsed_model_answer is false, reasoning_conclusion "true" (mapping conflict)
 - arbitration: question_valid=true, DS answer incorrect, correct answer true
 
-**Arbitration rationale:** Differentiating the stated reduced mean meridional balance fū = −(1/ρ0)∂p̄/∂y with respect to z gives f ∂ū/∂z = −(1/ρ0)∂²p̄/∂y∂z. Substituting the stated hydrostatic balance ∂p̄/∂z = ρ0αgT̄ yields f ∂ū/∂z = −αg ∂T̄/∂y. With f>0 and ∂T̄/∂y<0, the right-hand side is positive, so ∂ū/∂z>0; the statement is true. The parsed model answer is false, so it is incorrect regardless of the model's prose.
+**Arbitration rationale:** Differentiating the stated averaged hydrostatic balance in y gives ∂²p̄/∂y∂z = ρ0 α g ∂T̄/∂y. Differentiating the stated reduced geostrophic balance in z gives f ∂ū/∂z = −(1/ρ0) ∂²p̄/∂y∂z = −α g ∂T̄/∂y. With f>0 and ∂T̄/∂y<0, the right-hand side is positive, so ∂ū/∂z>0; the statement is true. The parsed model answer is false, so it is incorrect regardless of the model's prose.
 
 ---
 
@@ -3618,42 +3613,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 96. `Introduction to Geophysical Fluid Dynamics::c128::qb7::base2::tf` — 19.3 / block 7 — trueFalse
-
-**1. Question (evaluated as written)**
-
-Determine whether the following statement is true or false: In the Northern Hemisphere, under the Boussinesq approximation with constant reference density $\rho_0>0$, an $f$-plane with $f>0$, and $N^2>0$ constant in $y$, the midlatitude eddy-flux terms in (19.16) are both positive and together overcome the heating term, giving $\omega>0$ and an indirect Ferrel cell that extends to about $60^\circ$, beyond which direct cells exist again.
-
-**Evaluated key:** `true`
-**Reference rationale:** True. At midlatitudes $\partial^2\overline{v'T'}/\partial y^2<0$ and $\partial^2\overline{u'v'}/\partial y\partial z<0$, so with the minus signs in (19.16) both eddy-flux terms are positive and together exceed the heating term, giving $\omega>0$ and an indirect cell. This Ferrel cell extends to approximately $60^\circ$; beyond that, eddy activity yields to a thermal circulation and direct cells exist.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
-
-**Raw model answer:**
-
-```
-{"reasoning": "The eddy-flux terms in the midlatitude Ferrel-cell balance are of opposite sign (one positive, one negative), so they do not both act positively to overcome the heating term.", "conclusion": false, "answer": false}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's claim that eddy-flux terms are both positive and overcome heating to give omega>0 with an indirect Ferrel cell extending to ~60° conflicts with the standard midlatitude balance where eddy momentum/heat fluxes drive the Ferrel cell's indirect sense but the sign conventions and extent described are not consistent, so I judged the statement false. Final answer: false
-
-**3. Program verdict**
-
-**Fault: QUESTION** — key_or_question_defect · confidence high
-
-The item/key has a material defect; the DS answer is correct or defensible under the literal text.
-
-- question audit: valid=false, key_correct=true, confidence=high, defects: material/missing_condition; material/undefined_symbol
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the two eddy-flux terms in (19.16) have opposite signs, whereas the source states both carry a minus sign and both contribute positively (∂²(v'T')/∂y² < 0 and ∂²(u'v')/∂y∂z < 0), so they add and overcome the Q̄ term
-- arbitration: question_valid=false, DS answer defensible
-
-**Arbitration rationale:** Under the literal public assumptions, the statement is not entailed: zero eddy fluxes satisfy Boussinesq, ρ0>0, f>0, and N²>0 constant in y, yet give no positive eddy-flux terms and no indirect Ferrel cell, so the keyed 'true' is not justified as written. The source block does support the conclusion only with the extra conditions it states (northward v'T' peaking at midlatitudes, momentum-flux convergence maintaining the jet, jet absent at the surface, eddy activity weakening beyond ~60°). Because the item is materially under-specified, the model's 'false' is a defensible reading of the literal stem rather than a clear error.
-
----
-
-### 97. `Introduction to Geophysical Fluid Dynamics::c129::qb6::base1::tf` — 19.4 / block 6 — trueFalse
+### 96. `Introduction to Geophysical Fluid Dynamics::c129::qb6::base1::tf` — 19.4 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3686,7 +3646,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 98. `Introduction to Geophysical Fluid Dynamics::c129::qb6::base2::tf` — 19.4 / block 6 — trueFalse
+### 97. `Introduction to Geophysical Fluid Dynamics::c129::qb6::base2::tf` — 19.4 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3719,7 +3679,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 99. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — 2.1 / block 2 — multiChoice
+### 98. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::mc` — 2.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3760,7 +3720,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 100. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::sc` — 2.1 / block 2 — singleChoice
+### 99. `Introduction to Geophysical Fluid Dynamics::c13::qb2::base2::sc` — 2.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3795,11 +3755,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, reasoning_conclusion "A"
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** Differentiating x = X cosΩt + Y sinΩt gives dx/dt = (dX/dt)cosΩt + (dY/dt)sinΩt − ΩX sinΩt + ΩY cosΩt. Since y = −X sinΩt + Y cosΩt, the last two terms equal +Ωy, so dx/dt = (dX/dt)cosΩt + (dY/dt)sinΩt + Ωy, which is option B. Option A has the wrong sign on Ωy, C has the wrong sign on the (dY/dt)sinΩt term, and D uses Ωx instead of Ωy. The model answered A, so it is incorrect.
+**Arbitration rationale:** Differentiating x = X cosΩt + Y sinΩt gives dx/dt = (dX/dt)cosΩt + (dY/dt)sinΩt − ΩX sinΩt + ΩY cosΩt. Since y = −X sinΩt + Y cosΩt, the last two terms equal +Ωy, so dx/dt = (dX/dt)cosΩt + (dY/dt)sinΩt + Ωy, which is option B. Option A has the wrong sign on Ωy, C has the wrong sign on the (dY/dt)sinΩt term, and D uses Ωx instead of Ωy. The model answered A, so it is incorrect; the key B is correct and the item is well-posed.
 
 ---
 
-### 101. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::sc` — 2.1 / block 3 — singleChoice
+### 100. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::sc` — 2.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3825,17 +3785,22 @@ A frame rotates counterclockwise at constant angular velocity $\Omega$ about an 
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","B"] differs from the evaluated key "B"
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_option_selection: the model's own stated formula U=u-Ωy, V=v+Ωx corresponds to option B, but it selected A, whose signs are reversed., reasoning_conclusion "A"
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=false, C=false, D=false, model_errors: missing_true_option: B (option B has the same correct formula as A), reasoning_conclusion "A"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** For a counterclockwise rotating frame, the entraining velocity is Ω×r = (-Ωy, Ωx), so the absolute velocity components in the rotating basis are U = u - Ωy and V = v + Ωx, exactly option B. Option A has the opposite signs, and C and D pair the components with the wrong coordinates. The answer auditor's claim that A and B are identical is a misreading: A is U=u+Ωy, V=v-Ωx, while B is U=u-Ωy, V=v+Ωx. The model's parsed answer A is therefore incorrect.
 
 ---
 
-### 102. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — 2.1 / block 3 — multiChoice
+### 101. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::mc` — 2.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -3876,7 +3841,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 103. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::sc` — 2.1 / block 3 — singleChoice
+### 102. `Introduction to Geophysical Fluid Dynamics::c13::qb3::base2::sc` — 2.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -3917,7 +3882,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 104. `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` — 2.1 / block 4 — trueFalse
+### 103. `Introduction to Geophysical Fluid Dynamics::c13::qb4::tf` — 2.1 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3948,7 +3913,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 105. `Introduction to Geophysical Fluid Dynamics::c131::qb2::base2::tf` — 19.7 / block 2 — trueFalse
+### 104. `Introduction to Geophysical Fluid Dynamics::c131::qb2::base2::tf` — 19.7 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -3981,7 +3946,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 106. `Introduction to Geophysical Fluid Dynamics::c131::qb3::base1::mc` — 19.7 / block 3 — multiChoice
+### 105. `Introduction to Geophysical Fluid Dynamics::c131::qb3::base1::mc` — 19.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4022,7 +3987,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 107. `Introduction to Geophysical Fluid Dynamics::c131::qb5::base1::tf` — 19.7 / block 5 — trueFalse
+### 106. `Introduction to Geophysical Fluid Dynamics::c131::qb5::base1::tf` — 19.7 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4058,7 +4023,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 108. `Introduction to Geophysical Fluid Dynamics::c132::qb1::tf` — 19.8 / block 1 — trueFalse
+### 107. `Introduction to Geophysical Fluid Dynamics::c132::qb1::tf` — 19.8 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4091,7 +4056,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 109. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::mc` — 19.8 / block 2 — multiChoice
+### 108. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::mc` — 19.8 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4119,22 +4084,17 @@ One-dimensional advection has constant velocity $u>0$ on a uniform grid of spaci
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
-- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set ["A","C","D"] differs from the evaluated key ["A","C"]
-
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: C — the model's reasoning claims C's index range is ruled out, but x = x_{i−p} − C̃Δx lies in [x_{i−1+p}, x_{i+p}] as well as in [x_{i−1−p}, x_{i−p}], so C is true; reason_answer_inconsistency: parsed_model_answer inclu, reasoning_conclusion "A,D"
-- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C"]
-
-**Arbitration rationale:** Backtracking from x_i at t^{n+1} gives x = x_i − uΔt, so A is true and B is false. Writing uΔt/Δx = p + C̃ with 0 ≤ C̃ < 1 gives x = x_i − (p+C̃)Δx, hence x_{i−1+p} ≤ x ≤ x_{i+p}; therefore C is true. Option D's interval [x_{i−1−p}, x_{i−p}] is not the bracketing interval stated by the source and is not generally the interval containing x (e.g. p=0, C̃=0.5 gives x between x_{i−1} and x_i, not in [x_{i−1},x_i] as D's shifted indices would require). The model's parsed answer includes D, so it is incorrect; the key A,C is correct.
+- answer audit: model answer incorrect, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, model_errors: wrong_index_interval: claimed x lies in [x_{i−1−p}, x_{i−p}] and selected D; extra_false_option: D; missing_true_option: C; reason_answer_inconsistency: parsed answer includes C, but the recorded reasoning explicitly rules out C and conclud, reasoning_conclusion "A,D"
 
 ---
 
-### 110. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::sc` — 19.8 / block 2 — singleChoice
+### 109. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::sc` — 19.8 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4175,7 +4135,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 111. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::tf` — 19.8 / block 2 — trueFalse
+### 110. `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::tf` — 19.8 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4208,7 +4168,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 112. `Introduction to Geophysical Fluid Dynamics::c14::qb2::base1::mc` — 2.2 / block 2 — multiChoice
+### 111. `Introduction to Geophysical Fluid Dynamics::c14::qb2::base1::mc` — 2.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4246,7 +4206,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 113. `Introduction to Geophysical Fluid Dynamics::c15::qb2::base1::mc` — 2.3 / block 2 — multiChoice
+### 112. `Introduction to Geophysical Fluid Dynamics::c15::qb2::base1::mc` — 2.3 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4284,7 +4244,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 114. `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — 2.3 / block 3 — multiChoice
+### 113. `Introduction to Geophysical Fluid Dynamics::c15::qb3::mc` — 2.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4325,7 +4285,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 115. `Introduction to Geophysical Fluid Dynamics::c16::qb1::base2::mc` — 2.4 / block 1 — multiChoice
+### 114. `Introduction to Geophysical Fluid Dynamics::c16::qb1::base2::mc` — 2.4 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4363,7 +4323,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 116. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — 2.4 / block 2 — multiChoice
+### 115. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — 2.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4401,7 +4361,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 117. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::tf` — 2.4 / block 2 — trueFalse
+### 116. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::tf` — 2.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4428,11 +4388,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model invokes a Coriolis force in the inertial frame; the Coriolis force exists only in the rotating frame, so it cannot couple X and Y in the inertial paraboloid dynamics; wrong_derivation: with V0=0 the linearized eq
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model invokes a Coriolis force in the inertial frame; the Coriolis force exists only in the rotating frame, so it cannot couple X and Y in the stated inertial-frame problem; wrong_derivation: with V0=0 the linearized e
 
 ---
 
-### 118. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — 2.4 / block 2 — multiChoice
+### 117. `Introduction to Geophysical Fluid Dynamics::c16::qb2::base2::mc` — 2.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4473,7 +4433,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 119. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::mc` — 2.4 / block 3 — multiChoice
+### 118. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::mc` — 2.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4511,7 +4471,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 120. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::tf` — 2.4 / block 3 — trueFalse
+### 119. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base1::tf` — 2.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4538,11 +4498,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_geometry: the rotating-frame orbit for pure back-and-forth oscillation is a circle that passes through the origin (the particle passes the origin twice per period), not a circle centered on the origin; wrong_multiplicity: the orbit is
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_geometry: the rotating-frame orbit for pure back-and-forth oscillation is a circle that passes through the origin (the particle passes the origin twice per oscillation), not a circle centered on the origin; wrong_multiplicity: the orb
 
 ---
 
-### 121. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — 2.4 / block 3 — trueFalse
+### 120. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base2::tf` — 2.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4575,7 +4535,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 122. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base3::mc` — 2.4 / block 3 — multiChoice
+### 121. `Introduction to Geophysical Fluid Dynamics::c16::qb3::base3::mc` — 2.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4607,11 +4567,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D — the source explicitly states the arbitrary orbit 'may or may not include the origin,' so origin inclusion is initial-condition dependent; the model instead claimed origin inclusion is only for special initial condit, reasoning_conclusion "A,B"
+- answer audit: model answer incorrect, correct-from-source ["A","B","D"], auditor_true_options ["A","B","D"], per-option truth: A=true, B=true, C=false, D=true, model_errors: missing_true_option: D, reasoning_conclusion "A,B"
 
 ---
 
-### 123. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::mc` — 2.5 / block 1 — multiChoice
+### 122. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::mc` — 2.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4649,7 +4609,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 124. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::tf` — 2.5 / block 1 — trueFalse
+### 123. `Introduction to Geophysical Fluid Dynamics::c17::qb1::base1::tf` — 2.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4682,7 +4642,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 125. `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — 2.6 / block 1 — singleChoice
+### 124. `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — 2.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4725,7 +4685,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 126. `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` — 2.6 / block 2 — multiChoice
+### 125. `Introduction to Geophysical Fluid Dynamics::c18::qb2::mc` — 2.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4763,7 +4723,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 127. `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::tf` — 2.6 / block 3 — trueFalse
+### 126. `Introduction to Geophysical Fluid Dynamics::c18::qb3::base2::tf` — 2.6 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4796,7 +4756,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 128. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base1::mc` — 2.9 / block 1 — multiChoice
+### 127. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base1::mc` — 2.9 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4828,14 +4788,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, reasoning_conclusion "A and B"
+- answer audit: model answer correct, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, reasoning_conclusion "A,B"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B"]
 
-**Arbitration rationale:** The source explicitly gives two routes beyond second order: intermediate points yield Runge–Kutta/multi-stage methods (A), and earlier-step Q values yield multi-step methods (B). C is false because the source requires more than the two endpoint Q values to exceed second order, so endpoint-only weights cannot give fourth order. D is false because the multi-step route needs no intermediate point. The model answered only A, omitting the true option B.
+**Arbitration rationale:** The source explicitly states that inserting intermediate points yields the Runge–Kutta/multi-stage family (A) and that using Q at earlier steps n−1, n−2, … yields multi-step methods (B). C is false because the stem itself says going beyond second order requires more Q values than those at t^n and t^{n+1}; endpoint-only weights cannot reach fourth order. D is false because the multi-step route needs no intermediate point. The model answered only A, omitting the equally correct B.
 
 ---
 
-### 129. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::mc` — 2.9 / block 1 — multiChoice
+### 128. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::mc` — 2.9 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -4873,7 +4833,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 130. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::tf` — 2.9 / block 1 — trueFalse
+### 129. `Introduction to Geophysical Fluid Dynamics::c21::qb1::base2::tf` — 2.9 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4906,7 +4866,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 131. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::sc` — 3.2 / block 1 — singleChoice
+### 130. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::sc` — 3.2 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -4932,7 +4892,7 @@ In the rotating momentum equations with $x$ eastward, $y$ northward and $z$ upwa
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence medium
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
@@ -4941,11 +4901,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - answer audit: model answer correct, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, reasoning_conclusion "C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer "B"
 
-**Arbitration rationale:** Equation (3.3) in the source block is ρ(dv/dt + f u) = −∂p/∂y + stress-divergence terms, so the Coriolis combination inside the y-component acceleration bracket is exactly f u, which is option B. Option A is the x-component combination (f_* w − f v), option C is the z-component term (−f_* u), and option D is the negative of the x-component combination; none equals f u. The parsed model answer C is therefore wrong, and the answer audit's claim that the option set lacks f u is mistaken because option B literally reads f u.
+**Arbitration rationale:** Equation (3.3) in the source block is ρ(dv/dt + f u) = −∂p/∂y + stress-divergence terms, so the Coriolis combination inside the y-component acceleration bracket is exactly f u, which is option B. Option A is the x-component combination, option C is the z-component term, and option D is the negative of the x-component combination. The model's answer C is therefore wrong; the answer audit's claim that C is a term of the y-bracket is a misreading of the source.
 
 ---
 
-### 132. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::tf` — 3.2 / block 1 — trueFalse
+### 131. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base1::tf` — 3.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -4972,11 +4932,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign_or_term: the x-component bracket in (3.2) is (du/dt + f_* w - f v), so the stated Coriolis combination f_* w - f v is exactly what appears; the statement is true, but the model answered false, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign_or_term: the x-component bracket in (3.2) is (du/dt + f_* w − f v), so the stated Coriolis combination f_* w − f v is exactly what appears; the statement is true, but the model answered false., reasoning_conclusion "true"
 
 ---
 
-### 133. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::sc` — 3.2 / block 1 — singleChoice
+### 132. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::sc` — 3.2 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5008,11 +4968,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["C"], auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_side_of_equation: the model selected -f_*u, which is a left-hand-side Coriolis term in (3.4), not a right-hand-side term; missed_true_option: C (-ρg) is the only right-hand-side term unique to the vertical equation, reasoning_conclusion "D"
+- answer audit: model answer incorrect, correct-from-source ["C"], auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_side_of_equation: the model selected -f_*u, which is a left-hand-side acceleration/Coriolis term, not a right-hand-side force term; missed_true_option: C (-ρg) is the only right-hand-side term unique to the vertical equation, reasoning_conclusion "D"
 
 ---
 
-### 134. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — 3.2 / block 1 — trueFalse
+### 133. `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — 3.2 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5050,7 +5010,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 135. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::tf` — 3.2 / block 2 — trueFalse
+### 134. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::tf` — 3.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5071,17 +5031,22 @@ Determine whether the following statement is true or false: The effective gravit
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence high
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_truth_value: the statement is directly supported by the source block, but the model answered false, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_boolean: statement is true but model answered false; reason_answer_inconsistency: model_reason is empty, so no reasoning supports the false answer, reasoning_conclusion "true" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer true
+
+**Arbitration rationale:** The source explicitly defines the effective gravitational force as the sum of true gravity and centrifugal force, with magnitude ρg per unit volume, directed vertically downward. In Cartesian components with z vertical, its x- and y-components are zero, so it contributes only to the third (vertical) momentum equation. The statement is therefore true, and the model's parsed answer of false is incorrect.
 
 ---
 
-### 136. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
+### 135. `Introduction to Geophysical Fluid Dynamics::c23::qb2::base2::mc` — 3.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5119,7 +5084,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 137. `Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::sc` — 3.4 / block 2 — singleChoice
+### 136. `Introduction to Geophysical Fluid Dynamics::c25::qb2::base1::sc` — 3.4 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5151,11 +5116,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_sign: model selected A with −(p/ρ²)dρ/dt, but −W = +(p/ρ²)dρ/dt, so the correct option is B; internal_inconsistency: model's own reason text notes '−W=+(p/ρ²)dρ/dt' yet still selects A, reasoning_conclusion "A"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_sign: model selected A, whose pressure-work term is −(p/ρ²)dρ/dt, but −W = +(p/ρ²)dρ/dt, so the correct option is B; internal_inconsistency: model's own reason states '−W=+(p/ρ²)dρ/dt' yet still selects A, reasoning_conclusion "A"
 
 ---
 
-### 138. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::tf` — 3.5 / block 2 — trueFalse
+### 137. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base1::tf` — 3.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5182,11 +5147,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model invents an extra unknown/source term for the humidity equation, but the source explicitly states that the seven variables are governed by the seven listed equations and that the set is complete; the stated assump
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model invents an extra condensation/evaporation source unknown for the humidity equation, but the source explicitly states the seven-variable set is complete with the humidity equation (3.17) as the seventh equation; t
 
 ---
 
-### 139. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf` — 3.5 / block 2 — trueFalse
+### 138. `Introduction to Geophysical Fluid Dynamics::c26::qb2::base3::tf` — 3.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5219,7 +5184,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 140. `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` — 3.7 / block 2 — multiChoice
+### 139. `Introduction to Geophysical Fluid Dynamics::c27::qb2::mc` — 3.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5260,7 +5225,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 141. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::sc` — 3.7 / block 4 — singleChoice
+### 140. `Introduction to Geophysical Fluid Dynamics::c27::qb4::base2::sc` — 3.7 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5301,7 +5266,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 142. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
+### 141. `Introduction to Geophysical Fluid Dynamics::c27::qb5::base2::mc` — 3.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5339,7 +5304,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 143. `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` — 3.9 / block 5 — singleChoice
+### 142. `Introduction to Geophysical Fluid Dynamics::c29::qb5::sc` — 3.9 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5377,7 +5342,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 144. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf` — 4.1 / block 3 — trueFalse
+### 143. `Introduction to Geophysical Fluid Dynamics::c30::qb3::base1::tf` — 4.1 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5410,7 +5375,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 145. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc` — 4.3 / block 3 — singleChoice
+### 144. `Introduction to Geophysical Fluid Dynamics::c32::qb3::base2::sc` — 4.3 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5444,11 +5409,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["B"], auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_scale_comparison: model claims P/(ρ0H) = ΩU, but with P = ρ0ΩLU it is ΩLU/H = ΩU·(L/H) ≫ ΩU since H≪L; conceptual_error: model treats the vertical Coriolis term ΩU as a leading term, whereas the source's own logic (ΩW ≪ ΩU, W/T ≪ ΩU) , reasoning_conclusion "C"
+- answer audit: model answer incorrect, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, model_errors: wrong_scale: model set P/(ρ0H)=ΩU, but P/(ρ0H)=ΩLU/H≫ΩU because H≪L; conceptual_error: treated the vertical Coriolis term ΩU as a leading balance partner, whereas the source chain leaves pressure-gradient and buoyancy as the candidates, reasoning_conclusion "C"
 
 ---
 
-### 146. `Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc` — 4.3 / block 4 — multiChoice
+### 145. `Introduction to Geophysical Fluid Dynamics::c32::qb4::base2::mc` — 4.3 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5486,7 +5451,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 147. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::mc` — 4.5 / block 2 — multiChoice
+### 146. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::mc` — 4.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5527,7 +5492,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 148. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::tf` — 4.5 / block 2 — trueFalse
+### 147. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base2::tf` — 4.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5554,11 +5519,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the vertical friction term need not be retained in the interior, contradicting the source's explicit statement that although Ek is small, the dissipative terms 'need to be retained' because vertical fricti, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model treats small Ek as justifying omission of vertical friction from the horizontal momentum equation, whereas the source explicitly says the dissipative terms must be retained because vertical friction creates an im
 
 ---
 
-### 149. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
+### 148. `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — 4.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5601,7 +5566,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 150. `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — 4.6 / block 4 — singleChoice
+### 149. `Introduction to Geophysical Fluid Dynamics::c35::qb4::base1::sc` — 4.6 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5639,7 +5604,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 151. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
+### 150. `Introduction to Geophysical Fluid Dynamics::c35::qb6::base2::mc` — 4.6 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5680,7 +5645,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 152. `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — 4.7 / block 1 — multiChoice
+### 151. `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — 4.7 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5723,7 +5688,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 153. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::mc` — 4.7 / block 3 — multiChoice
+### 152. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base1::mc` — 4.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5755,14 +5720,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A, reasoning_conclusion "C,D"
+- answer audit: model answer correct, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A, reasoning_conclusion "C and D (per the model's option_truth: A false, B false, C true, D true)"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
 
-**Arbitration rationale:** The block explicitly states there is no advantage in a more accurate method at the few boundary points and that the sensible choice is the same truncation order at boundary and interior, so A is true. It also says a lower order near the boundary may sometimes be tolerated because boundary points are fewer, while the overall accuracy must still be considered, so C is true; B's unconditional 'always harmless' overstates this and is false. The block's Δx→0 argument that the boundary-point fraction tends to zero and the effect of less accurate boundary approximations disappears supports D. The model answered only C and D, omitting the true option A, so its answer set is incomplete.
+**Arbitration rationale:** The block explicitly states that there is no advantage in a more accurate boundary method than the interior, so the sensible choice is the same truncation order at boundary and interior (A true). It also says a lower order near the boundary may sometimes be tolerated because boundary points are fewer, while the overall accuracy must be considered (C true), and that as Δx→0 the boundary-point fraction tends to zero so the effect of less accurate boundary approximations disappears (D true). B is false because 'always harmless' is an unconditional guarantee not supported by the hedged source statement. The model's answer {C, D} omits the true option A, so it is incorrect.
 
 ---
 
-### 154. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc` — 4.7 / block 3 — multiChoice
+### 153. `Introduction to Geophysical Fluid Dynamics::c36::qb3::base2::mc` — 4.7 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5796,11 +5761,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model's own reason states the stencil is valid only through i=m−2, which is exactly option A, yet A was marked false and omitted from the answer set, reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model's own reason states the stencil is valid through i=m−2, which is exactly option A, yet it marked A false and omitted it from the answer set., reasoning_conclusion "B,C"
 
 ---
 
-### 155. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
+### 154. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — 4.8 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -5829,6 +5794,8 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set false differs from the evaluated key true
 - ⚠ **Recorded cross-stage conflict:** arbitration called the DS answer correct but its correct answer true differs from the parsed DS answer false
+- ⚠ **Recorded cross-stage conflict:** arbitration called the DS answer correct but its correct answer true differs from the parsed DS answer false
+- ⚠ **Recorded cross-stage conflict:** arbitration called the DS answer correct but its correct answer true differs from the parsed DS answer false
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
@@ -5839,7 +5806,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 156. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc` — 4.8 / block 5 — singleChoice
+### 155. `Introduction to Geophysical Fluid Dynamics::c37::qb5::base2::sc` — 4.8 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5880,7 +5847,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 157. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::sc` — 4.8 / block 6 — singleChoice
+### 156. `Introduction to Geophysical Fluid Dynamics::c37::qb6::base1::sc` — 4.8 / block 6 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5918,7 +5885,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 158. `Introduction to Geophysical Fluid Dynamics::c38::qb7::base1::sc` — 5.1 / block 7 — singleChoice
+### 157. `Introduction to Geophysical Fluid Dynamics::c38::qb7::base1::sc` — 5.1 / block 7 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -5956,7 +5923,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 159. `Introduction to Geophysical Fluid Dynamics::c39::qb3::base2::mc` — 5.2 / block 3 — multiChoice
+### 158. `Introduction to Geophysical Fluid Dynamics::c39::qb3::base2::mc` — 5.2 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -5997,7 +5964,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 160. `Introduction to Geophysical Fluid Dynamics::c41::qb4::base1::sc` — 5.4 / block 4 — singleChoice
+### 159. `Introduction to Geophysical Fluid Dynamics::c41::qb4::base1::sc` — 5.4 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6029,11 +5996,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: the model states that D<1/6 gives τ<1 but calls this 'not underdamping' and selects B, which asserts the opposite inequalities., reasoning_conclusion "B"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model states D<1/6 gives τ<1 but labels it 'not underdamping' and selects B, which asserts the reversed inequalities (D<1/6 → τ>1, 1/6<D<1/2 → τ<1).; option_mapping_error: the model's own stated sign result (D<1/6 → τ<1; 1/6<D<1, reasoning_conclusion "B"
 
 ---
 
-### 161. `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` — 5.4 / block 6 — multiChoice
+### 160. `Introduction to Geophysical Fluid Dynamics::c41::qb6::mc` — 5.4 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6071,7 +6038,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 162. `Introduction to Geophysical Fluid Dynamics::c41::qb6::tf` — 5.4 / block 6 — trueFalse
+### 161. `Introduction to Geophysical Fluid Dynamics::c41::qb6::tf` — 5.4 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6092,20 +6059,17 @@ Determine whether the following statement is true or false: For the explicit fin
 
 **3. Program verdict**
 
-**Fault: MODEL** — model_only · confidence medium
+**Fault: MODEL** — model_only · confidence high
 
 The item is valid and its key is correct; the DS answer is independently incorrect.
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer defensible, correct-from-source true, auditor_true_options []
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** The statement reproduces the source modified equation exactly, including the leading term κΔz²(1−6D)/12 ∂z⁴c̃ and the remainder O(Δt², Δz⁴, ΔtΔz²). Setting D=1/6 makes 1−6D=0, removing the O(Δz²) term; with D fixed during refinement (Δt ∝ Δz²), the remaining error is O(Δz⁴), so the scheme is fourth order in the stated refinement sense. The source explicitly says the scheme is then of fourth order with error O(Δz⁴), and the public stem supplies all needed conditions (uniform grid, κ>0, Δz≠0, Δt>0, D≤1/2, smooth solution, D held fixed). The model's False answer is therefore incorrect; the 'first order in time' qualifier does not make the literal statement false because the statement is about the fixed-D refinement regime.
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the statement's 'fourth order' claim is made in the context of refining Δt and Δz together with D fixed, so Δt = D Δz²/κ and the O(Δt²) term is O(Δz⁴); the scheme's error is therefore O(Δz⁴) overall, not merely fourth orde, reasoning_conclusion "false"
 
 ---
 
-### 163. `Introduction to Geophysical Fluid Dynamics::c43::qb4::base2::mc` — 5.6 / block 4 — multiChoice
+### 162. `Introduction to Geophysical Fluid Dynamics::c43::qb4::base2::mc` — 5.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6146,7 +6110,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 164. `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — 6.3 / block 1 — singleChoice
+### 163. `Introduction to Geophysical Fluid Dynamics::c46::qb1::base3::sc` — 6.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6184,7 +6148,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 165. `Introduction to Geophysical Fluid Dynamics::c47::qb10::base1::tf` — 6.4 / block 10 — trueFalse
+### 164. `Introduction to Geophysical Fluid Dynamics::c47::qb10::base1::tf` — 6.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6217,7 +6181,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 166. `Introduction to Geophysical Fluid Dynamics::c47::qb13::base2::sc` — 6.4 / block 13 — singleChoice
+### 165. `Introduction to Geophysical Fluid Dynamics::c47::qb13::base2::sc` — 6.4 / block 13 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6255,7 +6219,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 167. `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` — 6.4 / block 2 — multiChoice
+### 166. `Introduction to Geophysical Fluid Dynamics::c47::qb2::mc` — 6.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6293,7 +6257,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 168. `Introduction to Geophysical Fluid Dynamics::c47::qb3::tf` — 6.4 / block 3 — trueFalse
+### 167. `Introduction to Geophysical Fluid Dynamics::c47::qb3::tf` — 6.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6320,11 +6284,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the trapezoidal rule is not energy-conserving for a skew-symmetric operator and that only the implicit midpoint rule preserves the quadratic invariant; in fact the trapezoidal rule is the implicit midpoint rule appl
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the trapezoidal rule is not energy-conserving for a skew-symmetric operator and that only the implicit midpoint rule preserves the quadratic invariant; in fact the trapezoidal rule is the implicit midpoint rule appl, reasoning_conclusion "true"
 
 ---
 
-### 169. `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` — 6.5 / block 1 — multiChoice
+### 168. `Introduction to Geophysical Fluid Dynamics::c48::qb1::mc` — 6.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6362,7 +6326,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 170. `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` — 6.5 / block 1 — trueFalse
+### 169. `Introduction to Geophysical Fluid Dynamics::c48::qb1::tf` — 6.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6395,7 +6359,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 171. `Introduction to Geophysical Fluid Dynamics::c48::qb2::tf` — 6.5 / block 2 — trueFalse
+### 170. `Introduction to Geophysical Fluid Dynamics::c48::qb2::tf` — 6.5 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6422,14 +6386,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source false, auditor_true_options [], reasoning_conclusion "false"
-- arbitration: question_valid=true, DS answer incorrect, correct answer true
-
-**Arbitration rationale:** The stated modified equation is exactly the source's Eq. (6.50), with leading truncation term −(uKΔt/2)∂ₓc̃ and remainder O(Δt²,Δx²). Under the stated refinement limit, C is fixed and B=KΔt→0, so the displayed leading-order asymptotic form remains valid; the degenerate cases u=0 or K=0 simply make the cross term vanish. The statement is therefore true, while the model answered false.
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_modified_equation: the stated modified equation with leading term -(uKΔt/2)∂x c̃ is correct under the given assumptions, so the statement is true; the model answered false, reasoning_conclusion "false"
 
 ---
 
-### 172. `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` — 6.5 / block 3 — singleChoice
+### 171. `Introduction to Geophysical Fluid Dynamics::c48::qb3::sc` — 6.5 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6467,7 +6428,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 173. `Introduction to Geophysical Fluid Dynamics::c48::qb4::base2::tf` — 6.5 / block 4 — trueFalse
+### 172. `Introduction to Geophysical Fluid Dynamics::c48::qb4::base2::tf` — 6.5 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6494,11 +6455,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the combined bound can be less restrictive than the individual advection or diffusion limits, but the source explicitly states the short-wave condition is also sufficient and therefore the combined stabili, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model claims the combined bound can be less restrictive than the individual advection or diffusion limits, but the source states the short-wave condition is also sufficient and therefore the combined stability conditio, reasoning_conclusion "true"
 
 ---
 
-### 174. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base2::mc` — 6.5 / block 5 — multiChoice
+### 173. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base2::mc` — 6.5 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6539,7 +6500,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 175. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base3::mc` — 6.5 / block 5 — multiChoice
+### 174. `Introduction to Geophysical Fluid Dynamics::c48::qb5::base3::mc` — 6.5 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6571,11 +6532,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A; wrong_geography: model claims the boundary layer forms at the upstream end, but the source states it forms at the downstream end, reasoning_conclusion "B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: A — the model's reason claims the boundary layer forms at the upstream end, contradicting the source's explicit statement that it forms at the downstream end., reasoning_conclusion "B,C"
 
 ---
 
-### 176. `Introduction to Geophysical Fluid Dynamics::c49::qb2::base1::mc` — 6.6 / block 2 — multiChoice
+### 175. `Introduction to Geophysical Fluid Dynamics::c49::qb2::base1::mc` — 6.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6613,7 +6574,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 177. `Introduction to Geophysical Fluid Dynamics::c49::qb5::base1::tf` — 6.6 / block 5 — trueFalse
+### 176. `Introduction to Geophysical Fluid Dynamics::c49::qb5::base1::tf` — 6.6 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6646,7 +6607,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 178. `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` — 6.6 / block 6 — trueFalse
+### 177. `Introduction to Geophysical Fluid Dynamics::c49::qb6::tf` — 6.6 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6675,11 +6636,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the split sequence is not algebraically identical to CTU, but substituting c* into the second step gives c^{n+1} = c^n - Cx(c^n - c_{i-1,j}^n) - Cy(c^n - c_{i,j-1}^n) + CxCy(c^n - c_{i-1,j}^n - c_{i,j-1}^n + c_{i-1,, reasoning_conclusion "false (the statement is false)"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims the split sequence is not algebraically identical to CTU, contradicting the source's explicit statement that substitution of the intermediate values proves identity for uniform velocities; conceptual_error: claims a, reasoning_conclusion "true"
 
 ---
 
-### 179. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base1::mc` — 7.1 / block 2 — multiChoice
+### 178. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base1::mc` — 7.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6717,7 +6678,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 180. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::mc` — 7.1 / block 2 — multiChoice
+### 179. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::mc` — 7.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6758,7 +6719,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 181. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::sc` — 7.1 / block 2 — singleChoice
+### 180. `Introduction to Geophysical Fluid Dynamics::c50::qb2::base2::sc` — 7.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6796,7 +6757,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 182. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::mc` — 7.2 / block 1 — multiChoice
+### 181. `Introduction to Geophysical Fluid Dynamics::c51::qb1::base2::mc` — 7.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6834,7 +6795,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 183. `Introduction to Geophysical Fluid Dynamics::c51::qb2::base2::mc` — 7.2 / block 2 — multiChoice
+### 182. `Introduction to Geophysical Fluid Dynamics::c51::qb2::base2::mc` — 7.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6866,14 +6827,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model's reason claims 'no vertical motion', but the source explicitly allows up-and-down motion along constant-depth lines; B is literally true, reasoning_conclusion "A,C"
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: B — the model incorrectly claimed there is no vertical motion, whereas the source explicitly allows up-and-down motion along constant-depth lines without vertical squeezing or stretching., reasoning_conclusion "A,C"
 - arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
 
-**Arbitration rationale:** With a non-horizontal upper boundary, the source states geostrophic flow is constrained to lines of constant fluid depth (A), the fluid may move up and down along those lines (B), and it cannot be vertically squeezed or stretched (C), since geostrophic flow cannot undergo two-dimensional divergence. D is false because the constraint is generalized, not removed. The model answered only A and C, omitting the true option B, so its exact answer is incorrect.
+**Arbitration rationale:** For a homogeneous geostrophic flow on an f-plane, the depth-integrated continuity equation gives ∇·(h u)=0, so geostrophic flow follows contours of constant fluid depth when the upper boundary is non-horizontal; hence A is true. Along such contours the fluid can move vertically without changing column thickness, so B is true, while vertical squeezing/stretching is forbidden, so C is true. D is false because the constraint is generalized rather than removed. The model answered only A and C, omitting the explicitly correct option B.
 
 ---
 
-### 184. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::sc` — 7.3 / block 2 — singleChoice
+### 183. `Introduction to Geophysical Fluid Dynamics::c52::qb2::base2::sc` — 7.3 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -6911,7 +6872,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 185. `Introduction to Geophysical Fluid Dynamics::c52::qb3::base1::tf` — 7.3 / block 3 — trueFalse
+### 184. `Introduction to Geophysical Fluid Dynamics::c52::qb3::base1::tf` — 7.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -6944,7 +6905,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 186. `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` — 7.4 / block 1 — multiChoice
+### 185. `Introduction to Geophysical Fluid Dynamics::c53::qb1::mc` — 7.4 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -6982,7 +6943,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 187. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — 7.4 / block 3 — trueFalse
+### 186. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base2::tf` — 7.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7020,7 +6981,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 188. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base3::sc` — 7.4 / block 3 — singleChoice
+### 187. `Introduction to Geophysical Fluid Dynamics::c53::qb3::base3::sc` — 7.4 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7058,7 +7019,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 189. `Introduction to Geophysical Fluid Dynamics::c54::qb2::base1::sc` — 7.5 / block 2 — singleChoice
+### 188. `Introduction to Geophysical Fluid Dynamics::c54::qb2::base1::sc` — 7.5 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7096,7 +7057,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 190. `Introduction to Geophysical Fluid Dynamics::c56::qb1::base1::sc` — 7.7 / block 1 — singleChoice
+### 189. `Introduction to Geophysical Fluid Dynamics::c56::qb1::base1::sc` — 7.7 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7128,11 +7089,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: the model reverses the orientation of the transport relative to the Ψ isolines, claiming lower Ψ is to the right when the stated convention gives higher Ψ to the right., reasoning_conclusion "B"
+- answer audit: model answer correct, correct-from-source "B", auditor_true_options ["B"], per-option truth: A=false, B=true, C=false, D=false, reasoning_conclusion "B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** With hu=-Ψ_y and hv=Ψ_x, the transport vector is (Ψ_x,-Ψ_y), which is tangent to isolines of Ψ. For northward transport hv>0, Ψ increases eastward, so higher Ψ lies to the right of the flow; equivalently, the vector is obtained by rotating the gradient toward higher Ψ by 90° clockwise. Thus A is correct and B reverses the orientation. The model's parsed answer B is therefore incorrect.
 
 ---
 
-### 191. `Introduction to Geophysical Fluid Dynamics::c56::qb2::base2::mc` — 7.7 / block 2 — multiChoice
+### 190. `Introduction to Geophysical Fluid Dynamics::c56::qb2::base2::mc` — 7.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7170,7 +7134,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 192. `Introduction to Geophysical Fluid Dynamics::c57::qb10::base2::mc` — 7.8 / block 10 — multiChoice
+### 191. `Introduction to Geophysical Fluid Dynamics::c57::qb10::base2::mc` — 7.8 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7208,7 +7172,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 193. `Introduction to Geophysical Fluid Dynamics::c57::qb3::base2::tf` — 7.8 / block 3 — trueFalse
+### 192. `Introduction to Geophysical Fluid Dynamics::c57::qb3::base2::tf` — 7.8 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7235,11 +7199,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states the red-black method performs two Jacobi iterations on two interlaced grids, so the model's claim that it is 'not equivalent to two Jacobi iterations' contradicts the source and the stated assu, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the source explicitly states that red-black methods perform two Jacobi iterations on two interlaced grids, so the model's claim that this is not equivalent to two Jacobi iterations contradicts the source and the stated ass, reasoning_conclusion "true"
 
 ---
 
-### 194. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base1::tf` — 7.8 / block 7 — trueFalse
+### 193. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base1::tf` — 7.8 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7272,7 +7236,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 195. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base2::mc` — 7.8 / block 7 — multiChoice
+### 194. `Introduction to Geophysical Fluid Dynamics::c57::qb7::base2::mc` — 7.8 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7310,7 +7274,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 196. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base1::tf` — 7.8 / block 8 — trueFalse
+### 195. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base1::tf` — 7.8 / block 8 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7339,11 +7303,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts that the practical M^{3/2} operation count is wrong and that the cost is O(M^2), but the source explicitly states that convergence is generally obtained within M^{3/2} operations; the model also misattrib, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts the M^{3/2} practical operation count is wrong and that the total is O(M^2), but the source explicitly states convergence is generally obtained within M^{3/2} operations; the model's claim that M^{3/2} is, reasoning_conclusion "true"
 
 ---
 
-### 197. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base2::mc` — 7.8 / block 8 — multiChoice
+### 196. `Introduction to Geophysical Fluid Dynamics::c57::qb8::base2::mc` — 7.8 / block 8 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7384,7 +7348,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 198. `Introduction to Geophysical Fluid Dynamics::c58::qb3::base2::mc` — 8.1 / block 3 — multiChoice
+### 197. `Introduction to Geophysical Fluid Dynamics::c58::qb3::base2::mc` — 8.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7425,7 +7389,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 199. `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — 8.2 / block 2 — trueFalse
+### 198. `Introduction to Geophysical Fluid Dynamics::c59::qb2::base2::tf` — 8.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7463,7 +7427,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 200. `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` — 8.3 / block 1 — multiChoice
+### 199. `Introduction to Geophysical Fluid Dynamics::c60::qb1::mc` — 8.3 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7504,7 +7468,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 201. `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` — 8.4 / block 1 — singleChoice
+### 200. `Introduction to Geophysical Fluid Dynamics::c61::qb1::sc` — 8.4 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7542,7 +7506,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 202. `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` — 8.4 / block 1 — trueFalse
+### 201. `Introduction to Geophysical Fluid Dynamics::c61::qb1::tf` — 8.4 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7575,7 +7539,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 203. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base1::tf` — 8.4 / block 2 — trueFalse
+### 202. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base1::tf` — 8.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7604,11 +7568,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the divergence scales as +(d/2)ζ, but the source derivation gives −(d/2)ζ; wrong_derivation: the model invokes bottom-stress curl to set the sign, whereas the stated assumptions (solid bottom, decaying boundary-, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign: the model claims the divergence scales as +(d/2)ζ and rejects the stated minus sign, whereas the source derivation gives ∂U/∂x + ∂V/∂y = −(d/2)(∂v̄/∂x − ∂ū/∂y) = −(d/2)ζ., reasoning_conclusion "true"
 
 ---
 
-### 204. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base2::mc` — 8.4 / block 2 — multiChoice
+### 203. `Introduction to Geophysical Fluid Dynamics::c61::qb2::base2::mc` — 8.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7646,7 +7610,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 205. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base1::sc` — 8.5 / block 1 — singleChoice
+### 204. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base1::sc` — 8.5 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7687,7 +7651,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 206. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base2::tf` — 8.5 / block 1 — trueFalse
+### 205. `Introduction to Geophysical Fluid Dynamics::c62::qb1::base2::tf` — 8.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -7720,7 +7684,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 207. `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` — 8.6 / block 2 — multiChoice
+### 206. `Introduction to Geophysical Fluid Dynamics::c63::qb2::mc` — 8.6 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7758,7 +7722,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 208. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base2::sc` — 8.6 / block 3 — singleChoice
+### 207. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base2::sc` — 8.6 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7796,7 +7760,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 209. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::mc` — 8.6 / block 3 — multiChoice
+### 208. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::mc` — 8.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7834,7 +7798,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 210. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::sc` — 8.6 / block 3 — singleChoice
+### 209. `Introduction to Geophysical Fluid Dynamics::c63::qb3::base3::sc` — 8.6 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7872,7 +7836,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 211. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::mc` — 8.7 / block 2 — multiChoice
+### 210. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::mc` — 8.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7910,7 +7874,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 212. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::sc` — 8.7 / block 2 — singleChoice
+### 211. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base2::sc` — 8.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -7948,7 +7912,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 213. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base3::mc` — 8.7 / block 2 — multiChoice
+### 212. `Introduction to Geophysical Fluid Dynamics::c64::qb2::base3::mc` — 8.7 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -7982,11 +7946,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: extra_false_option: C — the source says the geostrophic wind aloft remains a controlling factor, not that it is no longer controlling., reasoning_conclusion "A,B,C"
+- answer audit: model answer incorrect, correct-from-source ["A","B"], auditor_true_options ["A","B"], per-option truth: A=true, B=true, C=false, D=false, model_errors: extra_false_option: C — the source explicitly retains the geostrophic wind aloft as a controlling factor ('besides the geostrophic wind aloft'), so C's claim that it is 'no longer a controlling factor' is false, reasoning_conclusion "A,B,C"
 
 ---
 
-### 214. `Introduction to Geophysical Fluid Dynamics::c65::qb1::base1::mc` — 8.8 / block 1 — multiChoice
+### 213. `Introduction to Geophysical Fluid Dynamics::c65::qb1::base1::mc` — 8.8 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8027,7 +7991,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 215. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::mc` — 8.8 / block 3 — multiChoice
+### 214. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::mc` — 8.8 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8065,7 +8029,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 216. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::tf` — 8.8 / block 3 — trueFalse
+### 215. `Introduction to Geophysical Fluid Dynamics::c65::qb3::base2::tf` — 8.8 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8098,7 +8062,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 217. `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` — 8.8 / block 4 — singleChoice
+### 216. `Introduction to Geophysical Fluid Dynamics::c65::qb4::sc` — 8.8 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8136,7 +8100,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 218. `Introduction to Geophysical Fluid Dynamics::c65::qb5::base2::mc` — 8.8 / block 5 — multiChoice
+### 217. `Introduction to Geophysical Fluid Dynamics::c65::qb5::base2::mc` — 8.8 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8177,7 +8141,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 219. `Introduction to Geophysical Fluid Dynamics::c65::qb7::base2::tf` — 8.8 / block 7 — trueFalse
+### 218. `Introduction to Geophysical Fluid Dynamics::c65::qb7::base2::tf` — 8.8 / block 7 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8213,7 +8177,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 220. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::mc` — 8.8 / block 9 — multiChoice
+### 219. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::mc` — 8.8 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8251,7 +8215,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 221. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::tf` — 8.8 / block 9 — trueFalse
+### 220. `Introduction to Geophysical Fluid Dynamics::c65::qb9::base2::tf` — 8.8 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8284,7 +8248,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 222. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
+### 221. `Introduction to Geophysical Fluid Dynamics::c67::qb2::base1::sc` — 9.2 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8322,7 +8286,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 223. `Introduction to Geophysical Fluid Dynamics::c68::qb3::base2::tf` — 9.3 / block 3 — trueFalse
+### 222. `Introduction to Geophysical Fluid Dynamics::c68::qb3::base2::tf` — 9.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8349,11 +8313,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model rejects the source's stated breakdown criterion (vertical acceleration comparable to g) by comparing ω²η to g rather than to gη, and it ignores that the item explicitly states the short-wavelength/high-frequency 
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: the model asserts that ∂²η/∂t² ~ ω²η ≪ gη for linear waves, but the source's breakdown criterion is precisely that the vertical acceleration becomes comparable to g; the model's inequality is not a valid general refutation, reasoning_conclusion "true"
 
 ---
 
-### 224. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
+### 223. `Introduction to Geophysical Fluid Dynamics::c69::qb2::base2::sc` — 9.4 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8391,7 +8355,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 225. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
+### 224. `Introduction to Geophysical Fluid Dynamics::c69::qb3::base1::tf` — 9.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8424,7 +8388,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 226. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
+### 225. `Introduction to Geophysical Fluid Dynamics::c70::qb2::base2::mc` — 9.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8465,7 +8429,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 227. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
+### 226. `Introduction to Geophysical Fluid Dynamics::c70::qb3::base1::sc` — 9.5 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8503,7 +8467,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 228. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
+### 227. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::mc` — 9.5 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8541,7 +8505,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 229. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
+### 228. `Introduction to Geophysical Fluid Dynamics::c70::qb4::base1::tf` — 9.5 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8570,11 +8534,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model claims the standard topographic Rossby-wave phase speed has a denominator of (f^2 - omega^2) or an equivalent (1 + R^2 K^2) factor, but the source dispersion relation gives c_x = (alpha_0 g/f)/(1 + R^2(k_x^2+k_y^, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model rejected the stated formula by invoking an incorrect/irrelevant dispersion-relation form; the source explicitly gives c_x = (α0 g/f)/[1 + R²(k_x² + k_y²)]; wrong_sign_claim: the model claimed the sign claim did n, reasoning_conclusion "false"
 
 ---
 
-### 230. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
+### 229. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base1::tf` — 9.5 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8607,7 +8571,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 231. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
+### 230. `Introduction to Geophysical Fluid Dynamics::c70::qb5::base2::tf` — 9.5 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8640,7 +8604,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 232. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
+### 231. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base1::mc` — 9.6 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8678,7 +8642,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 233. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
+### 232. `Introduction to Geophysical Fluid Dynamics::c71::qb1::base2::tf` — 9.6 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -8711,7 +8675,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 234. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
+### 233. `Introduction to Geophysical Fluid Dynamics::c71::qb3::base1::mc` — 9.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8749,7 +8713,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 235. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
+### 234. `Introduction to Geophysical Fluid Dynamics::c72::qb1::mc` — 9.7 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8787,7 +8751,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 236. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
+### 235. `Introduction to Geophysical Fluid Dynamics::c72::qb1::sc` — 9.7 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8825,7 +8789,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 237. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
+### 236. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base1::mc` — 9.7 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8863,7 +8827,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 238. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
+### 237. `Introduction to Geophysical Fluid Dynamics::c72::qb10::base2::sc` — 9.7 / block 10 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8904,7 +8868,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 239. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
+### 238. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::mc` — 9.7 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -8945,7 +8909,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 240. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
+### 239. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::sc` — 9.7 / block 11 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -8986,7 +8950,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 241. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
+### 240. `Introduction to Geophysical Fluid Dynamics::c72::qb11::base1::tf` — 9.7 / block 11 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9019,7 +8983,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 242. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
+### 241. `Introduction to Geophysical Fluid Dynamics::c72::qb2::sc` — 9.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9057,7 +9021,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 243. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
+### 242. `Introduction to Geophysical Fluid Dynamics::c72::qb5::mc` — 9.7 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9098,7 +9062,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 244. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
+### 243. `Introduction to Geophysical Fluid Dynamics::c73::qb9::base1::mc` — 9.8 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9136,7 +9100,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 245. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
+### 244. `Introduction to Geophysical Fluid Dynamics::c74::qb1::base1::mc` — 10.1 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9174,7 +9138,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 246. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
+### 245. `Introduction to Geophysical Fluid Dynamics::c75::qb4::base2::mc` — 10.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9212,7 +9176,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 247. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
+### 246. `Introduction to Geophysical Fluid Dynamics::c75::qb5::mc` — 10.2 / block 5 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9250,7 +9214,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 248. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
+### 247. `Introduction to Geophysical Fluid Dynamics::c75::qb6::base2::mc` — 10.2 / block 6 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9288,7 +9252,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 249. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
+### 248. `Introduction to Geophysical Fluid Dynamics::c77::qb2::base2::tf` — 10.4 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9321,7 +9285,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 250. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
+### 249. `Introduction to Geophysical Fluid Dynamics::c77::qb3::base2::mc` — 10.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9364,7 +9328,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 251. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
+### 250. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base1::sc` — 10.6 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9407,7 +9371,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 252. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::sc` — 10.6 / block 2 — singleChoice
+### 251. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::sc` — 10.6 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9439,11 +9403,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model used the incorrect identity 16 sin^4(θ/2) = 4 sin^2(θ/2) + sin^2 θ, whereas the correct identity is 16 sin^4(θ/2) = 4 sin^2(θ/2) − sin^2 θ, leading it to select B instead of A., reasoning_conclusion "B"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_derivation: model claims 16 sin^4(θ/2) = 4 sin^2(θ/2) + sin^2 θ, but the correct identity is 16 sin^4(θ/2) = 4 sin^2(θ/2) − sin^2 θ (since sin^2 θ = 4 sin^2(θ/2) cos^2(θ/2) = 4 sin^2(θ/2) − 4 sin^4(θ/2)); wrong_sign: selected option B, reasoning_conclusion "B"
 
 ---
 
-### 253. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
+### 252. `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — 10.6 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9481,7 +9445,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 254. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
+### 253. `Introduction to Geophysical Fluid Dynamics::c79::qb4::base2::mc` — 10.6 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9519,7 +9483,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 255. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
+### 254. `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — 10.7 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9557,7 +9521,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 256. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
+### 255. `Introduction to Geophysical Fluid Dynamics::c80::qb3::sc` — 10.7 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9595,7 +9559,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 257. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
+### 256. `Introduction to Geophysical Fluid Dynamics::c80::qb3::tf` — 10.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9628,7 +9592,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 258. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
+### 257. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9671,7 +9635,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 259. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
+### 258. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9709,7 +9673,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 260. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
+### 259. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9750,7 +9714,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 261. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::tf` — 11.2 / block 2 — trueFalse
+### 260. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::tf` — 11.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9777,11 +9741,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_sign_or_stability_classification: the statement is true under the stated assumptions, but the model answered false, reasoning_conclusion "false"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_truth_value: the statement is true, but the model answered false, reasoning_conclusion "true"
 
 ---
 
-### 262. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
+### 261. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9819,7 +9783,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 263. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
+### 262. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -9862,7 +9826,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 264. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
+### 263. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -9900,7 +9864,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 265. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
+### 264. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9933,7 +9897,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 266. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
+### 265. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -9966,7 +9930,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 267. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
+### 266. `Introduction to Geophysical Fluid Dynamics::c87::qb2::mc` — 12.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10004,7 +9968,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 268. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
+### 267. `Introduction to Geophysical Fluid Dynamics::c87::qb3::base1::mc` — 12.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10042,7 +10006,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 269. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
+### 268. `Introduction to Geophysical Fluid Dynamics::c87::qb4::base2::mc` — 12.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10083,7 +10047,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 270. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
+### 269. `Introduction to Geophysical Fluid Dynamics::c88::qb1::mc` — 12.2 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10124,7 +10088,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 271. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
+### 270. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base1::tf` — 12.2 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10157,7 +10121,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 272. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
+### 271. `Introduction to Geophysical Fluid Dynamics::c88::qb2::base2::sc` — 12.2 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -10195,7 +10159,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 273. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
+### 272. `Introduction to Geophysical Fluid Dynamics::c88::qb5::base2::sc` — 12.2 / block 5 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -10236,45 +10200,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 274. `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — 12.6 / block 1 — trueFalse
-
-**1. Question (evaluated as written)**
-
-Determine whether the following statement is true or false: In an isopycnal layered model, once the layer heights are known the pressure can be obtained by integrating the hydrostatic recursion P_{k+1} = P_k + Δρ_k g z_k through the layers, and the layer heights themselves are obtained from the volume-conservation equations of the layers.
-
-**Evaluated key:** `true`
-**Reference rationale:** True. True. The layer equations are shallow-water-like, so each layer's thickness is advanced by its volume-conservation (continuity) equation; with the layer heights z_k and the density jumps Δρ_k known, the hydrostatic relation integrated across each interface gives P_{k+1} = P_k + Δρ_k g z_k for k = 1 to m−1, which is the straightforward generalization of the uniform-Δρ recursion when density differences vary between layers.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
-
-**Raw model answer:**
-
-```
-{"reasoning":"The hydrostatic pressure increment across an interface is Δρ_k g (z_k − z_{k+1}) (or the layer thickness times gΔρ), not Δρ_k g z_k, so the stated recursion is dimensionally/signally wrong.","conclusion":false,"answer":false}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** The statement's hydrostatic recursion uses Δρ_k g z_k, but in isopycnal layered models the pressure recursion is built from layer thicknesses and density differences with the correct sign/ordering (P_{k+1} = P_k + g Δρ_k z_k with z measured appropriately), and layer heights come from volume conservation; the stated recursion as written is not the standard correct form, so I judged it false. Final answer: false
-
-**3. Program verdict**
-
-**Fault: QUESTION** — key_or_question_defect · confidence high · ⚠ needs manual review
-
-The arbitration's correct answer false differs from the evaluated key true: key correction required (DS answer correct).
-
-- ⚠ **Recorded cross-stage conflict:** reappraisal corrected key false differs from the evaluated key true
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source false, auditor_true_options []
-- arbitration: question_valid=true, DS answer correct, correct answer false
-
-**Arbitration rationale:** The first arbitration's decisive claim checks out: the hydrostatic pressure jump across an interface is the weight of the layer between the two interfaces, P_{k+1} = P_k + g Δρ_k (z_k − z_{k+1}), not g Δρ_k z_k. The stated recursion P_{k+1} = P_k + Δρ_k g z_k depends on the absolute interface height z_k, so shifting the vertical datum would change the pressure jump, which is physically impossible; the correct increment must involve the layer thickness h_k = z_k − z_{k+1}. The second clause (layer heights from volume conservation) is correct, but the conjunction is false as written, so the model's parsed answer false is correct and the evaluated key true is defective. The first-pass audits and critic accepted the recursion as a 'standard interface form' without noticing the missing z_{k+1} term, so their validation does not rescue the key.
-
----
-
-### 275. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
+### 273. `Introduction to Geophysical Fluid Dynamics::c89::qb6::base1::tf` — 12.6 / block 6 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10307,7 +10233,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 276. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
+### 274. `Introduction to Geophysical Fluid Dynamics::c89::qb7::mc` — 12.6 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10348,7 +10274,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 277. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
+### 275. `Introduction to Geophysical Fluid Dynamics::c90::qb2::base2::sc` — 12.7 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -10386,7 +10312,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 278. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
+### 276. `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — 12.7 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10424,7 +10350,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 279. `Introduction to Geophysical Fluid Dynamics::c92::qb2::base2::mc` — 13.2 / block 2 — multiChoice
+### 277. `Introduction to Geophysical Fluid Dynamics::c92::qb2::base2::mc` — 13.2 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10465,7 +10391,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 280. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::tf` — 13.2 / block 3 — trueFalse
+### 278. `Introduction to Geophysical Fluid Dynamics::c92::qb3::base1::tf` — 13.2 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10498,7 +10424,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 281. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
+### 279. `Introduction to Geophysical Fluid Dynamics::c92::qb4::mc` — 13.2 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10539,7 +10465,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 282. `Introduction to Geophysical Fluid Dynamics::c92::qb4::tf` — 13.2 / block 4 — trueFalse
+### 280. `Introduction to Geophysical Fluid Dynamics::c92::qb4::tf` — 13.2 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10566,11 +10492,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_angle_convention: the model asserts the dispersion relation is ω = ±N sinθ with θ measured from vertical, but the stem explicitly defines θ as the pitch from the horizontal (k_z = k sinθ), under which ω² = N²(k_h²/k²) = N²cos²θ and ω , reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_convention: the model redefined θ as measured from the vertical, contradicting the stem's stated spherical parameterization k_z = k sin θ (θ from the horizontal); wrong_formula: under the stem's convention, k_h²/k² = cos²θ, so ω = ±N , reasoning_conclusion "true"
 
 ---
 
-### 283. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
+### 281. `Introduction to Geophysical Fluid Dynamics::c93::qb1::base1::sc` — 13.3 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -10608,7 +10534,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 284. `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — 13.3 / block 3 — trueFalse
+### 282. `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — 13.3 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10646,7 +10572,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 285. `Introduction to Geophysical Fluid Dynamics::c94::qb10::mc` — 13.4 / block 10 — multiChoice
+### 283. `Introduction to Geophysical Fluid Dynamics::c94::qb10::mc` — 13.4 / block 10 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10684,7 +10610,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 286. `Introduction to Geophysical Fluid Dynamics::c94::qb10::tf` — 13.4 / block 10 — trueFalse
+### 284. `Introduction to Geophysical Fluid Dynamics::c94::qb10::tf` — 13.4 / block 10 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10717,7 +10643,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 287. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::mc` — 13.4 / block 11 — multiChoice
+### 285. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::mc` — 13.4 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10755,7 +10681,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 288. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::tf` — 13.4 / block 11 — trueFalse
+### 286. `Introduction to Geophysical Fluid Dynamics::c94::qb11::base2::tf` — 13.4 / block 11 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10782,11 +10708,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims modes nearer f have smaller vertical wavenumbers and longer vertical wavelengths; the source states they have shorter wavelengths and require more vertical points; wrong_derivation: the model's stated wavelength rea, reasoning_conclusion "true"
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: claims modes nearer f have smaller vertical wavenumbers and longer vertical wavelengths, contradicting the source statement that frequencies closer to f have short associated wavelengths and need more vertical points; wron, reasoning_conclusion "true"
 
 ---
 
-### 289. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
+### 287. `Introduction to Geophysical Fluid Dynamics::c94::qb2::mc` — 13.4 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10824,7 +10750,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 290. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
+### 288. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10865,7 +10791,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 291. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::tf` — 13.4 / block 3 — trueFalse
+### 289. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base1::tf` — 13.4 / block 3 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -10901,7 +10827,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 292. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::mc` — 13.4 / block 3 — multiChoice
+### 290. `Introduction to Geophysical Fluid Dynamics::c94::qb3::base2::mc` — 13.4 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10942,7 +10868,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 293. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::mc` — 13.4 / block 4 — multiChoice
+### 291. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::mc` — 13.4 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -10980,7 +10906,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 294. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::sc` — 13.4 / block 4 — singleChoice
+### 292. `Introduction to Geophysical Fluid Dynamics::c94::qb4::base1::sc` — 13.4 / block 4 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11014,54 +10940,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model adopted coefficient (N²−ω²)/(ω²−f²) with reversed sign, i.e. option B, instead of the source's (N²−ω²)/(ω²−f²) as written in (13.18) — the model's stated formula has the numerator sign flipped relative to the correct optio, reasoning_conclusion "B"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model selected the sign-reversed coefficient (ω²−N²)/(ω²−f²) in option B instead of the source's (N²−ω²)/(ω²−f²) in option A; wrong_derivation: model's reason claims the sign-flipped option was eliminated, but it actually elimin, reasoning_conclusion "B"
 
 ---
 
-### 295. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — 13.4 / block 5 — multiChoice
-
-**1. Question (evaluated as written)**
-
-In a constant-depth layer $0\le z\le H$ ($H>0$) with rigid lid and flat bottom ($\mathcal{W}(0)=\mathcal{W}(H)=0$), on an $f$-plane with constant $f>0$, under the Boussinesq approximation with constant $\rho_0>0$, with $N^2(z)>f^2>0$ everywhere and linearized non-hydrostatic dynamics, let $\mathcal{W}$ be a complex-valued, twice-differentiable, non-identically-zero solution of $\frac{d^2\mathcal{W}}{dz^2}+(k_x^2+k_y^2)\frac{N^2(z)-\omega^2}{\omega^2-f^2}\mathcal{W}=0$ with $k_x^2+k_y^2>0$ and $\omega^2\ne f^2$. Which of the following statements about the vertical integral identity and the permitted real frequencies are correct?
-
-- **A.** The identity reads $\int_0^H|d\mathcal{W}/dz|^2dz=(k_x^2+k_y^2)\int_0^H\frac{N^2-\omega^2}{\omega^2-f^2}|\mathcal{W}|^2dz$, and its left-hand side is nonnegative.
-- **B.** A real frequency with $\omega^2<f^2$ is permitted, because the coefficient $(N^2-\omega^2)/(\omega^2-f^2)$ is then positive at every $z$.
-- **C.** A real frequency with $\omega^2>N_{\max}^2$, where $N_{\max}^2=\max_{0\le z\le H}N^2(z)$, is excluded because the right-hand side of the identity would be negative.
-- **D.** The identity permits real frequencies in the range $f^2\le\omega^2\le N_{\max}^2$.
-
-**Evaluated key:** `["A","C","D"]`
-**Reference rationale:** Answer: A, C, D. Option A is the integral identity itself, with a nonnegative left-hand side. Option B is false: with $N^2>f^2$ and $\omega^2<f^2$, the numerator is positive and the denominator negative, so the coefficient is negative and the right-hand side would be negative. Option C is true: for $\omega^2>N_{\max}^2$ the numerator is negative and the denominator positive, again giving a negative right-hand side. Option D is true: the two sign contradictions exclude $\omega^2<f^2$ and $\omega^2>N_{\max}^2$, so real frequencies must satisfy $f^2\le\omega^2\le N_{\max}^2$.
-
-**2. DeepSeek choice and recorded decision process**
-
-**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
-
-**Raw model answer:**
-
-```
-{"option_truth":{"A":{"truth":true,"reason":"Integration by parts with zero boundary values gives this identity; LHS is nonnegative."},"B":{"truth":false,"reason":"If ω²<f², denominator negative and N²−ω²>0, so coefficient is negative, not positive."},"C":{"truth":true,"reason":"If ω²>N_max², numerator negative and denominator positive, making RHS negative."},"D":{"truth":false,"reason":"ω²=f² is excluded by assumption; also ω²=N_max² gives zero RHS, forcing W=0."}},"answer":["A","C"]}
-```
-
-**Decision process (recorded in the eval stage, without revealing the verdict or key):** Integrating W* times the ODE by parts with rigid-lid boundary conditions gives the stated identity with nonnegative left side, confirming A. Since N²>f², the coefficient is negative for ω²<f² (excluding B) and for ω²>N_max² (confirming C), while the identity alone does not exclude frequencies below f² or above N_max², so D is too strong. Final answer: option A, C
-
-**3. Program verdict**
-
-**Fault: QUESTION** — key_or_question_defect · confidence high · ⚠ needs manual review
-
-The arbitration's correct answer ["A","C"] differs from the evaluated key ["A","C","D"]: key correction required (DS answer correct).
-
-- ⚠ **Recorded cross-stage conflict:** reappraisal corrected key ["A","C"] differs from the evaluated key ["A","C","D"]
-
-- question audit: valid=true, key_correct=true, confidence=high
-- critic: material_defect_found=false, confidence=high
-- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
-- arbitration: question_valid=true, DS answer correct, correct answer ["A","C"]
-
-**Arbitration rationale:** The first arbitration's decisive claim is that option D is false as literally stated because the stem assumes ω²≠f², so the closed lower endpoint f² is excluded, and ω²=N_max² forces the RHS to zero and hence W≡0. Checking this: the identity in A is correct with nonnegative LHS; for real ω, ω²<f² makes the coefficient negative everywhere (B false), and ω²>N_max² makes it negative everywhere (C true). For D, the stem explicitly requires ω²≠f², so the closed interval f²≤ω²≤N_max² is not literally the permitted set; moreover at ω²=N_max² the RHS vanishes, forcing W≡0, contradicting the non-identically-zero assumption. Thus the exact true set is {A, C}, matching the model's parsed answer, and the first arbitration's correction is right.
-
----
-
-### 296. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::tf` — 13.4 / block 5 — trueFalse
+### 293. `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::tf` — 13.4 / block 5 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11094,7 +10977,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 297. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
+### 294. `Introduction to Geophysical Fluid Dynamics::c94::qb7::base1::mc` — 13.4 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11135,7 +11018,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 298. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base1::tf` — 13.5 / block 1 — trueFalse
+### 295. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base1::tf` — 13.5 / block 1 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11168,7 +11051,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 299. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base2::mc` — 13.5 / block 1 — multiChoice
+### 296. `Introduction to Geophysical Fluid Dynamics::c95::qb1::base2::mc` — 13.5 / block 1 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11209,7 +11092,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 300. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
+### 297. `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — 13.6 / block 1 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11252,7 +11135,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 301. `Introduction to Geophysical Fluid Dynamics::c96::qb3::mc` — 13.6 / block 3 — multiChoice
+### 298. `Introduction to Geophysical Fluid Dynamics::c96::qb3::mc` — 13.6 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11293,7 +11176,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 302. `Introduction to Geophysical Fluid Dynamics::c96::qb4::tf` — 13.6 / block 4 — trueFalse
+### 299. `Introduction to Geophysical Fluid Dynamics::c96::qb4::tf` — 13.6 / block 4 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11326,7 +11209,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 303. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base1::sc` — 14.1 / block 2 — singleChoice
+### 300. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base1::sc` — 14.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11360,11 +11243,11 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 - question audit: valid=true, key_correct=true, confidence=high
 - critic: material_defect_found=false, confidence=high
-- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_factor: model derived (1/4)ρ0(U1−U2)²H instead of (1/8)ρ0(U1−U2)²H; selected_false_option: B instead of true option A, reasoning_conclusion "B"
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_factor: model derived KE loss = (1/4)ρ0(U1−U2)²H instead of (1/8)ρ0(U1−U2)²H, selecting B rather than A, reasoning_conclusion "B"
 
 ---
 
-### 304. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
+### 301. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::mc` — 14.1 / block 2 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11402,7 +11285,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 305. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::sc` — 14.1 / block 2 — singleChoice
+### 302. `Introduction to Geophysical Fluid Dynamics::c97::qb2::base2::sc` — 14.1 / block 2 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11440,7 +11323,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 306. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
+### 303. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base1::mc` — 14.1 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11478,7 +11361,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 307. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base2::sc` — 14.1 / block 3 — singleChoice
+### 304. `Introduction to Geophysical Fluid Dynamics::c97::qb3::base2::sc` — 14.1 / block 3 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11516,7 +11399,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 308. `Introduction to Geophysical Fluid Dynamics::c97::qb4::base1::mc` — 14.1 / block 4 — multiChoice
+### 305. `Introduction to Geophysical Fluid Dynamics::c97::qb4::base1::mc` — 14.1 / block 4 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11554,7 +11437,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 309. `Introduction to Geophysical Fluid Dynamics::c98::qb7::base2::mc` — 14.2 / block 7 — multiChoice
+### 306. `Introduction to Geophysical Fluid Dynamics::c98::qb7::base2::mc` — 14.2 / block 7 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11595,7 +11478,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 310. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
+### 307. `Introduction to Geophysical Fluid Dynamics::c99::qb11::base2::mc` — 14.3 / block 11 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11633,7 +11516,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 311. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base3::tf` — 14.3 / block 13 — trueFalse
+### 308. `Introduction to Geophysical Fluid Dynamics::c99::qb13::base3::tf` — 14.3 / block 13 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11666,7 +11549,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 312. `Introduction to Geophysical Fluid Dynamics::c99::qb17::mc` — 14.3 / block 17 — multiChoice
+### 309. `Introduction to Geophysical Fluid Dynamics::c99::qb17::mc` — 14.3 / block 17 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11704,7 +11587,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 313. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base1::mc` — 14.3 / block 19 — multiChoice
+### 310. `Introduction to Geophysical Fluid Dynamics::c99::qb19::base1::mc` — 14.3 / block 19 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11742,7 +11625,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 314. `Introduction to Geophysical Fluid Dynamics::c99::qb2::tf` — 14.3 / block 2 — trueFalse
+### 311. `Introduction to Geophysical Fluid Dynamics::c99::qb2::tf` — 14.3 / block 2 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11778,7 +11661,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 315. `Introduction to Geophysical Fluid Dynamics::c99::qb3::mc` — 14.3 / block 3 — multiChoice
+### 312. `Introduction to Geophysical Fluid Dynamics::c99::qb3::mc` — 14.3 / block 3 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11819,7 +11702,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 316. `Introduction to Geophysical Fluid Dynamics::c99::qb9::mc` — 14.3 / block 9 — multiChoice
+### 313. `Introduction to Geophysical Fluid Dynamics::c99::qb9::mc` — 14.3 / block 9 — multiChoice
 
 **1. Question (evaluated as written)**
 
@@ -11857,7 +11740,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 317. `Introduction to Geophysical Fluid Dynamics::c99::qb9::sc` — 14.3 / block 9 — singleChoice
+### 314. `Introduction to Geophysical Fluid Dynamics::c99::qb9::sc` — 14.3 / block 9 — singleChoice
 
 **1. Question (evaluated as written)**
 
@@ -11900,7 +11783,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
-### 318. `Introduction to Geophysical Fluid Dynamics::c99::qb9::tf` — 14.3 / block 9 — trueFalse
+### 315. `Introduction to Geophysical Fluid Dynamics::c99::qb9::tf` — 14.3 / block 9 — trueFalse
 
 **1. Question (evaluated as written)**
 
@@ -11945,14 +11828,14 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c118::qb10::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c118::qb6::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c118::qb6::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c118::qb8::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c118::qb9::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c123::qb1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c127::qb3::base2::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c128::qb4::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c132::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c13::qb3::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c18::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c23::qb1::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c23::qb2::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c34::qb2::base3::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c36::qb1::base2::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c37::qb5::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -11964,9 +11847,7 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c89::qb1::base1::tf` — The arbitration's correct answer false differs from the evaluated key true: key correction required (DS answer correct).
 - `Introduction to Geophysical Fluid Dynamics::c90::qb3::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c93::qb3::base1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
-- `Introduction to Geophysical Fluid Dynamics::c94::qb5::base1::mc` — The arbitration's correct answer ["A","C"] differs from the evaluated key ["A","C","D"]: key correction required (DS answer correct).
 - `Introduction to Geophysical Fluid Dynamics::c96::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c99::qb9::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
