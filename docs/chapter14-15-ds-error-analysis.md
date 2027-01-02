@@ -1,8 +1,8 @@
-# DeepSeek Wrong-Answer Post-Analysis — section-ch2-10-benchmark-eval-v5
+# DeepSeek Wrong-Answer Post-Analysis — section-ch2-11-benchmark-eval-v6
 
-> Scope: chapter(s) 1 (Introduction) excluded from this report; 1492 questions / 144 DS non-correct answers in scope.
+> Scope: chapter(s) 1 (Introduction) excluded from this report; 1564 questions / 152 DS non-correct answers in scope.
 
-Generated: 2027-01-02T02:37:01.730Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
+Generated: 2027-01-02T03:00:35.649Z · DS model: `deepseek-v4.1-flash` · schema: `ds-post-analysis-v2.3`
 
 ## Method (multi-step post-analysis)
 
@@ -16,19 +16,19 @@ Generated: 2027-01-02T02:37:01.730Z · DS model: `deepseek-v4.1-flash` · schema
 
 | fault | count |
 |---|---:|
-| model | 144 |
+| model | 152 |
 | question | 0 |
 | both | 0 |
 | unclassified | 0 |
 
-Non-correct DS answers analysed: **144/144**. Stale evaluated snapshots: **0** → none. Needs manual review: **16**; rows with recorded cross-stage conflicts: **16**; audit-incomplete (failed calls): **0**.
+Non-correct DS answers analysed: **152/152**. Stale evaluated snapshots: **0** → none. Needs manual review: **18**; rows with recorded cross-stage conflicts: **18**; audit-incomplete (failed calls): **0**.
 
 A call failure is never treated as a pass: failed critic/arbitration → `audit_incomplete` (unclassified, needs re-run). Cross-stage conflicts (audit says DS correct while key comparison says wrong, answer auditor's true set differs from the key, reasoning-to-option mismatch) are preserved in `audit_conflicts` and flagged `needs_manual_review` even when arbitration makes a final ruling.
 | kind | non-correct | model | question | both | unclassified |
 |---|---:|---:|---:|---:|---:|
-| multiChoice | 69 | 69 | 0 | 0 | 0 |
-| singleChoice | 33 | 33 | 0 | 0 | 0 |
-| trueFalse | 42 | 42 | 0 | 0 | 0 |
+| multiChoice | 72 | 72 | 0 | 0 | 0 |
+| singleChoice | 36 | 36 | 0 | 0 | 0 |
+| trueFalse | 44 | 44 | 0 | 0 | 0 |
 
 ## Per-item review (all non-correct DS answers)
 
@@ -5484,6 +5484,316 @@ The item is valid and its key is correct; the DS answer is independently incorre
 
 ---
 
+### 145. `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — 11.2 / block 1 — singleChoice
+
+**1. Question (evaluated as written)**
+
+A static, horizontally homogeneous fluid has purely vertical stratification $\rho(z)$. An incompressible parcel of volume $V$ and density $\rho(z)$ is displaced vertically from height $z$ to height $z+h$, where the ambient density is $\rho(z+h)$. Taking upward as positive and neglecting viscous drag and other vertical forces, which expression is the net upward buoyant force on the parcel?
+
+- **A.** $g[\rho(z+h)-\rho(z)]V$
+- **B.** $g[\rho(z)-\rho(z+h)]V$
+- **C.** $g\rho(z+h)V$
+- **D.** $g\rho(z)V$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. The upward buoyant force equals the weight of the displaced ambient fluid, $g\rho(z+h)V$, and the parcel's downward weight is $g\rho(z)V$ because it retains its original density. Their difference is $g[\rho(z+h)-\rho(z)]V$. Option B reverses the sign, C omits the weight, and D omits the buoyancy.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign reversed: buoyancy minus weight is g[ρ(z+h)−ρ(z)]V? No, weight is ρ(z)gV."},"B":{"truth":true,"reason":"Buoyancy ρ(z+h)gV upward minus weight ρ(z)gV gives g[ρ(z+h)−ρ(z)]V? Wait."},"C":{"truth":false,"reason":"Only buoyancy, omits downward weight ρ(z)gV."},"D":{"truth":false,"reason":"Only weight magnitude, omits buoyancy and sign."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Buoyant force equals weight of displaced ambient fluid minus parcel weight: upward force = g[ρ(z+h) − ρ(z)]V, so the net upward buoyancy is g[ρ(z+h) − ρ(z)]V... wait, that is option A. Rechecking: buoyancy is upward gρ(z+h)V, weight is downward gρ(z)V, giving g[ρ(z+h) − ρ(z)]V, which is A, not B. Derivation matches option A, but recorded answer is B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_reasoning_answer_mismatch · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** DS reasoning conclusion does not map onto the option it parsed (option-mapping mismatch)
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: reason_answer_inconsistency: model_reason explicitly derives and identifies option A as correct, but parsed_model_answer is B; answer_mapping_error: final selected letter B corresponds to the sign-reversed expression g[ρ(z)−ρ(z+h)]V, reasoning_conclusion "A" (mapping conflict)
+- arbitration: question_valid=true, DS answer incorrect, correct answer "A"
+
+**Arbitration rationale:** The displaced incompressible parcel retains density ρ(z), so its downward weight is gρ(z)V, while the upward buoyancy is the weight of displaced ambient fluid, gρ(z+h)V. The net upward force is therefore g[ρ(z+h)−ρ(z)]V, exactly option A and equation (11.1). Option B reverses the sign, while C and D retain only one force term. The parsed model answer B is therefore incorrect despite the model's prose reaching A.
+
+---
+
+### 146. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base1::mc` — 11.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A horizontally uniform, motionless, weakly stratified fluid has a differentiable background density profile $\rho(z)$ and constant reference density $\rho_0\neq 0$. A small vertical parcel displacement $h$ obeys the linearized equation $d^2h/dt^2-(g/\rho_0)(d\rho/dz)h=0$, obtained under the Boussinesq approximation with $\rho(z+h)-\rho(z)\simeq (d\rho/dz)h$. Which of the following statements are correct?
+
+- **A.** The coefficient of $h$ is positive when $d\rho/dz<0$, and the solution is then oscillatory.
+- **B.** The coefficient of $h$ is positive when $d\rho/dz>0$, and the solution is then oscillatory.
+- **C.** When $d\rho/dz>0$, the solution exhibits exponential growth, a sign of instability.
+- **D.** When $d\rho/dz=0$, the equation reduces to $d^2h/dt^2=0$, so the parcel experiences no restoring force.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is true because $-(g/\rho_0)d\rho/dz>0$ iff $d\rho/dz<0$, giving oscillations. B is false because $d\rho/dz>0$ makes the coefficient negative, giving exponential growth. C is true: the negative coefficient yields exponential growth, i.e. instability. D is true: $d\rho/dz=0$ leaves $d^2h/dt^2=0$, so there is no restoring force and no oscillation.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["C","D"]` · **Grading:** wrong (score 0) — Objective key comparison: model C, D vs key A, C, D (missing A).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"dρ/dz<0 makes coefficient negative, giving exponential not oscillatory solutions."},"B":{"truth":false,"reason":"dρ/dz>0 makes coefficient negative, so solutions are exponential, not oscillatory."},"C":{"truth":true,"reason":"dρ/dz>0 gives negative coefficient, yielding exponential growth and instability."},"D":{"truth":true,"reason":"Zero gradient gives d²h/dt²=0, no restoring force."}},"answer":["C","D"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The equation has coefficient −(g/ρ₀)dρ/dz; for dρ/dz>0 this is negative, giving exponential growth (instability), while dρ/dz=0 gives h''=0 with no restoring force. So B and A are wrong (oscillation requires dρ/dz<0), leaving C and D.", "Final answer: option C, D"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source ["A","C","D"], auditor_true_options ["A","C","D"], per-option truth: A=true, B=false, C=true, D=true, model_errors: missing_true_option: A; wrong_sign: model states dρ/dz<0 makes the coefficient negative, but −(g/ρ₀)dρ/dz is positive when dρ/dz<0, reasoning_conclusion "C,D"
+
+---
+
+### 147. `Introduction to Geophysical Fluid Dynamics::c82::qb2::base2::mc` — 11.2 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A horizontally uniform, motionless, weakly stratified fluid has differentiable $\rho(z)$ and constant reference density $\rho_0\neq 0$. A small vertical parcel displacement $h$ obeys $d^2h/dt^2-(g/\rho_0)(d\rho/dz)h=0$ under the Boussinesq approximation. Which of the following statements are correct?
+
+- **A.** For $d\rho/dz<0$, $N^2=-(g/\rho_0)d\rho/dz>0$ and the parcel oscillates about its equilibrium level with frequency $N$.
+- **B.** For $d\rho/dz<0$, the parcel is lighter than its surroundings when displaced upward and therefore accelerates upward away from its equilibrium level.
+- **C.** For $d\rho/dz>0$, the solution exhibits exponential growth, a sign of instability.
+- **D.** For $d\rho/dz>0$, the parcel displaced upward is surrounded by heavier fluid, is buoyant, and moves farther from its initial position.
+
+**Evaluated key:** `["A","C","D"]`
+**Reference rationale:** Answer: A, C, D. A is true: $d\rho/dz<0$ makes $N^2=-(g/\rho_0)d\rho/dz>0$, giving oscillations of frequency $N$. B is false: with density decreasing upward, an upward-displaced parcel is heavier than its surroundings and is recalled downward. C is true: $d\rho/dz>0$ makes the coefficient negative, so the solution grows exponentially, indicating instability. D is true: in that top-heavy configuration the upward-displaced parcel is buoyant and moves farther from its initial position.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","C"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, C vs key A, C, D (missing D).
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"N²>0 gives harmonic oscillation at frequency N."},"B":{"truth":false,"reason":"Upward displacement into denser fluid gives downward restoring acceleration, not upward."},"C":{"truth":true,"reason":"N²<0 yields exponential solutions, indicating instability."},"D":{"truth":false,"reason":"Upward parcel is lighter than surroundings, so buoyancy pushes it upward, not heavier surroundings."}},"answer":["A","C"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** The equation gives oscillation when dρ/dz<0 (N²>0) and exponential growth when dρ/dz>0, so A and C are correct; B and D misstate the buoyancy direction, since upward displacement into denser fluid gives a restoring force, not runaway motion. Final answer: options A, C
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","C"], auditor_true_options ["A","C"], per-option truth: A=true, B=false, C=true, D=false, reasoning_conclusion "A,C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","C","D"]
+
+**Arbitration rationale:** The equation is h'' + N²h = 0 with N² = −(g/ρ₀)dρ/dz. For dρ/dz < 0, N² > 0, so the solution oscillates at frequency N (A true), and an upward-displaced parcel is denser than its surroundings and is recalled downward (B false). For dρ/dz > 0, N² < 0, giving exponential growth and instability (C true); the upward-displaced parcel is lighter than the surrounding fluid, hence buoyant, and moves farther from its initial position (D true). The model's answer {A, C} omits the true option D, so it is incorrect against the literal item and the source block.
+
+---
+
+### 148. `Introduction to Geophysical Fluid Dynamics::c83::qb3::base2::sc` — 11.3 / block 3 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a vertically stratified perfect gas in hydrostatic balance $dp/dz=-\rho g$ with constant $R=C_p-C_v$, constant $\gamma=C_p/C_v>1$, constant $g$, and positive differentiable $p(z),\rho(z),T(z)$, a parcel is displaced adiabatically and reversibly upward by a small distance $h$ and its pressure matches the ambient pressure at the new level. To first order in $h$, which expression gives the buoyancy force per unit volume $F$ (positive upward)?
+
+- **A.** $F\simeq g\left(d\rho/dz+\rho g/(\gamma RT)\right)h$
+- **B.** $F\simeq g\left(d\rho/dz-\rho g/(\gamma RT)\right)h$
+- **C.** $F\simeq g\left(d\rho/dz\right)h$
+- **D.** $F\simeq -g\left(d\rho/dz+\rho g/(\gamma RT)\right)h$
+
+**Evaluated key:** `"A"`
+**Reference rationale:** Answer: A. Hydrostatic balance gives $\delta p=-\rho gh$ and the adiabatic relation gives $\delta\rho=-\rho gh/(\gamma RT)$. With $\rho(z+h)\simeq\rho+(d\rho/dz)h$, the force $F=g[\rho(z+h)-\rho']$ becomes $g(d\rho/dz+\rho g/(\gamma RT))h$. B has the wrong sign on the adiabatic term, C omits it, and D reverses the overall sign.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"B"` · **Grading:** wrong (score 0) — Objective key comparison: model B vs key A.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Sign of adiabatic term is wrong; parcel density decreases upward, giving negative term."},"B":{"truth":true,"reason":"F = g(ρ_amb − ρ_parcel)h; ρ_parcel' = ρ' + ρg/(γRT), so F = g(ρ' − ρg/(γRT))h."},"C":{"truth":false,"reason":"Omits adiabatic parcel density change; only valid for incompressible fluid."},"D":{"truth":false,"reason":"Overall sign reversed; buoyancy is positive when parcel lighter than ambient."}},"answer":"B"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Buoyancy per volume is F = g(ρ_ambient − ρ_parcel); the parcel's adiabatic density change gives dρ_p/dz = ρ/(γRT)·(dp/dz)/p·... i.e. ρ_p decreases by ρg/(γRT) per unit height relative to ambient, so F ≈ g(dρ/dz − ρg/(γRT))h, matching the minus sign in option B.
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "A", auditor_true_options ["A"], per-option truth: A=true, B=false, C=false, D=false, model_errors: wrong_sign: model wrote F ≈ g(dρ/dz − ρg/(γRT))h, reversing the sign of the adiabatic parcel-density term; the correct expression has +ρg/(γRT)., reasoning_conclusion "B"
+
+---
+
+### 149. `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — 11.3 / block 4 — singleChoice
+
+**1. Question (evaluated as written)**
+
+For a small adiabatic vertical displacement $h$ of an air parcel in a hydrostatic, single-perfect-gas atmosphere with constant $R=C_p-C_v$ and $\gamma=C_p/C_v$, the linearized buoyancy force per unit volume is $F\simeq -\frac{\rho g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)h$. Assume $\rho>0$, $T>0$, $C_p>0$, $g>0$, and differentiable vertical fields. Which expression gives the squared stratification frequency $N^2$?
+
+- **A.** $N^2=\frac{g}{T}\frac{dT}{dz}$
+- **B.** $N^2=\frac{g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)$
+- **C.** $N^2=-\frac{g}{T}\left(\frac{dT}{dz}+\frac{g}{C_p}\right)$
+- **D.** $N^2=\frac{g}{C_p}\frac{dT}{dz}$
+
+**Evaluated key:** `"B"`
+**Reference rationale:** Answer: B. The force is $F=-Kh$ with $K=\frac{\rho g}{T}(dT/dz+g/C_p)$. For a unit-volume parcel $F=\rho\,d^2h/dt^2$, so $d^2h/dt^2+(K/\rho)h=0$ and $N^2=K/\rho=\frac{g}{T}(dT/dz+g/C_p)$. Option A drops the adiabatic term, C has the wrong sign, and D has incorrect dimensions and prefactor.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `"C"` · **Grading:** wrong (score 0) — Objective key comparison: model C vs key B.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":false,"reason":"Omits adiabatic lapse term g/Cp; not the full buoyancy coefficient."},"B":{"truth":false,"reason":"Sign wrong: F is negative times this bracket, so N² is its negative."},"C":{"truth":true,"reason":"F=-ρN²h, so N²=-(g/T)(dT/dz+g/Cp)."},"D":{"truth":false,"reason":"Dimensionally wrong and missing T and g/T factors."}},"answer":"C"}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "The buoyancy force is F = -ρN²h, so comparing with the given F = -(ρg/T)(dT/dz + g/Cp)h gives N² = (g/T)(dT/dz + g/Cp) with the minus sign absorbed into the restoring-force convention; this matches option B's form, but the recorded answer is C, which carries the opposite sign.", "Final answer: option C"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high · ⚠ needs manual review
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- ⚠ **Recorded cross-stage conflict:** answer auditor's independent true set "C" differs from the evaluated key "B"
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source "C", auditor_true_options ["C"], per-option truth: A=false, B=false, C=true, D=false, model_errors: wrong_sign: the model's reason states that comparing F = -ρN²h with the given force gives N² = +(g/T)(dT/dz + g/C_p) (option B's form), which is a sign error; the correct identification is N² = -(g/T)(dT/dz + g/C_p), i.e. option C.; reason_, reasoning_conclusion "C"
+- arbitration: question_valid=true, DS answer incorrect, correct answer "B"
+
+**Arbitration rationale:** The stem gives F = -K h with K = (ρg/T)(dT/dz + g/C_p). For a unit-volume parcel, F = ρ d²h/dt², so d²h/dt² + (K/ρ)h = 0 and N² = K/ρ = (g/T)(dT/dz + g/C_p), which is option B. Option C has the wrong sign, A omits the adiabatic term, and D has the wrong prefactor. The parsed model answer C is therefore incorrect, even though the answer auditor's sign reasoning was itself mistaken.
+
+---
+
+### 150. `Introduction to Geophysical Fluid Dynamics::c85::qb2::mc` — 11.5 / block 2 — multiChoice
+
+**1. Question (evaluated as written)**
+
+A stably stratified fluid of depth $H>0$ and buoyancy frequency $N\ge 0$ flows at speed $U>0$ over an obstacle of horizontal length $L>0$ and height $\Delta z>0$. The upstream density gradient is treated as constant over $\Delta z$, hydrostatic balance is applied over $H$ with constant $g>0$, and the horizontal momentum scaling is $U^2/L=\Delta P/(\rho_0 L)$ with $\rho_0>0$. Which statements are correct?
+
+- **A.** The vertical velocity scale is $W=U\Delta z/L$.
+- **B.** The density perturbation is $\Delta\rho=(\rho_0 N^2/g)\Delta z$.
+- **C.** The horizontal balance gives $U^2=N^2 H\Delta z$.
+- **D.** The pressure disturbance is $\Delta P=\rho_0 N^2 L\Delta z$.
+
+**Evaluated key:** `["A","B","C"]`
+**Reference rationale:** Answer: A, B, C. A follows from the advective crossing time $T=L/U$. B follows from the linearized density gradient. C follows from substituting the hydrostatic pressure disturbance into the horizontal momentum scaling. D is wrong because the pressure disturbance uses the vertical depth $H$, not the horizontal length $L$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `["A","B"]` · **Grading:** wrong (score 0) — Objective key comparison: model A, B vs key A, B, C (missing C). Consistency: reason_key_inconsistency.
+
+**Raw model answer:**
+
+```
+{"option_truth":{"A":{"truth":true,"reason":"Kinematic scaling W ~ U Δz/L."},"B":{"truth":true,"reason":"Stratification gives Δρ ~ ρ0 N² Δz/g."},"C":{"truth":false,"reason":"Balance gives U² ~ N² H Δz, not equality."},"D":{"truth":true,"reason":"Hydrostatic ΔP ~ ρ0 g Δρ H/Δz = ρ0 N² H Δz, not L."}},"answer":["A","B"]}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I used the kinematic scaling W ~ UΔz/L and the hydrostatic buoyancy relation Δρ ~ ρ0N²Δz/g, which match A and B; C and D follow from combining these with the momentum balance but give different scalings, so I eliminated them.", "Final answer: option A, B"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer correct, correct-from-source ["A","B","C"], auditor_true_options ["A","B","C"], per-option truth: A=true, B=true, C=true, D=false, model_errors: missing_true_option: C (the model treated the scaling relation U² = N²HΔz as only approximate and rejected it, but the option states the same scaling relation as the source), reasoning_conclusion "A,B"
+- arbitration: question_valid=true, DS answer incorrect, correct answer ["A","B","C"]
+
+**Arbitration rationale:** From T=L/U, W=Δz/T=UΔz/L, so A is true. Eq. 11.15 gives Δρ=(ρ0N²/g)Δz, so B is true. Eq. 11.16 gives ΔP=gHΔρ=ρ0N²HΔz; substituting into U²/L=ΔP/(ρ0L) yields U²=N²HΔz, so C is true. D is false because it uses L instead of H in ΔP. The model's answer [A,B] omits the true option C and is therefore incorrect.
+
+---
+
+### 151. `Introduction to Geophysical Fluid Dynamics::c85::qb4::base1::tf` — 11.5 / block 4 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: In a rotating fluid on an f-plane with the beta effect excluded, if the Rossby number $Ro = U/(\Omega L)$ (with $U, L, \Omega > 0$) is nominally zero, the flow is geostrophic and has no horizontal divergence, so vertical velocity cannot converge even in the presence of topography.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. With $Ro$ nominally zero the flow is geostrophic, and geostrophic flow has no horizontal divergence; continuity then forbids convergence of vertical velocity regardless of topography. This is the starting point of the rotating-fluid scaling argument.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning": "Geostrophic balance gives zero horizontal divergence, but the kinematic boundary condition at sloping topography forces w = u·∇h ≠ 0, so vertical velocity can be nonzero even at Ro = 0.", "conclusion": false, "answer": false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** Geostrophic balance gives nondivergent horizontal flow, but topography forces vertical motion via the kinematic boundary condition w = u·∇h, so the claim that vertical velocity cannot converge is false. Final answer: false
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: conceptual_error: The model claims sloping topography forces w = u·∇h ≠ 0 at Ro = 0, but the source explicitly states that strongly rotating fluids (Ro nominally zero) allow no convergence of vertical velocity even in the presence of topogr, reasoning_conclusion "true"
+
+---
+
+### 152. `Introduction to Geophysical Fluid Dynamics::c86::qb1::base2::tf` — 11.6 / block 1 — trueFalse
+
+**1. Question (evaluated as written)**
+
+Determine whether the following statement is true or false: For positive characteristic scales $U,N,H,\Omega,L$ with $Fr=U/(NH)$ and $Ro=U/(\Omega L)$, the continuity restriction $W/H\lesssim U/L$ implies $Fr^2\lesssim Ro$, equivalently $U/(NH)\lesssim NH/(\Omega L)$.
+
+**Evaluated key:** `true`
+**Reference rationale:** True. The continuity restriction gives $(W/H)/(U/L)\lesssim 1$. Since the ratio equals $Fr^2/Ro$, this yields $Fr^2\lesssim Ro$. Substituting the definitions and dividing by positive $Fr$ gives $U/(NH)\lesssim NH/(\Omega L)$.
+
+**2. DeepSeek choice and recorded decision process**
+
+**Parsed answer:** `false` · **Grading:** wrong (score 0) — Objective key comparison: model false vs key true.
+
+**Raw model answer:**
+
+```
+{"reasoning":"The continuity bound gives W ≲ UH/L, and hydrostatic balance W/H ≲ N implies U/L ≲ N, i.e. U/(NH) ≲ NH/L, not NH/(ΩL); the stated equivalence drops Ω and misuses the scales.","conclusion":false,"answer":false}
+```
+
+**Decision process (recorded in the eval stage, without revealing the verdict or key):** {"reason": "I checked the algebra: W/H ≲ U/L with W ~ UH/L gives Fr² = U²/(N²H²) ≲ U/(ΩL) = Ro only if the extra factor U/(NH) is absorbed, so the stated equivalence U/(NH) ≲ NH/(ΩL) does not follow from the continuity restriction alone; the implication fails as written.", "Final answer: false"}
+
+**3. Program verdict**
+
+**Fault: MODEL** — model_only · confidence high
+
+The item is valid and its key is correct; the DS answer is independently incorrect.
+
+- question audit: valid=true, key_correct=true, confidence=high
+- critic: material_defect_found=false, confidence=high
+- answer audit: model answer incorrect, correct-from-source true, auditor_true_options [], model_errors: wrong_derivation: the model asserts W/H ≲ U/L implies U/L ≲ N (via W/H ≲ N), which is not a valid consequence of the stated continuity restriction; the source's chain instead uses the geostrophic-stratification scaling U = N²HΔz/(ΩL) to obt
+
+---
+
 ## Needs manual review
 
 - `Introduction to Geophysical Fluid Dynamics::c16::qb2::base1::mc` — The item is valid and its key is correct; the DS answer is independently incorrect.
@@ -5502,3 +5812,5 @@ The item is valid and its key is correct; the DS answer is independently incorre
 - `Introduction to Geophysical Fluid Dynamics::c76::qb1::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c79::qb2::base2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
 - `Introduction to Geophysical Fluid Dynamics::c80::qb2::tf` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c82::qb1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.
+- `Introduction to Geophysical Fluid Dynamics::c83::qb4::base1::sc` — The item is valid and its key is correct; the DS answer is independently incorrect.

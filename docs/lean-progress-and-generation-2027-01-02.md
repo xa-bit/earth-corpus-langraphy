@@ -158,3 +158,33 @@ At 03:19–03:20 CET `textbook-lean` reached **Ch10 76/76** (batches 1–3; comm
 ## Handoff — Ch11 complete, scheduled tick will continue
 
 At 02:49 UTC the watcher detected **Ch11 34/34 complete** (`06eee94`; pendingGeneration=[11]) while the Ch2–10 v5 double-check was finishing. The active 15-minute scheduled task was updated with the current pipeline (Ch2–10 v5 active, pending 11) and will generate Ch11 and advance the benchmark when it fires. Old Ch15/16 remain excluded.
+
+## Ch11 generation (scheduled tick, 03:50–03:58 CET)
+
+At 03:50 CET the scheduled Lean tick ran: watcher reported **pendingGeneration [11]** (Ch11 34/34; head `06eee94`). Fresh snapshot export 932 verified equations (Ch11 34/34).
+
+- Ch11 generation: 6 sections, 16 inner blocks → **120 items**: 24 base QA + 24 trap QA + 72 objective (24 each TF/SC/MC); base/trap answer/thinking deferred; all 16 blocks generated.
+- Minor block-logic coverage caveat: §11.6 section chain step 3 (Burger number $Bu=(NH/\Omega L)^2$) was not assigned to any of the two 11.6 blocks (`assigned 5/6` in the generation coverage note). All 16 blocks passed their small-chain coverage checks; this is a section-level coverage gap only, recorded here.
+- Notation: **120/120 applied, 0 failed, 0 warnings** (`repair-notation.js --chapters=11 --force`, 25s).
+- Precision/source-scaffolding: 72 scanned, **0 flagged**.
+- Error ledger: raw generation hook before notation hit missing notation (72 matches) as expected; after notation repair, Ch11 check was **0 hits**; `notation-generic-or-missing` active at 1/5; source-scaffolding and option-truth-key-mismatch stay whitelisted and skipped.
+- Ch11 evaluation: `section-ch11-benchmark-eval-v1` (72 objective × 2 models, supplement) running.
+
+### Ch11 evaluation + merged Ch2–11 active benchmark
+
+- Ch11 eval (`section-ch11-benchmark-eval-v1`): 72 objective × 2 models; 0 errors; wrong reasons 26/26.
+  - DeepSeek V4.1 Flash: **64/72 (88.9%)**, 8 wrong.
+  - Qwen4: **54/72 (75.0%)**, 18 wrong.
+- Merged active eval **`section-ch2-11-benchmark-eval-v6`** (Ch2–11, **1,564 objective questions**, 3,128 rows; 521 TF / 521 SC / 522 MC; 0 errors):
+  - DeepSeek V4.1 Flash: **1,412/1,564 (90.3%)**, 152 wrong.
+  - Qwen4: **1,278/1,564 (81.7%)**, 286 wrong.
+  - Built from Ch2–10 v5 + Ch11 v1; excludes Introduction, `c31::qb4::tf`, `c38::qb7::base2::sc`.
+  - DS/Qwen analyses and three-round double-check on v6: running; appended when complete.
+
+### Ch2–11 v6 analyses
+
+- DS post-analysis: 152/152 non-correct → model 152, question 0, both 0, unclassified 0; stale 0; conflictCount 18; questionIds [].
+  - byCategory: derivation/knowledge 73, derivation→correct option mapping 39, option-set incomplete/overcomplete 34, reason-answer mismatch 4, other 2.
+- Qwen confirmation: 286/286 wrong confirmed LLM errors; allLlmErrors=true; unresolved 0.
+- Reports: `docs/ch2-11-ds-error-analysis.md`, `docs/ch2-11-qwen-wrong-answer-review.md`.
+- Three-round double-check on v6 is running (357 wrong questions; 714 retests); numbers appended when complete.
