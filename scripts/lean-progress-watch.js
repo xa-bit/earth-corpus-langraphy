@@ -102,8 +102,10 @@ function detect() {
   const git = commitStatus(commits);
   const generated = generatedChapters();
   const evaluated = new Set(evaluatedChapters());
-  // manual overrides: generated chapters that are old legacy and should not count as new generation
-  const legacyGenerated = new Set([13, 14, 15, 16]);
+  // Manual overrides: generated chapters that are old legacy and should not count as new generation.
+  // Ch13 was regenerated from Lean on 2027-01-02, so it is no longer in this set; Ch14 old
+  // block-QA items remain legacy until its Lean chapter completes and it is regenerated.
+  const legacyGenerated = new Set([14, 15, 16]);
   const chapters = [...cov.entries()].map(([num, c]) => {
     const n = Number(num);
     const legacyOld = LEGACY_OLD.has(n);
